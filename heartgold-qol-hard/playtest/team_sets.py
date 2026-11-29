@@ -586,7 +586,10 @@ class Data:
         mon.set_u32(0x08, experience(sp["growth"], level))
         mon.blocks[0x0C] = sp["friendship"]
         abilities = [a for a in sp["abilities"] if a != "NONE"] or ["NONE"]
-        mon.blocks[0x0D] = self.ability_ids[abilities[pid & 1] if len(abilities) > 1 else abilities[0]]
+        ability = self.ability_ids[abilities[pid & 1] if len(abilities) > 1 else abilities[0]]
+        # hg-engine keeps an ability's ninth bit in the top bit of the experience word (newer abilities pass 255)
+        mon.blocks[0x0D] = ability & 0xFF
+        mon.set_u32(0x08, (mon.u32(0x08) & 0x7FFFFFFF) | ((ability >> 8) & 1) << 31)
         for i, stat in enumerate(STAT_ORDER):
             mon.blocks[0x10 + i] = evs[stat]
         for i in range(4):
