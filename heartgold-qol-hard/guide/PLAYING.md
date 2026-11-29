@@ -92,7 +92,7 @@ in the wild areas just before a boss closes most gaps.
 | Radio Tower (Proton to Archer) | 41-46 | 39-44 | 42 |
 | Clair | 44-47 | 45-46 | 45 |
 | Will, Koga | 49-52 | 50-51 | 53 |
-| Bruno | 51-53 | 51-52 | 55 (not 53); Hitmonlee and Annihilape want Psychic or Flying |
+| Bruno | 51-53 | 51-52 | 55; Hitmonlee and Machamp want Psychic or Flying |
 | Karen | 53-55 | 52-53 | 55 |
 | Lance | 55-58 | 53 | over 58: bring Electric and Ice for his Gyarados and Dragonite; the hardest story fight |
 

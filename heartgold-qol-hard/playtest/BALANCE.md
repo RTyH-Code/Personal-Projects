@@ -819,3 +819,27 @@ first try at his average (74) and on the third at his top (76).
 In `guide/BOSSES.md`, a few rows were broken: the item, moves and nature ran
 together. The guide's report writer gave the item 14 characters, and Never
 Melt Ice has 15. That is fixed, and the tables regenerated.
+
+## Bruno and Karen made gentler (patch 0051)
+
+The full story regression for v1.13 ran with smart turns and the sets built the player's way
+(`STORY_TEAM_*=*_v2`). At Lv. 55, Bruno beat the Elite Four set five times out of five, and Karen five out of
+five once Bruno was passed at Lv. 58. Over every earlier run the record was about 1 of 11 at Bruno and 1 of 7
+at Karen, against players who arrive at 51-53.
+
+- **Bruno:** Annihilape (Ghost and Fighting, Spell Tag) took the Psychic answers out every time, and the rest
+  of his Fighting types finished the team.
+- **Karen:** her Tyranitar beat our Tyranitar and Snorlax, and Gengar our Lanturn and Slowbro, in every loss.
+
+So Annihilape became Poliwrath (Waterfall, Brick Break, Earthquake, Hypnosis), Gengar became Spiritomb
+(Shadow Ball, Dark Pulse, Psychic, Confuse Ray) and Tyranitar became Absol (Night Slash, Megahorn, Stone Edge,
+Sucker Punch; no Swords Dance). The second round keeps the originals.
+
+| Fight | Before (Lv. 55) | After (Lv. 55) |
+|---|---|---|
+| Bruno | 0 of 5 (won at 58, first try) | second try |
+| Karen | 0 of 5 | first try |
+
+Lance, kept as he is, beat the set five times at Lv. 55, as before: his Gyarados took five of ours in the
+first loss. The guide's "over 58" still stands for him.
+

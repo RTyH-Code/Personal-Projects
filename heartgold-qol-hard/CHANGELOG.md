@@ -10,6 +10,12 @@
   wakes them, each waits in B1F where it slept, at Lv. 46. Caught, it is gone;
   beaten or fled from, it is back after the next Hall of Fame. Saves that
   woke them in an earlier version keep them roaming.
+- Bruno and Karen are gentler (patch 0051). Bruno's Annihilape is now a
+  Poliwrath; Karen's Gengar is a Spiritomb with no set-up move, and her
+  Tyranitar an Absol without Swords Dance. With teams built the player's way
+  at Lv. 55, the test bot had beaten Bruno about 1 time in 11 and Karen 1 in
+  7; with the new teams it beat Bruno on its second try and Karen on its
+  first. Their second-round teams keep the originals.
 - Played in the emulator: the shop rows for the new stock, the beasts (hidden
   while asleep and once caught, a Lv. 46 battle, gone after it), and the
   Pokégear radio's Pokémon Music check waiting for the Champion

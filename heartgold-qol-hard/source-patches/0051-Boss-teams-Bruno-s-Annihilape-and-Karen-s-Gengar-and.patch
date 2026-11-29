@@ -1,0 +1,107 @@
+From c734d30bceeb45d0b895b0cd1fdf258d5f7c527e Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 29 Nov 2026 05:49:14 +0000
+Subject: [PATCH] Boss teams: Bruno's Annihilape and Karen's Gengar and
+ Tyranitar swapped for gentler picks
+
+Annihilape walled the Psychic answers players bring for Bruno, and Karen's Tyranitar and Gengar took two or
+three of the team each in every loss: sets built the player's way won 1 of about 11 tries at Bruno and 1 of
+about 7 at Karen. Poliwrath, Spiritomb (no set-up) and Absol (no Swords Dance) take their places; the
+second round keeps the originals.
+---
+ data/Trainers.c          | 34 +++++++++++++++++-----------------
+ tools/hack/boss_teams.py | 10 +++++++---
+ 2 files changed, 24 insertions(+), 20 deletions(-)
+
+diff --git a/data/Trainers.c b/data/Trainers.c
+index 647750968..a013ae1da 100644
+--- a/data/Trainers.c
++++ b/data/Trainers.c
+@@ -10373,13 +10373,13 @@ const TrainerData sTrainerData[] = {
+                 .ivs = 255,
+                 .abilitySlot = TRAINER_POKEMON_ABILITY_1,
+                 .level = 53,
+-                .species = SPECIES_GENGAR,
+-                .item = ITEM_WISE_GLASSES,
+-                .moves = { MOVE_SHADOW_BALL, MOVE_SLUDGE_BOMB, MOVE_ENERGY_BALL, MOVE_HYPNOSIS },
+-                .ability = ABILITY_CURSED_BODY,
++                .species = SPECIES_SPIRITOMB,
++                .item = ITEM_LEFTOVERS,
++                .moves = { MOVE_SHADOW_BALL, MOVE_DARK_PULSE, MOVE_PSYCHIC, MOVE_CONFUSE_RAY },
++                .ability = ABILITY_PRESSURE,
+                 .setIvs = { 31, 31, 31, 31, 31, 31 },
+-                .setEvs = { 4, 0, 0, 252, 252, 0 },
+-                .nature = NATURE_TIMID,
++                .setEvs = { 252, 0, 4, 0, 252, 0 },
++                .nature = NATURE_MODEST,
+                 .ballSeal = 0,
+             },
+             {
+@@ -10399,12 +10399,12 @@ const TrainerData sTrainerData[] = {
+                 .ivs = 255,
+                 .abilitySlot = TRAINER_POKEMON_ABILITY_1,
+                 .level = 55,
+-                .species = SPECIES_TYRANITAR,
+-                .item = ITEM_CHOPLE_BERRY,
+-                .moves = { MOVE_STONE_EDGE, MOVE_CRUNCH, MOVE_EARTHQUAKE, MOVE_ICE_PUNCH },
+-                .ability = ABILITY_SAND_STREAM,
++                .species = SPECIES_ABSOL,
++                .item = ITEM_SCOPE_LENS,
++                .moves = { MOVE_NIGHT_SLASH, MOVE_MEGAHORN, MOVE_STONE_EDGE, MOVE_SUCKER_PUNCH },
++                .ability = ABILITY_SUPER_LUCK,
+                 .setIvs = { 31, 31, 31, 31, 31, 31 },
+-                .setEvs = { 252, 252, 0, 0, 0, 4 },
++                .setEvs = { 4, 252, 0, 252, 0, 0 },
+                 .nature = NATURE_ADAMANT,
+                 .ballSeal = 0,
+             },
+@@ -18686,13 +18686,13 @@ const TrainerData sTrainerData[] = {
+                 .ivs = 255,
+                 .abilitySlot = TRAINER_POKEMON_ABILITY_1,
+                 .level = 52,
+-                .species = SPECIES_ANNIHILAPE,
+-                .item = ITEM_SPELL_TAG,
+-                .moves = { MOVE_CROSS_CHOP, MOVE_SHADOW_CLAW, MOVE_EARTHQUAKE, MOVE_BULK_UP },
+-                .ability = ABILITY_VITAL_SPIRIT,
++                .species = SPECIES_POLIWRATH,
++                .item = ITEM_LEFTOVERS,
++                .moves = { MOVE_WATERFALL, MOVE_BRICK_BREAK, MOVE_EARTHQUAKE, MOVE_HYPNOSIS },
++                .ability = ABILITY_WATER_ABSORB,
+                 .setIvs = { 31, 31, 31, 31, 31, 31 },
+-                .setEvs = { 4, 252, 0, 252, 0, 0 },
+-                .nature = NATURE_JOLLY,
++                .setEvs = { 252, 252, 0, 0, 0, 4 },
++                .nature = NATURE_ADAMANT,
+                 .ballSeal = 0,
+             },
+             {
+diff --git a/tools/hack/boss_teams.py b/tools/hack/boss_teams.py
+index 02e3307ca..816787b35 100644
+--- a/tools/hack/boss_teams.py
++++ b/tools/hack/boss_teams.py
+@@ -357,15 +357,19 @@ TEAMS = {
+         ("HITMONLEE", 51, "FOCUS_SASH", None, {}),
+         ("HITMONCHAN", 51, "EXPERT_BELT", ["DRAIN_PUNCH", "ICE_PUNCH", "THUNDER_PUNCH", "MACH_PUNCH"], {"ability": "IRON_FIST"}),
+         ("STEELIX", 52, "LEFTOVERS", None, {"spread": "bulky"}),
+-        ("ANNIHILAPE", 52, "SPELL_TAG", None, {}),
++        # Poliwrath in place of Annihilape: run after run, the Ghost type and Rage Fist walled the Psychic answers
++        # players bring for Bruno (the bot won 1 of about 11 tries); Annihilape stays in his second round
++        ("POLIWRATH", 52, "LEFTOVERS", None, {}),
+         ("MACHAMP", 53, "BLACK_BELT", None, {"ability": "NO_GUARD"}),
+     ]),
+     246: ("Karen", [EXTRA, TUNED], [
+         ("HONCHKROW", 53, "SHARP_BEAK", ["NIGHT_SLASH", "BRAVE_BIRD", "SUCKER_PUNCH", "ROOST"], {}),
+         ("WEAVILE", 53, "RAZOR_CLAW", None, {}),
+-        ("GENGAR", 53, "WISE_GLASSES", None, {}),
++        # Spiritomb and Absol in place of Gengar and Tyranitar: the two took two or three of the team each, every
++        # loss (the bot won 1 of about 7 tries); both stay in her second round
++        ("SPIRITOMB", 53, "LEFTOVERS", ["SHADOW_BALL", "DARK_PULSE", "PSYCHIC", "CONFUSE_RAY"], {"spread": "bulky"}),
+         ("UMBREON", 54, "LEFTOVERS", ["PAYBACK", "TOXIC", "MOONLIGHT", "CONFUSE_RAY"], {"spread": "wall"}),
+-        ("TYRANITAR", 55, "CHOPLE_BERRY", ["STONE_EDGE", "CRUNCH", "EARTHQUAKE", "ICE_PUNCH"], {"spread": "bulky"}),
++        ("ABSOL", 55, "SCOPE_LENS", ["NIGHT_SLASH", "MEGAHORN", "STONE_EDGE", "SUCKER_PUNCH"], {"ability": "SUPER_LUCK"}),
+         ("HOUNDOOM", 55, "CHARCOAL", None, {"ability": "FLASH_FIRE"}),
+     ]),
+     244: ("Lance", [EXTRA, TUNED], [
+-- 
+2.43.0
+

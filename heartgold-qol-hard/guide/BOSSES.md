@@ -114,7 +114,7 @@ All boss Pokémon have perfect IVs. From Chuck onward they also have a nature an
 | Hitmonlee | 51 | Focus Sash | High Jump Kick, Earthquake, Swords Dance, Poison Jab | Adamant |
 | Hitmonchan | 51 | Expert Belt | Drain Punch, Ice Punch, Thunder Punch, Mach Punch | Iron Fist, Adamant |
 | Steelix | 52 | Leftovers | Iron Head, Earthquake, Head Smash, Rock Polish | Adamant |
-| Annihilape | 52 | Spell Tag | Cross Chop, Shadow Claw, Earthquake, Bulk Up | Jolly |
+| Poliwrath | 52 | Leftovers | Waterfall, Brick Break, Earthquake, Hypnosis | Adamant |
 | Machamp | 53 | Black Belt | Cross Chop, Earthquake, Bulk Up, Poison Jab | No Guard, Adamant |
 ### Karen
 
@@ -122,9 +122,9 @@ All boss Pokémon have perfect IVs. From Chuck onward they also have a nature an
 |---|---|---|---|---|
 | Honchkrow | 53 | Sharp Beak | Night Slash, Brave Bird, Sucker Punch, Roost | Adamant |
 | Weavile | 53 | Razor Claw | Knock Off, Ice Punch, Poison Jab, Swords Dance | Jolly |
-| Gengar | 53 | Wise Glasses | Shadow Ball, Sludge Bomb, Energy Ball, Hypnosis | Timid |
+| Spiritomb | 53 | Leftovers | Shadow Ball, Dark Pulse, Psychic, Confuse Ray | Modest |
 | Umbreon | 54 | Leftovers | Payback, Toxic, Moonlight, Confuse Ray | Careful |
-| Tyranitar | 55 | Chople Berry | Stone Edge, Crunch, Earthquake, Ice Punch | Adamant |
+| Absol | 55 | Scope Lens | Night Slash, Megahorn, Stone Edge, Sucker Punch | Super Luck, Adamant |
 | Houndoom | 55 | Charcoal | Dark Pulse, Fire Blast, Sludge Bomb, Nasty Plot | Flash Fire, Timid |
 ### Lance
 

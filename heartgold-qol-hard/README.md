@@ -296,8 +296,8 @@ The levels, IVs, AI and every boss team are in.
   | Clair | Kingdra 47 | Dragonair, Altaria, Gabite, Gyarados, Flygon |
   | Will | Xatu 51 | Farigiraf, Wobbuffet, Slowking, Exeggutor, Espeon |
   | Koga | Crobat 52 | Ariados, Qwilfish, Forretress, Weezing, Muk |
-  | Bruno | Machamp 53 | Hitmontop, Hitmonlee, Hitmonchan, Steelix, Annihilape |
-  | Karen | Houndoom 55 | Honchkrow, Weavile, Gengar, Umbreon, Tyranitar |
+  | Bruno | Machamp 53 | Hitmontop, Hitmonlee, Hitmonchan, Steelix, Poliwrath |
+  | Karen | Houndoom 55 | Honchkrow, Weavile, Spiritomb, Umbreon, Absol |
   | Lance | Dragonite 58 | Gyarados, Aerodactyl, Charizard, Kingdra, Dragonite |
 - **Your rival** uses only Johto Pokémon: Sneasel, the Zubat line, the
   Mareep line, Misdreavus, the Larvitar line (from the Goldenrod Tunnel
