@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v1.13
 
 - What only the Game Corners' coins bought, for money (patch 0049): Swords
   Dance, Double Team, Endure, Substitute, Gyro Ball, Thunderbolt, Flamethrower,
@@ -20,6 +20,18 @@
   while asleep and once caught, a Lv. 46 battle, gone after it), and the
   Pokégear radio's Pokémon Music check waiting for the Champion
   (`playtest/champion_test.py`).
+- The full story played again, bedroom to Red (`playtest/story_bot.py`):
+  to Blackthorn with the bot's plain settings and counter teams, from Clair on
+  with smart turns and teams built the player's way. Three fixes to the bot,
+  none to the game: the Farfetch'd twigs are stepped on again when a wild
+  battle has calmed the bird, the red Gyarados gets ten tries, and Mt.
+  Silver's snow under a ledge is no longer taken for a message box.
+
+This changes Bruno's and Karen's teams, the Burned Tower B1F's scripts and
+people, the Hall of Fame script, item prices and shop lists. Roamers already
+loose in a save keep roaming. A save made in v1.12 on Route 29 loaded in
+v1.13, won two wild battles, and the game saved again
+(`playtest/save_carry.py`).
 
 ## v1.12
 
