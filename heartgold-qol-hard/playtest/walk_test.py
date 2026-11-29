@@ -258,7 +258,12 @@ def text_box(image):
         return False
     xs = range(20, 236, 8)
     border = sum(1 for x in xs if min(grey.getpixel((x, y)) for y in range(144, 152)) < 120)
-    return border >= 0.95 * len(xs)
+    if border < 0.95 * len(xs):
+        return False
+    # and the box's frame down its left side, dark from top to bottom (on Mt. Silver a ledge's dark edge runs
+    # across the screen above snow, which passed the two checks above)
+    rows = range(156, 184)
+    return all(sum(1 for y in rows if grey.getpixel((x, y)) < 120) >= 0.9 * len(rows) for x in (6, 7, 8))
 
 
 class Walker(battle_test.Game):
