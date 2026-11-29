@@ -1,0 +1,430 @@
+#!/usr/bin/env python3
+"""Nuzlocke balance: roll each area's first encounter, draft a team for each boss, and see how the bosses fare.
+
+    nuzlocke.py TREE DUMP [--seeds N] [--first S] [--no-gifts] [--catch-all] [--starter NAME] [--show SEED]
+
+TREE and DUMP are as for team_sets.py. Nothing walks: the encounters are rolled from the hack's own
+encounter tables, and each run is a seed, so a run can be made again exactly.
+
+The rules (standard Nuzlocke):
+- the first Pokemon met in each area is the only one that area gives; a failed catch spends it. Areas are the
+  game's own (Union Cave is one area, all floors). An area is met at the first boss by which the story has
+  passed through it and the player has a way to meet something there: walking first, then surfing, then the
+  Old Rod and Good Rod as the team sets allow them (team_sets.py's *_v2 sets, the player's way);
+- dupes clause: a Pokemon whose evolution line the player already has is rolled again (up to ten times);
+- the shiny clause does not come up (1 in 8192);
+- a Pokemon that faints is gone for good (in the fights, see --fight);
+- the starter is the player's (chosen at random per seed unless --starter); the gifts are the Togepi egg
+  (from Bugsy on), Bill's Eevee (from Morty on), Cianwood's Shuckle (from Jasmine on) and the Dragon's Den
+  Dratini (from the Elite Four on). --no-gifts leaves them out, as some hardcore rules do.
+
+The catch: the Pokemon is weakened to about a third of its HP and the player throws up to five of the best
+balls they have by then (Poke Balls, Great Balls from one badge, Ultra Balls from three), each caught with
+the game's chance for that catch rate; with a 5% chance each turn that the Pokemon faints or flees first.
+--catch-all catches every one.
+
+The draft, for each boss: every Pokemon still alive, evolved as far as it can by the boss's top level (the
+level cap: by level, friendship or a known move, and by item from seven badges, as the team sets allow), with
+the boss team tool's moves from its level-up moves and the TMs had by then. Each is scored against each of the
+boss's Pokemon: the damage it can do (move power, type, same-type bonus and its attacking stat) over the worst
+the boss's Pokemon can do to it. The six are picked one at a time, each the one that most raises the team's
+best answer to every one of the boss's Pokemon.
+
+The report, per boss: the box's size, and the drafted team's score against the boss as a share of the score of
+the team set built the player's way (the *_v2 sets, which the story bot beats the bosses with), over the
+seeds: the typical run (the median), an unlucky one (the 10th percentile) and the worst seen. --show SEED
+prints that seed's encounters and drafts.
+
+    nuzlocke.py TREE DUMP --fight TEST_ROM OUT [--seeds N] [--first S] [--no-items] [...]
+
+plays each seed's run in the emulator (a build with the test harness, as for rematch_test.py): for each boss in
+turn, the drafted team at the level cap fights it once, with smart turns (STORY_SMART=1), from a save state at
+the bedroom PC as rematch_test.py does. Every one of ours that faints is gone for the rest of the run; a loss
+ends the run there. --no-items is the hardcore rule of no items in battle (the bot's potions are not stocked;
+held items stay). Each fight goes to OUT/nuzlocke.jsonl, and the summary is printed at the end, or at any time
+with --report OUT: per boss, how many runs reached it, how many it ended, and the deaths it cost.
+
+Between bosses, the rivals, the executives and the trainers on the routes are not played, so the runs are kinder
+than a real one: read the deaths as a floor.
+"""
+import argparse
+import os
+import random
+import re
+import statistics
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import smart
+import team_sets
+
+LAND_ODDS = [20, 20, 10, 10, 10, 10, 5, 5, 4, 4, 1, 1]
+WATER_ODDS = [60, 30, 5, 4, 1]
+ROD_ODDS = [40, 30, 15, 10, 5]
+
+# (fight, trainer id, the v2 team set whose places, ways, TMs and badges hold by then)
+FIGHTS = [("Falkner", 20, "falkner_v2"), ("Bugsy", 21, "bugsy_v2"), ("Whitney", 30, "whitney_v2"),
+          ("Morty", 31, "morty_v2"), ("Chuck", 34, "chuck_v2"), ("Jasmine", 33, "jasmine_v2"),
+          ("Pryce", 32, "pryce_v2"), ("Clair", 35, "clair_v2"), ("Will", 245, "elite_four_v2"),
+          ("Koga", 247, "elite_four_v2"), ("Bruno", 418, "elite_four_v2"), ("Karen", 246, "elite_four_v2"),
+          ("Lance", 244, "elite_four_v2")]
+GIFTS = [("TOGEPI", "Bugsy"), ("EEVEE", "Morty"), ("SHUCKLE", "Jasmine"), ("DRATINI", "Will")]
+THROWS, SLIP = 5, 0.05
+
+
+class Nuzlocke:
+    def __init__(self, tree, dump):
+        self.data = team_sets.Data(tree, dump)
+        self.bt = self.data.bt
+        sys.path.insert(0, os.path.join(os.path.dirname(HERE), "tools"))
+        import spoiler_guide
+        self.guide = spoiler_guide.Data(os.path.abspath(tree), os.path.abspath(dump))
+        text = open(os.path.join(tree, "data/Species.c"), encoding="utf-8").read()
+        self.catch_rate, self.types = {}, {}
+        for m in re.finditer(r"^    \[SPECIES_(\w+)\] = \{\n(.*?)^    \},\n", text, re.S | re.M):
+            rate = re.search(r"\.catchRate = (\d+)", m.group(2))
+            types = re.search(r"\.types = \{(.*?)\}", m.group(2))
+            if rate and types:
+                self.catch_rate[m.group(1)] = int(rate.group(1))
+                self.types[m.group(1)] = list(dict.fromkeys(re.findall(r"TYPE_(\w+)", types.group(1))))
+        self.children = {}
+        for child, (parent, method, param) in self.data.parents.items():
+            self.children.setdefault(parent, []).append(child)
+        self.bosses = {}
+        for name, trainer, _ in FIGHTS:
+            label, built, _ = self.bt.build(trainer)
+            self.bosses[name] = built
+        self.areas = self.area_order()
+
+    # ------------------------------------------------------------------ encounters
+
+    def area_order(self):
+        """[(fight, [area, ...])]: the areas first met before each fight, with their encounter tables."""
+        tables = {}
+        for t in self.guide.encounters:
+            area, place = self.guide.place(t["code"])
+            tables.setdefault(area, []).append((place, t))
+        seen, out = set(), []
+        for fight, _, set_name in FIGHTS:
+            spec = team_sets.SETS[set_name]
+            new = []
+            for area, entries in tables.items():
+                if area in seen:
+                    continue
+                usable = [(place, t) for place, t in entries if place in spec["places"] and self.ways(t, spec["ways"])]
+                if usable:
+                    usable.sort(key=lambda e: spec["places"].index(e[0]))
+                    new.append((area, usable))
+                    seen.add(area)
+            new.sort(key=lambda a: min(spec["places"].index(p) for p, _ in a[1]))
+            out.append((fight, new))
+        return out
+
+    @staticmethod
+    def ways(t, allowed):
+        out = []
+        if t["land"] and "walking" in allowed:
+            out.append("walking")
+        if t["surf"] and "surfing" in allowed:
+            out.append("surfing")
+        if t["old"] and "old rod" in allowed:
+            out.append("old rod")
+        if t["good"] and "good rod" in allowed:
+            out.append("good rod")
+        return out
+
+    def meet(self, rng, entries, allowed):
+        """The first Pokemon met in an area: (species, level, how)."""
+        for place, t in entries:
+            for how in self.ways(t, allowed):
+                if how == "walking":
+                    part = rng.choice(["Morning", "Day", "Night"])
+                    i = rng.choices(range(len(LAND_ODDS)), LAND_ODDS)[0]
+                    return t["land"][part][i], t["levels"][i], how
+                slots, odds = {"surfing": (t["surf"], WATER_ODDS), "old rod": (t["old"], ROD_ODDS),
+                               "good rod": (t["good"], ROD_ODDS)}[how]
+                i = rng.choices(range(len(slots)), odds[:len(slots)])[0]
+                low, high, name = slots[i]
+                return name, rng.randint(low, high), how
+        return None
+
+    def base(self, name):
+        return self.data.line(name)[-1][0]
+
+    def catch(self, rng, name, badges):
+        ball = 2.0 if badges >= 3 else 1.5 if badges >= 1 else 1.0
+        a = min(255.0, (3 - 2 / 3.0) / 3 * self.catch_rate.get(name, 45) * ball)
+        p = a / 255.0
+        for _ in range(THROWS):
+            if rng.random() < SLIP:
+                return False
+            if rng.random() < p:
+                return True
+        return False
+
+    def roll(self, seed, gifts=True, catch_all=False, starter=None):
+        """One run's box as it grows: [(fight, [caught before it], [log lines])]."""
+        rng = random.Random(seed)
+        start = starter or rng.choice(sorted(team_sets.STARTERS))
+        box, lines = [start], set(self.base(start) for _ in [0])
+        log = ["New Bark Town: %s (starter)" % start.title()]
+        out = []
+        for fight, areas in self.areas:
+            spec = team_sets.SETS[dict((f, s) for f, _, s in FIGHTS)[fight]]
+            if gifts:
+                for gift, when in GIFTS:
+                    if when == fight and self.base(gift) not in lines:
+                        box.append(gift)
+                        lines.add(self.base(gift))
+                        log.append("gift: %s" % gift.title())
+            for area, entries in areas:
+                met = None
+                for _ in range(10):
+                    met = self.meet(rng, entries, spec["ways"])
+                    if met and self.base(met[0]) not in lines:
+                        break
+                if not met or self.base(met[0]) in lines:
+                    log.append("%s: only dupes" % area)
+                    continue
+                name, level, how = met
+                caught = catch_all or self.catch(rng, name, spec["badges"])
+                log.append("%s: %s Lv. %d (%s)%s" % (area, name.title(), level, how, "" if caught else ", got away"))
+                lines.add(self.base(name))       # met is spent either way; dupes clause by line
+                if caught:
+                    box.append(name)
+            out.append((fight, list(box), list(log)))
+        return start, out
+
+    # ------------------------------------------------------------------ the draft
+
+    def evolve(self, name, spec):
+        """As far as the line can evolve by the set's level, by the team sets' rules."""
+        best = name
+        frontier = [name]
+        while frontier:
+            nxt = []
+            for n in frontier:
+                for child in self.children.get(n, []):
+                    trial = dict(spec, team=[child], moves={}, gifts=[self.base(child)])
+                    if not self.data.check("nuzlocke", trial):
+                        nxt.append(child)
+            if nxt:
+                best = nxt[0]
+            frontier = nxt
+        return best
+
+    def stats(self, name, level):
+        s = self.data.species[name]["stats"]
+        core = lambda k: (2 * s[k] + 15) * level // 100 + 5
+        return dict(hp=(2 * s["hp"] + 15) * level // 100 + level + 10, attack=core("attack"), defense=core("defense"),
+                    spAttack=core("spAttack"), spDefense=core("spDefense"), speed=core("speed"))
+
+    def damage(self, attacker, atk_types, atk_stats, moves, defender_types, def_stats):
+        """The most damage one move does, as a share of the defender's HP (a rough Gen 4 damage formula)."""
+        best = 0.0
+        for m in moves:
+            mv = self.bt.MOVES.get(m)
+            if not mv or mv["split"] == "STATUS" or mv["power"] <= 1:
+                continue
+            phys = mv["split"] == "PHYSICAL"
+            a = atk_stats["attack" if phys else "spAttack"]
+            d = def_stats["defense" if phys else "spDefense"]
+            level = atk_stats["level"]
+            dmg = ((2 * level / 5 + 2) * mv["power"] * a / d / 50 + 2)
+            dmg *= 1.5 if mv["type"] in atk_types else 1
+            dmg *= smart.hit(mv["type"], defender_types) * mv["accuracy"] / 100.0 if mv["accuracy"] else smart.hit(mv["type"], defender_types)
+            best = max(best, dmg / def_stats["hp"])
+        return best
+
+    def matchup(self, name, level, spec, foe):
+        """How well one of ours does against one of the boss's: our share of its HP per hit over its share of
+        ours, with speed as a tiebreak."""
+        me = dict(self.stats(name, level), level=level)
+        them = dict(self.stats(foe["species"], foe["level"]), level=foe["level"])
+        mine = self.data.moves(name, dict(spec, level=level))
+        out = self.damage(name, self.types[name], me, mine, self.types[foe["species"]], them)
+        back = self.damage(foe["species"], self.types[foe["species"]], them, foe["moves"], self.types[name], me)
+        faster = 1.15 if me["speed"] > them["speed"] else 1.0
+        return out * faster / max(back, 0.05)
+
+    def draft(self, box, fight, spec, level):
+        """Six (or fewer) from the box against the boss: [(species, score against each of the boss's)]."""
+        spec = dict(spec, level=level)
+        foes = self.bosses[fight]
+        table = {}
+        for name in box:
+            evolved = self.evolve(name, spec)
+            table[evolved] = [self.matchup(evolved, level, spec, f) for f in foes]
+        team, left = [], set(table)
+
+        def gain(n):
+            cand = team + [n]
+            return sum(max(table[c][i] for c in cand) for i in range(len(foes))) + 0.01 * sum(table[n])
+        while left and len(team) < 6:
+            pick = max(sorted(left), key=gain)
+            team.append(pick)
+            left.discard(pick)
+        return team, {n: table[n] for n in team}
+
+    def team_score(self, team, fight, spec, level):
+        foes = self.bosses[fight]
+        spec = dict(spec, level=level)
+        table = {n: [self.matchup(n, level, spec, f) for f in foes] for n in team}
+        return sum(max(table[n][i] for n in team) for i in range(len(foes))) / len(foes)
+
+
+def level_cap(nz, fight):
+    return max(f["level"] for f in nz.bosses[fight])
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("tree")
+    ap.add_argument("dump")
+    ap.add_argument("--seeds", type=int, default=50)
+    ap.add_argument("--first", type=int, default=1)
+    ap.add_argument("--no-gifts", action="store_true")
+    ap.add_argument("--catch-all", action="store_true")
+    ap.add_argument("--starter")
+    ap.add_argument("--show", type=int)
+    ap.add_argument("--fight", nargs=2, metavar=("TEST_ROM", "OUT"))
+    ap.add_argument("--no-items", action="store_true")
+    ap.add_argument("--report")
+    args = ap.parse_args()
+    if args.report:
+        return report(args.report)
+    if args.fight:
+        os.environ["STORY_SMART"] = "1"
+        if args.no_items:
+            os.environ["STORY_SMART_POTIONS"] = "0"
+    nz = Nuzlocke(args.tree, args.dump)
+    if args.fight:
+        return fight_runs(nz, args)
+    sets = dict((f, s) for f, _, s in FIGHTS)
+    reference = {}
+    for fight, _, set_name in FIGHTS:
+        spec = team_sets.SETS[set_name]
+        reference[fight] = nz.team_score(spec["team"], fight, spec, level_cap(nz, fight))
+    seeds = [args.show] if args.show is not None else range(args.first, args.first + args.seeds)
+    results = {f: [] for f, _, _ in FIGHTS}
+    for seed in seeds:
+        start, run = nz.roll(seed, gifts=not args.no_gifts, catch_all=args.catch_all, starter=args.starter)
+        if args.show is not None:
+            print("seed %d, starter %s" % (seed, start.title()))
+        logged = 0
+        for fight, box, log in run:
+            spec = team_sets.SETS[sets[fight]]
+            level = level_cap(nz, fight)
+            team, _ = nz.draft(box, fight, spec, level)
+            score = nz.team_score(team, fight, spec, level) / reference[fight] if team else 0
+            results[fight].append((score, len(box), seed, team))
+            if args.show is not None:
+                for line in log[logged:]:
+                    print("    " + line)
+                logged = len(log)
+                print("  %-8s Lv. %d, box %d: %s  (%.0f%% of the v2 set)" % (
+                    fight, level, len(box), ", ".join(n.title() for n in team), 100 * score))
+    if args.show is not None:
+        return
+    print("| Fight | Cap | Box (median) | Typical | Unlucky (10th pct) | Worst seen | Worst seed's team |")
+    print("|---|--:|--:|--:|--:|--:|---|")
+    for fight, _, _ in FIGHTS:
+        rows = sorted(results[fight])
+        scores = [r[0] for r in rows]
+        worst = rows[0]
+        tenth = scores[max(0, len(scores) // 10 - 1)] if len(scores) >= 10 else scores[0]
+        print("| %s | %d | %d | %.0f%% | %.0f%% | %.0f%% | %s (seed %d) |" % (
+            fight, level_cap(nz, fight), statistics.median(r[1] for r in rows), 100 * statistics.median(scores),
+            100 * tenth, 100 * worst[0], ", ".join(n.title() for n in worst[3]), worst[2]))
+
+
+# ---------------------------------------------------------------------- fights
+
+def fight_runs(nz, args):
+    import json
+    import rematch_test
+    import story_bot
+    rom, out = args.fight
+    os.makedirs(out, exist_ok=True)
+    state = os.path.join(out, "bedroom.dst")
+    if not os.path.exists(state):
+        # in a process of its own: a second emulator in this one would not start
+        import subprocess
+        subprocess.run([sys.executable, "-c", "import sys; sys.path.insert(0, %r); import battle_test; "
+                        "battle_test.Game(%r).make_state(%r)" % (HERE, rom, state)], check=True)
+    bot = story_bot.Bot(rom, args.tree, args.dump, out)
+    record_path = os.path.join(out, "battles.jsonl")
+    sets = dict((f, s) for f, _, s in FIGHTS)
+    by_upper = {}
+    for key, sp in nz.data.species.items():
+        by_upper[key] = key
+        by_upper[sp["name"].upper()] = key
+    log = open(os.path.join(out, "nuzlocke.jsonl"), "a")
+    for seed in range(args.first, args.first + args.seeds):
+        start, run = nz.roll(seed, gifts=not args.no_gifts, catch_all=args.catch_all, starter=args.starter)
+        dead = set()               # evolution lines lost
+        for fight, box, _ in run:
+            trainer = dict((f, tid) for f, tid, _ in FIGHTS)[fight]
+            alive = [n for n in box if nz.base(n) not in dead]
+            spec = team_sets.SETS[sets[fight]]
+            level = level_cap(nz, fight)
+            team, _ = nz.draft(alive, fight, spec, level)
+            if not team:
+                entry = dict(seed=seed, fight=fight, result="no team", team=[], deaths=[], box=len(alive))
+                log.write(json.dumps(entry) + "\n")
+                log.flush()
+                print(entry, flush=True)
+                break
+            team_sets.SETS["nuzlocke"] = dict(spec, team=team, moves={}, items={}, level=level)
+            bot.rematch_set, bot.rematch_level = "nuzlocke", level
+            before = sum(1 for _ in open(record_path)) if os.path.exists(record_path) else 0
+            result = rematch_test.fight(bot, state, trainer)
+            if result == "stuck":     # once more: a stuck bot is not the boss's doing
+                before = sum(1 for _ in open(record_path)) if os.path.exists(record_path) else 0
+                result = rematch_test.fight(bot, state, trainer)
+            records = [json.loads(line) for line in list(open(record_path))[before:]] if os.path.exists(record_path) else []
+            deaths = []
+            for r in records:
+                for k in r["kos"]:
+                    if k["side"] == "player" and isinstance(k["fainted"], str):
+                        name = by_upper.get(k["fainted"].upper().replace(" ", "_"), k["fainted"])
+                        if name in team and name not in deaths:
+                            deaths.append(name)
+            killers = [k["by"] for r in records for k in r["kos"] if k["side"] == "player" and isinstance(k.get("by"), str)]
+            dead.update(nz.base(n) for n in deaths)
+            entry = dict(seed=seed, fight=fight, result=result, team=team, deaths=deaths, by=killers, box=len(alive),
+                         level=level, starter=start, items=not args.no_items, gifts=not args.no_gifts)
+            log.write(json.dumps(entry) + "\n")
+            log.flush()
+            print("seed %d %-8s %-5s team %s; lost %s" % (seed, fight, result, ", ".join(n.title() for n in team),
+                                                           ", ".join(n.title() for n in deaths) or "none"), flush=True)
+            if result != "won":
+                break
+    log.close()
+    report(out)
+
+
+def report(out):
+    import collections
+    import json
+    rows = [json.loads(line) for line in open(os.path.join(out, "nuzlocke.jsonl")) if line.strip()]
+    runs = sorted({r["seed"] for r in rows})
+    print("%d runs" % len(runs))
+    print("| Fight | Runs reaching it | Ended here | Deaths per run (avg) | Deaths, worst run | Took the most |")
+    print("|---|--:|--:|--:|--:|---|")
+    for fight, _, _ in FIGHTS:
+        here = [r for r in rows if r["fight"] == fight]
+        if not here:
+            continue
+        ended = sum(1 for r in here if r["result"] != "won")
+        deaths = [len(r["deaths"]) for r in here]
+        took = collections.Counter(b for r in here for b in r.get("by", []))
+        print("| %s | %d | %d | %.1f | %d | %s |" % (fight, len(here), ended, sum(deaths) / len(deaths), max(deaths),
+              ", ".join("%s %d" % (k.title(), v) for k, v in took.most_common(3))))
+    finished = [s for s in runs if any(r["seed"] == s and r["fight"] == FIGHTS[-1][0] and r["result"] == "won" for r in rows)]
+    print("\nruns that beat Lance: %d of %d" % (len(finished), len(runs)))
+
+
+if __name__ == "__main__":
+    main()
