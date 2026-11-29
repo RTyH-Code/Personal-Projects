@@ -1,5 +1,38 @@
 # Changelog
 
+## v1.13
+
+- What only the Game Corners' coins bought, for money (patch 0049): Swords
+  Dance, Double Team, Endure, Substitute, Gyro Ball, Thunderbolt, Flamethrower,
+  Ice Beam and Giga Impact on Goldenrod 5F in badge tiers, and the Silk Scarf,
+  Wide Lens, Zoom Lens and Metronome on Goldenrod 4F.
+- Raikou and Entei no longer roam (patch 0050): once the Burned Tower scene
+  wakes them, each waits in B1F where it slept, at Lv. 46. Caught, it is gone;
+  beaten or fled from, it is back after the next Hall of Fame. Saves that
+  woke them in an earlier version keep them roaming.
+- Bruno and Karen are gentler (patch 0051). Bruno's Annihilape is now a
+  Poliwrath; Karen's Gengar is a Spiritomb with no set-up move, and her
+  Tyranitar an Absol without Swords Dance. With teams built the player's way
+  at Lv. 55, the test bot had beaten Bruno about 1 time in 11 and Karen 1 in
+  7; with the new teams it beat Bruno on its second try and Karen on its
+  first. Their second-round teams keep the originals.
+- Played in the emulator: the shop rows for the new stock, the beasts (hidden
+  while asleep and once caught, a Lv. 46 battle, gone after it), and the
+  Pokégear radio's Pokémon Music check waiting for the Champion
+  (`playtest/champion_test.py`).
+- The full story played again, bedroom to Red (`playtest/story_bot.py`):
+  to Blackthorn with the bot's plain settings and counter teams, from Clair on
+  with smart turns and teams built the player's way. Three fixes to the bot,
+  none to the game: the Farfetch'd twigs are stepped on again when a wild
+  battle has calmed the bird, the red Gyarados gets ten tries, and Mt.
+  Silver's snow under a ledge is no longer taken for a message box.
+
+This changes Bruno's and Karen's teams, the Burned Tower B1F's scripts and
+people, the Hall of Fame script, item prices and shop lists. Roamers already
+loose in a save keep roaming. A save made in v1.12 on Route 29 loaded in
+v1.13, won two wild battles, and the game saved again
+(`playtest/save_carry.py`).
+
 ## v1.12
 
 - Scyther and Pinsir wild in the National Park (patch 0047): 5% and 4% at any
