@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- Pryce's Lapras and Karen's Weavile are gentler (patch 0053). Lapras has
+  Body Slam and Mist in place of Thunderbolt and Sing; Weavile has Quick
+  Attack in place of Swords Dance. In Nuzlocke drafts fought against each boss
+  on its own, wins against Pryce went from 6 of 20 to 11, and Lapras's share
+  of the deaths from 46 lives to 16; Karen's wins stayed about the same (11 to
+  12) with Weavile taking 26 lives instead of 35. Their second rounds are
+  unchanged.
+
 ## v1.14
 
 - Falkner's Noctowl is gentler (patch 0052): Confusion, Peck, Growl and

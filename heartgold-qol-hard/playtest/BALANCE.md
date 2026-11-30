@@ -896,3 +896,22 @@ did not end the run. Twenty seeds, 160 fights, on the v1.14 test build.
 Where one Pokemon takes 40% or more of the lives (Pryce's Lapras, Lance's Dragonites) the boss is the likelier
 cause; where the deaths spread over three or four (Clair, Will, Koga) the bot's play is. The Lapras's Thunderbolt
 and Sing beat the Gyarados, Kingler and Ampharos most drafts bring to Pryce.
+
+## Pryce's Lapras and Karen's Weavile made gentler (patch 0053)
+
+Pryce's Lapras loses Thunderbolt and Sing for Body Slam and Mist; Karen's Weavile, which had picked its own moves
+with Swords Dance among them, gets Knock Off, Ice Punch, Poison Jab and Quick Attack. Their second rounds keep the
+full sets. The same twenty seeds as above, `--fresh --only Pryce,Karen,Lance`:
+
+| Boss | Wins before | Wins after | Deaths per fight | Took the most, after |
+|---|--:|--:|--:|---|
+| Pryce | 6 of 20 | 11 of 20 | 5.4 → 4.5 | Mamoswine 32, Jynx 22, Lapras 16 |
+| Karen | 11 of 20 | 12 of 20 | 4.8 → 4.8 | Weavile 26, Absol 21, Spiritomb 17 |
+
+Lapras went from 46 lives to 16, and no one of Pryce's now takes more than a third. Karen wins about as often,
+but her deaths spread over three Pokemon instead of falling on Weavile. The story bot beat Pryce and Karen on its
+first try with both changes.
+
+Lance's first Dragonite without Roost and the second with Dragon Claw in place of Outrage was tried in the same
+runs and made him harder: 2 wins of 20, Dragonite 48 lives. Outrage locks the Dragonite in and confuses it, which
+the drafts could play around; Dragon Claw has no such cost. Lance is not changed by this patch.

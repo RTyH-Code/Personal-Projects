@@ -1,0 +1,62 @@
+From 73d2dcf72663261e8ed5eb15cce2ec9defc16638 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 30 Nov 2026 11:30:57 +0000
+Subject: [PATCH] Boss teams: Pryce's Lapras without Thunderbolt or Sing,
+ Karen's Weavile without Swords Dance
+
+In Nuzlocke drafts fought on their own (playtest/BALANCE.md), Lapras took 43% of the lives lost to Pryce and Weavile 36% of those lost to Karen. Lapras gets Body Slam and Mist, Weavile Quick Attack. Their second rounds keep the full sets.
+---
+ data/Trainers.c          | 4 ++--
+ tools/hack/boss_teams.py | 7 +++++--
+ 2 files changed, 7 insertions(+), 4 deletions(-)
+
+diff --git a/data/Trainers.c b/data/Trainers.c
+index e64dcf525..882fc530a 100644
+--- a/data/Trainers.c
++++ b/data/Trainers.c
+@@ -1487,7 +1487,7 @@ const TrainerData sTrainerData[] = {
+                 .level = 41,
+                 .species = SPECIES_LAPRAS,
+                 .item = ITEM_SITRUS_BERRY,
+-                .moves = { MOVE_SURF, MOVE_ICE_BEAM, MOVE_THUNDERBOLT, MOVE_SING },
++                .moves = { MOVE_SURF, MOVE_ICE_BEAM, MOVE_BODY_SLAM, MOVE_MIST },
+                 .ability = ABILITY_WATER_ABSORB,
+                 .setIvs = { 31, 31, 31, 31, 31, 31 },
+                 .setEvs = { 252, 0, 4, 0, 252, 0 },
+@@ -10362,7 +10362,7 @@ const TrainerData sTrainerData[] = {
+                 .level = 53,
+                 .species = SPECIES_WEAVILE,
+                 .item = ITEM_RAZOR_CLAW,
+-                .moves = { MOVE_KNOCK_OFF, MOVE_ICE_PUNCH, MOVE_POISON_JAB, MOVE_SWORDS_DANCE },
++                .moves = { MOVE_KNOCK_OFF, MOVE_ICE_PUNCH, MOVE_POISON_JAB, MOVE_QUICK_ATTACK },
+                 .ability = ABILITY_PRESSURE,
+                 .setIvs = { 31, 31, 31, 31, 31, 31 },
+                 .setEvs = { 4, 252, 0, 252, 0, 0 },
+diff --git a/tools/hack/boss_teams.py b/tools/hack/boss_teams.py
+index e027d220c..6577b49da 100644
+--- a/tools/hack/boss_teams.py
++++ b/tools/hack/boss_teams.py
+@@ -326,7 +326,9 @@ TEAMS = {
+         ("SNEASEL", 40, "RAZOR_CLAW", None, {}),
+         ("JYNX", 40, "WISE_GLASSES", ["ICE_BEAM", "PSYCHIC", "ENERGY_BALL", "FAKE_OUT"], {}),
+         ("DEWGONG", 40, "LEFTOVERS", None, {"ability": "THICK_FAT", "spread": "bulky"}),
+-        ("LAPRAS", 41, "SITRUS_BERRY", ["SURF", "ICE_BEAM", "THUNDERBOLT", "SING"], {"spread": "bulky"}),
++        # no Thunderbolt or Sing: they beat the Water and Electric types drafted against Pryce, and Lapras took
++        # 43% of the lives in Nuzlocke drafts (playtest/BALANCE.md)
++        ("LAPRAS", 41, "SITRUS_BERRY", ["SURF", "ICE_BEAM", "BODY_SLAM", "MIST"], {"spread": "bulky"}),
+         ("MAMOSWINE", 42, "NEVER_MELT_ICE", None, {}),
+     ]),
+     35: ("Clair", [EXTRA, TUNED], [
+@@ -366,7 +368,8 @@ TEAMS = {
+     ]),
+     246: ("Karen", [EXTRA, TUNED], [
+         ("HONCHKROW", 53, "SHARP_BEAK", ["NIGHT_SLASH", "BRAVE_BIRD", "SUCKER_PUNCH", "ROOST"], {}),
+-        ("WEAVILE", 53, "RAZOR_CLAW", None, {}),
++        # no Swords Dance: Weavile took twice the lives of anything else of Karen's in Nuzlocke drafts
++        ("WEAVILE", 53, "RAZOR_CLAW", ["KNOCK_OFF", "ICE_PUNCH", "POISON_JAB", "QUICK_ATTACK"], {}),
+         # Spiritomb and Absol in place of Gengar and Tyranitar: the two took two or three of the team each, every
+         # loss (the bot won 1 of about 7 tries); both stay in her second round
+         ("SPIRITOMB", 53, "LEFTOVERS", ["SHADOW_BALL", "DARK_PULSE", "PSYCHIC", "CONFUSE_RAY"], {"spread": "bulky"}),
+-- 
+2.43.0
+
