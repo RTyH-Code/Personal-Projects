@@ -35,7 +35,7 @@ the team set built the player's way (the *_v2 sets, which the story bot beats th
 seeds: the typical run (the median), an unlucky one (the 10th percentile) and the worst seen. --show SEED
 prints that seed's encounters and drafts.
 
-    nuzlocke.py TREE DUMP --fight TEST_ROM OUT [--seeds N] [--first S] [--no-items] [...]
+    nuzlocke.py TREE DUMP --fight TEST_ROM OUT [--seeds N] [--first S] [--no-items] [--fresh] [--from FIGHT] [...]
 
 plays each seed's run in the emulator (a build with the test harness, as for rematch_test.py): for each boss in
 turn, the drafted team at the level cap fights it once, with smart turns (STORY_SMART=1), from a save state at
@@ -43,6 +43,10 @@ the bedroom PC as rematch_test.py does. Every one of ours that faints is gone fo
 ends the run there. --no-items is the hardcore rule of no items in battle (the bot's potions are not stocked;
 held items stay). Each fight goes to OUT/nuzlocke.jsonl, and the summary is printed at the end, or at any time
 with --report OUT: per boss, how many runs reached it, how many it ended, and the deaths it cost.
+
+--fresh fights every boss with the whole box caught by then, as if no one had died before it, and a loss does
+not end the run: each boss on its own, for the bosses the runs seldom reach (in the report, "Ended here" is
+then the losses). --from FIGHT skips the bosses before it.
 
 Between bosses, the rivals, the executives and the trainers on the routes are not played, so the runs are kinder
 than a real one: read the deaths as a floor.
@@ -290,6 +294,8 @@ def main():
     ap.add_argument("--show", type=int)
     ap.add_argument("--fight", nargs=2, metavar=("TEST_ROM", "OUT"))
     ap.add_argument("--no-items", action="store_true")
+    ap.add_argument("--fresh", action="store_true")
+    ap.add_argument("--from", dest="start", metavar="FIGHT")
     ap.add_argument("--report")
     args = ap.parse_args()
     if args.report:
@@ -364,7 +370,10 @@ def fight_runs(nz, args):
     for seed in range(args.first, args.first + args.seeds):
         start, run = nz.roll(seed, gifts=not args.no_gifts, catch_all=args.catch_all, starter=args.starter)
         dead = set()               # evolution lines lost
+        names = [f for f, _, _ in FIGHTS]
         for fight, box, _ in run:
+            if args.start and names.index(fight) < names.index(args.start):
+                continue
             trainer = dict((f, tid) for f, tid, _ in FIGHTS)[fight]
             alive = [n for n in box if nz.base(n) not in dead]
             spec = team_sets.SETS[sets[fight]]
@@ -392,14 +401,16 @@ def fight_runs(nz, args):
                         if name in team and name not in deaths:
                             deaths.append(name)
             killers = [k["by"] for r in records for k in r["kos"] if k["side"] == "player" and isinstance(k.get("by"), str)]
-            dead.update(nz.base(n) for n in deaths)
+            if not args.fresh:
+                dead.update(nz.base(n) for n in deaths)
             entry = dict(seed=seed, fight=fight, result=result, team=team, deaths=deaths, by=killers, box=len(alive),
-                         level=level, starter=start, items=not args.no_items, gifts=not args.no_gifts)
+                         level=level, starter=start, items=not args.no_items, gifts=not args.no_gifts,
+                         fresh=args.fresh)
             log.write(json.dumps(entry) + "\n")
             log.flush()
             print("seed %d %-8s %-5s team %s; lost %s" % (seed, fight, result, ", ".join(n.title() for n in team),
                                                            ", ".join(n.title() for n in deaths) or "none"), flush=True)
-            if result != "won":
+            if result != "won" and not args.fresh:
                 break
     log.close()
     report(out)
