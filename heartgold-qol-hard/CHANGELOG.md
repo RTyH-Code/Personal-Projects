@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v1.15
 
 - Pryce's Lapras and Karen's Weavile are gentler (patch 0053). Lapras has
   Body Slam and Mist in place of Thunderbolt and Sing; Weavile has Quick
@@ -9,6 +9,14 @@
   of the deaths from 46 lives to 16; Karen's wins stayed about the same (11 to
   12) with Weavile taking 26 lives instead of 35. Their second rounds are
   unchanged.
+- Lance is unchanged. Five versions of his team (without Roost, Dragon Claw
+  for Outrage, the Dragonites two levels lower, Oran Berries, a Flygon for one
+  Dragonite) all won about 5 of 20 Nuzlocke fights, as the original did
+  (`playtest/BALANCE.md`).
+
+This changes Pryce's and Karen's teams only. A save made in v1.14 on Route 29
+loaded in v1.15, won two wild battles, and the game saved again
+(`playtest/save_carry.py`).
 
 ## v1.14
 

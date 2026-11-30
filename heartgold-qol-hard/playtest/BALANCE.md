@@ -915,3 +915,22 @@ first try with both changes.
 Lance's first Dragonite without Roost and the second with Dragon Claw in place of Outrage was tried in the same
 runs and made him harder: 2 wins of 20, Dragonite 48 lives. Outrage locks the Dragonite in and confuses it, which
 the drafts could play around; Dragon Claw has no such cost. Lance is not changed by this patch.
+
+## Lance, five ways (v1.15 leaves him as he is)
+
+The same twenty seeds, `--fresh --only Lance`, against five versions of his team:
+
+| Lance | Wins | Deaths per fight | Took the most |
+|---|--:|--:|---|
+| As he is | 7 of 20 | 5.5 | Dragonite 44, Kingdra 30, Charizard 18 |
+| First Dragonite without Roost (Wing Attack) | 5 of 20 | 5.5 | Dragonite 42, Gyarados 26, Kingdra 25 |
+| That, and Dragon Claw for the second's Outrage | 2 of 20 | 5.8 | Dragonite 48, Kingdra 30, Charizard 17 |
+| Both Dragonites two levels lower (55, 56) | 5 of 20 | 5.5 | Dragonite 42, Kingdra 23, Gyarados 21 |
+| Both Dragonites with an Oran Berry | 4 of 20 | 5.7 | Dragonite 54, Gyarados 22, Kingdra 22 |
+| A Flygon (Lv. 57) for the first Dragonite | 5 of 20 | 5.4 | Dragonite 31, Flygon 25, Kingdra 21 |
+
+Over the 120 fights a seed won against one version and lost to the next with no pattern, so twenty fights cannot
+tell two or three wins apart. Only Dragon Claw stood out, the wrong way: Outrage's lock and confusion are what
+the drafts play around. Taking a Dragonite out moved its share to the Flygon. The deaths fall on the whole team
+against what a Nuzlocke draft has by then, and the story bot beats him at its first try, so he stays the hardest
+fight of the League.
