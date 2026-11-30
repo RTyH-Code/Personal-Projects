@@ -1,0 +1,44 @@
+From fff7a6c0733fb801bd2f89e34ca0e31974ffa814 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 30 Nov 2026 05:17:24 +0000
+Subject: [PATCH] Boss teams: Falkner's Noctowl without Roost, Reflect or its
+ Sitrus Berry
+
+---
+ data/Trainers.c          | 4 ++--
+ tools/hack/boss_teams.py | 4 +++-
+ 2 files changed, 5 insertions(+), 3 deletions(-)
+
+diff --git a/data/Trainers.c b/data/Trainers.c
+index a013ae1da..e64dcf525 100644
+--- a/data/Trainers.c
++++ b/data/Trainers.c
+@@ -873,8 +873,8 @@ const TrainerData sTrainerData[] = {
+                 .abilitySlot = TRAINER_POKEMON_ABILITY_1,
+                 .level = 14,
+                 .species = SPECIES_NOCTOWL,
+-                .item = ITEM_SITRUS_BERRY,
+-                .moves = { MOVE_CONFUSION, MOVE_PECK, MOVE_ROOST, MOVE_REFLECT },
++                .item = ITEM_ORAN_BERRY,
++                .moves = { MOVE_CONFUSION, MOVE_PECK, MOVE_GROWL, MOVE_TACKLE },
+                 .ballSeal = 0,
+             },
+         },
+diff --git a/tools/hack/boss_teams.py b/tools/hack/boss_teams.py
+index 816787b35..e027d220c 100644
+--- a/tools/hack/boss_teams.py
++++ b/tools/hack/boss_teams.py
+@@ -283,7 +283,9 @@ TEAMS = {
+     20: ("Falkner", [], [
+         ("NATU", 11, "ORAN_BERRY", None, {}),
+         ("MURKROW", 12, "ORAN_BERRY", None, {}),
+-        ("NOCTOWL", 14, "SITRUS_BERRY", ["CONFUSION", "PECK", "ROOST", "REFLECT"], {}),
++        # no Roost, Reflect or Sitrus Berry: with them Noctowl outlasted the teams a Nuzlocke has by the first
++        # badge, taking 3.5 lives a run (playtest/BALANCE.md); it still takes the most
++        ("NOCTOWL", 14, "ORAN_BERRY", ["CONFUSION", "PECK", "GROWL", "TACKLE"], {}),
+     ]),
+     21: ("Bugsy", [], [
+         ("SPINARAK", 16, "ORAN_BERRY", None, {}),
+-- 
+2.43.0
+

@@ -499,6 +499,15 @@ party. It is how the Gym Leader rematches are played, which the story bot has no
 STORY_SMART=1 SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy python3 playtest/rematch_test.py /path/to/test.nds /path/to/hack/hg-engine /path/to/original/hg-engine out elite_four_2 80 5 712
 ```
 
+`nuzlocke.py` tests the bosses as Nuzlocke runs, without walking: each area's first encounter is rolled from
+the hack's tables, a team is drafted from what is alive for each boss, and with `--fight` each draft fights the
+boss in the emulator (as `rematch_test.py` does), every faint permanent. Each seed is a run that can be played
+again. `--no-gifts` and `--no-items` add hardcore rules; the module's docstring has the rest.
+
+```bash
+SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy python3 playtest/nuzlocke.py /path/to/hack/hg-engine /path/to/original/hg-engine --fight /path/to/test.nds out --seeds 20
+```
+
 `shop_test.py` shows what the Goldenrod Department Store's 4F clerk sells at
 each badge count (by default 2, 4, 6 and 7, the evolution items' tiers): it
 puts the player at the counter with that many badges, opens Buy and saves

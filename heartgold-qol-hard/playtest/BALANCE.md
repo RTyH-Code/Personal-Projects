@@ -843,3 +843,35 @@ Sucker Punch; no Swords Dance). The second round keeps the originals.
 Lance, kept as he is, beat the set five times at Lv. 55, as before: his Gyarados took five of ours in the
 first loss. The guide's "over 58" still stands for him.
 
+## Nuzlocke runs, and Falkner's Noctowl (patch 0052)
+
+`nuzlocke.py --fight` played 20 seeded Nuzlocke runs through the bosses: each area's first encounter rolled
+and caught (or missed), a team drafted from what was alive for each boss at its top level, smart turns, and
+every Pokemon that fainted gone for good. Route trainers, rivals and executives are not played, so these
+deaths are a floor.
+
+| Boss | Runs reaching it | Ended there | Deaths per run | Took the most |
+|---|--:|--:|--:|---|
+| Falkner | 20 | 5 | 3.5 | Noctowl 51, Murkrow 19 |
+| Bugsy | 15 | 1 | 1.3 | Scyther 14 |
+| Whitney | 14 | 1 | 1.9 | Stantler 14, Miltank 10 |
+| Morty | 13 | 3 | 3.2 | Mismagius 15, Gengar 12 |
+| Chuck | 10 | 2 | 3.3 | Heracross 13, Hitmontop 9 |
+| Jasmine | 8 | 4 | 4.9 | Scizor 14, Magneton 12 |
+| Pryce | 4 | 3 | 5.5 | Lapras 8, Jynx 6 |
+| Clair | 1 | 1 | 6.0 | Flygon 5 |
+
+No run beat Lance. Noctowl's Roost, Reflect and Sitrus Berry outlasted what a first-badge box holds, so two
+changes were played on the same 20 seeds:
+
+| Falkner's last Pokemon | Runs ended at Falkner | Deaths there per run | Its KOs |
+|---|--:|--:|--:|
+| Noctowl: Confusion, Peck, Roost, Reflect, Sitrus Berry (before) | 5 | 3.5 | 51 |
+| Noctowl: Confusion, Peck, Growl, Tackle, Oran Berry (kept) | 4 | 2.4 | 28 |
+| Staravia Lv. 14: Wing Attack, Quick Attack, Growl, Tackle, Intimidate, Sitrus Berry | 6 | 2.6 | 30 |
+
+The Staravia, frailer but harder hitting, took as many lives. The runs that still end at Falkner are boxes
+with nothing for Flying types; past him, both runs reached Pryce at best, the deaths mounting from Morty on.
+The story bot's own team set (falkner_v2 at Lv. 8) beat the new Falkner on its first try, two of ours fainting
+to Noctowl.
+
