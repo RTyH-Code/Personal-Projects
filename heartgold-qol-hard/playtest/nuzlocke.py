@@ -35,7 +35,7 @@ the team set built the player's way (the *_v2 sets, which the story bot beats th
 seeds: the typical run (the median), an unlucky one (the 10th percentile) and the worst seen. --show SEED
 prints that seed's encounters and drafts.
 
-    nuzlocke.py TREE DUMP --fight TEST_ROM OUT [--seeds N] [--first S] [--no-items] [--fresh] [--from FIGHT] [...]
+    nuzlocke.py TREE DUMP --fight TEST_ROM OUT [--seeds N] [--first S] [--no-items] [--fresh] [--from FIGHT] [--only FIGHTS] [...]
 
 plays each seed's run in the emulator (a build with the test harness, as for rematch_test.py): for each boss in
 turn, the drafted team at the level cap fights it once, with smart turns (STORY_SMART=1), from a save state at
@@ -46,7 +46,7 @@ with --report OUT: per boss, how many runs reached it, how many it ended, and th
 
 --fresh fights every boss with the whole box caught by then, as if no one had died before it, and a loss does
 not end the run: each boss on its own, for the bosses the runs seldom reach (in the report, "Ended here" is
-then the losses). --from FIGHT skips the bosses before it.
+then the losses). --from FIGHT skips the bosses before it; --only FIGHT,FIGHT plays just those.
 
 Between bosses, the rivals, the executives and the trainers on the routes are not played, so the runs are kinder
 than a real one: read the deaths as a floor.
@@ -296,6 +296,7 @@ def main():
     ap.add_argument("--no-items", action="store_true")
     ap.add_argument("--fresh", action="store_true")
     ap.add_argument("--from", dest="start", metavar="FIGHT")
+    ap.add_argument("--only", metavar="FIGHT,FIGHT")
     ap.add_argument("--report")
     args = ap.parse_args()
     if args.report:
@@ -373,6 +374,8 @@ def fight_runs(nz, args):
         names = [f for f, _, _ in FIGHTS]
         for fight, box, _ in run:
             if args.start and names.index(fight) < names.index(args.start):
+                continue
+            if args.only and fight not in args.only.split(","):
                 continue
             trainer = dict((f, tid) for f, tid, _ in FIGHTS)[fight]
             alive = [n for n in box if nz.base(n) not in dead]
