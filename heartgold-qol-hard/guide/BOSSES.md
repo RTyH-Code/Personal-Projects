@@ -13,7 +13,7 @@ All boss Pokémon have perfect IVs. From Chuck onward they also have a nature an
 |---|---|---|---|---|
 | Natu | 11 | Oran Berry | Aerial Ace, Silver Wind, Stored Power, Peck | — |
 | Murkrow | 12 | Oran Berry | Aerial Ace, Astonish, Gust, Peck | — |
-| Noctowl | 14 | Sitrus Berry | Confusion, Peck, Roost, Reflect | — |
+| Noctowl | 14 | Oran Berry | Confusion, Peck, Growl, Tackle | — |
 
 *Noctowl Lv. 14 is below its evolution level 20.*
 

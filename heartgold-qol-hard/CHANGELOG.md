@@ -1,5 +1,21 @@
 # Changelog
 
+## v1.14
+
+- Falkner's Noctowl is gentler (patch 0052): Confusion, Peck, Growl and
+  Tackle with an Oran Berry, in place of Roost, Reflect and a Sitrus Berry.
+  In Nuzlocke runs drafted from rolled encounters
+  (`playtest/nuzlocke.py`), it had taken 3.5 lives a run at the first gym;
+  now it takes 2.4, and it is still the one that takes the most. A Staravia in
+  its place was tried and took as many. The story bot still beats Falkner on
+  its first try.
+- The Nuzlocke balance tool (`playtest/nuzlocke.py`): rolled first
+  encounters, a draft for each boss, and permadeath fights in the emulator.
+
+This changes Falkner's team only. A save made in v1.13 on Route 29 loaded in
+v1.14, won two wild battles, and the game saved again
+(`playtest/save_carry.py`).
+
 ## v1.13
 
 - What only the Game Corners' coins bought, for money (patch 0049): Swords
