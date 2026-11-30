@@ -72,7 +72,7 @@ All boss Pokémon have perfect IVs. From Chuck onward they also have a nature an
 | Sneasel | 40 | Razor Claw | Knock Off, Ice Punch, Poison Jab, Swords Dance | Jolly |
 | Jynx | 40 | Wise Glasses | Ice Beam, Psychic, Energy Ball, Fake Out | Timid |
 | Dewgong | 40 | Leftovers | Surf, Ice Beam, Iron Tail, Toxic | Thick Fat, Modest |
-| Lapras | 41 | Sitrus Berry | Surf, Ice Beam, Thunderbolt, Sing | Modest |
+| Lapras | 41 | Sitrus Berry | Surf, Ice Beam, Body Slam, Mist | Modest |
 | Mamoswine | 42 | Never Melt Ice | Ice Fang, Earthquake, Iron Head, Curse | Adamant |
 ### Clair
 
@@ -121,7 +121,7 @@ All boss Pokémon have perfect IVs. From Chuck onward they also have a nature an
 | Pokémon | Lv. | Item | Moves | Ability, nature |
 |---|---|---|---|---|
 | Honchkrow | 53 | Sharp Beak | Night Slash, Brave Bird, Sucker Punch, Roost | Adamant |
-| Weavile | 53 | Razor Claw | Knock Off, Ice Punch, Poison Jab, Swords Dance | Jolly |
+| Weavile | 53 | Razor Claw | Knock Off, Ice Punch, Poison Jab, Quick Attack | Jolly |
 | Spiritomb | 53 | Leftovers | Shadow Ball, Dark Pulse, Psychic, Confuse Ray | Modest |
 | Umbreon | 54 | Leftovers | Payback, Toxic, Moonlight, Confuse Ray | Careful |
 | Absol | 55 | Scope Lens | Night Slash, Megahorn, Stone Edge, Sucker Punch | Super Luck, Adamant |

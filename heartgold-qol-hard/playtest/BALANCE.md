@@ -875,3 +875,62 @@ with nothing for Flying types; past him, both runs reached Pryce at best, the de
 The story bot's own team set (falkner_v2 at Lv. 8) beat the new Falkner on its first try, two of ours fainting
 to Noctowl.
 
+
+## Nuzlocke, the late bosses each on their own (`--fresh`)
+
+The permadeath runs never got past Clair, so `nuzlocke.py --fight --fresh --from Jasmine` fought each boss from
+Jasmine to Lance with a team drafted from the whole box caught by then, as if no one had died before it; a loss
+did not end the run. Twenty seeds, 160 fights, on the v1.14 test build.
+
+| Boss | Wins | Deaths per fight | Deaths in a win | Top killer's share | Took the most |
+|---|--:|--:|--:|--:|---|
+| Jasmine | 14 of 20 | 3.5 | 2.5 | 37% | Magneton 26, Scizor 23, Steelix 18 |
+| Pryce | 6 of 20 | 5.4 | 4.0 | 43% | Lapras 46, Mamoswine 25, Jynx 20 |
+| Clair | 14 of 20 | 4.5 | 3.8 | 27% | Gabite 24, Gyarados 21, Flygon 18 |
+| Will | 12 of 20 | 3.9 | 2.4 | 29% | Xatu 22, Espeon 14, Slowking 12 |
+| Koga | 17 of 20 | 3.8 | 3.4 | 29% | Weezing 22, Muk 20, Crobat 16 |
+| Bruno | 16 of 20 | 3.6 | 3.0 | 32% | Steelix 23, Hitmonchan 19, Hitmonlee 13 |
+| Karen | 11 of 20 | 4.8 | 3.9 | 36% | Weavile 35, Absol 19, Honchkrow 17 |
+| Lance | 7 of 20 | 5.5 | 4.6 | 40% | Dragonite 44, Kingdra 30, Charizard 18 |
+
+Where one Pokemon takes 40% or more of the lives (Pryce's Lapras, Lance's Dragonites) the boss is the likelier
+cause; where the deaths spread over three or four (Clair, Will, Koga) the bot's play is. The Lapras's Thunderbolt
+and Sing beat the Gyarados, Kingler and Ampharos most drafts bring to Pryce.
+
+## Pryce's Lapras and Karen's Weavile made gentler (patch 0053)
+
+Pryce's Lapras loses Thunderbolt and Sing for Body Slam and Mist; Karen's Weavile, which had picked its own moves
+with Swords Dance among them, gets Knock Off, Ice Punch, Poison Jab and Quick Attack. Their second rounds keep the
+full sets. The same twenty seeds as above, `--fresh --only Pryce,Karen,Lance`:
+
+| Boss | Wins before | Wins after | Deaths per fight | Took the most, after |
+|---|--:|--:|--:|---|
+| Pryce | 6 of 20 | 11 of 20 | 5.4 → 4.5 | Mamoswine 32, Jynx 22, Lapras 16 |
+| Karen | 11 of 20 | 12 of 20 | 4.8 → 4.8 | Weavile 26, Absol 21, Spiritomb 17 |
+
+Lapras went from 46 lives to 16, and no one of Pryce's now takes more than a third. Karen wins about as often,
+but her deaths spread over three Pokemon instead of falling on Weavile. The story bot beat Pryce and Karen on its
+first try with both changes.
+
+Lance's first Dragonite without Roost and the second with Dragon Claw in place of Outrage was tried in the same
+runs and made him harder: 2 wins of 20, Dragonite 48 lives. Outrage locks the Dragonite in and confuses it, which
+the drafts could play around; Dragon Claw has no such cost. Lance is not changed by this patch.
+
+## Lance, five ways (v1.15 leaves him as he is)
+
+The same twenty seeds, `--fresh --only Lance`, against five versions of his team:
+
+| Lance | Wins | Deaths per fight | Took the most |
+|---|--:|--:|---|
+| As he is | 7 of 20 | 5.5 | Dragonite 44, Kingdra 30, Charizard 18 |
+| First Dragonite without Roost (Wing Attack) | 5 of 20 | 5.5 | Dragonite 42, Gyarados 26, Kingdra 25 |
+| That, and Dragon Claw for the second's Outrage | 2 of 20 | 5.8 | Dragonite 48, Kingdra 30, Charizard 17 |
+| Both Dragonites two levels lower (55, 56) | 5 of 20 | 5.5 | Dragonite 42, Kingdra 23, Gyarados 21 |
+| Both Dragonites with an Oran Berry | 4 of 20 | 5.7 | Dragonite 54, Gyarados 22, Kingdra 22 |
+| A Flygon (Lv. 57) for the first Dragonite | 5 of 20 | 5.4 | Dragonite 31, Flygon 25, Kingdra 21 |
+
+Over the 120 fights a seed won against one version and lost to the next with no pattern, so twenty fights cannot
+tell two or three wins apart. Only Dragon Claw stood out, the wrong way: Outrage's lock and confusion are what
+the drafts play around. Taking a Dragonite out moved its share to the Flygon. The deaths fall on the whole team
+against what a Nuzlocke draft has by then, and the story bot beats him at its first try, so he stays the hardest
+fight of the League.
