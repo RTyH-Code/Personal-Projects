@@ -1132,3 +1132,33 @@ None of the three moves her much: one or two fights in eight or twenty, which is
 away, Kingdra takes up: Lv. 47 with Sniper and a Haban Berry, she becomes the top killer in every version.
 The replays show the runs' real trouble: with ten to eighteen left after Pryce and the Radio Tower, the bot's
 six lose to any of these Clairs.
+
+### With the swap, a gentler Kingdra
+
+Three more, each with the swap (the second Dragonair for Gyarados) and Kingdra's moves unchanged:
+
+- **K1**: Kingdra Lv. 47 with Swift Swim (nothing sets rain in her gym) and an Oran Berry, in place of Sniper
+  and the Haban Berry.
+- **K2**: Kingdra Lv. 45, Sniper and Haban Berry kept. Flygon (46) is then her top, so the level cap is 46, and
+  the bot fought at 46 (`nuzlocke.py --cap`).
+- **K3**: both, at cap 46.
+
+| Version | Replay: won | Replay: deaths a fight | Fresh: won | Fresh: deaths a fight |
+|---|--:|--:|--:|--:|
+| Today's | 0/8 | 6.0 | 12/20 | 4.7 |
+| Swap | 2/8 | 5.5 | 13/20 | 4.2 |
+| K1 | 0/8 | 6.0 | 11/20 | 4.7 |
+| K2 | 0/8 | 6.0 | 12/20 | 4.2 |
+| K3 | 0/8 | 6.0 | 14/20 | 3.9 |
+
+| Version | Took the most, replay | Took the most, fresh |
+|---|---|---|
+| K1 | Kingdra 17, Flygon 10, Gabite 10 | Kingdra 27, Dragonair 27, Flygon 20 |
+| K2 | Gabite 15, Kingdra 14, Flygon 9 | Kingdra 22, Flygon 20, Gabite 19 |
+| K3 | Gabite 15, Kingdra 14, Dragonair 10 | Kingdra 19, Dragonair 18, Flygon 16 |
+
+K3 is the gentlest fresh (14 of 20, under four lives a fight), but in the replays every version lost all six,
+every time; Swap's two wins there were luck. Across seven Clairs the replayed boxes never did better than 2 of
+8. Those six came from what the runs had left, such as Dewgong, Espeon, Seaking, Farfetch'd, Weepinbell and
+Ledian; even the teams with Mamoswine or Glalie lost all six. What wears the runs down before her matters more
+than Clair herself.
