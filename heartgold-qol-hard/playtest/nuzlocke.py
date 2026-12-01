@@ -53,6 +53,10 @@ run had left on reaching it, and a seed whose run never reached the boss is skip
 one boss as the runs met it, to set one version of that boss against another. --cap LEVEL fights at that level
 cap in place of the boss's top level in TREE, for a test ROM whose boss has other levels.
 
+--player plays more as a player who has read the boss's team: the lead is the best against the boss's lead,
+each of the six holds the berry the shops sell by then against its worst type among the boss's moves, and the
+bot's switches and replacements weigh the foe's moves, not its types (smart.py, STORY_SMART_PLAYER=1).
+
 Between bosses, the rivals, the executives and the trainers on the routes are not played, so the runs are kinder
 than a real one: read the deaths as a floor. Every fight starts with the team healed, PP and status too, as from
 a Pokemon Center; for the Elite Four, with no Center between them, that stands for the potions, Ethers and
@@ -300,6 +304,32 @@ class Nuzlocke:
             left.discard(pick)
         return team, {n: table[n] for n in team}
 
+    RESIST = dict(FIRE="OCCA", WATER="PASSHO", ELECTRIC="WACAN", GRASS="RINDO", ICE="YACHE", FIGHTING="CHOPLE",
+                  POISON="KEBIA", GROUND="SHUCA", FLYING="COBA", PSYCHIC="PAYAPA", BUG="TANGA", ROCK="CHARTI",
+                  GHOST="KASIB", DRAGON="HABAN", DARK="COLBUR", STEEL="BABIRI", FAIRY="ROSELI")
+
+    def prepare(self, team, fight, spec, level):
+        """As a player who has read the boss's team (--player): the lead is the one that does best against the
+        boss's lead, and each holds a berry the shops sell by then: from six badges the one that halves the type
+        of the boss's moves that hits it super effectively most often (Goldenrod 3F), else a Sitrus Berry."""
+        foes = self.bosses[fight]
+        spec = dict(spec, level=level)
+        team = sorted(team, key=lambda n: -self.matchup(n, level, spec, foes[0]))
+        items = {}
+        for n in team:
+            count = {}
+            for f in foes:
+                for m in f["moves"]:
+                    mv = self.bt.MOVES.get(m)
+                    if mv and mv["split"] != "STATUS" and mv["power"] > 1 and smart.hit(mv["type"], self.types[n]) >= 2:
+                        count[mv["type"]] = count.get(mv["type"], 0) + 1
+            worst = max(sorted(count), key=count.get) if count else None
+            if spec["badges"] >= 6 and worst in self.RESIST:
+                items[n] = self.RESIST[worst] + "_BERRY"
+            elif spec["badges"] >= 4:
+                items[n] = "SITRUS_BERRY"
+        return team, items
+
     def team_score(self, team, fight, spec, level):
         foes = self.bosses[fight]
         spec = dict(spec, level=level)
@@ -328,6 +358,7 @@ def main():
     ap.add_argument("--only", metavar="FIGHT,FIGHT")
     ap.add_argument("--dead-from", metavar="NUZLOCKE_JSONL")
     ap.add_argument("--cap", type=int, metavar="LEVEL")
+    ap.add_argument("--player", action="store_true")
     ap.add_argument("--report")
     args = ap.parse_args()
     if args.report:
@@ -336,6 +367,8 @@ def main():
         os.environ["STORY_SMART"] = "1"
         if args.no_items:
             os.environ["STORY_SMART_POTIONS"] = "0"
+        if args.player:
+            os.environ["STORY_SMART_PLAYER"] = "1"
     nz = Nuzlocke(args.tree, args.dump)
     if args.fight:
         return fight_runs(nz, args)
@@ -430,7 +463,10 @@ def fight_runs(nz, args):
                 log.flush()
                 print(entry, flush=True)
                 break
-            team_sets.SETS["nuzlocke"] = dict(spec, team=team, moves={}, items={}, level=level)
+            items = {}
+            if args.player:
+                team, items = nz.prepare(team, fight, spec, level)
+            team_sets.SETS["nuzlocke"] = dict(spec, team=team, moves={}, items=items, level=level)
             bot.rematch_set, bot.rematch_level = "nuzlocke", level
             before = sum(1 for _ in open(record_path)) if os.path.exists(record_path) else 0
             result = rematch_test.fight(bot, state, trainer)
@@ -450,7 +486,7 @@ def fight_runs(nz, args):
                 dead.update(nz.base(n) for n in deaths)
             entry = dict(seed=seed, fight=fight, result=result, team=team, deaths=deaths, by=killers, box=len(alive),
                          level=level, starter=start, items=not args.no_items, gifts=not args.no_gifts,
-                         fresh=args.fresh)
+                         fresh=args.fresh, player=args.player, held=items)
             log.write(json.dumps(entry) + "\n")
             log.flush()
             print("seed %d %-8s %-5s team %s; lost %s" % (seed, fight, result, ", ".join(n.title() for n in team),
