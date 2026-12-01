@@ -11,7 +11,8 @@ The rules (standard Nuzlocke):
   game's own (Union Cave is one area, all floors). An area is met at the first boss by which the story has
   passed through it and the player has a way to meet something there: walking first, then surfing, then the
   Old Rod and Good Rod as the team sets allow them (team_sets.py's *_v2 sets, the player's way);
-- dupes clause: a Pokemon whose evolution line the player already has is rolled again (up to ten times);
+- dupes clause: a Pokemon whose evolution line the player already has is met again, by any way and in any part
+  of the area, until one is new; an area with nothing new to give gives nothing;
 - the shiny clause does not come up (1 in 8192);
 - a Pokemon that faints is gone for good (in the fights, see --fight);
 - the starter is the player's (chosen at random per seed unless --starter); the gifts are the Togepi egg
@@ -138,8 +139,15 @@ class Nuzlocke:
             out.append("good rod")
         return out
 
-    def meet(self, rng, entries, allowed):
-        """The first Pokemon met in an area: (species, level, how)."""
+    def meet(self, rng, entries, allowed, anyhow=False):
+        """The first Pokemon met in an area: (species, level, how). anyhow: by any way and place the area has
+        (a dupe's retry, as the player may go on looking anywhere in the area), not the first."""
+        if anyhow:
+            pairs = [(place, t, how) for place, t in entries for how in self.ways(t, allowed)]
+            if not pairs:
+                return None
+            place, t, how = rng.choice(pairs)
+            entries, allowed = [(place, t)], (how,)
         for place, t in entries:
             for how in self.ways(t, allowed):
                 if how == "walking":
@@ -152,6 +160,19 @@ class Nuzlocke:
                 low, high, name = slots[i]
                 return name, rng.randint(low, high), how
         return None
+
+    def species_in(self, entries, allowed):
+        """Every Pokemon the area can give by the ways allowed."""
+        out = set()
+        for place, t in entries:
+            for how in self.ways(t, allowed):
+                if how == "walking":
+                    for part in ("Morning", "Day", "Night"):
+                        out.update(n for n in t["land"][part] if n)
+                else:
+                    slots = {"surfing": t["surf"], "old rod": t["old"], "good rod": t["good"]}[how]
+                    out.update(n for _, _, n in slots if n)
+        return out
 
     def base(self, name):
         return self.data.line(name)[-1][0]
@@ -184,10 +205,12 @@ class Nuzlocke:
                         log.append("gift: %s" % gift.title())
             for area, entries in areas:
                 met = None
-                for _ in range(10):
-                    met = self.meet(rng, entries, spec["ways"])
-                    if met and self.base(met[0]) not in lines:
-                        break
+                possible = self.species_in(entries, spec["ways"])
+                if any(self.base(n) not in lines for n in possible):   # else the area has only dupes
+                    for k in range(1000):
+                        met = self.meet(rng, entries, spec["ways"], anyhow=k > 0)
+                        if met and self.base(met[0]) not in lines:
+                            break
                 if not met or self.base(met[0]) in lines:
                     log.append("%s: only dupes" % area)
                     continue

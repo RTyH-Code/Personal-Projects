@@ -88,6 +88,7 @@ AI_HANDLERS = (0x0225E105, 0x0225E405, 0x0225E6FD, 0x0225F3A5, 0x0225F8AD)    # 
 BATTLE_TRAINER_IDS = 0xA0     # BattleSystem.trainerId[4]: who each battler belongs to (0 for a wild Pokemon)
 BATTLE_CONTEXT, BATTLE_MONS, BATTLE_MON_SIZE, BATTLE_MON_HP = 0x30, 0x2D40, 0xC0, 0x4C   # who is out, HP left
 BATTLE_MON_MAX_HP, BATTLE_MON_TYPES = 0x50, 0x24    # and its max HP and two types (moves are four u16 at 0x0C)
+BATTLE_MON_CONDITION = 0x6C                          # its status (STATUS_*: sleep 0-7, poison 8, burn 16, ...)
 BATTLER_ID, BATTLER_IS_AI = 0x194, 0x196          # in OpponentData, after the six handlers at 0
 BATTLE_TRAINERS, TRAINER_SIZE, TRAINER_AI_FLAGS = 0xAC, 0x34, 0x0C      # BattleSystem.trainers[4]
 # The AI cannot answer "Will you switch your Pokemon?", so the bot plays with the Set battle style, as a player can
@@ -113,11 +114,29 @@ SMART = os.environ.get("STORY_SMART", "0") == "1"
 # the AI handlers left to the player there: commands, the party screen (a switch) and replacements after a faint
 SMART_KEEP = [int(x) for x in os.environ.get("STORY_SMART_KEEP", "0,3,4").split(",")]
 SMART_POTIONS = int(os.environ.get("STORY_SMART_POTIONS", "6"))
+# and of the status cures (Full Heals, or before four badges the one-status heals), the same way
+SMART_CURES = int(os.environ.get("STORY_SMART_CURES", os.environ.get("STORY_SMART_POTIONS", "6")))
+# what the hack's marts sell by badges (src/field/mart.c, sBadgeMart): the best potion, and the cures
+POTION_BY_BADGES = [(8, "FULL_RESTORE"), (6, "MAX_POTION"), (4, "HYPER_POTION"), (1, "SUPER_POTION"), (0, "POTION")]
+CURES_BY_BADGES = [(4, ["FULL_HEAL"]), (1, ["AWAKENING", "PARALYZE_HEAL", "ICE_HEAL", "BURN_HEAL", "ANTIDOTE"]),
+                   (0, ["PARALYZE_HEAL", "ANTIDOTE"])]
+# which cure each status takes (the condition word of a battler, at 0x6C: sleep in its low three bits)
+CURE_FOR = dict(sleep="AWAKENING", poison="ANTIDOTE", burn="BURN_HEAL", freeze="ICE_HEAL", paralysis="PARALYZE_HEAL")
 
 
 TRAINER_FLAG_BASE = 0x550
 BLACKTHORN_GYM, MAGMA = "T30GYM0101", 0x2C     # Clair's gym, and its lava's tile behaviour
 
+
+
+def status_name(condition):
+    """A battler's condition word as a status: sleep, poison (or toxic), burn, freeze, paralysis, or None."""
+    if condition & 7:
+        return "sleep"
+    for bit, name in ((0x08, "poison"), (0x10, "burn"), (0x20, "freeze"), (0x40, "paralysis"), (0x80, "poison")):
+        if condition & bit:
+            return name
+    return None
 
 class Stuck(Exception):
     pass
@@ -1302,7 +1321,8 @@ class Bot:
                      items=BATTLE_ITEMS,
                      # with smart turns, the potions the bot used from the bag (the count from the trainer's item
                      # slots below is the older STORY_BATTLE_ITEMS mechanism, and stays 0 for these)
-                     items_used=getattr(self, "choices", []).count("heal") if SMART else getattr(self, "items_used", None))
+                     items_used=getattr(self, "choices", []).count("heal") if SMART else getattr(self, "items_used", None),
+                     cures_used=getattr(self, "choices", []).count("cure") if SMART else None)
         with open(os.path.join(self.out, "battles.jsonl"), "a") as f:
             f.write(json.dumps(entry) + "\n")
 
@@ -1358,30 +1378,58 @@ class Bot:
             return False
 
     def restock_field(self):
-        """Keep the bag stocked with STORY_SMART_POTIONS of the potion a player would have by then (STORY_SMART), in
-        the medicine pocket of the bag the game itself uses (find_bag), never anywhere else: a potion slot is set
-        to that, or with none, the first empty slot. Test harness only, like the heal before a boss. Returns the
-        number of potions in stock, 0 if the bag isn't known."""
+        """Keep the bag stocked with STORY_SMART_POTIONS of the best potion a player could buy by then, and
+        STORY_SMART_CURES of each status cure (STORY_SMART), in the medicine pocket of the bag the game itself uses
+        (find_bag), never anywhere else: a slot holding a potion or cure is set to the one wanted, or with none,
+        the first empty slot; potions and cures not wanted any more are cleared. Test harness only, like the heal
+        before a boss. Returns the number of potions in stock, 0 if the bag isn't known."""
         bag = self.bag
         if not bag:
             return 0
         mem, items = self.game.emu.memory.unsigned, self.data["items"]
-        potions = {items[k] for k in ("POTION", "SUPER_POTION", "HYPER_POTION")}
-        kind = items[self._potion_kind()]
+        managed = {items[k] for k in ("POTION", "SUPER_POTION", "HYPER_POTION", "MAX_POTION", "FULL_RESTORE",
+                                      "FULL_HEAL", "AWAKENING", "PARALYZE_HEAL", "ICE_HEAL", "BURN_HEAL", "ANTIDOTE")}
         slots = [bag + BAG_MEDICINE + 4 * k for k in range(BAG_MEDICINE_SLOTS)]
         read = lambda a: (mem[a] | mem[a + 1] << 8, mem[a + 2] | mem[a + 3] << 8)
-        target = next((a for a in slots if read(a)[0] in potions), None) or \
-            next((a for a in slots if read(a) == (0, 0)), None)
-        if target is None:
+        wanted = [(self._potion_kind(), SMART_POTIONS)] + [(c, SMART_CURES) for c in self._cure_kinds()]
+        free = [a for a in slots if read(a)[0] in managed]     # these first, in order, then empty slots
+        free += [a for a in slots if read(a) == (0, 0)]
+        for a in slots:
+            if read(a)[0] in managed:
+                for k in range(4):
+                    mem[a + k] = 0
+        if len(free) < len(wanted):
             return 0
-        for k, b in enumerate(struct.pack("<HH", kind, SMART_POTIONS)):
-            mem[target + k] = b
+        for a, (kind, count) in zip(free, wanted):
+            for k, b in enumerate(struct.pack("<HH", items[kind], count)):
+                mem[a + k] = b
         return SMART_POTIONS
 
+    def _badges(self):
+        """The badges the player has by this fight: the team set's own when one is being played (rematch_test,
+        nuzlocke), else None."""
+        import team_sets
+        name = getattr(self, "rematch_set", None)
+        return team_sets.SETS.get(name, {}).get("badges") if name else None
+
     def _potion_kind(self):
-        """What a player would have bought by the party's level: Potions, Super Potions from Goldenrod, then Hyper."""
+        """The best potion the marts sell by the player's badges; with no set, by the party's level as before:
+        Potions, Super Potions from Goldenrod, then Hyper."""
+        badges = self._badges()
+        if badges is not None:
+            return next(kind for need, kind in POTION_BY_BADGES if badges >= need)
         level = max([m.level for m in self.party_mons() if m.valid()] or [1])
         return "POTION" if level < 15 else "SUPER_POTION" if level < 35 else "HYPER_POTION"
+
+    def _cure_kinds(self):
+        """The status cures stocked, in their order in the bag (and so in the battle bag's Status Healers)."""
+        badges = self._badges()
+        if badges is None:                      # the story bot without a set: by level, as for the potions
+            level = max([m.level for m in self.party_mons() if m.valid()] or [1])
+            badges = 0 if level < 15 else 1 if level < 30 else 4
+        if not SMART_CURES:
+            return []
+        return next(kinds for need, kinds in CURES_BY_BADGES if badges >= need)
 
     def smart_mon(self, b):
         """Battler b's Pokemon as smart.py wants it, from the battle's own data."""
@@ -1394,7 +1442,8 @@ class Bot:
                     types=[smart.TYPES[mem[at + BATTLE_MON_TYPES + k]] for k in range(2)
                            if mem[at + BATTLE_MON_TYPES + k] < len(smart.TYPES)],
                     moves=[bt.MOVES[m]["type"] for m in moves if m and bt.MOVES.get(m, {}).get("power")],
-                    hp=u16(BATTLE_MON_HP), max_hp=u16(BATTLE_MON_MAX_HP))
+                    hp=u16(BATTLE_MON_HP), max_hp=u16(BATTLE_MON_MAX_HP),
+                    status=status_name(u16(BATTLE_MON_CONDITION)))
 
     def smart_bench(self, active):
         """The party in the order the battle's party screen shows it, slot 0 being the Pokemon out: [dict(slot,
@@ -1517,6 +1566,13 @@ class Bot:
         bench = [b for b in party[1:] if b["hp"] > 0]
         self.smart_state["items"] = SMART_POTIONS - sum(self.smart_state.get("heals", {}).values()) \
             if self.smart_state["stocked"] else 0             # no potion found to stock: no heals
+        kinds = self._cure_kinds() if self.smart_state["stocked"] else []
+        cure = CURE_FOR.get(me.get("status")) if kinds != ["FULL_HEAL"] else "FULL_HEAL"
+        used = self.smart_state.setdefault("cures_used", {})
+        self.smart_state["cure"] = kinds.index(cure) if me.get("status") and cure in kinds \
+            and used.get(cure, 0) < SMART_CURES else None    # which of the Status Healers, if any
+        if self._potion_kind() == "FULL_RESTORE":               # cures as it heals
+            self.smart_state["cure"] = None
         choice = smart.choose(me, foe, bench, self.smart_state)
         if os.environ.get("STORY_SMART_DEBUG"):
             print("  [turn: me %s %d/%d, order %s, party %s]" % (me["name"], me["hp"], me["max_hp"], self.smart_order,
@@ -1526,6 +1582,26 @@ class Bot:
         if choice == "fight":
             g.touch(128, 73, after=60)
             return 60
+        if choice == "cure":
+            k = self.smart_state["cure"]
+            kind = self._cure_kinds()[k]
+            used = self.smart_state["cures_used"]
+            used[kind] = used.get(kind, 0) + 1
+            print("  cure: %s on %s (%s) against %s" % (kind.lower().replace("_", " "), me["name"], me["status"],
+                                                         foe["name"]), flush=True)
+            party_up = lambda im: battle_test.screen_state(im) == "party"
+            cell = (64 + 128 * (k % 2), 40 + 48 * (k // 2))      # the Status Healers' grid, two to a row
+            for xy, wait in (((36, 172), 200), ((64, 125), 150), (cell, 200), ((110, 172), 60)):
+                g.touch(*xy, after=wait)
+            for _ in range(20):
+                if party_up(g.emu.screenshot()):
+                    break
+                g.run(20)
+            for _ in range(3):                  # "Use on which Pokemon?": the one out, in the first slot
+                g.touch(*battle_test.PARTY_SLOTS[0], after=120)
+                if battle_test.screen_state(g.emu.screenshot()) != "party":
+                    break
+            return 800
         if choice == "heal":
             print("  heal: a potion on %s (%d/%d HP) against %s" % (me["name"], me["hp"], me["max_hp"], foe["name"]),
                   flush=True)

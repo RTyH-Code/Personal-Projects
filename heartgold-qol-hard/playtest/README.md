@@ -583,9 +583,16 @@ it, two runs from the same save play every battle out the same way),
 `STORY_LEVEL_<SET>` (play a set at another level, devolved and with the
 moves it could know then, as a player would have it; see `LEVEL_CURVE.md`)
 and `STORY_SMART` (`1` has the bot play its own turns: it switches to a
-better matchup, uses potions at 40% HP, and picks who comes in after a
-faint, by `smart.py`; `STORY_SMART_POTIONS` sets how many potions it carries,
-default 6). `STORY_BATTLE_ITEMS` puts items in the player's trainer item
+better matchup, uses potions at 40% HP, cures sleep, freezes, paralysis,
+burns and poison, and picks who comes in after a faint, by `smart.py`;
+`STORY_SMART_POTIONS` sets how many potions it carries, default 6, and
+`STORY_SMART_CURES` how many of each cure, default the same). When a team set
+is being played (`rematch_test.py`, `nuzlocke.py`) it carries what the marts
+sell by the set's badges (`src/field/mart.c`): Potions, Super Potions from one
+badge, Hyper from four, Max from six, Full Restores from eight; Paralyze Heals
+and Antidotes, Awakenings, Ice and Burn Heals from one badge, and Full Heals
+in their place from four. Without a set, the potions go by the party's level as
+before. `STORY_BATTLE_ITEMS` puts items in the player's trainer item
 slots for the game's AI, which in practice never uses them (`BALANCE.md`).
 
 The bot surfs once it has HM03: water counts as walkable, and a step from
