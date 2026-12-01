@@ -4,7 +4,7 @@ The game's trainer AI still picks the move once Fight is chosen, who comes in af
 used from the bag (story_bot.py puts the items in the player's trainer item slots). What this module decides is
 the one thing that AI leaves to chance for the player's side: whether to stay in.
 
-    choose(me, foe, bench, state) -> "fight" | "switch" | "heal"
+    choose(me, foe, bench, state) -> "fight" | "switch" | "heal" | "cure"
 
 me and foe: dict(types=[...], moves=[type, ...] of damaging moves, hp=, max_hp=). bench: the player's other
 Pokemon still standing, as dict(types=[...], hp=, max_hp=). state: what the bot has done so far this battle
@@ -12,6 +12,8 @@ Pokemon still standing, as dict(types=[...], hp=, max_hp=). state: what the bot 
 
 The rules, in order:
 - heal: HP at or under 40%, an item left, and at most two heals on this Pokemon
+- cure: asleep, frozen, paralysed, burned or poisoned, with a cure for it left (state["cure"], set by the bot
+  from its bag), at most two cures on this Pokemon, and not cured last turn
 - switch: the foe's types hit this Pokemon super effectively, none of this Pokemon's moves hit the foe super
   effectively, and someone on the bench takes the foe's types for half or less (at most three switches a battle,
   never two turns running)
@@ -69,6 +71,12 @@ def choose(me, foe, bench, state):
         state["items"] -= 1
         state["last"] = "heal"
         return "heal"
+    cures = state.setdefault("cures", {})
+    if me.get("status") and state.get("cure") is not None and cures.get(me["key"], 0) < MAX_HEALS_EACH \
+            and me["hp"] > 0 and state.get("last") != "cure":
+        cures[me["key"]] = cures.get(me["key"], 0) + 1
+        state["last"] = "cure"
+        return "cure"
     danger = threat(foe["types"], me["types"]) >= 2
     answer = any(hit(t, foe["types"]) >= 2 for t in me["moves"])
     safe = [b for b in bench if b["hp"] > 0 and threat(foe["types"], b["types"]) <= 0.5]
@@ -92,6 +100,16 @@ def pick(foe, bench):
 
 
 if __name__ == "__main__":
+    # asleep with a cure in the bag: cure, then not twice running, at most twice on one Pokemon
+    s = dict(cure=0)
+    zzz = dict(key=9, types=["NORMAL"], moves=["NORMAL"], hp=200, max_hp=200, status="sleep")
+    assert choose(zzz, dict(types=["ICE"]), [], s) == "cure"
+    assert choose(zzz, dict(types=["ICE"]), [], s) == "fight"
+    assert choose(zzz, dict(types=["ICE"]), [], s) == "cure"
+    assert choose(zzz, dict(types=["ICE"]), [], s) == "fight"
+    assert choose(zzz, dict(types=["ICE"]), [], s) == "fight"
+    assert choose(dict(zzz, status=None), dict(types=["ICE"]), [], dict(cure=0)) == "fight"
+    assert choose(zzz, dict(types=["ICE"]), [], dict(cure=None)) == "fight"
     # a few checks: Gardevoir (Psychic/Fairy) against Hitmontop (Fighting) stays in, its moves hit back
     gard = dict(key=1, types=["PSYCHIC", "FAIRY"], moves=["PSYCHIC", "FAIRY", "FIRE"], hp=148, max_hp=148)
     top = dict(types=["FIGHTING"])

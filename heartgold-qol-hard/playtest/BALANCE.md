@@ -934,3 +934,127 @@ tell two or three wins apart. Only Dragon Claw stood out, the wrong way: Outrage
 the drafts play around. Taking a Dragonite out moved its share to the Flygon. The deaths fall on the whole team
 against what a Nuzlocke draft has by then, and the story bot beats him at its first try, so he stays the hardest
 fight of the League.
+
+## A full Nuzlocke on v1.15
+
+`nuzlocke.py --fight` from the bedroom, permadeath across the run, the same twenty seeds as before, on a v1.15
+build with the test harness (its trainer data is v1.15's).
+
+| Run ended at | Before the Noctowl change | Patch 0052 | v1.15 |
+|---|--:|--:|--:|
+| Falkner | 5 | 4 | 0 |
+| Bugsy | 1 | 4 | 2 |
+| Whitney | 1 | 1 | 2 |
+| Morty | 3 | 3 | 2 |
+| Chuck | 2 | 3 | 2 |
+| Jasmine | 4 | 1 | 4 |
+| Pryce | 3 | 4 | 6 |
+| Clair | 1 | 0 | 2 |
+| Runs reaching Pryce | 4 | 4 | 8 |
+
+| Boss | Runs reaching it | Deaths per run | Took the most |
+|---|--:|--:|---|
+| Falkner | 20 | 2.0 | Noctowl 25, Murkrow 15 |
+| Bugsy | 20 | 1.6 | Scyther 27, Yanma 4 |
+| Whitney | 18 | 2.1 | Stantler 18, Miltank 12 |
+| Morty | 16 | 2.8 | Mismagius 23, Drifblim 10 |
+| Chuck | 14 | 2.9 | Heracross 18, Hitmontop 11 |
+| Jasmine | 12 | 3.8 | Scizor 22, Steelix 11 |
+| Pryce | 8 | 5.6 | Jynx 14, Mamoswine 12, Sneasel 8 |
+| Clair | 2 | 6.0 | Gyarados 6, Altaria 3 |
+
+No boss before Jasmine ends more than two runs in twenty. No run got past Clair.
+
+### Jasmine to Pryce
+
+The runs that reach Pryce still have about 18 Pokemon alive (14 to 20), so it is not the box's size. It is what
+is left in it: by the draft's own score, the team drafted against Pryce in a full run is about 85% of the one the
+same seed drafts with nobody dead (`--fresh`), and the fresh drafts beat this Pryce 11 times in 20. The Pokemon
+the draft leans on early are the ones lost: the Gyarados line died in 16 of the 20 runs, 13 of them to Whitney,
+and Weezing, Crobat, Espeon and the starter seldom reach Pryce.
+
+Between the two gyms the rules give five new encounters, and one of them is nearly always spent:
+
+| Area | Before | What it gives (first met, share) |
+|---|---|---|
+| Whirl Islands | Jasmine | Krabby 51%, Zubat 30%, Seel 14%, Golbat 5% (often a dupe) |
+| Route 42 | Pryce | Mankey 31%, Mareep 30%, Spearow 10%, Numel 10%, Flaaffy, Seviper, Bulbasaur |
+| Mt. Mortar | Pryce | Zubat 61%, Machop 20%, Rattata 13%, Geodude 5% (the entrance; Rhyhorn, Makuhita, Larvitar, Riolu, Aron and Croagunk are deeper in) |
+| Route 43 | Pryce | Flaaffy 32%, Girafarig 30%, Pidgeotto 13%, Noctowl, Castform, Mime Jr., Charmander |
+| Lake of Rage | Pryce | surfing only: Magikarp 90%, Gyarados 10%, a dupe in all 8 runs that got there |
+
+Those catches count: without the three from Route 42, Mt. Mortar and Route 43, the Pryce drafts score about 3.8
+instead of 4.9. Machop, Mankey, Numel and Geodude are what Pryce's Ice types fear.
+
+## Full Nuzlocke runs with patch 0054, and with the bot's new items
+
+Two more full runs on the same twenty seeds, on a v1.15 build with patch 0054 (more to meet at Mt. Mortar's
+entrance and on Lake of Rage):
+
+- **0054, old bot**: the bot as for v1.15 (potions by level, no cures; a dupe rolled again up to ten times, then
+  the area given up).
+- **0054, new bot**: the potions the marts sell by the badges (Super from one, Hyper from four, Max from six), the
+  status cures (one-status heals, then Full Heals from four badges), and the dupes clause to the end: a dupe is
+  met again, by any way and part of the area, until one is new.
+
+| Run ended at | v1.15 | 0054, old bot | 0054, new bot |
+|---|--:|--:|--:|
+| Falkner | 0 | 4 | 4 |
+| Bugsy | 2 | 1 | 4 |
+| Whitney | 2 | 0 | 0 |
+| Morty | 2 | 3 | 5 |
+| Chuck | 2 | 4 | 2 |
+| Jasmine | 4 | 4 | 2 |
+| Pryce | 6 | 1 | 3 |
+| Clair | 2 | 3 | 0 |
+| Runs reaching Pryce | 8 | 4 | 3 |
+| Runs reaching Clair | 2 | 3 | 0 |
+
+| Boss | Took the most, 0054 old bot | Took the most, 0054 new bot |
+|---|---|---|
+| Falkner | Noctowl 30, Murkrow 18 | Noctowl 36, Murkrow 16 |
+| Bugsy | Scyther 21 | Scyther 33 |
+| Whitney | Miltank 20, Stantler 10 | Stantler 14, Miltank 9 |
+| Morty | Drifblim 21, Mismagius 19, Gengar 12 | Mismagius 22, Gengar 15, Haunter 8 |
+| Chuck | Heracross 20, Poliwrath 15 | Heracross 11, Poliwrath 9 |
+| Jasmine | Scizor 12, Steelix 10 | Scizor 7, Steelix 6 |
+| Pryce | Jynx 6, Dewgong 4, Mamoswine 4 | Jynx 7, Mamoswine 5, Lapras 5 |
+
+With the old bot, three of the four runs that reached Pryce beat him (v1.15: two of eight), his deaths spread over
+his team; Clair then ended all three. Before Pryce nothing had changed from v1.15, yet Falkner ended four runs
+where he had ended none: the same teams, only the battles' luck.
+
+The new bot used 2 to 4 potions a fight as before, and its cures where the bosses give status: about 1.6 a fight
+against Whitney and 2 against Morty. Its run can't be set against the others seed for seed: the dupes clause
+changes what each seed catches from the first routes on, so its teams differ even at Falkner. The four runs it
+lost to Bugsy drafted no Rock or Fire type against Scyther, where three of those seeds had Geodude, Onix, Solrock
+or Quilava before.
+
+What holds across the three runs is who takes the lives: Falkner's Noctowl, Bugsy's Scyther, Morty's Mismagius
+and Jasmine's Scizor every time. Where runs end swings by two to four a boss on luck alone, so twenty full runs
+can't measure a change of one or two runs at a boss; a boss fought on its own (`--fresh`) with the same boxes can.
+
+## Late bosses fought fresh: the new bot's items against the old
+
+Pryce, Clair, Karen and Lance each fought on their own (`--fresh`) on v1.15 with patch 0054, twenty seeds each,
+the same box for both arms. **New**: the potions the marts sell by the badges and the status cures. **Old**:
+potions by level (`STORY_SMART_BY_LEVEL=1`) and no cures (`STORY_SMART_CURES=0`).
+
+| Boss | New: won | New: deaths a fight | Old: won | Old: deaths a fight | Won only with new | Won only with old |
+|---|--:|--:|--:|--:|--:|--:|
+| Pryce | 15/20 | 3.2 | 14/20 | 4.2 | 4 | 3 |
+| Clair | 12/20 | 4.7 | 10/20 | 4.8 | 3 | 1 |
+| Karen | 12/20 | 4.0 | 13/20 | 4.1 | 3 | 4 |
+| Lance | 2/20 | 5.8 | 4/20 | 5.8 | 1 | 3 |
+
+| Boss | Took the most, new | Took the most, old |
+|---|---|---|
+| Pryce | Mamoswine 25, Dewgong 14, Lapras 10 | Mamoswine 30, Jynx 20, Lapras 20 |
+| Clair | Flygon 28, Gabite 26, Kingdra 19 | Flygon 27, Gyarados 22, Gabite 21 |
+| Karen | Weavile 26, Absol 22, Spiritomb 12 | Absol 23, Weavile 23, Spiritomb 10 |
+| Lance | Dragonite 55, Kingdra 27, Gyarados 19 | Dragonite 55, Kingdra 23, Charizard 15 |
+
+Both arms used about 2.5 potions a battle; the new one also about 0.6 cures. The one clear change is Pryce: a
+Pokémon fewer lost a fight, because Jynx's sleep and his freezes are cured. Jynx took 20 with no cures and fell
+out of his top three with them. Wins hardly move at any boss: the seeds won by one arm only nearly cancel out,
+which is luck at twenty fights. Lance stays the wall either way, Dragonite taking over half the lives.

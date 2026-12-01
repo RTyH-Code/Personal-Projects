@@ -23,6 +23,7 @@ No. 296 · Fighting · catch rate 180
 - Whirl Islands B1F (Hoenn Sound)
 - Whirl Islands B2F (Hoenn Sound)
 - Whirl Islands B3F (Hoenn Sound)
+- Mount Mortar 1F Entrance (walking)
 - Mount Mortar 1F Entrance (Hoenn Sound)
 - Mount Mortar 1F Back (walking)
 - Mount Mortar 1F Back (Hoenn Sound)
