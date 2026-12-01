@@ -50,7 +50,9 @@ not end the run: each boss on its own, for the bosses the runs seldom reach (in 
 then the losses). --from FIGHT skips the bosses before it; --only FIGHT,FIGHT plays just those.
 
 Between bosses, the rivals, the executives and the trainers on the routes are not played, so the runs are kinder
-than a real one: read the deaths as a floor.
+than a real one: read the deaths as a floor. Every fight starts with the team healed, PP and status too, as from
+a Pokemon Center; for the Elite Four, with no Center between them, that stands for the potions, Ethers and
+Elixirs a player saves for the League and uses between battles (with --no-items too: the rule is for in battle).
 """
 import argparse
 import os
