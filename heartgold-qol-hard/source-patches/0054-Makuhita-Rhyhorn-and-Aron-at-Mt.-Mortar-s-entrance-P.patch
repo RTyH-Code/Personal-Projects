@@ -1,0 +1,175 @@
+From ee4311f20f510a9732f9c51d94947c9e136fca35 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 1 Dec 2026 01:41:49 +0000
+Subject: [PATCH] Makuhita, Rhyhorn and Aron at Mt. Mortar's entrance; Psyduck
+ and Barboach on Lake of Rage
+
+In Nuzlocke drafts the stretch from Jasmine to Pryce gave few new Pokemon: Lake of Rage was Magikarp 90% and Gyarados 10% by surfing, a dupe in every run that got there, and Mt. Mortar's entrance was Zubat 60%.
+
+Mt. Mortar's entrance, every time of day: Makuhita and Rhyhorn 10% each in two of Zubat's slots (Zubat 60% -> 40%), Aron 5% in one of Rattata's (14% -> 9%); all three were already deeper in. Lake of Rage, surfing: Psyduck 60%, Barboach 30%, Gyarados 6%, Magikarp 4%; its fishing is unchanged. Made by tools/hack/pryce_wild.py.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01JQmLEYSk2h6k1E1jWo3cHd
+---
+ data/Encounters.c        | 24 ++++++------
+ tools/hack/pryce_wild.py | 82 ++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 94 insertions(+), 12 deletions(-)
+ create mode 100644 tools/hack/pryce_wild.py
+
+diff --git a/data/Encounters.c b/data/Encounters.c
+index b62852216..f692fd297 100644
+--- a/data/Encounters.c
++++ b/data/Encounters.c
+@@ -5320,12 +5320,12 @@ const EncounterData __data[] =
+             .speciesMorning = {
+                 SPECIES_ZUBAT,
+                 SPECIES_ZUBAT,
+-                SPECIES_ZUBAT,
+-                SPECIES_ZUBAT,
++                SPECIES_MAKUHITA,
++                SPECIES_RHYHORN,
+                 SPECIES_MACHOP,
+                 SPECIES_MACHOP,
+                 SPECIES_RATTATA,
+-                SPECIES_RATTATA,
++                SPECIES_ARON,
+                 SPECIES_GEODUDE,
+                 SPECIES_RATTATA,
+                 SPECIES_GEODUDE,
+@@ -5334,12 +5334,12 @@ const EncounterData __data[] =
+             .speciesDay = {
+                 SPECIES_ZUBAT,
+                 SPECIES_ZUBAT,
+-                SPECIES_ZUBAT,
+-                SPECIES_ZUBAT,
++                SPECIES_MAKUHITA,
++                SPECIES_RHYHORN,
+                 SPECIES_MACHOP,
+                 SPECIES_MACHOP,
+                 SPECIES_RATTATA,
+-                SPECIES_RATTATA,
++                SPECIES_ARON,
+                 SPECIES_GEODUDE,
+                 SPECIES_RATTATA,
+                 SPECIES_GEODUDE,
+@@ -5348,12 +5348,12 @@ const EncounterData __data[] =
+             .speciesNight = {
+                 SPECIES_ZUBAT,
+                 SPECIES_ZUBAT,
+-                SPECIES_ZUBAT,
+-                SPECIES_ZUBAT,
++                SPECIES_MAKUHITA,
++                SPECIES_RHYHORN,
+                 SPECIES_MACHOP,
+                 SPECIES_MACHOP,
+                 SPECIES_RATTATA,
+-                SPECIES_RATTATA,
++                SPECIES_ARON,
+                 SPECIES_GEODUDE,
+                 SPECIES_RATTATA,
+                 SPECIES_GEODUDE,
+@@ -5869,10 +5869,10 @@ const EncounterData __data[] =
+             SPECIES_NONE,
+         },
+         .surfSlots = {
+-            { 31, 32, SPECIES_MAGIKARP },
+-            { 30, 32, SPECIES_MAGIKARP },
+-            { 31, 32, SPECIES_GYARADOS },
++            { 31, 32, SPECIES_PSYDUCK },
++            { 30, 32, SPECIES_BARBOACH },
+             { 31, 32, SPECIES_GYARADOS },
++            { 31, 32, SPECIES_MAGIKARP },
+             { 31, 32, SPECIES_GYARADOS },
+         },
+         .rockSmashSlots = {
+diff --git a/tools/hack/pryce_wild.py b/tools/hack/pryce_wild.py
+new file mode 100644
+index 000000000..7c0dac475
+--- /dev/null
++++ b/tools/hack/pryce_wild.py
+@@ -0,0 +1,82 @@
++#!/usr/bin/env python3
++"""More to meet between Jasmine and Pryce: Mt. Mortar's entrance and Lake of Rage.
++
++In Nuzlocke drafts (playtest/BALANCE.md) the stretch from Jasmine to Pryce gave
++few new Pokemon. Lake of Rage was surfing only, Magikarp 90% and Gyarados 10%,
++and was a dupe in every run that got there; Mt. Mortar's entrance was Zubat
++60%, with the Pokemon that do well against Pryce's Ice types deeper inside.
++
++- Mt. Mortar, the entrance (the waterfall room), every time of day: two of
++  Zubat's four slots go to Makuhita and Rhyhorn (10% each; Zubat 60% -> 40%)
++  and one of Rattata's three to Aron (5%; Rattata 14% -> 9%). All three are
++  already deeper in Mt. Mortar.
++- Lake of Rage, surfing: Psyduck 60% and Barboach 30% in Magikarp's two
++  slots; Gyarados 6% and Magikarp 4% in the rest. Its fishing is unchanged.
++Levels are the slots' own.
++
++encounters.py's slot rule (only a species that fills another slot) would put
++Makuhita in one of Machop's slots and can't reach the surfing table's likely
++slots, so the slots are named here. Run once from the hg-engine root, after
++voltorb_wild.py:
++    python3 tools/hack/pryce_wild.py
++"""
++import re
++import sys
++
++ENCOUNTERS = "data/Encounters.c"
++
++LAND = {  # table -> {slot: (old, new)}
++    "D38R0101_MT_MORTAR_WATERFALL_ROOM": {2: ("ZUBAT", "MAKUHITA"), 3: ("ZUBAT", "RHYHORN"), 7: ("RATTATA", "ARON")},
++}
++SURF = {
++    "T29_LAKE_OF_RAGE": {0: ("MAGIKARP", "PSYDUCK"), 1: ("MAGIKARP", "BARBOACH"), 3: ("GYARADOS", "MAGIKARP")},
++}
++
++
++def die(message):
++    sys.exit("pryce_wild.py: " + message)
++
++
++def table_span(text, name):
++    m = re.search(r"^    \[ENCDATA_%s\] = \{\n.*?^    \},\n" % name, text, re.S | re.M)
++    if not m:
++        die("no table " + name)
++    return m.start(), m.end()
++
++
++def main():
++    text = open(ENCOUNTERS).read()
++    for name, changes in LAND.items():
++        a, b = table_span(text, name)
++        body = text[a:b]
++        for field in ("speciesMorning", "speciesDay", "speciesNight"):
++            m = re.search(r"(\.%s = \{\n)(.*?)(\n\s*\},)" % field, body, re.S)
++            slots = re.findall(r"SPECIES_\w+", m.group(2))
++            if len(slots) != 12:
++                die("%s %s does not have 12 slots" % (name, field))
++            for i, (old, new) in changes.items():
++                if slots[i] != "SPECIES_" + old:
++                    die("%s %s slot %d is %s, not %s" % (name, field, i, slots[i], old))
++                slots[i] = "SPECIES_" + new
++            indent = re.match(r"\s*", m.group(2)).group(0)
++            body = body[:m.start(2)] + ",\n".join(indent + s for s in slots) + "," + body[m.end(2):]
++        text = text[:a] + body + text[b:]
++    for name, changes in SURF.items():
++        a, b = table_span(text, name)
++        body = text[a:b]
++        m = re.search(r"(\.surfSlots = \{\n)(.*?)(\n        \},)", body, re.S)
++        rows = re.findall(r"\{ (\d+), (\d+), (SPECIES_\w+) \}", m.group(2))
++        if len(rows) != 5:
++            die("%s surfSlots does not have 5 slots" % name)
++        for i, (old, new) in changes.items():
++            if rows[i][2] != "SPECIES_" + old:
++                die("%s surf slot %d is %s, not %s" % (name, i, rows[i][2], old))
++            rows[i] = (rows[i][0], rows[i][1], "SPECIES_" + new)
++        indent = re.match(r"\s*", m.group(2)).group(0)
++        body = body[:m.start(2)] + "\n".join("%s{ %s, %s, %s }," % ((indent,) + r) for r in rows) + body[m.end(2):]
++        text = text[:a] + body + text[b:]
++    open(ENCOUNTERS, "w").write(text)
++
++
++if __name__ == "__main__":
++    main()
+-- 
+2.43.0
+

@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- More to catch between Jasmine and Pryce (patch 0054). Mt. Mortar's
+  entrance has Makuhita and Rhyhorn (10% each) and Aron (5%), all three
+  already deeper in; Zubat goes from 60% to 40% and Rattata from 14% to 9%.
+  Surfing on Lake of Rage meets Psyduck (60%), Barboach (30%), Gyarados (6%)
+  and Magikarp (4%) instead of Magikarp 90% and Gyarados 10%; its fishing is
+  unchanged. In Nuzlocke runs, Lake of Rage had been a dupe every time.
+
 ## v1.15
 
 - Pryce's Lapras and Karen's Weavile are gentler (patch 0053). Lapras has

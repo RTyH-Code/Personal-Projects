@@ -60,7 +60,7 @@ the [Pokédex](POKEDEX.md) for each Pokémon's page.
 | 51 | [Dugtrio](pokedex/0051-dugtrio.md) | wild: Vermilion City, Diglett Cave |
 | 52 | [Meowth](pokedex/0052-meowth.md) | wild: Route 38, Route 39 |
 | 53 | [Persian](pokedex/0053-persian.md) | evolve Meowth at Lv. 28 |
-| 54 | [Psyduck](pokedex/0054-psyduck.md) | wild: Ilex Forest, Route 35, Route 6 |
+| 54 | [Psyduck](pokedex/0054-psyduck.md) | wild: Ilex Forest, Route 35, Lake of Rage, Route 6 |
 | 55 | [Golduck](pokedex/0055-golduck.md) | wild: Ilex Forest, Route 35, Seafoam Islands 1F, Seafoam Islands B1F, Seafoam Islands B2F, Seafoam Islands B3F and 11 more |
 | 56 | [Mankey](pokedex/0056-mankey.md) | wild: Route 42 |
 | 57 | [Primeape](pokedex/0057-primeape.md) | wild: Route 9, Cerulean Cave 1F |
@@ -117,7 +117,7 @@ the [Pokédex](POKEDEX.md) for each Pokémon's page.
 | 108 | [Lickitung](pokedex/0108-lickitung.md) | wild: Route 44 |
 | 109 | [Koffing](pokedex/0109-koffing.md) | wild: Burned Tower 1F, Burned Tower B1F |
 | 110 | [Weezing](pokedex/0110-weezing.md) | evolve Koffing at Lv. 35 |
-| 111 | [Rhyhorn](pokedex/0111-rhyhorn.md) | wild: Mount Mortar 1F Back |
+| 111 | [Rhyhorn](pokedex/0111-rhyhorn.md) | wild: Mount Mortar 1F Entrance, Mount Mortar 1F Back |
 | 112 | [Rhydon](pokedex/0112-rhydon.md) | wild: Victory Road 1F, Victory Road 2F, Victory Road 3F |
 | 113 | [Chansey](pokedex/0113-chansey.md) | wild: Route 44, Route 13, Route 14, Route 15 |
 | 114 | [Tangela](pokedex/0114-tangela.md) | wild: Route 44, Mount Silver, Route 28, Route 21, Route 12, Route 13 and 4 more |
@@ -310,7 +310,7 @@ the [Pokédex](POKEDEX.md) for each Pokémon's page.
 | 301 | [Delcatty](pokedex/0301-delcatty.md) | evolve Skitty with a Moon Stone |
 | 302 | [Sableye](pokedex/0302-sableye.md) | wild: Dark Cave Route 31 Side, Route 9 |
 | 303 | [Mawile](pokedex/0303-mawile.md) | wild: Union Cave 1F |
-| 304 | [Aron](pokedex/0304-aron.md) | wild: Mount Mortar B1F |
+| 304 | [Aron](pokedex/0304-aron.md) | wild: Mount Mortar 1F Entrance, Mount Mortar B1F |
 | 305 | [Lairon](pokedex/0305-lairon.md) | evolve Aron at Lv. 32 |
 | 306 | [Aggron](pokedex/0306-aggron.md) | evolve Lairon at Lv. 42 |
 | 307 | [Meditite](pokedex/0307-meditite.md) | wild: Sprout Tower 2F, Sprout Tower 3F, Route 33, Burned Tower 1F, Burned Tower B1F, Bell Tower 2F and 8 more |
@@ -345,7 +345,7 @@ the [Pokédex](POKEDEX.md) for each Pokémon's page.
 | 336 | [Seviper](pokedex/0336-seviper.md) | wild: Route 42 |
 | 337 | [Lunatone](pokedex/0337-lunatone.md) | wild: Ruins of Alph |
 | 338 | [Solrock](pokedex/0338-solrock.md) | wild: Ruins of Alph |
-| 339 | [Barboach](pokedex/0339-barboach.md) | wild: Union Cave 1F |
+| 339 | [Barboach](pokedex/0339-barboach.md) | wild: Union Cave 1F, Lake of Rage |
 | 340 | [Whiscash](pokedex/0340-whiscash.md) | wild: Violet City |
 | 341 | [Corphish](pokedex/0341-corphish.md) | wild: Route 34 |
 | 342 | [Crawdaunt](pokedex/0342-crawdaunt.md) | evolve Corphish at Lv. 30 |

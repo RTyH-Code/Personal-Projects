@@ -15,6 +15,7 @@ No. 339 · Water / Ground · catch rate 190
 ## Where
 
 - Union Cave 1F (old rod)
+- Lake of Rage (surfing)
 
 ## Moves by level
 

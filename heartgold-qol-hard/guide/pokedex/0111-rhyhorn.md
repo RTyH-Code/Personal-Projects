@@ -14,6 +14,7 @@ No. 111 · Ground / Rock · catch rate 120
 
 ## Where
 
+- Mount Mortar 1F Entrance (walking)
 - Mount Mortar 1F Back (walking)
 
 ## Moves by level

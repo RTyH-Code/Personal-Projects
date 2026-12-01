@@ -18,6 +18,7 @@ No. 54 · Water · catch rate 190
 - Ilex Forest (swarm)
 - Route 35 (surfing)
 - Route 35 (swarm)
+- Lake of Rage (surfing)
 - Route 6 (swarm)
 
 ## Moves by level

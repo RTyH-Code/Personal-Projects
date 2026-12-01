@@ -1107,9 +1107,12 @@ Also, on the water: surfing swarm: Goldeen; fishing at night: Goldeen; fishing s
 
 | Walking | Lv. | Morning | Day | Night |
 |---|---|--:|--:|--:|
-| Zubat | 30–32 | 60% | 60% | 60% |
+| Zubat | 30–32 | 40% | 40% | 40% |
 | Machop | 31 | 20% | 20% | 20% |
-| Rattata | 31–33 | 14% | 14% | 14% |
+| Makuhita | 30 | 10% | 10% | 10% |
+| Rhyhorn | 32 | 10% | 10% | 10% |
+| Rattata | 31–33 | 9% | 9% | 9% |
+| Aron | 31 | 5% | 5% | 5% |
 | Geodude | 31 | 5% | 5% | 5% |
 | Marill | 32 | 1% | 1% | 1% |
 
@@ -1271,8 +1274,10 @@ Also, on the water: surfing swarm: Magikarp; fishing at night: Poliwag; fishing 
 
 | Surfing | Lv. | Chance |
 |---|---|--:|
-| Magikarp | 30–32 | 90% |
-| Gyarados | 31–32 | 10% |
+| Psyduck | 31–32 | 60% |
+| Barboach | 30–32 | 30% |
+| Gyarados | 31–32 | 6% |
+| Magikarp | 31–32 | 4% |
 
 | Old Rod | Lv. | Chance |
 |---|---|--:|
