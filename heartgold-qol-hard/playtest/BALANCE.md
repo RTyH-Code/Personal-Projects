@@ -1096,3 +1096,39 @@ here and four there). Pryce, fought in a run and not fresh, was beaten eight tim
 Clair ended every run that reached her, losing all six each time. Fought fresh she wins 12 of 20, but those boxes
 hold about 33 Pokémon; the runs reached her with 10 to 18 left, at Lv. 47, after Pryce and the Radio Tower.
 In all four full runs (v1.15, patch 0054 with the old bot and the new, v1.16), Clair has been reached thirteen times and never beaten.
+
+## Clair, three gentler versions
+
+Three versions of Clair's first battle (trainer 35), each built as a test ROM that differs from v1.16 in her
+team only:
+
+- **Moves**: Flygon has Earthquake, Dragon Claw, Crunch and Steel Wing (no Dragon Dance or Outrage); Gyarados
+  Twister in place of Thunder Wave; Kingdra Bubble Beam in place of Smokescreen.
+- **Swap**: Gyarados gives way to a second Dragonair, Lv. 45, with Dragon Pulse, Thunderbolt, Ice Beam and
+  Thunder Wave (Marvel Scale), nearer her original team of Dragonairs.
+- **Both**: the moves and the swap.
+
+Her levels were left alone: the level cap follows her top level, so lower levels lower the player's too.
+
+Each was fought two ways, with the teams drafted against today's Clair so that every version meets the same
+six. **Replay** (`nuzlocke.py --dead-from`) gives Clair the boxes the eight v1.16 runs above had left on
+reaching her (10 to 18 Pokémon); **fresh** gives her the whole box, seeds 1 to 20.
+
+| Version | Replay: won | Replay: deaths a fight | Fresh: won | Fresh: deaths a fight |
+|---|--:|--:|--:|--:|
+| Today's | 0/8 | 6.0 | 12/20 | 4.7 |
+| Moves | 1/8 | 5.9 | 12/20 | 4.5 |
+| Swap | 2/8 | 5.5 | 13/20 | 4.2 |
+| Both | 1/8 | 5.8 | 13/20 | 4.4 |
+
+| Version | Took the most, replay | Took the most, fresh |
+|---|---|---|
+| Today's | Gyarados 13, Flygon 11, Kingdra 9 | Flygon 28, Gabite 26, Kingdra 19 |
+| Moves | Gyarados 14, Altaria 9, Flygon 9 | Kingdra 35, Gyarados 22, Gabite 18 |
+| Swap | Kingdra 16, Flygon 9, Gabite 9 | Kingdra 30, Flygon 20, Gabite 17 |
+| Both | Kingdra 19, Gabite 12, Dragonair 7 | Kingdra 31, Gabite 21, Flygon 14 |
+
+None of the three moves her much: one or two fights in eight or twenty, which is luck. What each change takes
+away, Kingdra takes up: Lv. 47 with Sniper and a Haban Berry, she becomes the top killer in every version.
+The replays show the runs' real trouble: with ten to eighteen left after Pryce and the Radio Tower, the bot's
+six lose to any of these Clairs.
