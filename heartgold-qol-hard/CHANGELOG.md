@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v1.16
 
 - More to catch between Jasmine and Pryce (patch 0054). Mt. Mortar's
   entrance has Makuhita and Rhyhorn (10% each) and Aron (5%), all three
@@ -8,6 +8,10 @@
   Surfing on Lake of Rage meets Psyduck (60%), Barboach (30%), Gyarados (6%)
   and Magikarp (4%) instead of Magikarp 90% and Gyarados 10%; its fishing is
   unchanged. In Nuzlocke runs, Lake of Rage had been a dupe every time.
+
+This changes the wild encounters only. A save made in v1.15 on Route 29
+loaded in v1.16, won two wild battles, and the game saved again
+(`playtest/save_carry.py`).
 
 ## v1.15
 
