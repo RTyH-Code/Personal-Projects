@@ -50,7 +50,8 @@ not end the run: each boss on its own, for the bosses the runs seldom reach (in 
 then the losses). --from FIGHT skips the bosses before it; --only FIGHT,FIGHT plays just those.
 --dead-from NUZLOCKE_JSONL takes the losses from an earlier full run's log: each boss is fought with the box that
 run had left on reaching it, and a seed whose run never reached the boss is skipped. With --only, it replays
-one boss as the runs met it, to set one version of that boss against another.
+one boss as the runs met it, to set one version of that boss against another. --cap LEVEL fights at that level
+cap in place of the boss's top level in TREE, for a test ROM whose boss has other levels.
 
 Between bosses, the rivals, the executives and the trainers on the routes are not played, so the runs are kinder
 than a real one: read the deaths as a floor. Every fight starts with the team healed, PP and status too, as from
@@ -326,6 +327,7 @@ def main():
     ap.add_argument("--from", dest="start", metavar="FIGHT")
     ap.add_argument("--only", metavar="FIGHT,FIGHT")
     ap.add_argument("--dead-from", metavar="NUZLOCKE_JSONL")
+    ap.add_argument("--cap", type=int, metavar="LEVEL")
     ap.add_argument("--report")
     args = ap.parse_args()
     if args.report:
@@ -420,7 +422,7 @@ def fight_runs(nz, args):
             trainer = dict((f, tid) for f, tid, _ in FIGHTS)[fight]
             alive = [n for n in box if nz.base(n) not in dead]
             spec = team_sets.SETS[sets[fight]]
-            level = level_cap(nz, fight)
+            level = args.cap or level_cap(nz, fight)
             team, _ = nz.draft(alive, fight, spec, level)
             if not team:
                 entry = dict(seed=seed, fight=fight, result="no team", team=[], deaths=[], box=len(alive))
