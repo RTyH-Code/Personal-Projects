@@ -591,8 +591,8 @@ is being played (`rematch_test.py`, `nuzlocke.py`) it carries what the marts
 sell by the set's badges (`src/field/mart.c`): Potions, Super Potions from one
 badge, Hyper from four, Max from six, Full Restores from eight; Paralyze Heals
 and Antidotes, Awakenings, Ice and Burn Heals from one badge, and Full Heals
-in their place from four. Without a set, the potions go by the party's level as
-before. `STORY_BATTLE_ITEMS` puts items in the player's trainer item
+in their place from four. Without a set, or with `STORY_SMART_BY_LEVEL=1`, the
+potions go by the party's level as before. `STORY_BATTLE_ITEMS` puts items in the player's trainer item
 slots for the game's AI, which in practice never uses them (`BALANCE.md`).
 
 The bot surfs once it has HM03: water counts as walkable, and a step from

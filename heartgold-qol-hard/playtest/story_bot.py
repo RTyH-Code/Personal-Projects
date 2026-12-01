@@ -1410,6 +1410,8 @@ class Bot:
         """The badges the player has by this fight: the team set's own when one is being played (rematch_test,
         nuzlocke), else None."""
         import team_sets
+        if os.environ.get("STORY_SMART_BY_LEVEL"):     # the potions by level as before, for comparison
+            return None
         name = getattr(self, "rematch_set", None)
         return team_sets.SETS.get(name, {}).get("badges") if name else None
 
