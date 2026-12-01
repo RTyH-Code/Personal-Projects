@@ -985,3 +985,51 @@ Between the two gyms the rules give five new encounters, and one of them is near
 
 Those catches count: without the three from Route 42, Mt. Mortar and Route 43, the Pryce drafts score about 3.8
 instead of 4.9. Machop, Mankey, Numel and Geodude are what Pryce's Ice types fear.
+
+## Full Nuzlocke runs with patch 0054, and with the bot's new items
+
+Two more full runs on the same twenty seeds, on a v1.15 build with patch 0054 (more to meet at Mt. Mortar's
+entrance and on Lake of Rage):
+
+- **0054, old bot**: the bot as for v1.15 (potions by level, no cures; a dupe rolled again up to ten times, then
+  the area given up).
+- **0054, new bot**: the potions the marts sell by the badges (Super from one, Hyper from four, Max from six), the
+  status cures (one-status heals, then Full Heals from four badges), and the dupes clause to the end: a dupe is
+  met again, by any way and part of the area, until one is new.
+
+| Run ended at | v1.15 | 0054, old bot | 0054, new bot |
+|---|--:|--:|--:|
+| Falkner | 0 | 4 | 4 |
+| Bugsy | 2 | 1 | 4 |
+| Whitney | 2 | 0 | 0 |
+| Morty | 2 | 3 | 5 |
+| Chuck | 2 | 4 | 2 |
+| Jasmine | 4 | 4 | 2 |
+| Pryce | 6 | 1 | 3 |
+| Clair | 2 | 3 | 0 |
+| Runs reaching Pryce | 8 | 4 | 3 |
+| Runs reaching Clair | 2 | 3 | 0 |
+
+| Boss | Took the most, 0054 old bot | Took the most, 0054 new bot |
+|---|---|---|
+| Falkner | Noctowl 30, Murkrow 18 | Noctowl 36, Murkrow 16 |
+| Bugsy | Scyther 21 | Scyther 33 |
+| Whitney | Miltank 20, Stantler 10 | Stantler 14, Miltank 9 |
+| Morty | Drifblim 21, Mismagius 19, Gengar 12 | Mismagius 22, Gengar 15, Haunter 8 |
+| Chuck | Heracross 20, Poliwrath 15 | Heracross 11, Poliwrath 9 |
+| Jasmine | Scizor 12, Steelix 10 | Scizor 7, Steelix 6 |
+| Pryce | Jynx 6, Dewgong 4, Mamoswine 4 | Jynx 7, Mamoswine 5, Lapras 5 |
+
+With the old bot, three of the four runs that reached Pryce beat him (v1.15: two of eight), his deaths spread over
+his team; Clair then ended all three. Before Pryce nothing had changed from v1.15, yet Falkner ended four runs
+where he had ended none: the same teams, only the battles' luck.
+
+The new bot used 2 to 4 potions a fight as before, and its cures where the bosses give status: about 1.6 a fight
+against Whitney and 2 against Morty. Its run can't be set against the others seed for seed: the dupes clause
+changes what each seed catches from the first routes on, so its teams differ even at Falkner. The four runs it
+lost to Bugsy drafted no Rock or Fire type against Scyther, where three of those seeds had Geodude, Onix, Solrock
+or Quilava before.
+
+What holds across the three runs is who takes the lives: Falkner's Noctowl, Bugsy's Scyther, Morty's Mismagius
+and Jasmine's Scizor every time. Where runs end swings by two to four a boss on luck alone, so twenty full runs
+can't measure a change of one or two runs at a boss; a boss fought on its own (`--fresh`) with the same boxes can.
