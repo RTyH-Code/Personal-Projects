@@ -1162,3 +1162,65 @@ every time; Swap's two wins there were luck. Across seven Clairs the replayed bo
 8. Those six came from what the runs had left, such as Dewgong, Espeon, Seaking, Farfetch'd, Weepinbell and
 Ledian; even the teams with Mamoswine or Glalie lost all six. What wears the runs down before her matters more
 than Clair herself.
+
+## The bot as a player, 80 full runs (`--player`)
+
+The replays above lost almost every time, so before blaming the boxes the bot's play was checked. In the
+replay losses it traded about one for one and almost never switched: 13 switches in 255 battles, because its
+rule switched only to a Pokémon that resisted both of the foe's types. A player who has read the boss's team
+does more than that, so `nuzlocke.py --player` (with `smart.py`) now plays that way:
+
+- the lead is whichever of the six does best against the boss's first Pokémon;
+- from six badges each holds the resist berry (Goldenrod 3F) for the type in the boss's damaging moves that
+  hits it super effectively most often, a Sitrus Berry before that (from four badges);
+- switches and replacements weigh the foe's real moves, read from the battle: a safe switch-in has over half
+  its HP and takes no more than neutral damage from them, up to five switches a battle.
+
+It still fights no route trainers and does no grinding (its team is always at the level cap), and the game's AI
+picks its moves.
+
+Eighty full runs on v1.16, seeds 21 to 100, against the forty with the old bot (seeds 1 to 40). Seed 43 got
+stuck walking before Falkner and counts as neither.
+
+| Boss | Old bot: won | Player: won | Old: deaths a fight | Player: deaths a fight |
+|---|--:|--:|--:|--:|
+| Falkner | 35/40 (88%) | 68/80 (85%) | 2.8 | 2.8 |
+| Bugsy | 28/35 (80%) | 62/68 (91%) | 2.0 | 1.7 |
+| Whitney | 28/28 (100%) | 60/62 (97%) | 1.6 | 1.6 |
+| Morty | 21/28 (75%) | 45/60 (75%) | 3.7 | 3.9 |
+| Chuck | 18/21 (86%) | 40/45 (89%) | 2.9 | 2.9 |
+| Jasmine | 12/18 (67%) | 29/40 (72%) | 4.1 | 4.0 |
+| Pryce | 8/12 (67%) | 13/29 (45%) | 4.5 | 5.2 |
+| Clair | 0/8 | 3/13 (23%) | 6.0 | 5.6 |
+
+The player bot beat Clair for the first time in any v1.16 run (seeds 41, 47 and 81; Will and Bruno then
+ended two of them). Elsewhere it plays much like the old bot: on seeds 21 to 35, which roll the same
+encounters for both, it went further in 4, less far in 3 and as far in 8, and each reached Clair 4 times.
+
+Pryce is the one boss it does worse at, and its berries are the likely reason: Pryce is the first fight
+with resist berries, and the rule picked them for his coverage moves (Rindo 57, Shuca 34, Tanga 26, Coba 23)
+over Ice (Yache 11), where the old bot held Sitrus. That is the bot's fault, not Pryce's; it was not rerun.
+
+### The drain before Clair
+
+Runs that reached Clair had lost about 17 to 18 Pokémon on the way with either bot (17.8 old, 17.3 player),
+leaving 10 to 22 in the box (16 on average). The losses climb from Morty: about four lives a fight at Morty,
+Jasmine and Pryce, three at Chuck, against one or two at the first three gyms. Gyarados, Crobat and Kingler
+died before Clair in every one of the eleven player runs that beat Pryce; the bot drafts them almost every
+run, and they die at the same places (Gyarados at Whitney, Crobat at Chuck, Kingler at Jasmine or Pryce).
+
+### Today's Clair against K3, on the player's boxes
+
+The thirteen boxes the player runs had on reaching Clair, replayed (`--player --dead-from`) against today's
+Clair and K3 (cap 46), twice each:
+
+| Version | Pass a | Pass b | Both | Deaths a fight | Took the most |
+|---|--:|--:|--:|--:|---|
+| Today's | 0/13 | 3/13 | 3/26 | 5.8 | Gyarados 62, Flygon 30, Altaria 21 |
+| K3 | 3/13 | 3/13 | 6/26 | 5.6 | Kingdra 43, Flygon 30, Altaria 27 |
+
+With the original runs (3 of 13) today's Clair is 6 of 39 (15%) against K3's 6 of 26 (23%). Paired by box,
+K3 won where today's never did on five (24, 45, 50, 79, 81), today's where K3 never did on two (33, 72), and
+both on one (41). The same box wins one pass and loses the next (only seed 41 won twice in four), so each
+fight is close to a coin weighted one in five; five against two is not enough to call. Either way Clair
+takes five or six a fight: K3 may be a little gentler, but what decides her is what the runs have left.
