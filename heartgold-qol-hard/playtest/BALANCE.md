@@ -1058,3 +1058,41 @@ Both arms used about 2.5 potions a battle; the new one also about 0.6 cures. The
 Pokémon fewer lost a fight, because Jynx's sleep and his freezes are cured. Jynx took 20 with no cures and fell
 out of his top three with them. Wins hardly move at any boss: the seeds won by one arm only nearly cancel out,
 which is luck at twenty fights. Lance stays the wall either way, Dragonite taking over half the lives.
+
+## A full Nuzlocke on v1.16
+
+Twenty more runs from the bedroom, seeds 21 to 40, on v1.16 (patch 0054) with the new bot: the potions and cures
+the marts sell by the badges, and the dupes clause. Seeds 1 to 20 were the "0054, new bot" run above, on the same
+game files, so these are twenty new runs to set beside it.
+
+| Run ended at | 0054, new bot (seeds 1-20) | v1.16 (seeds 21-40) |
+|---|--:|--:|
+| Falkner | 4 | 1 |
+| Bugsy | 4 | 3 |
+| Whitney | 0 | 0 |
+| Morty | 5 | 2 |
+| Chuck | 2 | 1 |
+| Jasmine | 2 | 4 |
+| Pryce | 3 | 1 |
+| Clair | 0 | 8 |
+| Runs reaching Pryce | 3 | 9 |
+| Runs reaching Clair | 0 | 8 |
+
+| Boss | Won, v1.16 | Took the most, v1.16 |
+|---|--:|---|
+| Falkner | 19/20 | Noctowl 29, Murkrow 18 |
+| Bugsy | 16/19 | Scyther 33 |
+| Whitney | 16/16 | Miltank 13, Stantler 8 |
+| Morty | 14/16 | Mismagius 24, Gengar 12, Drifblim 9 |
+| Chuck | 13/14 | Heracross 14, Poliwrath 10, Hitmontop 9 |
+| Jasmine | 9/13 | Magneton 29, Scizor 15, Steelix 9 |
+| Pryce | 8/9 | Mamoswine 16, Lapras 8, Jynx 7 |
+| Clair | 0/8 | Gyarados 15, Flygon 15, Altaria 6 |
+
+These seeds went much further: nine reached Pryce and eight beat him, where the twenty before had three reach him
+and none win. Nothing changed but the seeds, so this is mostly the luck of the early bosses (Falkner ended one run
+here and four there). Pryce, fought in a run and not fresh, was beaten eight times of nine.
+
+Clair ended every run that reached her, losing all six each time. Fought fresh she wins 12 of 20, but those boxes
+hold about 33 Pokémon; the runs reached her with 10 to 18 left, at Lv. 47, after Pryce and the Radio Tower.
+With all the full runs together (v1.15 and v1.16), Clair has been reached ten times and never beaten.
