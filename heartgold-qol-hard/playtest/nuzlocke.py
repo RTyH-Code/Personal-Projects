@@ -48,6 +48,9 @@ with --report OUT: per boss, how many runs reached it, how many it ended, and th
 --fresh fights every boss with the whole box caught by then, as if no one had died before it, and a loss does
 not end the run: each boss on its own, for the bosses the runs seldom reach (in the report, "Ended here" is
 then the losses). --from FIGHT skips the bosses before it; --only FIGHT,FIGHT plays just those.
+--dead-from NUZLOCKE_JSONL takes the losses from an earlier full run's log: each boss is fought with the box that
+run had left on reaching it, and a seed whose run never reached the boss is skipped. With --only, it replays
+one boss as the runs met it, to set one version of that boss against another.
 
 Between bosses, the rivals, the executives and the trainers on the routes are not played, so the runs are kinder
 than a real one: read the deaths as a floor. Every fight starts with the team healed, PP and status too, as from
@@ -322,6 +325,7 @@ def main():
     ap.add_argument("--fresh", action="store_true")
     ap.add_argument("--from", dest="start", metavar="FIGHT")
     ap.add_argument("--only", metavar="FIGHT,FIGHT")
+    ap.add_argument("--dead-from", metavar="NUZLOCKE_JSONL")
     ap.add_argument("--report")
     args = ap.parse_args()
     if args.report:
@@ -392,6 +396,12 @@ def fight_runs(nz, args):
     for key, sp in nz.data.species.items():
         by_upper[key] = key
         by_upper[sp["name"].upper()] = key
+    earlier = {}
+    if args.dead_from:
+        for line in open(args.dead_from):
+            if line.strip():
+                e = json.loads(line)
+                earlier.setdefault(e["seed"], []).append(e)
     log = open(os.path.join(out, "nuzlocke.jsonl"), "a")
     for seed in range(args.first, args.first + args.seeds):
         start, run = nz.roll(seed, gifts=not args.no_gifts, catch_all=args.catch_all, starter=args.starter)
@@ -402,6 +412,11 @@ def fight_runs(nz, args):
                 continue
             if args.only and fight not in args.only.split(","):
                 continue
+            if args.dead_from:   # the box as that earlier run had it on reaching this boss
+                before = [e for e in earlier.get(seed, []) if names.index(e["fight"]) < names.index(fight)]
+                if not any(e["fight"] == fight for e in earlier.get(seed, [])):
+                    break
+                dead = set(nz.base(n) for e in before for n in e["deaths"])
             trainer = dict((f, tid) for f, tid, _ in FIGHTS)[fight]
             alive = [n for n in box if nz.base(n) not in dead]
             spec = team_sets.SETS[sets[fight]]
