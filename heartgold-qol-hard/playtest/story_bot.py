@@ -1392,6 +1392,7 @@ class Bot:
         slots = [bag + BAG_MEDICINE + 4 * k for k in range(BAG_MEDICINE_SLOTS)]
         read = lambda a: (mem[a] | mem[a + 1] << 8, mem[a + 2] | mem[a + 3] << 8)
         wanted = [(self._potion_kind(), SMART_POTIONS)] + [(c, SMART_CURES) for c in self._cure_kinds()]
+        wanted = [(kind, count) for kind, count in wanted if count > 0]    # no items in battle: none at all
         free = [a for a in slots if read(a)[0] in managed]     # these first, in order, then empty slots
         free += [a for a in slots if read(a) == (0, 0)]
         for a in slots:
