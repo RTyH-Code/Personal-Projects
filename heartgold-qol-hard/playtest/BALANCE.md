@@ -934,3 +934,54 @@ tell two or three wins apart. Only Dragon Claw stood out, the wrong way: Outrage
 the drafts play around. Taking a Dragonite out moved its share to the Flygon. The deaths fall on the whole team
 against what a Nuzlocke draft has by then, and the story bot beats him at its first try, so he stays the hardest
 fight of the League.
+
+## A full Nuzlocke on v1.15
+
+`nuzlocke.py --fight` from the bedroom, permadeath across the run, the same twenty seeds as before, on a v1.15
+build with the test harness (its trainer data is v1.15's).
+
+| Run ended at | Before the Noctowl change | Patch 0052 | v1.15 |
+|---|--:|--:|--:|
+| Falkner | 5 | 4 | 0 |
+| Bugsy | 1 | 4 | 2 |
+| Whitney | 1 | 1 | 2 |
+| Morty | 3 | 3 | 2 |
+| Chuck | 2 | 3 | 2 |
+| Jasmine | 4 | 1 | 4 |
+| Pryce | 3 | 4 | 6 |
+| Clair | 1 | 0 | 2 |
+| Runs reaching Pryce | 4 | 4 | 8 |
+
+| Boss | Runs reaching it | Deaths per run | Took the most |
+|---|--:|--:|---|
+| Falkner | 20 | 2.0 | Noctowl 25, Murkrow 15 |
+| Bugsy | 20 | 1.6 | Scyther 27, Yanma 4 |
+| Whitney | 18 | 2.1 | Stantler 18, Miltank 12 |
+| Morty | 16 | 2.8 | Mismagius 23, Drifblim 10 |
+| Chuck | 14 | 2.9 | Heracross 18, Hitmontop 11 |
+| Jasmine | 12 | 3.8 | Scizor 22, Steelix 11 |
+| Pryce | 8 | 5.6 | Jynx 14, Mamoswine 12, Sneasel 8 |
+| Clair | 2 | 6.0 | Gyarados 6, Altaria 3 |
+
+No boss before Jasmine ends more than two runs in twenty. No run got past Clair.
+
+### Jasmine to Pryce
+
+The runs that reach Pryce still have about 18 Pokemon alive (14 to 20), so it is not the box's size. It is what
+is left in it: by the draft's own score, the team drafted against Pryce in a full run is about 85% of the one the
+same seed drafts with nobody dead (`--fresh`), and the fresh drafts beat this Pryce 11 times in 20. The Pokemon
+the draft leans on early are the ones lost: the Gyarados line died in 16 of the 20 runs, 13 of them to Whitney,
+and Weezing, Crobat, Espeon and the starter seldom reach Pryce.
+
+Between the two gyms the rules give five new encounters, and one of them is nearly always spent:
+
+| Area | Before | What it gives (first met, share) |
+|---|---|---|
+| Whirl Islands | Jasmine | Krabby 51%, Zubat 30%, Seel 14%, Golbat 5% (often a dupe) |
+| Route 42 | Pryce | Mankey 31%, Mareep 30%, Spearow 10%, Numel 10%, Flaaffy, Seviper, Bulbasaur |
+| Mt. Mortar | Pryce | Zubat 61%, Machop 20%, Rattata 13%, Geodude 5% (the entrance; Rhyhorn, Makuhita, Larvitar, Riolu, Aron and Croagunk are deeper in) |
+| Route 43 | Pryce | Flaaffy 32%, Girafarig 30%, Pidgeotto 13%, Noctowl, Castform, Mime Jr., Charmander |
+| Lake of Rage | Pryce | surfing only: Magikarp 90%, Gyarados 10%, a dupe in all 8 runs that got there |
+
+Those catches count: without the three from Route 42, Mt. Mortar and Route 43, the Pryce drafts score about 3.8
+instead of 4.9. Machop, Mankey, Numel and Geodude are what Pryce's Ice types fear.
