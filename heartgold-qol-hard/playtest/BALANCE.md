@@ -1095,4 +1095,4 @@ here and four there). Pryce, fought in a run and not fresh, was beaten eight tim
 
 Clair ended every run that reached her, losing all six each time. Fought fresh she wins 12 of 20, but those boxes
 hold about 33 Pokémon; the runs reached her with 10 to 18 left, at Lv. 47, after Pryce and the Radio Tower.
-With all the full runs together (v1.15 and v1.16), Clair has been reached ten times and never beaten.
+In all four full runs (v1.15, patch 0054 with the old bot and the new, v1.16), Clair has been reached thirteen times and never beaten.
