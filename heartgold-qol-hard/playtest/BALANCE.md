@@ -1033,3 +1033,28 @@ or Quilava before.
 What holds across the three runs is who takes the lives: Falkner's Noctowl, Bugsy's Scyther, Morty's Mismagius
 and Jasmine's Scizor every time. Where runs end swings by two to four a boss on luck alone, so twenty full runs
 can't measure a change of one or two runs at a boss; a boss fought on its own (`--fresh`) with the same boxes can.
+
+## Late bosses fought fresh: the new bot's items against the old
+
+Pryce, Clair, Karen and Lance each fought on their own (`--fresh`) on v1.15 with patch 0054, twenty seeds each,
+the same box for both arms. **New**: the potions the marts sell by the badges and the status cures. **Old**:
+potions by level (`STORY_SMART_BY_LEVEL=1`) and no cures (`STORY_SMART_CURES=0`).
+
+| Boss | New: won | New: deaths a fight | Old: won | Old: deaths a fight | Won only with new | Won only with old |
+|---|--:|--:|--:|--:|--:|--:|
+| Pryce | 15/20 | 3.2 | 14/20 | 4.2 | 4 | 3 |
+| Clair | 12/20 | 4.7 | 10/20 | 4.8 | 3 | 1 |
+| Karen | 12/20 | 4.0 | 13/20 | 4.1 | 3 | 4 |
+| Lance | 2/20 | 5.8 | 4/20 | 5.8 | 1 | 3 |
+
+| Boss | Took the most, new | Took the most, old |
+|---|---|---|
+| Pryce | Mamoswine 25, Dewgong 14, Lapras 10 | Mamoswine 30, Jynx 20, Lapras 20 |
+| Clair | Flygon 28, Gabite 26, Kingdra 19 | Flygon 27, Gyarados 22, Gabite 21 |
+| Karen | Weavile 26, Absol 22, Spiritomb 12 | Absol 23, Weavile 23, Spiritomb 10 |
+| Lance | Dragonite 55, Kingdra 27, Gyarados 19 | Dragonite 55, Kingdra 23, Charizard 15 |
+
+Both arms used about 2.5 potions a battle; the new one also about 0.6 cures. The one clear change is Pryce: a
+Pokémon fewer lost a fight, because Jynx's sleep and his freezes are cured. Jynx took 20 with no cures and fell
+out of his top three with them. Wins hardly move at any boss: the seeds won by one arm only nearly cancel out,
+which is luck at twenty fights. Lance stays the wall either way, Dragonite taking over half the lives.
