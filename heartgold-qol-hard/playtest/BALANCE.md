@@ -1224,3 +1224,62 @@ K3 won where today's never did on five (24, 45, 50, 79, 81), today's where K3 ne
 both on one (41). The same box wins one pass and loses the next (only seed 41 won twice in four), so each
 fight is close to a coin weighted one in five; five against two is not enough to call. Either way Clair
 takes five or six a fight: K3 may be a little gentler, but what decides her is what the runs have left.
+
+## Five gyms made gentler (patch 0055)
+
+Losses compound: in the 80 player runs above, Falkner, Morty, Jasmine and Pryce each ended 11 to 16 runs, so
+only 13 reached Clair and 3 got past her. Each fight is close to a weighted coin, so a change is judged on the
+same boxes: every boss below was replayed (`--player --dead-from`) on the boxes those runs had on reaching it,
+the old team against the new.
+
+| Boss | Change | Fights | Won, old | Won, new | Deaths a fight |
+|---|---|--:|--:|--:|---|
+| Falkner | Noctowl without Confusion (Peck, Tackle, Growl) | 80 | 68 | 74 | 2.8 → 1.9 |
+| Morty | No Hypnosis on Haunter or Drifblim; Gengar holds a Spell Tag, not a Wide Lens | 60 | 45 | 49 | 3.9 → 3.2 |
+| Jasmine | Magneton: Shock Wave in place of Thunderbolt | 40 | 29 | 30 | 4.0 → 3.7 |
+| Pryce | Piloswine Lv. 42 in place of Mamoswine | 29 | 12 | 19 | 5.1 → 4.1 |
+| Clair | Dragonair for Gyarados; Flygon 45 with a Sitrus Berry; Kingdra 44 with an Oran Berry | 13 | 3 | 5 | 5.5 → 5.3 |
+
+Pryce and Clair's old columns are replays on v1.16 with the bot's corrected berry rule (a change to the bot, not
+the game: it holds a resist berry only against a type two or more of the boss's Pokémon attack with). On its own
+that rule changed nothing at Pryce (12 against 13). The full runs below use it too.
+
+What did not work, on the same boxes:
+
+- Jasmine's Magneton with a Sitrus Berry in place of its Magnet: 26 of 40, worse, as Magneton lasted longer
+  and took the most lives. With Magnet Pull in place of Sturdy and Scizor without Swords Dance (X-Scissor, Iron
+  Head, Brick Break, Aerial Ace) it was 25 of 40. Swords Dance costs Scizor a turn; the coverage it was swapped
+  for hit what players bring against Steel.
+- Pryce's Mamoswine with Rock Slide in place of Curse, and Sneasel without Swords Dance: 14 of 29 against 12.
+  Mamoswine still took 62 lives, a third of them. As Piloswine it took 31.
+- Clair with only the Dragonair-for-Gyarados swap and Kingdra's level and berry changed (the "K3" version
+  above): 3 of 13, as before. Flygon a level lower without its Expert Belt made it 5.
+
+### Eighty full runs on the new teams
+
+The same 80 seeds as the player runs above (21 to 100), from the bedroom, on a build with patch 0055:
+
+| Boss | Reached, old | Reached, new | Won, old | Won, new | Deaths a fight, new | Took the most, new |
+|---|--:|--:|--:|--:|--:|---|
+| Falkner | 80 | 80 | 68 | 75 | 1.9 | Noctowl 77, Murkrow 76 |
+| Bugsy | 68 | 75 | 62 | 73 | 1.5 | Scyther 65, Yanma 39 |
+| Whitney | 62 | 73 | 60 | 72 | 1.7 | Miltank 72, Stantler 54 |
+| Morty | 60 | 72 | 45 | 53 | 3.6 | Gengar 82, Drifblim 81, Mismagius 79 |
+| Chuck | 45 | 53 | 40 | 45 | 3.1 | Poliwrath 60, Heracross 56 |
+| Jasmine | 40 | 45 | 29 | 33 | 3.9 | Scizor 60, Magneton 50, Steelix 41 |
+| Pryce | 29 | 33 | 13 | 21 | 4.4 | Jynx 44, Piloswine 33, Dewgong 25 |
+| Clair | 13 | 21 | 3 | 9 | 4.8 | Kingdra 29, Dragonair 23, Flygon 22 |
+| Will | 3 | 9 | 1 | 4 | 5.1 | Exeggutor 15, Farigiraf 8 |
+| Koga | 1 | 4 | 1 | 1 | 4.8 | Crobat 6, Weezing 5 |
+| Bruno | 1 | 1 | 0 | 1 | 2.0 | |
+| Karen | 0 | 1 | 0 | 0 | | |
+
+Nine runs beat Clair and reached the Elite Four, against three; one got past Bruno to Karen and lost there.
+By seed, 38 runs went further than before, 22 as far and 20 less far. Reaching a boss is the measure that
+carries through: 7 more runs got past Falkner, 12 more reached Morty, and each gym's win rate is a few points up,
+which compounds to 21 runs at Clair against 13.
+
+What is left: Morty still ends a quarter of the runs that reach him (19 of 72) and Jasmine a quarter (12 of
+45). Clair takes five lives a fight, and Will five more from the runs that beat her; four of the nine got past him.
+Getting further into the Elite Four now depends on what the runs have left after Clair as much as on the Elite
+Four's teams.

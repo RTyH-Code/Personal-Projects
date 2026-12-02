@@ -13,7 +13,7 @@ All boss Pokémon have perfect IVs. From Chuck onward they also have a nature an
 |---|---|---|---|---|
 | Natu | 11 | Oran Berry | Aerial Ace, Silver Wind, Stored Power, Peck | — |
 | Murkrow | 12 | Oran Berry | Aerial Ace, Astonish, Gust, Peck | — |
-| Noctowl | 14 | Oran Berry | Confusion, Peck, Growl, Tackle | — |
+| Noctowl | 14 | Oran Berry | Peck, Tackle, Growl | — |
 
 *Noctowl Lv. 14 is below its evolution level 20.*
 
@@ -38,10 +38,10 @@ All boss Pokémon have perfect IVs. From Chuck onward they also have a nature an
 | Pokémon | Lv. | Item | Moves | Ability, nature |
 |---|---|---|---|---|
 | Duskull | 26 | Sitrus Berry | Ominous Wind, Icy Wind, Will O Wisp, Charge Beam | — |
-| Haunter | 27 | Spell Tag | Hex, Giga Drain, Hypnosis, Icy Wind | — |
-| Drifblim | 28 | Sitrus Berry | Shadow Ball, Air Cutter, Shock Wave, Hypnosis | — |
-| Gengar | 28 | Wide Lens | Shadow Ball, Hypnosis, Sucker Punch, Sludge Bomb | — |
-| Mismagius | 29 | Sitrus Berry | Hex, Power Gem, Thunder Wave, Mystical Fire | — |
+| Haunter | 27 | Spell Tag | Hex, Giga Drain, Icy Wind, Confuse Ray | — |
+| Drifblim | 28 | Sitrus Berry | Shadow Ball, Air Cutter, Shock Wave, Stockpile | — |
+| Gengar | 28 | Spell Tag | Shadow Ball, Hypnosis, Sucker Punch, Sludge Bomb | — |
+| Mismagius | 29 | Sitrus Berry | Shadow Ball, Power Gem, Mystical Fire, Thunder Wave | — |
 
 *Gengar Lv. 28 is below its evolution level 37.*
 
@@ -59,7 +59,7 @@ All boss Pokémon have perfect IVs. From Chuck onward they also have a nature an
 | Pokémon | Lv. | Item | Moves | Ability, nature |
 |---|---|---|---|---|
 | Mawile | 35 | Sitrus Berry | Iron Head, Crunch, Swords Dance, Brick Break | Intimidate, Adamant |
-| Magneton | 35 | Magnet | Thunderbolt, Flash Cannon, Signal Beam, Thunder Wave | Sturdy, Modest |
+| Magneton | 35 | Magnet | Shock Wave, Flash Cannon, Signal Beam, Thunder Wave | Sturdy, Modest |
 | Forretress | 36 | Leftovers | Spikes, Gyro Ball, Bug Bite, Protect | Impish |
 | Skarmory | 36 | Sitrus Berry | Stealth Rock, Roost, Steel Wing, Drill Peck | Impish |
 | Scizor | 37 | Metal Coat | X Scissor, Iron Head, Brick Break, Swords Dance | Technician, Adamant |
@@ -69,11 +69,11 @@ All boss Pokémon have perfect IVs. From Chuck onward they also have a nature an
 | Pokémon | Lv. | Item | Moves | Ability, nature |
 |---|---|---|---|---|
 | Delibird | 38 | Focus Sash | Ice Beam, Drill Peck, Signal Beam, Toxic | Modest |
-| Sneasel | 40 | Razor Claw | Knock Off, Ice Punch, Poison Jab, Swords Dance | Jolly |
+| Sneasel | 40 | Razor Claw | Knock Off, Ice Punch, Poison Jab, Quick Attack | Jolly |
 | Jynx | 40 | Wise Glasses | Ice Beam, Psychic, Energy Ball, Fake Out | Timid |
 | Dewgong | 40 | Leftovers | Surf, Ice Beam, Iron Tail, Toxic | Thick Fat, Modest |
 | Lapras | 41 | Sitrus Berry | Surf, Ice Beam, Body Slam, Mist | Modest |
-| Mamoswine | 42 | Never Melt Ice | Ice Fang, Earthquake, Iron Head, Curse | Adamant |
+| Piloswine | 42 | Never Melt Ice | Ice Fang, Earthquake, Rock Slide, Take Down | Adamant |
 ### Clair
 
 | Pokémon | Lv. | Item | Moves | Ability, nature |
@@ -81,9 +81,9 @@ All boss Pokémon have perfect IVs. From Chuck onward they also have a nature an
 | Dragonair | 44 | Sitrus Berry | Outrage, Aqua Tail, Agility, Fire Blast | Shed Skin, Adamant |
 | Altaria | 45 | Leftovers | Outrage, Aerial Ace, Earthquake, Sing | Adamant |
 | Gabite | 45 | Soft Sand | Dragon Claw, Earthquake, Iron Head, Rock Slide | Adamant |
-| Gyarados | 45 | Sitrus Berry | Waterfall, Crunch, Ice Fang, Thunder Wave | Intimidate, Adamant |
-| Flygon | 46 | Expert Belt | Earthquake, Outrage, Crunch, Dragon Dance | Jolly |
-| Kingdra | 47 | Haban Berry | Surf, Dragon Pulse, Ice Beam, Smokescreen | Sniper, Modest |
+| Dragonair | 45 | Sitrus Berry | Dragon Pulse, Thunderbolt, Ice Beam, Thunder Wave | Marvel Scale, Modest |
+| Flygon | 45 | Sitrus Berry | Earthquake, Outrage, Crunch, Dragon Dance | Jolly |
+| Kingdra | 44 | Oran Berry | Surf, Dragon Pulse, Ice Beam, Smokescreen | Swift Swim, Modest |
 ## Elite Four and Champion
 
 ### Will

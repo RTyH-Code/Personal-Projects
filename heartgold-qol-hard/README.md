@@ -292,8 +292,8 @@ The levels, IVs, AI and every boss team are in.
   | Morty | Mismagius 29 | Duskull, Haunter, Drifblim, Gengar |
   | Chuck | Heracross 34 | Primeape, Hitmontop, Machoke, Poliwrath |
   | Jasmine | Steelix 38 | Mawile, Magneton, Forretress, Skarmory, Scizor |
-  | Pryce | Mamoswine 42 | Delibird, Sneasel, Jynx, Dewgong, Lapras |
-  | Clair | Kingdra 47 | Dragonair, Altaria, Gabite, Gyarados, Flygon |
+  | Pryce | Piloswine 42 | Delibird, Sneasel, Jynx, Dewgong, Lapras |
+  | Clair | Kingdra 44 | Dragonair, Altaria, Gabite, Dragonair, Flygon |
   | Will | Xatu 51 | Farigiraf, Wobbuffet, Slowking, Exeggutor, Espeon |
   | Koga | Crobat 52 | Ariados, Qwilfish, Forretress, Weezing, Muk |
   | Bruno | Machamp 53 | Hitmontop, Hitmonlee, Hitmonchan, Steelix, Poliwrath |

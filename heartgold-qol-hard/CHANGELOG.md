@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased
+
+- Gentler gyms on the way to the Elite Four (patch 0055). Each changes the
+  piece that took the most lives in Nuzlocke runs:
+  - Falkner: Noctowl without Confusion.
+  - Morty: no Hypnosis on Haunter or Drifblim, and Gengar holds a Spell Tag
+    in place of a Wide Lens.
+  - Jasmine: Magneton has Shock Wave in place of Thunderbolt.
+  - Pryce: Piloswine Lv. 42 in place of Mamoswine.
+  - Clair: a second Dragonair in place of Gyarados; Flygon Lv. 45 with a
+    Sitrus Berry (was 46 with an Expert Belt); Kingdra Lv. 44 with an Oran
+    Berry (was 47 with a Haban Berry).
+
+  In 80 full Nuzlocke runs on the same seeds, runs that beat Clair went from
+  3 to 9 and runs that reached the Elite Four from 3 to 9
+  (`playtest/BALANCE.md`). Rematches and second rounds are unchanged.
+
 ## v1.16
 
 - More to catch between Jasmine and Pryce (patch 0054). Mt. Mortar's
