@@ -1372,3 +1372,51 @@ full-strength bosses are beatable through the gyms and the first half of the Lea
 game gives. The walls left are Falkner for grass and water starters, and Bruno and Karen, which is where the tools
 pass starts: what can be had before Falkner, Fighting and Dark answers before the League, and the held items now
 sold only in Celadon after the Champion.
+
+## Boss tools (patch 0058): 80 runs with the found berries and the Goldenrod 4F held items
+
+Patch 0058 (`tools/hack/boss_tools.py`) puts an answer on the way to each boss: resist berries in item balls (Coba
+before Falkner, Tanga before Bugsy, Kasib before Morty, Chople, Babiri and Shuca in the Lighthouse, Yache before
+Pryce, Haban before Clair), a Persim Berry and a Mental Herb, TM29 Psychic on Victory Road, X items in the Violet
+Mart, and the Celadon held items on Goldenrod 4F from a badge count (Muscle Band and Wise Glasses from three up to
+Life Orb and the Choice items from eight). The same 80 seeds were played with `nuzlocke.py --careful --tuned
+--tools`: the bot holds a found resist berry when one is left, and the two best Pokémon hold a damage item from 4F.
+Shop checks (`walk_test.py features`): 16 of 16 pass, the 4F stock at 2, 3, 5 and 8 badges and the Violet X items
+among them.
+
+| Boss | v1.18 tools | v1.17 candidate |
+|---|---|---|
+| Falkner | 62/80 (242) | 61/80 (246) |
+| Bugsy | 61/62 (69) | 58/61 (83) |
+| Whitney | 61/61 (76) | 58/58 (77) |
+| Morty | 59/61 (140) | 56/58 (164) |
+| Chuck | 58/59 (132) | 55/56 (92) |
+| Jasmine | 57/58 (120) | 50/55 (139) |
+| Pryce | 44/57 (237) | 38/50 (211) |
+| Clair | 27/44 (199) | 25/38 (161) |
+| Will | 19/27 (117) | 19/25 (104) |
+| Koga | 17/19 (57) | 14/19 (73) |
+| Bruno | 9/17 (76) | 5/14 (78) |
+| Karen | 2/9 (49) | 0/5 (30) |
+| Lance | 0/2 (12) | — |
+
+No run beat the Champion; two reached Lance for the first time. Where the runs ended: Falkner 18, Clair 17,
+Pryce 13, Will 8, Bruno 8, Karen 7, Morty 2, Koga 2, Lance 2, Bugsy 1, Chuck 1, Jasmine 1.
+
+- The middle got smoother: Jasmine lost 1 run instead of 5, Bugsy 1 instead of 3, Koga 2 instead of 5, and 9 runs
+  reached Karen instead of 5. Held most often of the new items: Coba 127 times, Wise Glasses 96, Tanga 64, Kasib 60,
+  Shuca 41, Babiri 22, Life Orb 18, Expert Belt 15, Muscle Band 14.
+- Falkner did not move: 62/80 against 61/80. Noctowl still takes most of the Pokémon lost there (205 of 242, all
+  fights counted), and by starter it is Cyndaquil 24/28, Totodile 20/23, Chikorita 18/29. A Coba Berry halves one
+  Flying hit; Noctowl's damage is Confusion, Hypnosis and a long fight, which one berry doesn't answer. (The bot
+  doesn't use the Persim Berry, the X items or the Mental Herb, so a player gets more here than it does.)
+- Pryce (44/57, 77%) and Clair (27/44, 61%) are where they were (76%, 66%). At six badges Goldenrod 3F already sells
+  every resist berry, so the found Yache and Haban add nothing for the bot; and Haban only halves Dragon hits, which
+  are super effective only on Dragons, while Clair's losses come from Kingdra, Gyarados, Flygon and Altaria. Pryce's
+  come from Mamoswine (80), Jynx, Sneasel and Lapras.
+- Karen: Weavile took 22 of 49.
+
+What's left is Falkner for Chikorita, and Pryce and Clair. The next tools to try would be ones that answer the threat
+itself rather than a type: something for Noctowl (a Flying or Rock answer catchable before him, or Rock Smash/Rock
+Tomb earlier), and for Clair's Gyarados and Kingdra (an Electric or Ice option before Blackthorn), which is where an
+encounter-table change would come in.
