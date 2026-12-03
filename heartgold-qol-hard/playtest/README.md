@@ -552,8 +552,8 @@ SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy python3 playtest/champion_test.py /p
 ```
 
 `qol_test.py` plays the free Move Reminders (Cherrygrove's and Blackthorn's, with no Heart Scale), the hyper
-trainer on Goldenrod 5F (a Bottle Cap on Speed, Speed again once it is 31, a Gold Bottle Cap on every stat), an
-Adamant Mint used from the bag, a King's Rock evolving a Slowpoke, a Rare Candy
+trainer on Goldenrod 5F (a Bottle Cap on Speed, Speed again once it is 31, a Gold Bottle Cap on every stat; up to
+patch 0056 only, since patch 0057 takes him and the caps out), an Adamant Mint used from the bag, a King's Rock evolving a Slowpoke, a Rare Candy
 evolving a Lv. 36 Kadabra, Voltorb among 60 wild Pokemon on Route 38, and Scyther and Pinsir among 120 in
 the National Park. Names after `out` (such as
 `hyper_all mint`) run only those.
@@ -562,7 +562,7 @@ the National Park. Names after `out` (such as
 SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy python3 playtest/qol_test.py /path/to/test.nds /path/to/hack/hg-engine /path/to/original/hg-engine out
 ```
 
-`tuner_test.py` plays the stat tuner (patch 0056) in Goldenrod's Pokemon Center: 32 EVs moved from Attack to
+`tuner_test.py` plays the stat tuner (patch 0055) in Goldenrod's Pokemon Center: 32 EVs moved from Attack to
 Sp. Def (the stats follow), a move into a stat at 252 that changes nothing, all of Speed's EVs into Defense
 (stopping at 252), and IVs set (Speed to 0, every stat to 31, HP down 5). Then it talks to him in each of the 24
 centers. Names after `out` (such as `ev_all centers`) run only those. A save state made in its own process can

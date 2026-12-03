@@ -59,9 +59,11 @@ A short guide for a first run. It has no story spoilers beyond what bosses you w
   | 7 | Peat Block, Protector, Electirizer, Magmarizer, Dubious Disc, Reaper Cloth, Razor Claw, Razor Fang | ₽5,000 |
 
 - **Goldenrod Department Store, training items:** the EV-lowering berries on 3F from the start (₽500); the
-  Power items on 4F from four badges (₽5,000); on 5F the nature mints from four badges (₽5,000), and the Bottle
-  Cap (₽20,000) and Gold Bottle Cap (₽60,000) from eight. The man by the 5F counter takes a Bottle Cap to make
-  the IV you pick 31, or a Gold Bottle Cap for all six.
+  Power items on 4F from four badges (₽5,000); on 5F the nature mints from four badges (₽5,000).
+- **Stat tuner:** a man by the counter of every Pokémon Center, free from the first one. He moves a Pokémon's
+  earned EVs between its stats (the total stays the same, no stat passes 252) and sets its IVs: one stat or all
+  six to 31 or 0, or up or down by 1 or 5. Boss Pokémon have perfect IVs, and from Chuck on full EV spreads, so
+  a visit before each boss is worth it.
 - **Goldenrod Department Store 5F, TMs:** Toxic, Thunder Wave, Will-O-Wisp, Brick Break, Bulk Up, Calm Mind,
   Swords Dance, Double Team, Endure and Substitute from four badges; Energy Ball, X-Scissor, Stone Edge, Gyro
   Ball, Thunderbolt, Flamethrower and Ice Beam from six; Giga Impact from eight (₽10,000-30,000). On 4F, the

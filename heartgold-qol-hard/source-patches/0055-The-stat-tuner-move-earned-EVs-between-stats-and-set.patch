@@ -1,8 +1,8 @@
-From 05f848743dc8fa9e6ca58636479bb8107f763826 Mon Sep 17 00:00:00 2001
+From 581c4d22efa2ba06ca7253e007aa7734839d56b8 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 3 Dec 2026 03:18:46 +0000
-Subject: [PATCH] The stat tuner: move earned EVs between stats and set IVs, in
- every Pokemon Center
+Subject: [PATCH 55/57] The stat tuner: move earned EVs between stats and set
+ IVs, in every Pokemon Center
 
 A man by the counter of each of the 24 Pokemon Centers, free and from the
 first one on: choose a Pokemon, then move its EVs from one stat to another

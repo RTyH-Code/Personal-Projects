@@ -1,0 +1,130 @@
+From 9dab7ce1bac5c5e3ff4c54d6caa2e8aee1c1567d Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 3 Dec 2026 05:28:23 +0000
+Subject: [PATCH 57/57] The stat tuner takes the hyper trainer's place: he and
+ the Bottle Caps go
+
+The tuner in every Pokemon Center sets any IV for free, so the hyper trainer on
+Goldenrod Department Store 5F and the Bottle Caps sold there from eight badges
+have no use left. Made by tools/hack/tuner_only.py.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01JQmLEYSk2h6k1E1jWo3cHd
+---
+ data/eventdata/zone_event/188_T25R1005.json | 17 ---------
+ data/scr_seq/include/event_T25R1005.inc     |  1 -
+ src/field/mart.c                            |  4 +--
+ tools/hack/tuner_only.py                    | 40 +++++++++++++++++++++
+ 4 files changed, 41 insertions(+), 21 deletions(-)
+ create mode 100644 tools/hack/tuner_only.py
+
+diff --git a/data/eventdata/zone_event/188_T25R1005.json b/data/eventdata/zone_event/188_T25R1005.json
+index 7f4499ea2..15955db11 100644
+--- a/data/eventdata/zone_event/188_T25R1005.json
++++ b/data/eventdata/zone_event/188_T25R1005.json
+@@ -96,23 +96,6 @@
+       "x": 23,
+       "z": 5,
+       "y": 0
+-    },
+-    {
+-      "id": "obj_T25R1005_hyper_trainer",
+-      "graphics_id": "SPRITE_GSMAN2",
+-      "movement_type": 15,
+-      "trainer_type": 0,
+-      "hidden_flag": "FLAG_NOTHING",
+-      "script": "_EV_scr_seq_T25R1005_007 + 1",
+-      "initial_dir": 1,
+-      "param0": 0,
+-      "param1": 0,
+-      "param2": 0,
+-      "movement_range_x": 0,
+-      "movement_range_z": 0,
+-      "x": 21,
+-      "z": 4,
+-      "y": 0
+     }
+   ],
+   "warp_events": [
+diff --git a/data/scr_seq/include/event_T25R1005.inc b/data/scr_seq/include/event_T25R1005.inc
+index ca7c0f5b5..0eb768970 100644
+--- a/data/scr_seq/include/event_T25R1005.inc
++++ b/data/scr_seq/include/event_T25R1005.inc
+@@ -15,6 +15,5 @@
+ .equ obj_T25R1005_gsbigman, 2
+ .equ obj_T25R1005_gsgirl3, 3
+ .equ obj_T25R1005_gswoman1, 4
+-.equ obj_T25R1005_hyper_trainer, 5
+ 
+ .endif //SCR_SEQ_T25R1005_H_
+diff --git a/src/field/mart.c b/src/field/mart.c
+index 803fd15ec..1e4d799e6 100644
+--- a/src/field/mart.c
++++ b/src/field/mart.c
+@@ -104,7 +104,7 @@ u16 sGoldenrodDepartment5F[] = {
+     ITEM_LONELY_MINT, ITEM_ADAMANT_MINT, ITEM_NAUGHTY_MINT, ITEM_BRAVE_MINT, ITEM_BOLD_MINT, ITEM_IMPISH_MINT,
+     ITEM_LAX_MINT, ITEM_RELAXED_MINT, ITEM_MODEST_MINT, ITEM_MILD_MINT, ITEM_RASH_MINT, ITEM_QUIET_MINT,
+     ITEM_CALM_MINT, ITEM_GENTLE_MINT, ITEM_CAREFUL_MINT, ITEM_SASSY_MINT, ITEM_TIMID_MINT, ITEM_HASTY_MINT,
+-    ITEM_JOLLY_MINT, ITEM_NAIVE_MINT, ITEM_SERIOUS_MINT, ITEM_BOTTLE_CAP, ITEM_GOLD_BOTTLE_CAP,
++    ITEM_JOLLY_MINT, ITEM_NAIVE_MINT, ITEM_SERIOUS_MINT,
+     // only the Battle Frontier or the Pokewalker gave these (tools/hack/gap_items.py)
+     ITEM_TM006, ITEM_TM073, ITEM_TM061, ITEM_TM031, ITEM_TM008, ITEM_TM004,
+     ITEM_TM053, ITEM_TM081, ITEM_TM071,
+@@ -301,8 +301,6 @@ const struct BadgeMartItems sBadgeLockedMartItems[] = {
+     { ITEM_JOLLY_MINT, 4 },
+     { ITEM_NAIVE_MINT, 4 },
+     { ITEM_SERIOUS_MINT, 4 },
+-    { ITEM_BOTTLE_CAP, 8 },
+-    { ITEM_GOLD_BOTTLE_CAP, 8 },
+     { ITEM_LUCKY_EGG, 4 },
+     { ITEM_SITRUS_BERRY, 4 },
+     { ITEM_LUM_BERRY, 4 },
+diff --git a/tools/hack/tuner_only.py b/tools/hack/tuner_only.py
+new file mode 100644
+index 000000000..3ede85d82
+--- /dev/null
++++ b/tools/hack/tuner_only.py
+@@ -0,0 +1,40 @@
++#!/usr/bin/env python3
++"""The stat tuner (ev_iv_tuner.py) takes the hyper trainer's place: he and the Bottle Caps go.
++
++The tuner in every Pokemon Center sets any IV for free, so the hyper trainer on Goldenrod Department Store 5F
++(hyper_training.py), who maxed one for a Bottle Cap, and the Bottle Caps sold on that floor from eight badges
++(training_items.py) have no use left. His object leaves the floor and the two caps leave the counter. His script
++and its command stay in the build but nothing calls them.
++    python3 tools/hack/tuner_only.py
++"""
++import json
++import sys
++
++MART = "src/field/mart.c"
++FLOOR_EVENTS = "data/eventdata/zone_event/188_T25R1005.json"
++FLOOR_INCLUDE = "data/scr_seq/include/event_T25R1005.inc"
++
++
++def edit(path, old, new):
++    text = open(path, encoding="utf-8", newline="").read()
++    if text.count(old) != 1:
++        sys.exit("expected one of this in %s: %r" % (path, old[:70]))
++    open(path, "w", encoding="utf-8", newline="").write(text.replace(old, new))
++
++
++def main():
++    edit(MART, "ITEM_SERIOUS_MINT, ITEM_BOTTLE_CAP, ITEM_GOLD_BOTTLE_CAP,\n", "ITEM_SERIOUS_MINT,\n")
++    edit(MART, "    { ITEM_BOTTLE_CAP, 8 },\n    { ITEM_GOLD_BOTTLE_CAP, 8 },\n", "")
++
++    events = json.load(open(FLOOR_EVENTS, encoding="utf-8"))
++    objects = events["object_events"]
++    if not objects or objects[-1]["id"] != "obj_T25R1005_hyper_trainer":
++        sys.exit("the hyper trainer isn't the last object on 5F")
++    objects.pop()
++    open(FLOOR_EVENTS, "w", encoding="utf-8", newline="").write(json.dumps(events, indent=2) + "\n")
++    edit(FLOOR_INCLUDE, ".equ obj_T25R1005_hyper_trainer, 5\n", "")
++    print("edited", MART, FLOOR_EVENTS, FLOOR_INCLUDE)
++
++
++if __name__ == "__main__":
++    main()
+-- 
+2.43.0
+

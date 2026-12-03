@@ -187,13 +187,8 @@ that its credits are reproduced: see [CREDITS-hg-engine.md](CREDITS-hg-engine.md
     ₽5,000; PP Up from four badges (₽9,800) and PP Max from eight
     (₽24,800) (patch 0046, `tools/hack/pp_shop.py`);
   - 5F: the 21 nature mints from four badges, ₽5,000 (the Pokémon's stats
-    follow the mint's nature; hg-engine already supports them), and from
-    eight badges the Bottle Cap (₽20,000) and Gold Bottle Cap (₽60,000).
-- **Hyper training** (patch 0045, `tools/hack/hyper_training.py`): a man
-  by the 5F counter takes a Bottle Cap to make the IV you pick 31 (HP,
-  Attack, Defense, Sp. Atk, Sp. Def or Speed), or a Gold Bottle Cap for all
-  six, at no cost if they are 31 already, and with no level requirement.
-- **Stat tuner** (patch 0056, `tools/hack/ev_iv_tuner.py`): a man by the
+    follow the mint's nature; hg-engine already supports them).
+- **Stat tuner** (patch 0055, `tools/hack/ev_iv_tuner.py`): a man by the
   counter of every Pokémon Center, free from the first one on. Choose a
   Pokémon, then:
   - **Move EVs**: its six EVs are shown; take from one stat and give to
@@ -203,9 +198,11 @@ that its credits are reproduced: see [CREDITS-hg-engine.md](CREDITS-hg-engine.md
   - **Set IVs**: one stat or all six to 31 or 0, or up or down by 1 or 5.
 
   EVs are still earned in battle (and faster with the Power items); the
-  tuner only takes away the grind of earning them in the right stats. The
-  hyper trainer and the Bottle Caps are still there, but the tuner does the
-  same for free.
+  tuner only takes away the grind of earning them in the right stats. It
+  takes the place of the hyper trainer on Goldenrod 5F and the Bottle Caps
+  (patch 0045), which are gone (patch 0057, `tools/hack/tuner_only.py`).
+  Boss Pokémon have perfect IVs and, from Chuck on, full EV spreads; the
+  tuner lets yours match them.
 - **Free Move Reminders** (patch 0041, `tools/hack/move_reminder.py`):
   Blackthorn City's Move Maniac no longer asks for a Heart Scale, and a
   second reminder, a woman in Cherrygrove City's Pokémon Center, does the
@@ -237,9 +234,9 @@ the check and gets no before the Champion and yes after (the test registers
 the Radio Card in the save in memory). Baoba's calls use the same check but
 haven't been tried in play. In play, a King's Rock used on a Slowpoke evolved it into
 Slowking and a Rare Candy took a Lv. 36 Kadabra to 37 and Alakazam
-(`playtest/qol_test.py`, which also tries both reminders, a mint, and the
-hyper trainer with a Bottle Cap on Speed, again on Speed once it is 31,
-and a Gold Bottle Cap on every stat). The shop's stock list and badge check are in the built
+(`playtest/qol_test.py`, which also tries both reminders and a mint). The
+stat tuner was played in the emulator (`playtest/tuner_test.py`): EVs moved,
+the 252 cap, IVs set, and talking to him in all 24 centers. The shop's stock list and badge check are in the built
 ROM, and the overworld playtester has since bought every item on the shop's
 list with no badges and with all of them.
 
@@ -305,12 +302,12 @@ The levels, IVs, AI and every boss team are in.
   | Morty | Mismagius 29 | Duskull, Haunter, Drifblim, Gengar |
   | Chuck | Heracross 34 | Primeape, Hitmontop, Machoke, Poliwrath |
   | Jasmine | Steelix 38 | Mawile, Magneton, Forretress, Skarmory, Scizor |
-  | Pryce | Piloswine 42 | Delibird, Sneasel, Jynx, Dewgong, Lapras |
-  | Clair | Kingdra 44 | Dragonair, Altaria, Gabite, Dragonair, Flygon |
+  | Pryce | Mamoswine 42 | Delibird, Sneasel, Jynx, Dewgong, Lapras |
+  | Clair | Kingdra 47 | Dragonair, Altaria, Gabite, Gyarados, Flygon |
   | Will | Xatu 51 | Farigiraf, Wobbuffet, Slowking, Exeggutor, Espeon |
   | Koga | Crobat 52 | Ariados, Qwilfish, Forretress, Weezing, Muk |
-  | Bruno | Machamp 53 | Hitmontop, Hitmonlee, Hitmonchan, Steelix, Poliwrath |
-  | Karen | Houndoom 55 | Honchkrow, Weavile, Spiritomb, Umbreon, Absol |
+  | Bruno | Machamp 53 | Hitmontop, Hitmonlee, Hitmonchan, Steelix, Annihilape |
+  | Karen | Houndoom 55 | Honchkrow, Weavile, Gengar, Umbreon, Tyranitar |
   | Lance | Dragonite 58 | Gyarados, Aerodactyl, Charizard, Kingdra, Dragonite |
 - **Your rival** uses only Johto Pokémon: Sneasel, the Zubat line, the
   Mareep line, Misdreavus, the Larvitar line (from the Goldenrod Tunnel
@@ -561,7 +558,8 @@ The FireRed recipe, and where each part comes from here:
 | Evolution item shop | Done |
 | Field HMs without teaching them | Done |
 | Held-item shop, berry and consumables stand, earlier mart stock | Done: `tools/hack/shops.py` |
-| Training items: mints, EV-lowering berries, Power items, Bottle Caps | Done: `tools/hack/training_items.py`, `tools/hack/hyper_training.py` |
+| Training items: mints, EV-lowering berries, Power items | Done: `tools/hack/training_items.py` |
+| Stat tuner (EVs and IVs) in every Pokémon Center | Done: `tools/hack/ev_iv_tuner.py`, `tools/hack/tuner_only.py` |
 | Faster breeding | Done: `tools/hack/faster_breeding.py` |
 | Raikou and Entei don't roam | Done: `tools/hack/beasts_stay.py` |
 | Safari Zone, Pokéathlon, Bug-Catching Contest, Game Corners, Pokéwalker and Battle Frontier not needed for anything | Done: their Pokémon and goods are elsewhere; `tools/hack/pp_shop.py`, `tools/hack/park_bugs.py`, `tools/hack/gap_items.py`, `tools/hack/corner_items.py` |

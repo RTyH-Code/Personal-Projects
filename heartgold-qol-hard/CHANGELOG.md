@@ -2,26 +2,23 @@
 
 ## Unreleased
 
-- The stat tuner (patch 0056): a man by the counter of every Pokémon Center
+- The stat tuner (patch 0055): a man by the counter of every Pokémon Center
   moves a Pokémon's earned EVs between its stats (1, 4, 10, 32 or all at a
   time; the total stays the same and no stat passes 252) and sets its IVs
   (one stat or all six: 31, 0, or up or down by 1 or 5). Free, from the
   first Pokémon Center on. Checked in the emulator by `playtest/tuner_test.py`:
   moving EVs, the 252 cap, setting IVs, and talking to him in all 24 centers.
-- Gentler gyms on the way to the Elite Four (patch 0055). Each changes the
-  piece that took the most lives in Nuzlocke runs:
-  - Falkner: Noctowl without Confusion.
-  - Morty: no Hypnosis on Haunter or Drifblim, and Gengar holds a Spell Tag
-    in place of a Wide Lens.
-  - Jasmine: Magneton has Shock Wave in place of Thunderbolt.
-  - Pryce: Piloswine Lv. 42 in place of Mamoswine.
-  - Clair: a second Dragonair in place of Gyarados; Flygon Lv. 45 with a
-    Sitrus Berry (was 46 with an Expert Belt); Kingdra Lv. 44 with an Oran
-    Berry (was 47 with a Haban Berry).
-
-  In 80 full Nuzlocke runs on the same seeds, runs that beat Clair went from
-  3 to 9 and runs that reached the Elite Four from 3 to 9
-  (`playtest/BALANCE.md`). Rematches and second rounds are unchanged.
+- The tuner takes the hyper trainer's place (patch 0057): the man on
+  Goldenrod Department Store 5F and the Bottle Cap and Gold Bottle Cap sold
+  there from eight badges are gone, since the tuner sets any IV for free.
+- Boss teams back to full strength (patch 0056). The softenings of v1.13 to
+  v1.15 are undone: Falkner's Noctowl has Confusion, Roost, Reflect and its
+  Sitrus Berry again; Pryce's Lapras has Thunderbolt and Sing; Bruno has
+  Annihilape again, and Karen Gengar, Tyranitar and a Weavile with Swords
+  Dance. The playtests showed the gap was the player's stats and planning,
+  not the bosses: with boxes at the bosses' IVs and EVs and a player that
+  races damage, wins went up at every gym tried and deaths roughly halved
+  (`playtest/BALANCE.md`). The tuner closes that gap for free.
 
 ## v1.16
 

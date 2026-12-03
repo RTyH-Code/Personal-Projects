@@ -1306,7 +1306,7 @@ arithmetic alone isn't better play; status moves, held items picked for the figh
 heals are what's missing.
 
 The boxes have IVs of 15 and EVs that grow with the badges; the bosses have 31 and 252/252. The same boxes
-(seeds 21-40), played by `careful.py`, with IVs of 31 (`TEAM_SETS_IVS=31`, what the stat tuner of patch 0056
+(seeds 21-40), played by `careful.py`, with IVs of 31 (`TEAM_SETS_IVS=31`, what the stat tuner (now patch 0055)
 gives for free) and with IVs of 31 and the bosses' EVs too (`TEAM_SETS_EVS=max`); 231 of 242 fights ran
 before the job's time limit, so a few boxes are missing:
 
@@ -1320,3 +1320,12 @@ before the job's time limit, so a few boxes are missing:
 
 The IV and EV edge is worth about half the deaths at every boss, Falkner's most of all (41 to 11). IVs of 31
 alone, which any player now has for the asking, take a third to a half off.
+
+## What came of it: patch 0055 dropped, the bosses back as built
+
+The softenings were answering the wrong gap. Patches 0051-0053 (Bruno, Karen, Falkner's Noctowl, Pryce's
+Lapras) are undone by patch 0056, and the unreleased gentler-gyms patch (Falkner, Morty, Jasmine, Pryce, Clair)
+is dropped from the series. The stat tuner is now patch 0055, and patch 0057 removes the hyper trainer and the
+Bottle Caps it replaces. The next full run plays this series with boxes tuned the way a player would (IVs of 31),
+held items picked for each boss from what the shops sell at that point, and the bot using its own sleep and
+paralysis moves.
