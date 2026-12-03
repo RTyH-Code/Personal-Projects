@@ -42,8 +42,7 @@ SLEEP_MOVES = {"HYPNOSIS", "SLEEP_POWDER", "SPORE", "SING", "LOVELY_KISS", "GRAS
 CONFUSE_MOVES = {"CONFUSE_RAY", "SUPERSONIC", "SWAGGER", "SWEET_KISS", "FLATTER", "TEETER_DANCE"}
 POWDER = {"SLEEP_POWDER", "SPORE", "STUN_SPORE", "POISON_POWDER"}
 HEAL = {"POTION": 20, "SUPER_POTION": 60, "HYPER_POTION": 120, "MAX_POTION": 9999, "FULL_RESTORE": 9999}
-SPEED_ITEMS = {"CHOICE_SCARF": 1.5, "IRON_BALL": 0.5, "MACHO_BRACE": 0.5, "POWER_ANKLET": 0.5, "POWER_BAND": 0.5,
-               "POWER_BELT": 0.5, "POWER_BRACER": 0.5, "POWER_LENS": 0.5, "POWER_WEIGHT": 0.5}
+
 
 
 def damaging(data, move):
@@ -52,18 +51,8 @@ def damaging(data, move):
 
 
 def speed(data, mon, weather=0):
-    """Effective speed: stat stage, paralysis, Choice Scarf and the like, the weather abilities."""
-    s = calc._stage(mon["stats"]["spe"], mon.get("stages", {}).get("spe", 0))
-    s *= SPEED_ITEMS.get(mon.get("item"), 1)
-    ab = mon.get("ability")
-    if ab == "SWIFT_SWIM" and weather & calc.RAIN or ab == "CHLOROPHYLL" and weather & calc.SUN \
-            or ab == "SAND_RUSH" and weather & calc.SAND or ab == "SLUSH_RUSH" and weather & (calc.HAIL | calc.SNOW):
-        s *= 2
-    if ab == "QUICK_FEET" and mon.get("status"):
-        s *= 1.5
-    elif mon.get("status", 0) & calc.STATUS_PARALYSIS:
-        s *= 0.5
-    return s
+    """Effective speed (calc.eff_speed)."""
+    return calc.eff_speed(mon, weather)
 
 
 def first(data, me, foe, move, weather=0):

@@ -176,14 +176,35 @@ def _stage(value, stage):
 MOVES_LAST = ("PAYBACK", "AVALANCHE", "REVENGE")    # twice the power when the user moves after its target
 
 
+SPEED_ITEMS = {"CHOICE_SCARF": 1.5, "IRON_BALL": 0.5, "MACHO_BRACE": 0.5, "POWER_ANKLET": 0.5, "POWER_BAND": 0.5,
+               "POWER_BELT": 0.5, "POWER_BRACER": 0.5, "POWER_LENS": 0.5, "POWER_WEIGHT": 0.5}
+
+
+def eff_speed(mon, weather=0):
+    """Effective speed: stat stage, paralysis, Choice Scarf and the like, the weather abilities."""
+    s = _stage(mon["stats"]["spe"], mon.get("stages", {}).get("spe", 0))
+    s *= SPEED_ITEMS.get(mon.get("item"), 1)
+    ab = mon.get("ability")
+    if ab == "SWIFT_SWIM" and weather & RAIN or ab == "CHLOROPHYLL" and weather & SUN \
+            or ab == "SAND_RUSH" and weather & SAND or ab == "SLUSH_RUSH" and weather & (HAIL | SNOW):
+        s *= 2
+    if ab == "QUICK_FEET" and mon.get("status"):
+        s *= 1.5
+    elif mon.get("status", 0) & STATUS_PARALYSIS:
+        s *= 0.5
+    return s
+
+
 def power(data, a, d, move, mv, field):
     """Steps 1 and 2: the move's base power for this attacker and defender, with its modifiers applied."""
     p = mv["power"]
     weather = (field or {}).get("weather", 0)
-    if move == "GYRO_BALL":
-        p = 1 if not a["stats"]["spe"] else min(150, 25 * d["stats"]["spe"] // a["stats"]["spe"] + 1)
+    if move == "GYRO_BALL":                       # the battle's effective speeds (stat stages and all)
+        sa, sd = int(eff_speed(a, weather)), int(eff_speed(d, weather))
+        p = 1 if not sa else min(150, 25 * sd // sa + 1)
     elif move == "ELECTRO_BALL":
-        r = a["stats"]["spe"] // d["stats"]["spe"] if d["stats"]["spe"] else 0
+        sa, sd = int(eff_speed(a, weather)), int(eff_speed(d, weather))
+        r = sa // sd if sd else 0
         p = [40, 60, 80, 120][r] if r < 4 else 150
     elif move in ("LOW_KICK", "GRASS_KNOT"):     # weight unknown (a Pokemon not out yet): take the most
         p = next((bp for w, bp in LOW_KICK if w >= d["weight"]), 120) if d.get("weight") else 120
@@ -258,6 +279,8 @@ def power(data, a, d, move, mv, field):
         mod = q_up(mod, Q["X1_3"])
     if ab == "TOUGH_CLAWS" and mv["contact"]:
         mod = q_up(mod, Q["X1_3"])
+    if ab == "RIVALRY" and a.get("sex", 2) != 2 and d.get("sex", 2) != 2:     # 0 male, 1 female, 2 neither
+        mod = q_up(mod, Q["X1_25"] if a["sex"] == d["sex"] else Q["X0_75"])
     if ab == "TECHNICIAN" and p <= 60:
         mod = q_up(mod, Q["X1_5"])
     if ab == "FLARE_BOOST" and status & STATUS_BURN and mv["split"] == "SPECIAL":
@@ -500,7 +523,7 @@ def read_battler(data, mem, at, species_names, species_types=None):
         rollout=(u32(0x88) >> 15) & 7, fury_cutter=(u32(0x88) >> 18) & 7, stockpile=(u32(0x88) >> 21) & 7,
         flash_fire=bool(u32(0x88) >> 31),
         item=data.item_name.get(u16(0x78)) if u16(0x78) else None,
-        ability=data.ability_name.get(u16(0x7A)))
+        ability=data.ability_name.get(u16(0x7A)), sex=u8(0x7E) & 0xF)
 
 
 def read_party(data, mon, species_names, species_types):
@@ -516,4 +539,5 @@ def read_party(data, mon, species_names, species_types):
                 item=data.item_name.get(mon.u16(0x02)) if mon.u16(0x02) else None,
                 ability=data.ability_name.get(ability),
                 moves=[data.move_name.get(mon.u16(0x20 + 2 * k)) for k in range(4)],
-                pp=[mon.blocks[0x28 + k] for k in range(4)])
+                pp=[mon.blocks[0x28 + k] for k in range(4)],
+                sex=2 if mon.blocks[0x38] & 4 else 1 if mon.blocks[0x38] & 2 else 0)
