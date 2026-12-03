@@ -193,6 +193,19 @@ that its credits are reproduced: see [CREDITS-hg-engine.md](CREDITS-hg-engine.md
   by the 5F counter takes a Bottle Cap to make the IV you pick 31 (HP,
   Attack, Defense, Sp. Atk, Sp. Def or Speed), or a Gold Bottle Cap for all
   six, at no cost if they are 31 already, and with no level requirement.
+- **Stat tuner** (patch 0056, `tools/hack/ev_iv_tuner.py`): a man by the
+  counter of every Pokémon Center, free from the first one on. Choose a
+  Pokémon, then:
+  - **Move EVs**: its six EVs are shown; take from one stat and give to
+    another, 1, 4, 10 or 32 at a time or all at once. Its total never
+    changes and no stat passes 252, so EVs earned anywhere can be put where
+    they're wanted, point by point.
+  - **Set IVs**: one stat or all six to 31 or 0, or up or down by 1 or 5.
+
+  EVs are still earned in battle (and faster with the Power items); the
+  tuner only takes away the grind of earning them in the right stats. The
+  hyper trainer and the Bottle Caps are still there, but the tuner does the
+  same for free.
 - **Free Move Reminders** (patch 0041, `tools/hack/move_reminder.py`):
   Blackthorn City's Move Maniac no longer asks for a Heart Scale, and a
   second reminder, a woman in Cherrygrove City's Pokémon Center, does the

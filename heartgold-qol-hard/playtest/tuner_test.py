@@ -1,0 +1,221 @@
+#!/usr/bin/env python3
+"""Check the stat tuner (ev_iv_tuner.py) in the emulator: the man by the counter of every Pokemon Center who moves a
+Pokemon's earned EVs between its stats and sets its IVs.
+
+    tuner_test.py TEST_ROM TREE DUMP OUT [CHECK ...]
+
+TEST_ROM, TREE and DUMP are as for qol_test.py (a build with the test harness; the harness's lead, a Lv. 100
+Lucario, has EVs HP 2, Attack 252, Defense 2, Speed 252, Sp. Atk 2, Sp. Def 0). In the Goldenrod City center:
+
+- ev_move: Move EVs, from Attack to Sp. Def, 32: Attack 220, Sp. Def 32, the total the same, the stats follow;
+- ev_cap: from Attack to Speed (252 already), 1: nothing moves;
+- ev_all: from Speed to Defense, all: Defense 252, Speed 2 (no stat passes 252);
+- iv_set: Set IVs, Speed to 0; then every stat to 31; then HP down 5: Speed 0, then all 31, then HP 26;
+- centers: in each of the 24 Pokemon Centers, talking to him from in front opens his first message.
+
+CHECK names some of them. Prints PASS or FAIL for each, with screenshots in OUT.
+"""
+import glob
+import json
+import os
+import subprocess
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import qol_test
+
+GOLDENROD = ("T25PC0101", (2, 10), 2, "left")        # map, where to stand, facing (left), the key to face him
+# the menus fill two columns, row by row: the keys from the top left to each button
+STAT = {"HP": (), "Attack": ("right",), "Defense": ("down",), "Sp. Atk": ("down", "right"),
+        "Sp. Def": ("down", "down"), "Speed": ("down", "down", "right"), "Every stat": ("down", "down", "down")}
+AMOUNT = {"1": (), "4": ("right",), "10": ("down",), "32": ("down", "right"), "all": ("down", "down")}
+SET = {"31": (), "0": ("right",), "up 1": ("down",), "down 1": ("down", "right"), "up 5": ("down", "down"),
+       "down 5": ("down", "down", "right")}
+MAIN = {"evs": (), "ivs": ("down",)}                  # one column
+
+
+def evs(mon):
+    """HP, Attack, Defense, Speed, Sp. Atk, Sp. Def (block A, 0x10)."""
+    return list(mon.blocks[0x10:0x16])
+
+
+class Tuner(qol_test.Tester):
+    def talk(self, place=GOLDENROD):
+        """Warp in front of him, talk, through his lines to the party, pick the lead: his main menu is up."""
+        name, tile, facing, key = place
+        self.start(name, tile, facing=facing)
+        self.g.key(key, hold=2, after=20)
+        before = None
+        for i in range(5):                       # his three pages and "Which Pokemon"
+            self.g.key("a", after=50)
+            self.g.run_every_frame(30)
+        self.g.run_every_frame(60)
+        before = self.lead()                     # on the party screen, where the party reads reliably
+        self.g.key("a", after=60)               # the lead
+        self.g.run_every_frame(90)
+        return before
+
+    def choose(self, keys, wait=60):
+        if os.environ.get("TUNER_SHOTS"):
+            self.steps = getattr(self, "steps", 0) + 1
+            self.shot("step%02d" % self.steps)
+        self.wait_menu()
+        for k in tuple(keys) + ("a",):
+            self.press(k)
+        self.g.run_every_frame(wait)
+
+    def wait_menu(self, frames=600):
+        """Until a menu's first button (top left of the touch screen) shows its label: dark text on a light
+        button. Keys pressed before that are lost."""
+        for _ in range(frames // 10):
+            image = self.g.emu.screenshot()
+            button = [image.getpixel((x, 192 + y))[:3] for x in range(14, 110, 2) for y in range(10, 26, 2)]
+            light = sum(1 for p in button if min(p) > 170)
+            dark = sum(1 for p in button if max(p) < 90)
+            if light > 150 and dark > 8:
+                self.g.run_every_frame(20)
+                return True
+            self.g.run_every_frame(10)
+        return False
+
+    def leave(self):
+        for _ in range(4):
+            self.press("b")
+            self.g.run_every_frame(30)
+        for _ in range(4):
+            self.g.key("a", after=40)
+        self.g.run_every_frame(60)
+        return self.lead()
+
+    def move_evs(self, src, dst, amount):
+        before = self.talk()
+        self.choose(MAIN["evs"])
+        self.choose(STAT[src])
+        self.choose(STAT[dst])
+        self.choose(AMOUNT[amount], wait=90)
+        self.shot(("ev_%s_%s_%s" % (src, dst, amount)).replace(" ", ""))
+        return before, self.leave()
+
+    def check_ev_move(self):
+        before, after = self.move_evs("Attack", "Sp. Def", "32")
+        if not before or not after:
+            return False, "no party"
+        b, a = evs(before), evs(after)
+        want = b[:]
+        want[1] -= 32
+        want[5] += 32
+        ok = a == want and sum(a) == sum(b) and qol_test.stats(after)[5] > qol_test.stats(before)[5] \
+            and qol_test.stats(after)[1] < qol_test.stats(before)[1]
+        return ok, "EVs %s -> %s; Attack %d -> %d, Sp. Def %d -> %d" % (
+            b, a, qol_test.stats(before)[1], qol_test.stats(after)[1], qol_test.stats(before)[5], qol_test.stats(after)[5])
+
+    def check_ev_cap(self):
+        before, after = self.move_evs("Attack", "Speed", "1")
+        if not before or not after:
+            return False, "no party"
+        ok = evs(before)[3] == 252 and evs(after) == evs(before)
+        return ok, "Speed at %d; EVs %s -> %s" % (evs(before)[3], evs(before), evs(after))
+
+    def check_ev_all(self):
+        before, after = self.move_evs("Speed", "Defense", "all")
+        if not before or not after:
+            return False, "no party"
+        b, a = evs(before), evs(after)
+        n = min(b[3], 252 - b[2])
+        want = b[:]
+        want[3] -= n
+        want[2] += n
+        ok = a == want and max(a) <= 252
+        return ok, "EVs %s -> %s" % (b, a)
+
+    def check_iv_set(self):
+        before = self.talk()
+        notes, ok = [], bool(before)
+        steps = [("Speed", "0", lambda v: v[3] == 0), ("Every stat", "31", lambda v: v == [31] * 6),
+                 ("HP", "down 5", lambda v: v[0] == 26 and v[1:] == [31] * 5)]
+        self.choose(MAIN["ivs"])
+        for stat, what, test in steps:
+            self.choose(STAT[stat])
+            self.choose(SET[what], wait=90)
+            # the IV menu is back: read the party from memory as it stands (no party screen open, so retry)
+            mon = None
+            for _ in range(10):
+                _, mons = qol_test.grind_test.party(self.g)
+                if mons:
+                    mon = mons[0]
+                    break
+                self.g.run(20)
+            got = qol_test.ivs(mon) if mon else None
+            good = bool(got) and test(got)
+            ok = ok and good
+            notes.append("%s %s: %s" % (stat, what, got))
+            if not good:
+                self.shot("iv_%s_%s" % (stat, what.replace(" ", "")))
+        after = self.leave()
+        if after and before:
+            notes.append("Speed stat %d -> %d" % (qol_test.stats(before)[3], qol_test.stats(after)[3]))
+        return ok, "; ".join(notes)
+
+    def check_centers(self):
+        """Each center: stand in front of him, face him, A: his first message must open."""
+        from PIL import ImageChops
+        dump = self.world_dump
+        bad, n = [], 0
+        for path in sorted(glob.glob(os.path.join(self.tree, "data/eventdata/zone_event/*PC0101.json"))):
+            events = json.load(open(path, encoding="utf-8"))
+            tuner = [o for o in events["object_events"] if o["script"] == "std_ev_iv_tuner"]
+            zone = os.path.basename(path)[:-5].split("_", 1)[1]
+            if len(tuner) != 1:
+                bad.append(zone + " (no tuner)")
+                continue
+            o = tuner[0]
+            # he faces right (3) from (1, 10), left (2) from (15, 11): stand on the tile he faces, face him
+            dx = 1 if o["initial_dir"] == 3 else -1
+            tile, facing, key = (o["x"] + dx, o["z"]), (2 if dx == 1 else 3), ("left" if dx == 1 else "right")
+            if self.start(zone, tile, facing=facing) is None:
+                bad.append(zone + " (no warp)")
+                continue
+            self.g.key(key, hold=2, after=20)
+            self.g.run_every_frame(20)
+            quiet = self.g.emu.screenshot().crop((0, 140, 256, 192))
+            self.g.key("a", after=60)
+            self.g.run_every_frame(30)
+            talk = self.g.emu.screenshot()
+            box = talk.crop((0, 140, 256, 192))
+            changed = sum(1 for p in ImageChops.difference(quiet, box).getdata() if max(p[:3]) > 40)
+            # the message box: a white panel across the bottom of the top screen
+            white = sum(1 for x in range(20, 236, 8) if min(talk.getpixel((x, 172))[:3]) > 220)
+            n += 1
+            if changed < 2000 or white < 20:
+                bad.append(zone)
+                talk.save(os.path.join(self.out, "center_%s.png" % zone))
+            for _ in range(4):
+                self.g.key("b", after=30)
+        return not bad and n == 24, "%d centers; no message in %s" % (n, bad or "none")
+
+
+CHECKS = ["ev_move", "ev_cap", "ev_all", "iv_set", "centers"]
+
+
+def main():
+    rom, tree, dump, out = sys.argv[1:5]
+    only = sys.argv[5:] or CHECKS
+    os.makedirs(out, exist_ok=True)
+    state = os.path.join(out, "bedroom.dst")
+    if not os.path.exists(state):
+        subprocess.run([sys.executable, "-c", "import sys; sys.path.insert(0, %r); import battle_test; "
+                        "battle_test.Game(%r).make_state(%r)" % (HERE, rom, state)], check=True)
+    t = Tuner(rom, tree, dump, out, state)
+    t.tree, t.world_dump = tree, dump
+    t.g.run(120)        # a state loaded before the emulator has run a frame can crash it
+    results = []
+    for name in [c for c in CHECKS if c in only]:
+        ok, note = getattr(t, "check_" + name)()
+        results.append(ok)
+        print("%-10s %s  %s" % (name, "PASS" if ok else "FAIL", note), flush=True)
+    sys.exit(0 if all(results) else 1)
+
+
+if __name__ == "__main__":
+    main()

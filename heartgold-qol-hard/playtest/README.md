@@ -562,6 +562,16 @@ the National Park. Names after `out` (such as
 SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy python3 playtest/qol_test.py /path/to/test.nds /path/to/hack/hg-engine /path/to/original/hg-engine out
 ```
 
+`tuner_test.py` plays the stat tuner (patch 0056) in Goldenrod's Pokemon Center: 32 EVs moved from Attack to
+Sp. Def (the stats follow), a move into a stat at 252 that changes nothing, all of Speed's EVs into Defense
+(stopping at 252), and IVs set (Speed to 0, every stat to 31, HP down 5). Then it talks to him in each of the 24
+centers. Names after `out` (such as `ev_all centers`) run only those. A save state made in its own process can
+crash the emulator when loaded; if it does, make one in the same process that loads it.
+
+```bash
+SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy python3 playtest/tuner_test.py /path/to/test.nds /path/to/hack/hg-engine /path/to/original/hg-engine out
+```
+
 `breed_test.py` leaves a Ditto and a Magikarp at the Route 34 Day Care, walks inside it until the game makes
 an egg (it must within 256 steps), has the Day-Care Man hand it over, and walks until it hatches (within 1,100
 steps; a Magikarp egg can't hatch before step 1,276 in the original game). It prints its steps as it goes.

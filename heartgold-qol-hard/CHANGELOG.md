@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- The stat tuner (patch 0056): a man by the counter of every Pokémon Center
+  moves a Pokémon's earned EVs between its stats (1, 4, 10, 32 or all at a
+  time; the total stays the same and no stat passes 252) and sets its IVs
+  (one stat or all six: 31, 0, or up or down by 1 or 5). Free, from the
+  first Pokémon Center on. Checked in the emulator by `playtest/tuner_test.py`:
+  moving EVs, the 252 cap, setting IVs, and talking to him in all 24 centers.
 - Gentler gyms on the way to the Elite Four (patch 0055). Each changes the
   piece that took the most lives in Nuzlocke runs:
   - Falkner: Noctowl without Confusion.
