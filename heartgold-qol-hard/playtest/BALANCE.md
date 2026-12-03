@@ -1329,3 +1329,8 @@ is dropped from the series. The stat tuner is now patch 0055, and patch 0057 rem
 Bottle Caps it replaces. The next full run plays this series with boxes tuned the way a player would (IVs of 31),
 held items picked for each boss from what the shops sell at that point, and the bot using its own sleep and
 paralysis moves.
+
+How balance passes go from here: when a boss looks too hard, first look at what the player has by then (items
+found in the world, what the shops sell and from how many badges, which TMs can be had) and whether better use
+of it closes the gap, before touching the boss. Held items now sold only in Celadon after the Champion are the
+first candidates to move earlier.
