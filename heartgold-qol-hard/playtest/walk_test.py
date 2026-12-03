@@ -600,10 +600,18 @@ def features(game, state, data, world, names, out_dir, results):
         ("berry stand, 0 badges", "T25R1003", (21, 7), 3, 0, ["X_SPEED", "ORAN_BERRY", "ASPEAR_BERRY", "POMEG_BERRY", "TAMATO_BERRY"], ["SITRUS_BERRY", "OCCA_BERRY", "MAX_REVIVE", "LUCKY_EGG"]),
         ("berry stand, 4 badges", "T25R1003", (21, 7), 3, 4, ["SITRUS_BERRY", "LUM_BERRY", "ETHER", "LUCKY_EGG"], ["OCCA_BERRY", "ELIXIR", "MAX_REVIVE", "LIECHI_BERRY"]),
         ("berry stand, 16 badges", "T25R1003", (21, 7), 3, 16, ["OCCA_BERRY", "ROSELI_BERRY", "ELIXIR", "MAX_REVIVE", "LIECHI_BERRY", "APICOT_BERRY"], []),
-        # the TM counter, with the mints from four badges and the Bottle Caps from eight (training_items.py)
-        ("TM counter, 3 badges", "T25R1005", (21, 7), 3, 3, ["TM070", "TM015"], ["ADAMANT_MINT", "BOTTLE_CAP", "TM006"]),
+        # the TM counter, with the mints from four badges (training_items.py); no Bottle Caps since the stat tuner
+        # took the hyper trainer's place (tuner_only.py)
+        ("TM counter, 3 badges", "T25R1005", (21, 7), 3, 3, ["TM070", "TM015"], ["ADAMANT_MINT", "TM006"]),
         ("TM counter, 4 badges", "T25R1005", (21, 7), 3, 4, ["TM015", "LONELY_MINT", "ADAMANT_MINT", "SERIOUS_MINT", "TM006", "TM004", "TM075", "TM090"], ["BOTTLE_CAP", "GOLD_BOTTLE_CAP", "TM053", "TM071", "TM024", "TM068"]),
-        ("TM counter, 8 badges", "T25R1005", (21, 7), 3, 8, ["SERIOUS_MINT", "BOTTLE_CAP", "GOLD_BOTTLE_CAP", "TM053", "TM071", "TM024", "TM013", "TM068"], []),
+        ("TM counter, 8 badges", "T25R1005", (21, 7), 3, 8, ["SERIOUS_MINT", "TM053", "TM071", "TM024", "TM013", "TM068"], ["BOTTLE_CAP", "GOLD_BOTTLE_CAP"]),
+        # the held items Celadon sold only after the Champion, on Goldenrod 4F by badges (boss_tools.py)
+        ("4F held items, 2 badges", "T25R1004", (21, 7), 3, 2, ["MOON_STONE"], ["MUSCLE_BAND", "LEFTOVERS", "LIFE_ORB"]),
+        ("4F held items, 3 badges", "T25R1004", (21, 7), 3, 3, ["MUSCLE_BAND", "WISE_GLASSES"], ["SCOPE_LENS", "LEFTOVERS", "LIFE_ORB"]),
+        ("4F held items, 5 badges", "T25R1004", (21, 7), 3, 5, ["MUSCLE_BAND", "SCOPE_LENS", "POWER_HERB", "LEFTOVERS", "FOCUS_SASH"], ["EXPERT_BELT", "LIFE_ORB", "CHOICE_BAND"]),
+        ("4F held items, 8 badges", "T25R1004", (21, 7), 3, 8, ["EXPERT_BELT", "LIFE_ORB", "CHOICE_BAND", "CHOICE_SPECS", "CHOICE_SCARF"], []),
+        # the Violet City Mart's second clerk sells X items before Falkner (boss_tools.py)
+        ("Violet Mart X items", "T22FS0101", (4, 4), 2, 0, ["HEAL_BALL", "X_ATTACK", "X_DEFENSE", "X_SP_ATK", "X_SPEED"], []),
         # the ball counter (Goldenrod 2F, the clerk at (23, 7)): Dive, Luxury, Repeat and Timer Balls from two badges (gap_items.py)
         ("ball counter, 1 badge", "T25R1002", (22, 7), 3, 1, ["ESCAPE_ROPE"], ["DIVE_BALL", "TIMER_BALL"]),
         ("ball counter, 2 badges", "T25R1002", (22, 7), 3, 2, ["ESCAPE_ROPE", "DIVE_BALL", "LUXURY_BALL", "REPEAT_BALL", "TIMER_BALL"], []),

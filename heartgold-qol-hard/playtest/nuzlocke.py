@@ -59,7 +59,8 @@ berry, a Chesto or Lum Berry against sleep, a Rawst or Lum against Will-O-Wisp, 
 Oran Berry), and the bot's switches and replacements weigh the foe's moves, not its types (smart.py,
 STORY_SMART_PLAYER=1). --careful does the same with the careful player's turns (careful.py, worked out with
 calc.py: damage races, and its own sleep and paralysis moves when they turn the race). --tuned gives the boxes
-IVs of 31, as the stat tuner in every Pokemon Center does for free.
+IVs of 31, as the stat tuner in every Pokemon Center does for free. --tools gives the player the boss tools
+(tools/hack/boss_tools.py): the resist berries found on the way and the held items Goldenrod 4F sells.
 
 Between bosses, the rivals, the executives and the trainers on the routes are not played, so the runs are kinder
 than a real one: read the deaths as a floor. Every fight starts with the team healed, PP and status too, as from
@@ -313,6 +314,22 @@ class Nuzlocke:
                   POISON="KEBIA", GROUND="SHUCA", FLYING="COBA", PSYCHIC="PAYAPA", BUG="TANGA", ROCK="CHARTI",
                   GHOST="KASIB", DRAGON="HABAN", DARK="COLBUR", STEEL="BABIRI", FAIRY="ROSELI")
 
+    # --tools (tools/hack/boss_tools.py): the resist berries in item balls on the way, by the badges held when
+    # they are found and how many there are, and the held items Goldenrod 4F sells, by badges
+    FOUND = {"COBA": (0, 2), "TANGA": (1, 1), "KASIB": (3, 1), "CHOPLE": (4, 1), "BABIRI": (4, 1), "SHUCA": (4, 1),
+             "YACHE": (6, 2), "HABAN": (7, 2)}
+    tools = False
+
+    def power_item(self, badges, physical, first):
+        """The damage item a player buys for one of the two best against the boss (--tools)."""
+        if badges >= 8 and first:
+            return "LIFE_ORB"
+        if badges >= 6:
+            return "EXPERT_BELT"
+        if badges >= 3:
+            return "MUSCLE_BAND" if physical else "WISE_GLASSES"
+        return None
+
     SLEEP = {"HYPNOSIS", "SLEEP_POWDER", "SPORE", "SING", "LOVELY_KISS", "GRASS_WHISTLE", "DARK_VOID", "YAWN"}
     BURN = {"WILL_O_WISP"}
 
@@ -326,7 +343,10 @@ class Nuzlocke:
         - against a boss with sleep moves, a Chesto Berry (Lum from four badges) for the three that do best
           against the boss; against Will-O-Wisp, a Rawst Berry (Lum) for a physical attacker;
         - a Silk Scarf for a Normal type whose strongest move is a Normal one (four badges);
-        - a Sitrus Berry from four badges, an Oran Berry before (from the berry trees on the first routes)."""
+        - a Sitrus Berry from four badges, an Oran Berry before (from the berry trees on the first routes).
+        With --tools (tools/hack/boss_tools.py) the resist berries found on the way count before six badges, as
+        many as there are (FOUND), and the two that do best against the boss hold a damage item from Goldenrod 4F
+        where none of the above but the Sitrus Berry fits (power_item)."""
         foes = self.bosses[fight]
         spec = dict(spec, level=level)
         badges = spec["badges"]
@@ -335,6 +355,7 @@ class Nuzlocke:
         sleepers = any(m in self.SLEEP for f in foes for m in f["moves"])
         burners = any(m in self.BURN for f in foes for m in f["moves"])
         items = {}
+        found = {b: c for b, (at, c) in self.FOUND.items() if self.tools and badges >= at}
         for n in team:
             count = {}
             for f in foes:
@@ -354,14 +375,19 @@ class Nuzlocke:
             physical = sum(self.bt.MOVES[m]["split"] == "PHYSICAL" for m in hitting) > len(hitting) / 2
             top = max(hitting, key=lambda m: self.bt.MOVES[m]["power"] * (1.5 if self.bt.MOVES[m]["type"] in self.types[n] else 1),
                       default=None)
-            if badges >= 6 and worst in self.RESIST:
+            power = self.power_item(badges, physical, n == overall[0]) if self.tools and n in overall[:2] else None
+            if worst in self.RESIST and (badges >= 6 or found.get(self.RESIST[worst], 0) > 0):
                 items[n] = self.RESIST[worst] + "_BERRY"
+                if badges < 6:
+                    found[self.RESIST[worst]] -= 1
             elif sleepers and badges >= 2 and n in overall[:3]:
                 items[n] = "LUM_BERRY" if badges >= 4 else "CHESTO_BERRY"
             elif burners and badges >= 2 and physical:
                 items[n] = "LUM_BERRY" if badges >= 4 else "RAWST_BERRY"
             elif badges >= 4 and top and self.bt.MOVES[top]["type"] == "NORMAL" and "NORMAL" in self.types[n]:
                 items[n] = "SILK_SCARF"
+            elif power:
+                items[n] = power
             else:
                 items[n] = "SITRUS_BERRY" if badges >= 4 else "ORAN_BERRY"
         return team, items
@@ -397,10 +423,12 @@ def main():
     ap.add_argument("--player", action="store_true")
     ap.add_argument("--careful", action="store_true")
     ap.add_argument("--tuned", action="store_true")
+    ap.add_argument("--tools", action="store_true")
     ap.add_argument("--report")
     args = ap.parse_args()
     if args.tuned:              # IVs of 31, as the stat tuner in every Pokemon Center sets them for free
         team_sets.IV = 31
+    Nuzlocke.tools = args.tools
     if args.report:
         return report(args.report)
     if args.fight:
@@ -528,7 +556,7 @@ def fight_runs(nz, args):
                 dead.update(nz.base(n) for n in deaths)
             entry = dict(seed=seed, fight=fight, result=result, team=team, deaths=deaths, by=killers, box=len(alive),
                          level=level, starter=start, items=not args.no_items, gifts=not args.no_gifts,
-                         fresh=args.fresh, player=args.player, careful=args.careful, tuned=args.tuned, held=items)
+                         fresh=args.fresh, player=args.player, careful=args.careful, tuned=args.tuned, tools=args.tools, held=items)
             log.write(json.dumps(entry) + "\n")
             log.flush()
             print("seed %d %-8s %-5s team %s; lost %s" % (seed, fight, result, ", ".join(n.title() for n in team),

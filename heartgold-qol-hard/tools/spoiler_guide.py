@@ -501,13 +501,27 @@ def items_page(d):
              "Item balls and hidden items on every map, what the shops sell, and the fossils from Rock Smash. Items that",
              "people give you in the story are not listed.", ""]
     by_area = {}
+    # an item ball's script is named for what it held in the original; where the hack's scr_seq_0141 (item ball
+    # 7000 + N gets its item in scr_seq_0141_N) gives it another item than the original's, that is what it holds
+    now = {}
+    balls_path = os.path.join(d.tree, "data/scr_seq/scr_seq_0141.s")
+    if os.path.exists(balls_path):
+        names = {int(v): k for k, v in re.findall(r"#define ITEM_(\w+)\s+(\d+)\s*$", d.read("include/constants/item.h"), re.M)}
+        held = lambda path: {int(n): int(i) for n, i in re.findall(
+            r"^scr_seq_0141_(\d+):\n\tsetvar VAR_SPECIAL_x8008, (\d+)$", open(path).read(), re.M)}
+        hack, original = held(balls_path), held(os.path.join(d.dump, "data/scr_seq/scr_seq_0141.s"))
+        for label, number in re.findall(r"^\.equ (std_itemball_\w+), (\d+)$", d.read("asm/include/std_scripts.inc"), re.M):
+            n = int(number) - 7000
+            if n in hack and hack[n] != original.get(n):
+                now[label] = names.get(hack[n])
     for code, events in d.events.items():
         low = code.lower()
         balls, hidden = [], []
         for e in events.get("object_events", []):
-            m = re.match(r"std_itemball_%s_(\w+?)(?:_\d+)?$" % low, str(e.get("script", "")))
+            script = str(e.get("script", ""))
+            m = re.match(r"std_itemball_%s_(\w+?)(?:_\d+)?$" % low, script)
             if m:
-                balls.append(item_name(d, m.group(1)))
+                balls.append(item_name(d, now.get(script) or m.group(1)))
         for e in events.get("bg_events", []):
             m = re.match(r"std_hiddenitem_%s_(\w+?)(?:_\d+)?$" % low, str(e.get("script", "")))
             if m:
