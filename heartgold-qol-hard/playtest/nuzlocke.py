@@ -367,6 +367,7 @@ def main():
     ap.add_argument("--dead-from", metavar="NUZLOCKE_JSONL")
     ap.add_argument("--cap", type=int, metavar="LEVEL")
     ap.add_argument("--player", action="store_true")
+    ap.add_argument("--careful", action="store_true")
     ap.add_argument("--report")
     args = ap.parse_args()
     if args.report:
@@ -375,8 +376,10 @@ def main():
         os.environ["STORY_SMART"] = "1"
         if args.no_items:
             os.environ["STORY_SMART_POTIONS"] = "0"
-        if args.player:
+        if args.player or args.careful:
             os.environ["STORY_SMART_PLAYER"] = "1"
+        if args.careful:
+            os.environ["STORY_CALC"] = "1"
     nz = Nuzlocke(args.tree, args.dump)
     if args.fight:
         return fight_runs(nz, args)
@@ -472,7 +475,7 @@ def fight_runs(nz, args):
                 print(entry, flush=True)
                 break
             items = {}
-            if args.player:
+            if args.player or args.careful:
                 team, items = nz.prepare(team, fight, spec, level)
             team_sets.SETS["nuzlocke"] = dict(spec, team=team, moves={}, items=items, level=level)
             bot.rematch_set, bot.rematch_level = "nuzlocke", level
@@ -494,7 +497,7 @@ def fight_runs(nz, args):
                 dead.update(nz.base(n) for n in deaths)
             entry = dict(seed=seed, fight=fight, result=result, team=team, deaths=deaths, by=killers, box=len(alive),
                          level=level, starter=start, items=not args.no_items, gifts=not args.no_gifts,
-                         fresh=args.fresh, player=args.player, held=items)
+                         fresh=args.fresh, player=args.player, careful=args.careful, held=items)
             log.write(json.dumps(entry) + "\n")
             log.flush()
             print("seed %d %-8s %-5s team %s; lost %s" % (seed, fight, result, ", ".join(n.title() for n in team),

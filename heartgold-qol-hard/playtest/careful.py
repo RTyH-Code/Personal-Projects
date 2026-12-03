@@ -1,0 +1,262 @@
+"""A careful Nuzlocke player's turn, worked out with calc.py (STORY_CALC=1).
+
+A good Nuzlocke player has read the boss's team and runs the numbers before each turn: can this Pokemon be knocked
+out this turn, what does each of the boss's moves do to it and to each Pokemon on the bench, and what do its own
+moves do back. This module makes those choices from the battle's own data, the same numbers the game will use:
+
+    turn(data, me, foe, bench, state, field) -> dict(action="fight", slot=k) | dict(action="switch", slot=k)
+                                                  | dict(action="heal") | dict(action="cure")
+    replace(data, foe, bench, field) -> index into bench of who to send in after a faint
+
+me and foe: calc.read_battler dicts of the two Pokemon out; bench: calc.read_party dicts of the player's others
+still standing, each with its party-screen slot. field: dict(weather=, mine=side bits, theirs=side bits).
+
+The heart of it is the damage race, as a player works it out: how many hits does each side need to knock the
+other out, and who moves first. A Pokemon that wins the race stays in; one that loses it gives way to one that
+wins it, if one does even after taking the foe's hit as it comes in. RISK sets how the foe's hits are counted:
+"crit" a critical hit on the top roll every time, the worst that can happen; "roll" the top roll without one, as
+most players count. The player's own hits are counted on the lowest roll, without a critical hit. A foe with a
+sleep or confusion move costs the race turns (SLEEP_TURNS, CONFUSE_TURNS) unless it can't land.
+
+1. A sure knock-out first: if one of its moves knocks the foe out on any roll before the foe moves, use it.
+2. Losing the race:
+   a. switch to the bench Pokemon that best wins the race after taking the foe's hit coming in;
+   b. else, if the foe can knock it out this turn, heal when a potion puts it out of reach and it then wins the
+      race;
+   c. else fight on: it falls either way, and taking the hit spares the bench.
+3. A status that costs it turns (asleep, frozen, badly poisoned, or a physical attacker burned): cure, if the foe
+   can't knock it out this turn and a cure is left.
+4. Fight with the move most likely to knock the foe out, then the one doing the most damage on average.
+
+At most MAX_SWITCHES a battle, never two turns running, and never back to the Pokemon just switched out.
+"""
+import os
+
+import calc
+
+RISK = os.environ.get("STORY_CALC_RISK", "crit")
+SAFE = float(os.environ.get("STORY_CALC_SAFE", "0.75"))     # a switch-in takes at most this share of its HP
+MAX_SWITCHES = int(os.environ.get("STORY_CALC_SWITCHES", "8"))
+SLEEP_TURNS, CONFUSE_TURNS = 2, 1
+SLEEP_MOVES = {"HYPNOSIS", "SLEEP_POWDER", "SPORE", "SING", "LOVELY_KISS", "GRASS_WHISTLE", "DARK_VOID", "YAWN"}
+CONFUSE_MOVES = {"CONFUSE_RAY", "SUPERSONIC", "SWAGGER", "SWEET_KISS", "FLATTER", "TEETER_DANCE"}
+POWDER = {"SLEEP_POWDER", "SPORE", "STUN_SPORE", "POISON_POWDER"}
+HEAL = {"POTION": 20, "SUPER_POTION": 60, "HYPER_POTION": 120, "MAX_POTION": 9999, "FULL_RESTORE": 9999}
+SPEED_ITEMS = {"CHOICE_SCARF": 1.5, "IRON_BALL": 0.5, "MACHO_BRACE": 0.5, "POWER_ANKLET": 0.5, "POWER_BAND": 0.5,
+               "POWER_BELT": 0.5, "POWER_BRACER": 0.5, "POWER_LENS": 0.5, "POWER_WEIGHT": 0.5}
+
+
+def damaging(data, move):
+    mv = data.moves.get(move)
+    return bool(mv) and mv["split"] != "STATUS"
+
+
+def speed(data, mon, weather=0):
+    """Effective speed: stat stage, paralysis, Choice Scarf and the like, the weather abilities."""
+    s = calc._stage(mon["stats"]["spe"], mon.get("stages", {}).get("spe", 0))
+    s *= SPEED_ITEMS.get(mon.get("item"), 1)
+    ab = mon.get("ability")
+    if ab == "SWIFT_SWIM" and weather & calc.RAIN or ab == "CHLOROPHYLL" and weather & calc.SUN \
+            or ab == "SAND_RUSH" and weather & calc.SAND or ab == "SLUSH_RUSH" and weather & (calc.HAIL | calc.SNOW):
+        s *= 2
+    if ab == "QUICK_FEET" and mon.get("status"):
+        s *= 1.5
+    elif mon.get("status", 0) & calc.STATUS_PARALYSIS:
+        s *= 0.5
+    return s
+
+
+def first(data, me, foe, move, weather=0):
+    """Whether me moves before foe when me uses move and foe uses its fastest-acting damaging move."""
+    mine = data.moves[move]["priority"]
+    theirs = max([data.moves[m]["priority"] for m in foe["moves"] if m and damaging(data, m)] or [0])
+    if mine != theirs:
+        return mine > theirs
+    return speed(data, me, weather) > speed(data, foe, weather)
+
+
+def threat(data, foe, target, field, side):
+    """The most the foe's damaging moves can do to target in one turn, by RISK."""
+    f = dict(weather=field.get("weather", 0), side=side)
+    out = 0
+    for m in foe["moves"]:
+        if not m or not damaging(data, m):
+            continue
+        if RISK == "crit":
+            out = max(out, calc.worst(data, foe, target, m, field=f))
+        else:
+            lo, hi = calc.hits(data, m, foe.get("ability"))
+            out = max(out, calc.rolls(data, foe, target, m, field=f)[0] * hi)
+    return out
+
+
+def survives_one(mon):
+    """Sturdy or a Focus Sash at full HP: no single hit knocks it out."""
+    return mon["hp"] == mon["max_hp"] and (mon.get("ability") == "STURDY" or mon.get("item") == "FOCUS_SASH")
+
+
+def ko_chance(data, me, foe, move, field):
+    """The chance this move knocks the foe out this turn: rolls and critical hits, times accuracy."""
+    f = dict(weather=field.get("weather", 0), side=field.get("theirs", 0))
+    lo, hi = calc.hits(data, move, me.get("ability"))
+    plain = calc.rolls(data, me, foe, move, field=f)
+    crit = calc.rolls(data, me, foe, move, crit=True, field=f)
+    if survives_one(foe) and hi == 1:
+        return 0.0
+    n = lo if lo == hi else 3
+    c = calc.crit_chance(data, me, move)
+    p = (1 - c) * sum(x * n >= foe["hp"] for x in plain) / 16.0 + c * sum(x * n >= foe["hp"] for x in crit) / 16.0
+    acc = data.moves[move]["accuracy"]
+    return p * (acc / 100.0 if acc else 1.0)
+
+
+def sure_ko(data, me, foe, move, field):
+    """Knocks the foe out on its lowest roll, without a critical hit, and never misses."""
+    f = dict(weather=field.get("weather", 0), side=field.get("theirs", 0))
+    lo, hi = calc.hits(data, move, me.get("ability"))
+    if survives_one(foe) and hi == 1:
+        return False
+    acc = data.moves[move]["accuracy"]
+    return calc.rolls(data, me, foe, move, field=f)[-1] * lo >= foe["hp"] and (not acc or acc >= 100)
+
+
+def best_move(data, me, foe, field):
+    """(slot, move) most likely to knock the foe out, then the most damage on average; None if no move can hurt."""
+    f = dict(weather=field.get("weather", 0), side=field.get("theirs", 0))
+    options = []
+    for k, m in enumerate(me["moves"]):
+        if not m or not damaging(data, m) or (me.get("pp") and me["pp"][k] == 0):
+            continue
+        ko = ko_chance(data, me, foe, m, field)
+        options.append(((ko, calc.expected(data, me, foe, m, field=f)), k, m))
+    if not options or max(o[0][1] for o in options) <= 0:
+        return None
+    _, k, m = max(options)
+    return k, m
+
+
+def hits_to_ko(dmg, hp):
+    """How many hits of dmg knock out hp (99 for none)."""
+    return 99 if dmg <= 0 else -(-hp // dmg)
+
+
+def lost_turns(data, foe, target):
+    """Turns the foe's sleep and confusion moves are likely to cost target."""
+    if target.get("status", 0):
+        sleepable = False                     # already has a status: no sleep on top of it
+    else:
+        sleepable = target.get("ability") not in ("INSOMNIA", "VITAL_SPIRIT", "SWEET_VEIL", "COMATOSE")
+    lost = 0
+    for m in foe["moves"]:
+        if m in SLEEP_MOVES and sleepable and not (m in POWDER and ("GRASS" in target["types"]
+                                                                    or target.get("ability") == "OVERCOAT")):
+            lost = max(lost, SLEEP_TURNS)
+        elif m in CONFUSE_MOVES and target.get("ability") != "OWN_TEMPO":
+            lost = max(lost, CONFUSE_TURNS)
+    if target.get("status", 0) & calc.STATUS_SLEEP:
+        lost = max(lost, target["status"] & calc.STATUS_SLEEP)      # turns of sleep left
+    return lost
+
+
+def race(data, mon, foe, field, hp=None, incoming=False):
+    """(wins, margin) for mon against foe from hp: wins if it knocks the foe out before the foe knocks it out.
+    incoming: mon has just come in and took the foe's hit this turn already (hp is after it)."""
+    hp = mon["hp"] if hp is None else hp
+    if hp <= 0:
+        return False, -99
+    pick = best_move(data, mon, foe, field)
+    if not pick:
+        return False, -99
+    f = dict(weather=field.get("weather", 0), side=field.get("theirs", 0))
+    lo, hi = calc.hits(data, pick[1], mon.get("ability"))
+    mine = calc.rolls(data, mon, foe, pick[1], field=f)[-1] * lo
+    acc = data.moves[pick[1]]["accuracy"]
+    n_me = hits_to_ko(mine, foe["hp"] + (1 if survives_one(foe) and hi == 1 and mine >= foe["hp"] else 0))
+    if acc and acc < 100:
+        n_me = -(-n_me * 100 // acc)          # misses, on average
+    n_me += lost_turns(data, foe, mon)
+    n_foe = hits_to_ko(threat(data, foe, dict(mon, hp=hp), field, field.get("mine", 0)), hp)
+    if survives_one(dict(mon, hp=hp)) and n_foe == 1:
+        n_foe = 2
+    fast = first(data, mon, foe, pick[1], field.get("weather", 0))
+    wins = n_me <= n_foe if fast else n_me < n_foe
+    return wins, n_foe - n_me + (1 if fast else 0)
+
+
+def turn(data, me, foe, bench, state, field):
+    weather = field.get("weather", 0)
+    moves = [(k, m) for k, m in enumerate(me["moves"]) if m and damaging(data, m)
+             and not (me.get("pp") and me["pp"][k] == 0)]
+    # 1. a sure knock-out before the foe moves
+    sure = [(k, m) for k, m in moves if sure_ko(data, me, foe, m, field) and first(data, me, foe, m, weather)]
+    if sure:
+        k, m = max(sure, key=lambda km: (data.moves[km[1]]["accuracy"] or 101, data.moves[km[1]]["priority"]))
+        return dict(action="fight", slot=k, why="sure KO with %s" % m)
+    pick = best_move(data, me, foe, field)
+    hit = threat(data, foe, me, field, field.get("mine", 0))
+    outsped_ko = pick and first(data, me, foe, pick[1], weather) and ko_chance(data, me, foe, pick[1], field) >= 0.99
+    danger = hit >= me["hp"] and not survives_one(me) and not outsped_ko       # can fall this turn
+    wins, margin = race(data, me, foe, field)
+    switches = state.setdefault("switches", 0)
+    if not wins:
+        # a. the bench Pokemon that best wins the race, after the foe's hit as it comes in
+        safe = []
+        for i, b in enumerate(bench):
+            if b["hp"] <= 0 or b.get("slot") == state.get("left"):
+                continue
+            taken = threat(data, foe, b, field, field.get("mine", 0))
+            if taken >= SAFE * b["hp"]:
+                continue
+            ok, m = race(data, b, foe, field, hp=b["hp"] - taken, incoming=True)
+            if ok:
+                safe.append(((m, -taken / max(b["hp"], 1)), i))
+        if safe and switches < MAX_SWITCHES and state.get("last") != "switch":
+            state["switches"] = switches + 1
+            state["last"] = "switch"
+            state["left"] = me.get("slot", 0)
+            i = max(safe)[1]
+            return dict(action="switch", slot=bench[i]["slot"], index=i,
+                        why="%s loses the race (foe's hit %d, HP %d); %s wins it" % (me["species"], hit, me["hp"],
+                                                                                      bench[i]["species"]))
+        # b. a potion that puts it out of reach
+        potion = state.get("potion")
+        heals = state.setdefault("heals", {})
+        if danger and potion and state.get("items", 0) > 0 and heals.get(me["species"], 0) < 2:
+            after = min(me["max_hp"], me["hp"] + HEAL.get(potion, 0))
+            if hit < after and race(data, me, foe, field, hp=after - hit)[0] and state.get("last") != "heal":
+                heals[me["species"]] = heals.get(me["species"], 0) + 1
+                state["items"] -= 1
+                state["last"] = "heal"
+                return dict(action="heal", why="%d would knock out %s; healed to %d" % (hit, me["species"], after))
+    # 3. a status worth a turn, when not in danger
+    status = me.get("status", 0)
+    hurts = status & calc.STATUS_SLEEP and (status & calc.STATUS_SLEEP) > 1 or status & calc.STATUS_FREEZE \
+        or status & 0x80 or status & calc.STATUS_BURN and me["stats"]["atk"] > me["stats"]["spa"]
+    cures = state.setdefault("cures", {})
+    if hurts and not danger and state.get("cure") is not None and cures.get(me["species"], 0) < 2 \
+            and state.get("last") != "cure":
+        cures[me["species"]] = cures.get(me["species"], 0) + 1
+        state["last"] = "cure"
+        return dict(action="cure", why="status %#x" % status)
+    state["last"] = "fight"
+    if pick:
+        return dict(action="fight", slot=pick[0], why="%s (%s)" % (pick[1], "wins the race" if wins else
+                                                                    "can fall this turn" if danger else "loses the race"))
+    return dict(action="fight", slot=None, why="no damaging move")
+
+
+def replace(data, foe, bench, field):
+    """Who to send in after a faint: safe from the foe's strongest move if anyone is, then the one that hits it
+    hardest; bench holds only Pokemon still standing."""
+    if not bench:
+        return None
+    weather = field.get("weather", 0)
+
+    def score(i):
+        b = bench[i]
+        taken = threat(data, foe, b, field, field.get("mine", 0))
+        wins, margin = race(data, b, foe, field)        # a replacement comes in free: no hit taken
+        back = best_move(data, b, foe, field)
+        dealt = calc.expected(data, b, foe, back[1], field=dict(weather=weather)) if back else 0
+        return (wins, margin, taken < b["hp"], -taken / max(b["hp"], 1), dealt)
+    return max(range(len(bench)), key=score)

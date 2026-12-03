@@ -111,11 +111,23 @@ BATTLE_ITEMS = [i for i in os.environ.get("STORY_BATTLE_ITEMS", "").split(",") i
 # party screen and bag, and on each turn fights, switches to a better matchup or uses a potion; once it picks Fight,
 # the trainer AI picks the move. Off by default, so earlier results stay comparable.
 SMART = os.environ.get("STORY_SMART", "0") == "1"
+# STORY_CALC=1: the bot's turns are a careful Nuzlocke player's, worked out with the game's own damage formula
+# (careful.py, calc.py): it picks its own move from the move menu, and switches, heals and replaces by the numbers.
+# Implies STORY_SMART. Off by default, so earlier results stay comparable.
+CALC = os.environ.get("STORY_CALC", "0") == "1"
+SMART = SMART or CALC
 # the AI handlers left to the player there: commands, the party screen (a switch) and replacements after a faint
-SMART_KEEP = [int(x) for x in os.environ.get("STORY_SMART_KEEP", "0,3,4").split(",")]
+SMART_KEEP = [int(x) for x in os.environ.get("STORY_SMART_KEEP", "0,3,4").split(",")] + ([1] if CALC else [])
 SMART_POTIONS = int(os.environ.get("STORY_SMART_POTIONS", "6"))
 # and of the status cures (Full Heals, or before four badges the one-status heals), the same way
 SMART_CURES = int(os.environ.get("STORY_SMART_CURES", os.environ.get("STORY_SMART_POTIONS", "6")))
+# STORY_CALC_CHECK=1: each time the game works out a hit (hg-engine's CalcDamageOverall, build/rom_gen_battle.ld), note
+# the inputs and the damage the game settled on, with what calc.py makes of the same inputs, in calc_check.jsonl
+CALC_CHECK = os.environ.get("STORY_CALC_CHECK") == "1"
+CALC_DAMAGE_OVERALL = 0x023C5940
+# BattleStruct (include/battle.h): who attacks whom with what, the critical multiplier, the damage, the field
+SP_ATTACKER, SP_DEFENDER, SP_MOVE, SP_CRITICAL, SP_DAMAGE = 0x64, 0x6C, 0x3044, 0x2150, 0x2144
+SP_FIELD, SP_SIDES = 0x180, 0x1BC
 # what the hack's marts sell by badges (src/field/mart.c, sBadgeMart): the best potion, and the cures
 POTION_BY_BADGES = [(8, "FULL_RESTORE"), (6, "MAX_POTION"), (4, "HYPER_POTION"), (1, "SUPER_POTION"), (0, "POTION")]
 CURES_BY_BADGES = [(4, ["FULL_HEAL"]), (1, ["AWAKENING", "PARALYZE_HEAL", "ICE_HEAL", "BURN_HEAL", "ANTIDOTE"]),
@@ -179,6 +191,14 @@ class Bot:
         self.kos = []               # (battle began by, side that fainted, the Pokemon, the opposing Pokemon out)
         self.battling = False
         self.game.emu.memory.register_exec(AI_SELECT_MOVE, self._ai_move)
+        if CALC_CHECK or CALC:
+            import calc
+            self.calc = calc.Data(tree)
+        self.calc_slot = None
+        if CALC_CHECK:
+            self.calc_seen, self.calc_returns = None, set()
+            self.calc_log = open(os.path.join(out_dir, "calc_check.jsonl"), "a")
+            self.game.emu.memory.register_exec(CALC_DAMAGE_OVERALL, self._calc_in)
 
     # ------------------------------------------------------------ reading the game
 
@@ -1224,6 +1244,47 @@ class Bot:
         if self.game.emu.memory.register_arm9.r1 & 0xFF in (0, 2):
             self.ai_moves += 1
 
+    def _calc_in(self, address, size):
+        """CalcDamageOverall(bw, sp) is starting: note its inputs, and watch for its return."""
+        import calc
+        regs, mem = self.game.emu.memory.register_arm9, self.game.emu.memory.unsigned
+        sp = regs.r1 & 0xFFFFFFFF
+        if not 0x02000000 <= sp < 0x02400000:
+            return
+        word = lambda a: mem[a] | mem[a + 1] << 8 | mem[a + 2] << 16 | mem[a + 3] << 24
+        att, dfn = word(sp + SP_ATTACKER) & 3, word(sp + SP_DEFENDER) & 3
+        at = lambda b: sp + calc.BATTLE_MONS + calc.BATTLE_MON_SIZE * b
+        self.calc_seen = dict(sp=sp, move=self.calc.move_name.get(word(sp + SP_MOVE)), critical=word(sp + SP_CRITICAL),
+                              attacker=att, defender=dfn, field=word(sp + SP_FIELD),
+                              side=word(sp + SP_SIDES + 4 * (dfn & 1)),
+                              a=calc.read_battler(self.calc, mem, at(att), self.species_names),
+                              d=calc.read_battler(self.calc, mem, at(dfn), self.species_names))
+        back = (regs.r14 & 0xFFFFFFFF) & ~1
+        if back not in self.calc_returns:
+            self.calc_returns.add(back)
+            self.game.emu.memory.register_exec(back, self._calc_out)
+
+    def _calc_out(self, address, size):
+        """CalcDamageOverall has returned: compare the game's damage with calc.py's rolls for the same inputs."""
+        import calc
+        seen, self.calc_seen = self.calc_seen, None
+        if not seen or seen["move"] not in self.calc.moves:
+            return
+        mem = self.game.emu.memory.unsigned
+        a = seen["sp"] + SP_DAMAGE
+        damage = mem[a] | mem[a + 1] << 8 | mem[a + 2] << 16
+        crit = seen["critical"] > 1
+        try:
+            r = calc.rolls(self.calc, seen["a"], seen["d"], seen["move"], crit=crit,
+                           field=dict(weather=seen["field"], side=seen["side"]))
+        except Exception as e:      # a gap in calc.py: note it, don't stop the battle
+            r = ["error: %r" % e]
+        rec = dict(move=seen["move"], attacker=seen["a"]["species"], defender=seen["d"]["species"], crit=crit,
+                   damage=damage, rolls=r, ok=damage in r, a=seen["a"], d=seen["d"], field=seen["field"],
+                   side=seen["side"])
+        self.calc_log.write(json.dumps(rec) + "\n")
+        self.calc_log.flush()
+
     def _set_style(self, address, size):
         options = self.game.emu.memory.register_arm9.r0 & 0xFFFFFFFF
         self.game.emu.memory.unsigned[options] |= BATTLE_STYLE_SET
@@ -1536,12 +1597,41 @@ class Bot:
             if not alive:
                 g.key("b", after=40)
                 return 40
-            best = alive[smart.pick(self.smart_mon(1), alive)]
+            if CALC:
+                import careful
+                _, cfoe, cbench, field = self.calc_view(party)
+                cbench = [c for c in cbench if c["slot"] in {b["slot"] for b in alive}]
+                best = next(b for b in alive if b["slot"] == cbench[careful.replace(self.calc, cfoe, cbench, field)]["slot"])
+            else:
+                best = alive[smart.pick(self.smart_mon(1), alive)]
             self.smart_send(best["slot"])
             self.smart_party_fresh, self.smart_party_slot = False, best["slot"]
             print("  in: %s" % best["name"], flush=True)
         g.touch(*battle_test.PARTY_SLOTS[self.smart_party_slot], after=60)
         return 60
+
+    def calc_view(self, party):
+        """The battle as careful.py wants it: the two Pokemon out (calc.read_battler), the player's others still
+        standing (calc.read_party, with the HP the bot has tracked, and their party-screen slots), and the field."""
+        import calc
+        g, mem, bt = self.game, self.game.emu.memory.unsigned, self.data["boss_teams"]
+        ctx = g.word(self.bsys + BATTLE_CONTEXT)
+        at = lambda b: ctx + calc.BATTLE_MONS + calc.BATTLE_MON_SIZE * b
+        me = calc.read_battler(self.calc, mem, at(0), self.species_names)
+        foe = calc.read_battler(self.calc, mem, at(1), self.species_names)
+        me["slot"] = 0
+        types = {k: v.get("types", []) for k, v in bt.SPECIES.items()}
+        mons = self.party_mons()
+        bench = []
+        for b in party[1:]:
+            if not b["name"] or b["hp"] <= 0:
+                continue
+            m = mons[self.smart_order[b["slot"]]]
+            c = calc.read_party(self.calc, m, self.species_names, types)
+            c.update(slot=b["slot"], hp=b["hp"], max_hp=b["max_hp"])
+            bench.append(c)
+        field = dict(weather=g.word(ctx + SP_FIELD), mine=g.word(ctx + SP_SIDES), theirs=g.word(ctx + SP_SIDES + 4))
+        return me, foe, bench, field
 
     def smart_send(self, slot):
         """slot comes in (on the party screen): note the new order."""
@@ -1576,7 +1666,18 @@ class Bot:
             and used.get(cure, 0) < SMART_CURES else None    # which of the Status Healers, if any
         if self._potion_kind() == "FULL_RESTORE":               # cures as it heals
             self.smart_state["cure"] = None
-        choice = smart.choose(me, foe, bench, self.smart_state)
+        if CALC:
+            import careful
+            cme, cfoe, cbench, field = self.calc_view(party)
+            self.smart_state["potion"] = self._potion_kind() if self.smart_state["stocked"] else None
+            plan = careful.turn(self.calc, cme, cfoe, cbench, self.smart_state, field)
+            print("  calc: %s against %s: %s, %s" % (cme["species"], cfoe["species"], plan["action"], plan["why"]),
+                  flush=True)
+            choice = plan["action"]
+            self.calc_slot = plan.get("slot") if choice == "fight" else None
+            calc_target = next((b for b in bench if b["slot"] == plan.get("slot")), None) if choice == "switch" else None
+        else:
+            choice = smart.choose(me, foe, bench, self.smart_state)
         if os.environ.get("STORY_SMART_DEBUG"):
             print("  [turn: me %s %d/%d, order %s, party %s]" % (me["name"], me["hp"], me["max_hp"], self.smart_order,
                   [(b["name"], b["hp"]) for b in party]), flush=True)
@@ -1628,7 +1729,7 @@ class Bot:
                 if not until(party_up, 60):
                     break
             return 800
-        target = bench[smart.pick(foe, bench)]
+        target = calc_target if CALC and calc_target else bench[smart.pick(foe, bench)]
         print("  switch: %s (%d/%d HP) out for %s against %s" % (me["name"], me["hp"], me["max_hp"], target["name"],
                                                                   foe["name"]), flush=True)
         for xy, wait in (((220, 172), 200), (battle_test.PARTY_SLOTS[target["slot"]], 120), ((128, 100), 90)):
@@ -1733,6 +1834,10 @@ class Bot:
                 g.touch(128, 73, after=40)
                 g.touch(*battle_test.MOVE_BUTTONS[0], after=90)
                 frames += 130
+            elif state == "moves" and CALC and self.calc_slot is not None:
+                g.touch(*battle_test.MOVE_BUTTONS[self.calc_slot], after=90)      # the move careful.py chose
+                self.calc_slot = None
+                frames += 90
             elif state == "moves":
                 toggle += 1
                 g.touch(*battle_test.MOVE_BUTTONS[toggle % 4], after=90)
