@@ -78,6 +78,8 @@ def first(data, me, foe, move, weather=0):
 def threat(data, foe, target, field, side):
     """The most the foe's damaging moves can do to target in one turn, by RISK."""
     f = dict(weather=field.get("weather", 0), side=side)
+    if speed(data, foe, field.get("weather", 0)) < speed(data, target, field.get("weather", 0)):
+        foe = dict(foe, last=True)            # Payback and the like at twice the power
     out = 0
     for m in foe["moves"]:
         if not m or not damaging(data, m):

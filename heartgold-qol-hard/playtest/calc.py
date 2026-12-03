@@ -127,10 +127,14 @@ class Data:
         self.move_name = {v: k for k, v in self.move_id.items()}
         self.item_name = {v: k for k, v in self.item_id.items()}
         self.ability_name = {v: k for k, v in self.ability_id.items()}
+        conf = {k: int(v) for k, v in re.findall(r"^#define (\w+)\s+(\d+)\s*$", read("include/config.h"), re.M)}
+        # ((CHAMPIONS_POWER_CHANGES) ? (90) : (70)): the side the build's config.h picks
+        pick = lambda v: re.sub(r"\(\((\w+)\) \? \(([^()]*)\) : \(([^()]*)\)\)",
+                                lambda t: t[2] if conf.get(t[1], 0) else t[3], v)
         self.moves = {}
         for m in re.finditer(r"^    \[MOVE_(\w+)\] = \{\n(.*?)^    \},\n", read("data/Moves.c"), re.S | re.M):
             body = m.group(2)
-            get = lambda k, d=None: (re.search(r"\.%s = ([^,\n]+)," % k, body) or [None, d])[1]
+            get = lambda k, d=None: pick((re.search(r"\.%s = (.+?),\n" % k, body) or [None, d])[1] or "") or d
             num = lambda k: int(re.sub(r"[^0-9-]", "", get(k, "0")) or 0)
             self.moves[m.group(1)] = dict(
                 effect=get("effect", "").replace("MOVE_EFFECT_", ""), split=get("split", "").replace("SPLIT_", ""),
@@ -169,6 +173,9 @@ def _stage(value, stage):
     return (value * n // d) % 65536
 
 
+MOVES_LAST = ("PAYBACK", "AVALANCHE", "REVENGE")    # twice the power when the user moves after its target
+
+
 def power(data, a, d, move, mv, field):
     """Steps 1 and 2: the move's base power for this attacker and defender, with its modifiers applied."""
     p = mv["power"]
@@ -190,6 +197,8 @@ def power(data, a, d, move, mv, field):
         p = 20 if x >= 32 else 40 if x >= 17 else 80 if x >= 10 else 100 if x >= 5 else 150 if x >= 2 else 200
     elif move in ("CRUSH_GRIP", "WRING_OUT"):
         p = q_down(120 * 100, d["hp"] * 4096 // d["max_hp"]) // 100
+    elif move in MOVES_LAST and a.get("last"):     # a["last"]: it moves after its target this turn
+        p *= 2
     elif move == "RETURN":
         p = max(1, a.get("friendship", 255) * 10 // 25)
     elif move == "FRUSTRATION":
