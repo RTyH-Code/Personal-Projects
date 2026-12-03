@@ -363,6 +363,11 @@ LEVEL_EVOS = {"EVO_LEVEL", "EVO_LEVEL_DAY", "EVO_LEVEL_NIGHT", "EVO_LEVEL_MALE",
 FREE_EVOS = {"EVO_FRIENDSHIP", "EVO_FRIENDSHIP_DAY", "EVO_FRIENDSHIP_NIGHT", "EVO_HAS_MOVE"}
 ITEM_EVOS = {"EVO_STONE", "EVO_STONE_MALE", "EVO_STONE_FEMALE", "EVO_ITEM_DAY", "EVO_ITEM_NIGHT"}
 EV_TOTAL = {0: 128, 1: 192, 2: 256, 3: 320, 4: 384, 5: 448}       # by badges held; 510 from 6 badges on
+# for measuring how much a boss's IVs and EVs are worth: TEAM_SETS_IVS=31 gives every IV that value (as the stat
+# tuner, patch 0056, lets a player do from the start); TEAM_SETS_EVS=max gives 252 in the stat it attacks with
+# and in Speed, and 6 in HP, whatever the badges, as the bosses have
+IV = int(os.environ.get("TEAM_SETS_IVS", "15"))
+MAX_EVS = os.environ.get("TEAM_SETS_EVS") == "max"
 NEUTRAL = 12            # Serious: no stat raised or lowered
 GROWTH = ["MEDIUM_FAST", "ERRATIC", "FLUCTUATING", "MEDIUM_SLOW", "FAST", "SLOW"]
 STAT_ORDER = ["hp", "attack", "defense", "speed", "spAttack", "spDefense"]      # the order EVs and IVs are kept in
@@ -523,13 +528,14 @@ class Data:
             bt.MACHINES = saved
 
     def evs(self, name, moves, badges):
-        total = EV_TOTAL.get(badges, 510)
+        total = 510 if MAX_EVS else EV_TOTAL.get(badges, 510)
         physical = sum(1 for m in moves if self.bt.MOVES[m]["split"] == "PHYSICAL")
         special = sum(1 for m in moves if self.bt.MOVES[m]["split"] == "SPECIAL")
         main = "attack" if physical >= special else "spAttack"
         evs = dict.fromkeys(STAT_ORDER, 0)
         evs[main] = min(252, total // 2)
         evs["speed"] = min(252, total - evs[main])
+        evs["hp"] = total - evs[main] - evs["speed"] if MAX_EVS else 0
         return evs
 
     def at_level(self, spec, level):
@@ -597,7 +603,7 @@ class Data:
             mon.set_u16(0x20 + 2 * i, self.move_ids[move] if move else 0)
             mon.blocks[0x28 + i] = self.pp.get(move, 0) if move else 0
             mon.blocks[0x2C + i] = 0
-        ivs = sum(15 << (5 * i) for i in range(6))            # all 15; not an egg, not nicknamed
+        ivs = sum(IV << (5 * i) for i in range(6))            # all 15 (TEAM_SETS_IVS); not an egg, not nicknamed
         mon.set_u32(0x30, ivs)
         female = ratio == 254 or (ratio not in (0, 255) and (pid & 0xFF) < ratio)
         mon.blocks[0x38] = (mon.blocks[0x38] & 1) | (2 if female else 0) | (4 if ratio == 255 else 0)  # form 0
@@ -607,7 +613,7 @@ class Data:
         stats = {}
         for i, stat in enumerate(STAT_ORDER):
             base, ev = sp["stats"][stat], evs[stat]
-            core = (2 * base + 15 + ev // 4) * level // 100
+            core = (2 * base + IV + ev // 4) * level // 100
             stats[stat] = core + level + 10 if stat == "hp" else core + 5
         mon.stats[:] = bytes(100)
         struct.pack_into("<IBBHHHHHHH", mon.stats, 0, 0, level, 0, stats["hp"], stats["hp"], stats["attack"],
