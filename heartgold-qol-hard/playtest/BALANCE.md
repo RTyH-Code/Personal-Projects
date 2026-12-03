@@ -1296,3 +1296,27 @@ Each replayed on the boxes the 80 runs above had on reaching it, against patch 0
 Morty's helps a little (11 boxes won only with it, 6 only without); Jasmine's does nothing, Steelix and Magneton
 taking what Scizor gave up. Neither is committed: patch 0055 is held until a stronger bot, one that calculates
 damage as a careful player does, has checked it.
+
+## The careful player and the power gap
+
+`careful.py` plays by damage races worked out with `calc.py` (which matches the game's own damage on every
+logged hit it has the inputs for). On the same 117 patch-0055 boxes it did about as well as `--player`:
+Morty 55 of 72 won (player 53), 274 deaths (261); Jasmine 31 of 45 (33), 182 deaths (174). Better damage
+arithmetic alone isn't better play; status moves, held items picked for the fight and expecting the bosses'
+heals are what's missing.
+
+The boxes have IVs of 15 and EVs that grow with the badges; the bosses have 31 and 252/252. The same boxes
+(seeds 21-40), played by `careful.py`, with IVs of 31 (`TEAM_SETS_IVS=31`, what the stat tuner of patch 0056
+gives for free) and with IVs of 31 and the bosses' EVs too (`TEAM_SETS_EVS=max`); 231 of 242 fights ran
+before the job's time limit, so a few boxes are missing:
+
+| Boss | Boxes | As now: won, deaths | IVs 31 | IVs 31, 252/252 EVs |
+|---|---|---|---|---|
+| Falkner | 19 | 17, 41 | 19, 22 | 19, 11 |
+| Bugsy | 19 | 18, 30 | 18, 26 | 19, 21 |
+| Whitney | 18 | 18, 35 | 18, 22 | 18, 14 |
+| Morty | 18 | 12, 67 | 17, 54 | 18, 35 |
+| Jasmine | 11 | 8, 46 | 9, 29 | 10, 26 |
+
+The IV and EV edge is worth about half the deaths at every boss, Falkner's most of all (41 to 11). IVs of 31
+alone, which any player now has for the asking, take a third to a half off.
