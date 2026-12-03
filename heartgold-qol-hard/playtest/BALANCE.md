@@ -1283,3 +1283,16 @@ What is left: Morty still ends a quarter of the runs that reach him (19 of 72) a
 45). Clair takes five lives a fight, and Will five more from the runs that beat her; four of the nine got past him.
 Getting further into the Elite Four now depends on what the runs have left after Clair as much as on the Elite
 Four's teams.
+
+### Morty and Jasmine once more (not in a patch)
+
+Each replayed on the boxes the 80 runs above had on reaching it, against patch 0055's team:
+
+| Boss | Change | Fights | Won, 0055 | Won, changed | Deaths a fight | Took the most |
+|---|---|--:|--:|--:|---|---|
+| Morty | Gengar Night Shade in place of Hypnosis; Drifblim an Oran Berry for its Sitrus | 72 | 53 | 58 | 3.6 → 3.1 | Mismagius 93 |
+| Jasmine | Scizor Lv. 35 with a Sitrus Berry, not 37 with a Metal Coat | 45 | 33 | 32 | 3.9 → 3.9 | Scizor 53, Steelix 51, Magneton 50 |
+
+Morty's helps a little (11 boxes won only with it, 6 only without); Jasmine's does nothing, Steelix and Magneton
+taking what Scizor gave up. Neither is committed: patch 0055 is held until a stronger bot, one that calculates
+damage as a careful player does, has checked it.
