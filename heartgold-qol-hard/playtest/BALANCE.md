@@ -1334,3 +1334,41 @@ How balance passes go from here: when a boss looks too hard, first look at what 
 found in the world, what the shops sell and from how many badges, which TMs can be had) and whether better use
 of it closes the gap, before touching the boss. Held items now sold only in Celadon after the Champion are the
 first candidates to move earlier.
+
+## The full test of the v1.17 candidate: 80 runs, careful bot, tuned stats
+
+The candidate build (patches 0055 tuner, 0056 bosses at full strength, 0057 tuner in place of the hyper trainer)
+played 80 Nuzlocke runs (seeds 21-100) with `nuzlocke.py --careful --tuned`: the careful player with status moves,
+one held item per Pokémon chosen for the boss, and every IV at 31 as the tuner allows. The columns to the right are
+the same seeds played by the older `--player` bot on the softened build (old 0055) and on v1.16 (0054). Each cell is
+wins/fights, with Pokémon lost in brackets.
+
+| Boss | v1.17 candidate | Softened, old bot | v1.16, old bot |
+|---|---|---|---|
+| Falkner | 61/80 (246) | 75/80 (154) | 68/80 (226) |
+| Bugsy | 58/61 (83) | 73/75 (116) | 62/68 (114) |
+| Whitney | 58/58 (77) | 72/73 (126) | 60/62 (100) |
+| Morty | 56/58 (164) | 53/72 (261) | 45/60 (233) |
+| Chuck | 55/56 (92) | 45/53 (164) | 40/45 (129) |
+| Jasmine | 50/55 (139) | 33/45 (174) | 29/40 (159) |
+| Pryce | 38/50 (211) | 21/33 (144) | 13/29 (151) |
+| Clair | 25/38 (161) | 9/21 (101) | 3/13 (73) |
+| Will | 19/25 (104) | 4/9 (46) | 1/3 (16) |
+| Koga | 14/19 (73) | 1/4 (19) | 1/1 (5) |
+| Bruno | 5/14 (78) | 1/1 (2) | 0/1 (6) |
+| Karen | 0/5 (30) | 0/1 (6) | — |
+
+No run beat the Champion. Where the 80 runs ended: Falkner 19, Clair 13, Pryce 12, Bruno 9, Will 6, Jasmine 5,
+Koga 5, Karen 5, Bugsy 3, Morty 2, Chuck 1. 25 runs reached the Elite Four, against 9 and 3 before.
+
+- Falkner: Noctowl took 89 of the Pokémon lost to him, Murkrow 19. The starter decides it: with Cyndaquil the bot
+  won 27 of 28, with Chikorita 19 of 29, with Totodile 15 of 23. Before him the bot has only Oran Berries to hold.
+- Pryce: Mamoswine 22, Jynx 17, Lapras 15, Sneasel 11. Clair: Kingdra 24, Flygon 20, Gyarados 16, Altaria 10.
+- Bruno: Annihilape 14, Hitmonlee 11, Hitmonchan 10, Steelix 9, Machamp 7.
+- Karen: Weavile 11, Tyranitar 9, Gengar 4, Umbreon 4; all five losses were full wipes.
+
+Read with the bot's limits in mind (no grinding past the level cap, no shopping for TMs, one item each), the
+full-strength bosses are beatable through the gyms and the first half of the League once the player uses what the
+game gives. The walls left are Falkner for grass and water starters, and Bruno and Karen, which is where the tools
+pass starts: what can be had before Falkner, Fighting and Dark answers before the League, and the held items now
+sold only in Celadon after the Champion.
