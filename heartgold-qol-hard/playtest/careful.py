@@ -21,9 +21,11 @@ sleep or confusion move costs the race turns (SLEEP_TURNS, CONFUSE_TURNS) unless
 1. A sure knock-out first: if one of its moves knocks the foe out on any roll before the foe moves, use it.
 2. Losing the race:
    a. switch to the bench Pokemon that best wins the race after taking the foe's hit coming in;
-   b. else, if the foe can knock it out this turn, heal when a potion puts it out of reach and it then wins the
+   b. else, if the foe can't knock it out this turn, put the foe to sleep or paralyse it (if it is faster) with
+      one of its own moves, when that turns the race (at most STATUS_TRIES times a foe);
+   c. else, if the foe can knock it out this turn, heal when a potion puts it out of reach and it then wins the
       race;
-   c. else fight on: it falls either way, and taking the hit spares the bench.
+   d. else fight on: it falls either way, and taking the hit spares the bench.
 3. A status that costs it turns (asleep, frozen, badly poisoned, or a physical attacker burned): cure, if the foe
    can't knock it out this turn and a cure is left.
 4. Fight with the move most likely to knock the foe out, then the one doing the most damage on average.
@@ -41,6 +43,8 @@ SLEEP_TURNS, CONFUSE_TURNS = 2, 1
 SLEEP_MOVES = {"HYPNOSIS", "SLEEP_POWDER", "SPORE", "SING", "LOVELY_KISS", "GRASS_WHISTLE", "DARK_VOID", "YAWN"}
 CONFUSE_MOVES = {"CONFUSE_RAY", "SUPERSONIC", "SWAGGER", "SWEET_KISS", "FLATTER", "TEETER_DANCE"}
 POWDER = {"SLEEP_POWDER", "SPORE", "STUN_SPORE", "POISON_POWDER"}
+PARALYZE_MOVES = {"THUNDER_WAVE", "STUN_SPORE", "GLARE", "NUZZLE"}
+STATUS_TRIES = 2              # a status move tried at most this often on one foe (it can miss)
 HEAL = {"POTION": 20, "SUPER_POTION": 60, "HYPER_POTION": 120, "MAX_POTION": 9999, "FULL_RESTORE": 9999}
 
 
@@ -167,11 +171,54 @@ def race(data, mon, foe, field, hp=None, incoming=False):
         n_me = -(-n_me * 100 // acc)          # misses, on average
     n_me += lost_turns(data, foe, mon)
     n_foe = hits_to_ko(threat(data, foe, dict(mon, hp=hp), field, field.get("mine", 0)), hp)
+    if foe.get("status", 0) & calc.STATUS_SLEEP:
+        n_foe += foe["status"] & calc.STATUS_SLEEP              # it sleeps through these turns
     if survives_one(dict(mon, hp=hp)) and n_foe == 1:
         n_foe = 2
     fast = first(data, mon, foe, pick[1], field.get("weather", 0))
     wins = n_me <= n_foe if fast else n_me < n_foe
     return wins, n_foe - n_me + (1 if fast else 0)
+
+
+def status_move(data, me, foe, field, wins):
+    """(slot, move, why) of a sleep or paralysis move worth a turn, else None. Sleep when the foe has no status
+    and can be put to sleep; paralysis when the foe is faster and would no longer be. Either only if the race
+    then turns in our favour (or sleep is the only way to stop a race we're losing)."""
+    if foe.get("status", 0) or field.get("theirs", 0) & 0x8:          # a status already, or Safeguard
+        return None
+    best = None
+    for k, m in enumerate(me["moves"]):
+        if not m or (me.get("pp") and me["pp"][k] == 0):
+            continue
+        mv = data.moves.get(m)
+        acc = (mv or {}).get("accuracy") or 100
+        if m in POWDER and ("GRASS" in foe["types"] or foe.get("ability") == "OVERCOAT" or foe.get("item") == "SAFETY_GOGGLES"):
+            continue
+        if m in SLEEP_MOVES and m != "YAWN":
+            if foe.get("ability") in ("INSOMNIA", "VITAL_SPIRIT", "SWEET_VEIL", "COMATOSE") \
+                    or foe.get("item") in ("CHESTO_BERRY", "LUM_BERRY"):
+                continue
+            if acc < 75 and wins:
+                continue
+            if not race(data, me, dict(foe, status=SLEEP_TURNS + 1), field)[0]:
+                continue
+            cand = (2, acc, k, m, "put %s to sleep" % foe["species"])
+        elif m in PARALYZE_MOVES:
+            if "ELECTRIC" in foe["types"] or foe.get("ability") in ("LIMBER", "COMATOSE") \
+                    or foe.get("item") in ("CHERI_BERRY", "LUM_BERRY") \
+                    or m == "THUNDER_WAVE" and "GROUND" in foe["types"] or m == "GLARE" and "GHOST" in foe["types"]:
+                continue
+            weather = field.get("weather", 0)
+            if speed(data, me, weather) >= speed(data, foe, weather):
+                continue                                                 # already faster
+            slowed = dict(foe, status=calc.STATUS_PARALYSIS)
+            if speed(data, me, weather) <= speed(data, slowed, weather) or not race(data, me, slowed, field)[0]:
+                continue
+            cand = (1, acc, k, m, "paralyse %s to outspeed it" % foe["species"])
+        else:
+            continue
+        best = max(best, cand) if best else cand
+    return best and (best[2], best[3], best[4])
 
 
 def turn(data, me, foe, bench, state, field):
@@ -209,7 +256,16 @@ def turn(data, me, foe, bench, state, field):
             return dict(action="switch", slot=bench[i]["slot"], index=i,
                         why="%s loses the race (foe's hit %d, HP %d); %s wins it" % (me["species"], hit, me["hp"],
                                                                                       bench[i]["species"]))
-        # b. a potion that puts it out of reach
+        # b. a sleep or paralysis move that turns the race, when the foe can't knock it out this turn
+        tries = state.setdefault("status_tries", {})
+        key = (foe["species"], foe.get("level"))
+        if not danger and tries.get(key, 0) < STATUS_TRIES and not foe.get("status", 0):
+            s = status_move(data, me, foe, field, wins)
+            if s:
+                tries[key] = tries.get(key, 0) + 1
+                state["last"] = "fight"
+                return dict(action="fight", slot=s[0], why=s[2] + " with " + s[1])
+        # c. a potion that puts it out of reach
         potion = state.get("potion")
         heals = state.setdefault("heals", {})
         if danger and potion and state.get("items", 0) > 0 and heals.get(me["species"], 0) < 2:

@@ -54,9 +54,12 @@ one boss as the runs met it, to set one version of that boss against another. --
 cap in place of the boss's top level in TREE, for a test ROM whose boss has other levels.
 
 --player plays more as a player who has read the boss's team: the lead is the best against the boss's lead,
-each of the six holds the berry the shops sell by then against the type the boss's team hits it hardest with
-(its own type, on two or more of them; else a Sitrus Berry), and the
-bot's switches and replacements weigh the foe's moves, not its types (smart.py, STORY_SMART_PLAYER=1).
+each of the six holds an item the shops sell by then, picked against the boss's team (Nuzlocke.prepare: a resist
+berry, a Chesto or Lum Berry against sleep, a Rawst or Lum against Will-O-Wisp, a Silk Scarf, else a Sitrus or
+Oran Berry), and the bot's switches and replacements weigh the foe's moves, not its types (smart.py,
+STORY_SMART_PLAYER=1). --careful does the same with the careful player's turns (careful.py, worked out with
+calc.py: damage races, and its own sleep and paralysis moves when they turn the race). --tuned gives the boxes
+IVs of 31, as the stat tuner in every Pokemon Center does for free.
 
 Between bosses, the rivals, the executives and the trainers on the routes are not played, so the runs are kinder
 than a real one: read the deaths as a floor. Every fight starts with the team healed, PP and status too, as from
@@ -254,8 +257,9 @@ class Nuzlocke:
 
     def stats(self, name, level):
         s = self.data.species[name]["stats"]
-        core = lambda k: (2 * s[k] + 15) * level // 100 + 5
-        return dict(hp=(2 * s["hp"] + 15) * level // 100 + level + 10, attack=core("attack"), defense=core("defense"),
+        iv = team_sets.IV
+        core = lambda k: (2 * s[k] + iv) * level // 100 + 5
+        return dict(hp=(2 * s["hp"] + iv) * level // 100 + level + 10, attack=core("attack"), defense=core("defense"),
                     spAttack=core("spAttack"), spDefense=core("spDefense"), speed=core("speed"))
 
     def damage(self, attacker, atk_types, atk_stats, moves, defender_types, def_stats):
@@ -309,14 +313,27 @@ class Nuzlocke:
                   POISON="KEBIA", GROUND="SHUCA", FLYING="COBA", PSYCHIC="PAYAPA", BUG="TANGA", ROCK="CHARTI",
                   GHOST="KASIB", DRAGON="HABAN", DARK="COLBUR", STEEL="BABIRI", FAIRY="ROSELI")
 
+    SLEEP = {"HYPNOSIS", "SLEEP_POWDER", "SPORE", "SING", "LOVELY_KISS", "GRASS_WHISTLE", "DARK_VOID", "YAWN"}
+    BURN = {"WILL_O_WISP"}
+
     def prepare(self, team, fight, spec, level):
-        """As a player who has read the boss's team (--player): the lead is the one that does best against the
-        boss's lead, and each holds a berry the shops sell by then: from six badges the one that halves a type
-        at least two of the boss's Pokemon hit it super effectively with as their own type (Goldenrod 3F), the
-        type the most of them do, else a Sitrus Berry."""
+        """As a player who has read the boss's team (--player, --careful): the lead is the one that does best
+        against the boss's lead, and each holds an item the shops sell by then (Goldenrod Department Store: the
+        status berries on 3F once Goldenrod is reached, two badges; Sitrus, Lum and Silk Scarf from four; the
+        resist berries from six), the first of these that fits:
+        - a resist berry for a type at least two of the boss's Pokemon hit it super effectively with as their
+          own type (six badges);
+        - against a boss with sleep moves, a Chesto Berry (Lum from four badges) for the three that do best
+          against the boss; against Will-O-Wisp, a Rawst Berry (Lum) for a physical attacker;
+        - a Silk Scarf for a Normal type whose strongest move is a Normal one (four badges);
+        - a Sitrus Berry from four badges, an Oran Berry before (from the berry trees on the first routes)."""
         foes = self.bosses[fight]
         spec = dict(spec, level=level)
+        badges = spec["badges"]
         team = sorted(team, key=lambda n: -self.matchup(n, level, spec, foes[0]))
+        overall = sorted(team, key=lambda n: -sum(self.matchup(n, level, spec, f) for f in foes))
+        sleepers = any(m in self.SLEEP for f in foes for m in f["moves"])
+        burners = any(m in self.BURN for f in foes for m in f["moves"])
         items = {}
         for n in team:
             count = {}
@@ -332,10 +349,21 @@ class Nuzlocke:
             # a resist berry only against a type at least two of the boss's Pokemon attack with as their own type
             # (Pryce's Ice, Clair's Dragon); against one Pokemon's coverage move, a Sitrus Berry does more
             worst = max(sorted(count), key=count.get) if count and max(count.values()) >= 2 else None
-            if spec["badges"] >= 6 and worst in self.RESIST:
+            moves = [m for m in self.data.moves(n, spec) if self.bt.MOVES.get(m)]
+            hitting = [m for m in moves if self.bt.MOVES[m]["split"] != "STATUS" and self.bt.MOVES[m]["power"] > 1]
+            physical = sum(self.bt.MOVES[m]["split"] == "PHYSICAL" for m in hitting) > len(hitting) / 2
+            top = max(hitting, key=lambda m: self.bt.MOVES[m]["power"] * (1.5 if self.bt.MOVES[m]["type"] in self.types[n] else 1),
+                      default=None)
+            if badges >= 6 and worst in self.RESIST:
                 items[n] = self.RESIST[worst] + "_BERRY"
-            elif spec["badges"] >= 4:
-                items[n] = "SITRUS_BERRY"
+            elif sleepers and badges >= 2 and n in overall[:3]:
+                items[n] = "LUM_BERRY" if badges >= 4 else "CHESTO_BERRY"
+            elif burners and badges >= 2 and physical:
+                items[n] = "LUM_BERRY" if badges >= 4 else "RAWST_BERRY"
+            elif badges >= 4 and top and self.bt.MOVES[top]["type"] == "NORMAL" and "NORMAL" in self.types[n]:
+                items[n] = "SILK_SCARF"
+            else:
+                items[n] = "SITRUS_BERRY" if badges >= 4 else "ORAN_BERRY"
         return team, items
 
     def team_score(self, team, fight, spec, level):
@@ -368,8 +396,11 @@ def main():
     ap.add_argument("--cap", type=int, metavar="LEVEL")
     ap.add_argument("--player", action="store_true")
     ap.add_argument("--careful", action="store_true")
+    ap.add_argument("--tuned", action="store_true")
     ap.add_argument("--report")
     args = ap.parse_args()
+    if args.tuned:              # IVs of 31, as the stat tuner in every Pokemon Center sets them for free
+        team_sets.IV = 31
     if args.report:
         return report(args.report)
     if args.fight:
@@ -497,7 +528,7 @@ def fight_runs(nz, args):
                 dead.update(nz.base(n) for n in deaths)
             entry = dict(seed=seed, fight=fight, result=result, team=team, deaths=deaths, by=killers, box=len(alive),
                          level=level, starter=start, items=not args.no_items, gifts=not args.no_gifts,
-                         fresh=args.fresh, player=args.player, careful=args.careful, held=items)
+                         fresh=args.fresh, player=args.player, careful=args.careful, tuned=args.tuned, held=items)
             log.write(json.dumps(entry) + "\n")
             log.flush()
             print("seed %d %-8s %-5s team %s; lost %s" % (seed, fight, result, ", ".join(n.title() for n in team),
