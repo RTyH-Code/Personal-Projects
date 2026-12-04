@@ -70,6 +70,7 @@ X Sp. Atk and X Speed in the bag (STORY_CALC_X), which the careful player uses w
 tools/hack/tuner_extras.py): for each Pokemon that can learn it, Hidden Power of the type that does most against the
 boss in place of its least useful move (Nuzlocke.tune), with the IVs the tuner sets for that type, and the most
 useful of its abilities, hidden ones too (a rough score: ABILITY_VALUE, and ABSORB against the boss's move types).
+And the nature that does most against the boss's team (patch 0060, tools/hack/tuner_natures.py).
 
 Between bosses, the rivals, the executives and the trainers on the routes are not played, so the runs are kinder
 than a real one: read the deaths as a floor. Every fight starts with the team healed, PP and status too, as from
@@ -123,7 +124,7 @@ class Nuzlocke:
         hidden = open(os.path.join(tree, "data/HiddenAbilityTable.c"), encoding="utf-8").read()
         self.hidden_ability = dict(re.findall(r"\[SPECIES_(\w+?)\s*\] = ABILITY_(\w+),", hidden))
         self.hp = {}            # Hidden Power's type for each Pokemon the tuner set it for (--tuner)
-        self.plan = {}          # (moves, IVs, ability) per Pokemon the tuner and TM10 changed (--tuner)
+        self.plan = {}          # (moves, IVs, ability, nature) per Pokemon the tuner and TM10 changed (--tuner)
         self.bosses = {}
         for name, trainer, _ in FIGHTS:
             label, built, _ = self.bt.build(trainer)
@@ -276,6 +277,12 @@ class Nuzlocke:
         return dict(hp=(2 * s["hp"] + iv) * level // 100 + level + 10, attack=core("attack"), defense=core("defense"),
                     spAttack=core("spAttack"), spDefense=core("spDefense"), speed=core("speed"))
 
+    def mine(self, name, level):
+        """One of ours: its stats with the nature the stat tuner gave it (--tuner; else neutral)."""
+        st = self.stats(name, level)
+        nature = self.plan.get(name, (None, None, None, team_sets.NEUTRAL))[3]
+        return {k: team_sets.nature_stat(nature, k, v) for k, v in st.items()}
+
     def damage(self, attacker, atk_types, atk_stats, moves, defender_types, def_stats):
         """The most damage one move does, as a share of the defender's HP (a rough Gen 4 damage formula)."""
         best = 0.0
@@ -300,7 +307,7 @@ class Nuzlocke:
     def matchup(self, name, level, spec, foe):
         """How well one of ours does against one of the boss's: our share of its HP per hit over its share of
         ours, with speed as a tiebreak."""
-        me = dict(self.stats(name, level), level=level)
+        me = dict(self.mine(name, level), level=level)
         them = dict(self.stats(foe["species"], foe["level"]), level=foe["level"])
         mine = self.data.moves(name, dict(spec, level=level))
         out = self.damage(name, self.types[name], me, mine, self.types[foe["species"]], them)
@@ -328,7 +335,8 @@ class Nuzlocke:
         """What the stat tuner (tuner_extras.py) and TM10 give one Pokemon against this boss: Hidden Power of the
         type that does most against the boss's team in place of its least useful move, with the IVs the tuner
         sets for that type (fewest changes from 31: some 30s), and the best of its abilities, hidden ones too.
-        Goes into self.plan[name] = (moves, IVs, ability) and self.hp[name] = the type; spec["moves"] too."""
+        Then the nature that does most against the boss's team (the tuner sets any).
+        Goes into self.plan[name] = (moves, IVs, ability, nature) and self.hp[name] = the type; spec["moves"] too."""
         import calc
         moves = list(self.data.moves(name, spec))
         me = dict(self.stats(name, level), level=level)
@@ -375,7 +383,21 @@ class Nuzlocke:
         value = lambda a: self.ABILITY_VALUE.get(a, 1) + sum(
             1.5 for t in boss_types if t in self.ABSORB.get(a, "").split())
         ability = max(own, key=value) if own else None
-        self.plan[name] = (moves, ivs, ability)
+        # the nature, by how the Pokemon does against each of the boss's (more damage out, less in, outspeeding):
+        # a player's way, lowering the attacking stat its moves don't use (else Defense or Sp. Def: never Speed,
+        # which the rough score only counts as faster or not), or a neutral one
+        self.plan[name] = (moves, ivs, ability, team_sets.NEUTRAL)
+        tuned = dict(spec, moves=dict(spec.get("moves", {}), **{name: moves}))
+        splits = {self.bt.MOVES[m]["split"] for m in self.data.moves(name, tuned)
+                  if self.bt.MOVES.get(m) and self.bt.MOVES[m]["power"] > 1}
+        downs = [k for k, sp in ((0, "PHYSICAL"), (3, "SPECIAL")) if sp not in splits] or [1, 4]
+        best_nature, best_value = team_sets.NEUTRAL, None
+        for nature in [team_sets.NEUTRAL] + [5 * up + d for d in downs for up in range(5) if up != d]:
+            self.plan[name] = (moves, ivs, ability, nature)
+            v = sum(self.matchup(name, level, tuned, f) for f in foes)
+            if best_value is None or v > best_value * 1.001:
+                best_nature, best_value = nature, v
+        self.plan[name] = (moves, ivs, ability, best_nature)
 
     def draft(self, box, fight, spec, level):
         """Six (or fewer) from the box against the boss: [(species, score against each of the boss's)]."""
@@ -677,7 +699,8 @@ def fight_runs(nz, args):
             team_sets.SETS["nuzlocke"] = dict(spec, team=team, items=items, level=level,
                                               moves={n: p[0] for n, p in plan.items() if p[1]},
                                               ivs={n: p[1] for n, p in plan.items() if p[1]},
-                                              abilities={n: p[2] for n, p in plan.items() if p[2]})
+                                              abilities={n: p[2] for n, p in plan.items() if p[2]},
+                                              natures={n: p[3] for n, p in plan.items()})
             bot.rematch_set, bot.rematch_level = "nuzlocke", level
             before = sum(1 for _ in open(record_path)) if os.path.exists(record_path) else 0
             result = rematch_test.fight(bot, state, trainer)
@@ -699,7 +722,8 @@ def fight_runs(nz, args):
                          level=level, starter=start, items=not args.no_items, gifts=not args.no_gifts,
                          fresh=args.fresh, player=args.player, careful=args.careful, tuned=args.tuned, tools=args.tools, shop=args.shop, bought=bought, held=items,
                          tuner=args.tuner, hidden_power={n: nz.hp[n] for n in team if n in nz.hp} if args.tuner else None,
-                         abilities={n: nz.plan[n][2] for n in team if n in nz.plan} if args.tuner else None)
+                         abilities={n: nz.plan[n][2] for n in team if n in nz.plan} if args.tuner else None,
+                         natures={n: team_sets.NATURES[nz.plan[n][3]] for n in team if n in nz.plan} if args.tuner else None)
             log.write(json.dumps(entry) + "\n")
             log.flush()
             print("seed %d %-8s %-5s team %s; lost %s" % (seed, fight, result, ", ".join(n.title() for n in team),

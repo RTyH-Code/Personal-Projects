@@ -1,0 +1,492 @@
+From 2e10e634a6547d657faff55bfd5110a4b03932f5 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 4 Dec 2026 03:16:42 +0000
+Subject: [PATCH] Tuner natures: any nature, for free, through the nature
+ override
+
+The stat tuner gets a Nature choice: he says the Pokemon's nature and what it
+does, then asks which stat should go up (or none) and which should go down.
+He sets it with hg-engine's nature override (the Mints' field), so gender,
+shininess and the ability slot stay as they are, and the stats are worked
+out again at once.
+---
+ data/scr_seq/scr_seq_00003_commonscript.s | 244 ++++++++++++++++++++++
+ data/text/040.txt                         |  35 ++++
+ src/script_new_cmds.c                     |  10 +
+ tools/hack/tuner_natures.py               | 134 ++++++++++++
+ 4 files changed, 423 insertions(+)
+ create mode 100644 tools/hack/tuner_natures.py
+
+diff --git a/data/scr_seq/scr_seq_00003_commonscript.s b/data/scr_seq/scr_seq_00003_commonscript.s
+index bf0d08aed..a6dc816a9 100644
+--- a/data/scr_seq/scr_seq_00003_commonscript.s
++++ b/data/scr_seq/scr_seq_00003_commonscript.s
+@@ -1785,6 +1785,7 @@ _tn_main:
+ 	menu_item_add 126, 255, 1
+ 	menu_item_add 164, 255, 4
+ 	menu_item_add 165, 255, 5
++	menu_item_add 191, 255, 6
+ 	menu_item_add 127, 255, 2
+ 	menu_item_add 128, 255, 3
+ 	menu_exec
+@@ -1797,6 +1798,8 @@ _tn_main:
+ 	goto_if_eq _tn_ability
+ 	compare VAR_SPECIAL_x8004, 5
+ 	goto_if_eq _tn_hp
++	compare VAR_SPECIAL_x8004, 6
++	goto_if_eq _tn_nature
+ 	compare VAR_SPECIAL_x8004, 2
+ 	goto_if_eq _tn_pick
+ 	goto _tn_bye
+@@ -2032,3 +2035,244 @@ _tn_hp_set:
+ 	play_se SEQ_SE_DP_SELECT
+ 	npc_msg 173
+ 	goto _tn_main
++
++// the tuner's nature choice (tools/hack/tuner_natures.py)
++_tn_nature:
++	setvar VAR_SPECIAL_x8006, 0
++_tn_nat_show:
++	bufferpartymonnick 0, VAR_SPECIAL_x8005
++	tune_stats 11, VAR_SPECIAL_x8005, 0, 0, 0, VAR_SPECIAL_x8003
++	compare VAR_SPECIAL_x8003, 0
++	goto_if_eq _tn_nat_0
++	compare VAR_SPECIAL_x8003, 1
++	goto_if_eq _tn_nat_1
++	compare VAR_SPECIAL_x8003, 2
++	goto_if_eq _tn_nat_2
++	compare VAR_SPECIAL_x8003, 3
++	goto_if_eq _tn_nat_3
++	compare VAR_SPECIAL_x8003, 4
++	goto_if_eq _tn_nat_4
++	compare VAR_SPECIAL_x8003, 5
++	goto_if_eq _tn_nat_5
++	compare VAR_SPECIAL_x8003, 6
++	goto_if_eq _tn_nat_6
++	compare VAR_SPECIAL_x8003, 7
++	goto_if_eq _tn_nat_7
++	compare VAR_SPECIAL_x8003, 8
++	goto_if_eq _tn_nat_8
++	compare VAR_SPECIAL_x8003, 9
++	goto_if_eq _tn_nat_9
++	compare VAR_SPECIAL_x8003, 10
++	goto_if_eq _tn_nat_10
++	compare VAR_SPECIAL_x8003, 11
++	goto_if_eq _tn_nat_11
++	compare VAR_SPECIAL_x8003, 12
++	goto_if_eq _tn_nat_12
++	compare VAR_SPECIAL_x8003, 13
++	goto_if_eq _tn_nat_13
++	compare VAR_SPECIAL_x8003, 14
++	goto_if_eq _tn_nat_14
++	compare VAR_SPECIAL_x8003, 15
++	goto_if_eq _tn_nat_15
++	compare VAR_SPECIAL_x8003, 16
++	goto_if_eq _tn_nat_16
++	compare VAR_SPECIAL_x8003, 17
++	goto_if_eq _tn_nat_17
++	compare VAR_SPECIAL_x8003, 18
++	goto_if_eq _tn_nat_18
++	compare VAR_SPECIAL_x8003, 19
++	goto_if_eq _tn_nat_19
++	compare VAR_SPECIAL_x8003, 20
++	goto_if_eq _tn_nat_20
++	compare VAR_SPECIAL_x8003, 21
++	goto_if_eq _tn_nat_21
++	compare VAR_SPECIAL_x8003, 22
++	goto_if_eq _tn_nat_22
++	compare VAR_SPECIAL_x8003, 23
++	goto_if_eq _tn_nat_23
++	compare VAR_SPECIAL_x8003, 24
++	goto_if_eq _tn_nat_24
++	goto _tn_main
++_tn_nat_0:
++	npc_msg 201
++	goto _tn_nat_shown
++_tn_nat_1:
++	npc_msg 202
++	goto _tn_nat_shown
++_tn_nat_2:
++	npc_msg 203
++	goto _tn_nat_shown
++_tn_nat_3:
++	npc_msg 204
++	goto _tn_nat_shown
++_tn_nat_4:
++	npc_msg 205
++	goto _tn_nat_shown
++_tn_nat_5:
++	npc_msg 206
++	goto _tn_nat_shown
++_tn_nat_6:
++	npc_msg 207
++	goto _tn_nat_shown
++_tn_nat_7:
++	npc_msg 208
++	goto _tn_nat_shown
++_tn_nat_8:
++	npc_msg 209
++	goto _tn_nat_shown
++_tn_nat_9:
++	npc_msg 210
++	goto _tn_nat_shown
++_tn_nat_10:
++	npc_msg 211
++	goto _tn_nat_shown
++_tn_nat_11:
++	npc_msg 212
++	goto _tn_nat_shown
++_tn_nat_12:
++	npc_msg 213
++	goto _tn_nat_shown
++_tn_nat_13:
++	npc_msg 214
++	goto _tn_nat_shown
++_tn_nat_14:
++	npc_msg 215
++	goto _tn_nat_shown
++_tn_nat_15:
++	npc_msg 216
++	goto _tn_nat_shown
++_tn_nat_16:
++	npc_msg 217
++	goto _tn_nat_shown
++_tn_nat_17:
++	npc_msg 218
++	goto _tn_nat_shown
++_tn_nat_18:
++	npc_msg 219
++	goto _tn_nat_shown
++_tn_nat_19:
++	npc_msg 220
++	goto _tn_nat_shown
++_tn_nat_20:
++	npc_msg 221
++	goto _tn_nat_shown
++_tn_nat_21:
++	npc_msg 222
++	goto _tn_nat_shown
++_tn_nat_22:
++	npc_msg 223
++	goto _tn_nat_shown
++_tn_nat_23:
++	npc_msg 224
++	goto _tn_nat_shown
++_tn_nat_24:
++	npc_msg 225
++	goto _tn_nat_shown
++_tn_nat_shown:
++	compare VAR_SPECIAL_x8006, 1
++	goto_if_eq _tn_main
++_tn_nat_up:
++	npc_msg 192
++	touchscreen_menu_hide
++	menu_init 1, 1, 0, 1, VAR_SPECIAL_x8004
++	menu_item_add 196, 255, 0
++	menu_item_add 197, 255, 1
++	menu_item_add 198, 255, 2
++	menu_item_add 199, 255, 3
++	menu_item_add 200, 255, 4
++	menu_item_add 194, 255, 5
++	menu_item_add 195, 255, 6
++	menu_exec
++	touchscreen_menu_show
++	compare VAR_SPECIAL_x8004, 6
++	goto_if_ge _tn_main
++	compare VAR_SPECIAL_x8004, 5
++	goto_if_eq _tn_nat_neutral
++	compare VAR_SPECIAL_x8004, 0
++	goto_if_eq _tn_nat_down0
++	compare VAR_SPECIAL_x8004, 1
++	goto_if_eq _tn_nat_down1
++	compare VAR_SPECIAL_x8004, 2
++	goto_if_eq _tn_nat_down2
++	compare VAR_SPECIAL_x8004, 3
++	goto_if_eq _tn_nat_down3
++	compare VAR_SPECIAL_x8004, 4
++	goto_if_eq _tn_nat_down4
++	goto _tn_main
++_tn_nat_down0:
++	npc_msg 193
++	touchscreen_menu_hide
++	menu_init 1, 1, 0, 1, VAR_SPECIAL_x8004
++	menu_item_add 197, 255, 1
++	menu_item_add 198, 255, 2
++	menu_item_add 199, 255, 3
++	menu_item_add 200, 255, 4
++	menu_item_add 195, 255, 25
++	menu_exec
++	touchscreen_menu_show
++	compare VAR_SPECIAL_x8004, 25
++	goto_if_ge _tn_nat_up
++	goto _tn_nat_set
++_tn_nat_down1:
++	npc_msg 193
++	touchscreen_menu_hide
++	menu_init 1, 1, 0, 1, VAR_SPECIAL_x8004
++	menu_item_add 196, 255, 5
++	menu_item_add 198, 255, 7
++	menu_item_add 199, 255, 8
++	menu_item_add 200, 255, 9
++	menu_item_add 195, 255, 25
++	menu_exec
++	touchscreen_menu_show
++	compare VAR_SPECIAL_x8004, 25
++	goto_if_ge _tn_nat_up
++	goto _tn_nat_set
++_tn_nat_down2:
++	npc_msg 193
++	touchscreen_menu_hide
++	menu_init 1, 1, 0, 1, VAR_SPECIAL_x8004
++	menu_item_add 196, 255, 10
++	menu_item_add 197, 255, 11
++	menu_item_add 199, 255, 13
++	menu_item_add 200, 255, 14
++	menu_item_add 195, 255, 25
++	menu_exec
++	touchscreen_menu_show
++	compare VAR_SPECIAL_x8004, 25
++	goto_if_ge _tn_nat_up
++	goto _tn_nat_set
++_tn_nat_down3:
++	npc_msg 193
++	touchscreen_menu_hide
++	menu_init 1, 1, 0, 1, VAR_SPECIAL_x8004
++	menu_item_add 196, 255, 15
++	menu_item_add 197, 255, 16
++	menu_item_add 198, 255, 17
++	menu_item_add 200, 255, 19
++	menu_item_add 195, 255, 25
++	menu_exec
++	touchscreen_menu_show
++	compare VAR_SPECIAL_x8004, 25
++	goto_if_ge _tn_nat_up
++	goto _tn_nat_set
++_tn_nat_down4:
++	npc_msg 193
++	touchscreen_menu_hide
++	menu_init 1, 1, 0, 1, VAR_SPECIAL_x8004
++	menu_item_add 196, 255, 20
++	menu_item_add 197, 255, 21
++	menu_item_add 198, 255, 22
++	menu_item_add 199, 255, 23
++	menu_item_add 195, 255, 25
++	menu_exec
++	touchscreen_menu_show
++	compare VAR_SPECIAL_x8004, 25
++	goto_if_ge _tn_nat_up
++	goto _tn_nat_set
++_tn_nat_neutral:
++	setvar VAR_SPECIAL_x8004, 12
++_tn_nat_set:
++	tune_stats 12, VAR_SPECIAL_x8005, VAR_SPECIAL_x8004, 0, 0, VAR_SPECIAL_x8003
++	play_se SEQ_SE_DP_SELECT
++	setvar VAR_SPECIAL_x8006, 1
++	goto _tn_nat_show
+diff --git a/data/text/040.txt b/data/text/040.txt
+index 87779a974..bd23c810e 100644
+--- a/data/text/040.txt
++++ b/data/text/040.txt
+@@ -189,3 +189,38 @@ Psychic
+ Ice
+ Dragon
+ Dark
++Nature
++Which stat should its nature\nraise?
++And which stat should it lower?
++None
++Back
++Attack
++Defense
++Speed
++Sp. Atk
++Sp. Def
++{STRVAR_1 1, 0, 0}’s nature is Hardy:\nit doesn’t change any stat.\r
++{STRVAR_1 1, 0, 0}’s nature is Lonely:\nAttack up, Defense down.\r
++{STRVAR_1 1, 0, 0}’s nature is Brave:\nAttack up, Speed down.\r
++{STRVAR_1 1, 0, 0}’s nature is Adamant:\nAttack up, Sp. Atk down.\r
++{STRVAR_1 1, 0, 0}’s nature is Naughty:\nAttack up, Sp. Def down.\r
++{STRVAR_1 1, 0, 0}’s nature is Bold:\nDefense up, Attack down.\r
++{STRVAR_1 1, 0, 0}’s nature is Docile:\nit doesn’t change any stat.\r
++{STRVAR_1 1, 0, 0}’s nature is Relaxed:\nDefense up, Speed down.\r
++{STRVAR_1 1, 0, 0}’s nature is Impish:\nDefense up, Sp. Atk down.\r
++{STRVAR_1 1, 0, 0}’s nature is Lax:\nDefense up, Sp. Def down.\r
++{STRVAR_1 1, 0, 0}’s nature is Timid:\nSpeed up, Attack down.\r
++{STRVAR_1 1, 0, 0}’s nature is Hasty:\nSpeed up, Defense down.\r
++{STRVAR_1 1, 0, 0}’s nature is Serious:\nit doesn’t change any stat.\r
++{STRVAR_1 1, 0, 0}’s nature is Jolly:\nSpeed up, Sp. Atk down.\r
++{STRVAR_1 1, 0, 0}’s nature is Naive:\nSpeed up, Sp. Def down.\r
++{STRVAR_1 1, 0, 0}’s nature is Modest:\nSp. Atk up, Attack down.\r
++{STRVAR_1 1, 0, 0}’s nature is Mild:\nSp. Atk up, Defense down.\r
++{STRVAR_1 1, 0, 0}’s nature is Quiet:\nSp. Atk up, Speed down.\r
++{STRVAR_1 1, 0, 0}’s nature is Bashful:\nit doesn’t change any stat.\r
++{STRVAR_1 1, 0, 0}’s nature is Rash:\nSp. Atk up, Sp. Def down.\r
++{STRVAR_1 1, 0, 0}’s nature is Calm:\nSp. Def up, Attack down.\r
++{STRVAR_1 1, 0, 0}’s nature is Gentle:\nSp. Def up, Defense down.\r
++{STRVAR_1 1, 0, 0}’s nature is Sassy:\nSp. Def up, Speed down.\r
++{STRVAR_1 1, 0, 0}’s nature is Careful:\nSp. Def up, Sp. Atk down.\r
++{STRVAR_1 1, 0, 0}’s nature is Quirky:\nit doesn’t change any stat.\r
+diff --git a/src/script_new_cmds.c b/src/script_new_cmds.c
+index 6f9630ce3..0da90e4c2 100644
+--- a/src/script_new_cmds.c
++++ b/src/script_new_cmds.c
+@@ -193,6 +193,16 @@ static void ScriptNewCmd_TuneStats(SCRIPTCONTEXT *ctx)
+             *result = best_cost;
+         }
+         break;
++    case 11: // the nature, the mints' override counted
++        *result = GetBoxMonNatureCountMints(&mon->box);
++        break;
++    case 12: // set the nature to A, by the override (the personality stays as it is)
++        if (a < 25) {
++            SET_MON_NATURE_OVERRIDE(mon, a)
++            RecalcPartyPokemonStats(mon);
++            *result = a;
++        }
++        break;
+     }
+ }
+ 
+diff --git a/tools/hack/tuner_natures.py b/tools/hack/tuner_natures.py
+new file mode 100644
+index 000000000..f89ae0bfa
+--- /dev/null
++++ b/tools/hack/tuner_natures.py
+@@ -0,0 +1,134 @@
++#!/usr/bin/env python3
++"""The stat tuner also changes natures, for free, as often as the player likes.
++
++A Nature choice on his main menu: he says the Pokemon's nature and what it does, asks which stat should go up
++(or none, for a nature that changes nothing), then which should go down. He sets it with hg-engine's nature
++override (the one the Mints use), so the personality, and with it gender, shininess and the ability slot, stays
++as it is; the stats are worked out again at once, and the summary screen shows the new nature.
++
++New ops of the tuner's script command (tune_stats OP, SLOT, A, B, AMOUNT, RESULT; see ev_iv_tuner.py):
++   11: RESULT = the nature (0-24, the mints' override counted)
++   12: set the nature to A (0-24)
++
++Run after tuner_extras.py, in the tree:
++    python3 tools/hack/tuner_natures.py
++"""
++import re
++import sys
++
++COMMON = "data/scr_seq/scr_seq_00003_commonscript.s"
++TEXT = "data/text/040.txt"
++NEW_CMDS = "src/script_new_cmds.c"
++
++NATURES = ["Hardy", "Lonely", "Brave", "Adamant", "Naughty", "Bold", "Docile", "Relaxed", "Impish", "Lax",
++           "Timid", "Hasty", "Serious", "Jolly", "Naive", "Modest", "Mild", "Quiet", "Bashful", "Rash",
++           "Calm", "Gentle", "Sassy", "Careful", "Quirky"]
++# a nature's number is 5 * the stat it raises + the stat it lowers, in this order
++STATS = ["Attack", "Defense", "Speed", "Sp. Atk", "Sp. Def"]
++
++
++def describe(k):
++    up, down = divmod(k, 5)
++    if up == down:
++        return r"{STRVAR_1 1, 0, 0}’s nature is %s:\nit doesn’t change any stat.\r" % NATURES[k]
++    return r"{STRVAR_1 1, 0, 0}’s nature is %s:\n%s up, %s down.\r" % (NATURES[k], STATS[up], STATS[down])
++
++
++MESSAGES = [("m_nat", "Nature"), ("up", r"Which stat should its nature\nraise?"),
++            ("down", r"And which stat should it lower?"), ("none", "None"), ("back", "Back")] \
++    + [("s%d" % i, s) for i, s in enumerate(STATS)] + [("n%d" % k, describe(k)) for k in range(25)]
++
++C_OPS = '''    case 11: // the nature, the mints' override counted
++        *result = GetBoxMonNatureCountMints(&mon->box);
++        break;
++    case 12: // set the nature to A, by the override (the personality stays as it is)
++        if (a < 25) {
++            SET_MON_NATURE_OVERRIDE(mon, a)
++            RecalcPartyPokemonStats(mon);
++            *result = a;
++        }
++        break;
++'''
++
++
++def read_lines(text):
++    lines = text.split("\r\n")
++    if lines[-1] == "":
++        lines.pop()
++    return lines
++
++
++def edit(path, old, new):
++    text = open(path, encoding="utf-8", newline="").read()
++    if text.count(old) != 1:
++        sys.exit("expected one of this in %s: %r" % (path, old[:70]))
++    open(path, "w", encoding="utf-8", newline="").write(text.replace(old, new))
++
++
++def menu(items):
++    out = ["\ttouchscreen_menu_hide", "\tmenu_init 1, 1, 0, 1, VAR_SPECIAL_x8004"]
++    out += ["\tmenu_item_add %d, 255, %d" % (k, v) for k, v in items]
++    out += ["\tmenu_exec", "\ttouchscreen_menu_show"]
++    return "\n".join(out) + "\n"
++
++
++def main():
++    common = open(COMMON, encoding="utf-8", newline="").read()
++    if "_tn_nature:" in common:
++        sys.exit("the tuner's natures are already in")
++    if "_tn_ability:" not in common:
++        sys.exit("run tuner_extras.py first")
++    m = re.search(r"_tn_main:\n\tbufferpartymonnick 0, VAR_SPECIAL_x8005\n\tnpc_msg \d+\n\ttouchscreen_menu_hide\n"
++                  r"\tmenu_init 1, 1, 0, 1, VAR_SPECIAL_x8004\n((?:\tmenu_item_add \d+, 255, \d\n){6})", common)
++    if not m or [v for v in re.findall(r", 255, (\d)\n", m.group(1))] != ["0", "1", "4", "5", "2", "3"]:
++        sys.exit("the tuner's main menu isn't as expected")
++
++    text = read_lines(open(TEXT, encoding="utf-8", newline="").read())
++    first = len(text)
++    text += [msg for _, msg in MESSAGES]
++    open(TEXT, "w", encoding="utf-8", newline="").write("\r\n".join(text) + "\r\n")
++    n = {k: first + i for i, (k, _) in enumerate(MESSAGES)}
++
++    # the main menu: EVs, IVs, Ability, Hidden Power, Nature, another Pokemon, done
++    lines = m.group(1).split("\n")
++    lines.insert(4, "\tmenu_item_add %d, 255, 6" % n["m_nat"])
++    common = common.replace(m.group(0), m.group(0).replace(m.group(1), "\n".join(lines)))
++    old = "\tcompare VAR_SPECIAL_x8004, 5\n\tgoto_if_eq _tn_hp\n"
++    if common.count(old) != 1:
++        sys.exit("the tuner's main menu choices aren't as expected")
++    common = common.replace(old, old + "\tcompare VAR_SPECIAL_x8004, 6\n\tgoto_if_eq _tn_nature\n")
++
++    s = ["", "// the tuner's nature choice (tools/hack/tuner_natures.py)",
++         "_tn_nature:", "\tsetvar VAR_SPECIAL_x8006, 0",
++         "_tn_nat_show:", "\tbufferpartymonnick 0, VAR_SPECIAL_x8005",
++         "\ttune_stats 11, VAR_SPECIAL_x8005, 0, 0, 0, VAR_SPECIAL_x8003"]
++    for k in range(25):
++        s += ["\tcompare VAR_SPECIAL_x8003, %d" % k, "\tgoto_if_eq _tn_nat_%d" % k]
++    s += ["\tgoto _tn_main"]
++    for k in range(25):
++        s += ["_tn_nat_%d:" % k, "\tnpc_msg %d" % n["n%d" % k], "\tgoto _tn_nat_shown"]
++    s += ["_tn_nat_shown:", "\tcompare VAR_SPECIAL_x8006, 1", "\tgoto_if_eq _tn_main",
++          "_tn_nat_up:", "\tnpc_msg %d" % n["up"]]
++    s += menu([(n["s%d" % i], i) for i in range(5)] + [(n["none"], 5), (n["back"], 6)]).rstrip("\n").split("\n")
++    s += ["\tcompare VAR_SPECIAL_x8004, 6", "\tgoto_if_ge _tn_main",
++          "\tcompare VAR_SPECIAL_x8004, 5", "\tgoto_if_eq _tn_nat_neutral"]
++    for up in range(5):
++        s += ["\tcompare VAR_SPECIAL_x8004, %d" % up, "\tgoto_if_eq _tn_nat_down%d" % up]
++    s += ["\tgoto _tn_main"]
++    for up in range(5):
++        s += ["_tn_nat_down%d:" % up, "\tnpc_msg %d" % n["down"]]
++        s += menu([(n["s%d" % d], 5 * up + d) for d in range(5) if d != up] + [(n["back"], 25)]) \
++            .rstrip("\n").split("\n")
++        s += ["\tcompare VAR_SPECIAL_x8004, 25", "\tgoto_if_ge _tn_nat_up", "\tgoto _tn_nat_set"]
++    s += ["_tn_nat_neutral:", "\tsetvar VAR_SPECIAL_x8004, 12",     # Serious
++          "_tn_nat_set:", "\ttune_stats 12, VAR_SPECIAL_x8005, VAR_SPECIAL_x8004, 0, 0, VAR_SPECIAL_x8003",
++          "\tplay_se SEQ_SE_DP_SELECT", "\tsetvar VAR_SPECIAL_x8006, 1", "\tgoto _tn_nat_show", ""]
++    open(COMMON, "w", encoding="utf-8", newline="").write(common.rstrip("\n") + "\n" + "\n".join(s))
++
++    edit(NEW_CMDS, "            RecalcPartyPokemonStats(mon);\n            *result = best_cost;\n        }\n        break;\n",
++         "            RecalcPartyPokemonStats(mon);\n            *result = best_cost;\n        }\n        break;\n" + C_OPS)
++    print("tuner: nature choice")
++
++
++if __name__ == "__main__":
++    main()
+-- 
+2.43.0
+

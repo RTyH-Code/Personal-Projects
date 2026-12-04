@@ -36,8 +36,13 @@ STAT = {"HP": (), "Attack": ("right",), "Defense": ("down",), "Sp. Atk": ("down"
 AMOUNT = {"1": (), "4": ("right",), "10": ("down",), "32": ("down", "right"), "all": ("down", "down")}
 SET = {"31": (), "0": ("right",), "up 1": ("down",), "down 1": ("down", "right"), "up 5": ("down", "down"),
        "down 5": ("down", "down", "right")}
-# six items since tuner_extras.py, in two columns: Move EVs, Set IVs / Ability, Hidden Power / Another, Done
-MAIN = {"evs": (), "ivs": ("right",), "ability": ("down",), "hp": ("down", "right")}
+# seven items since tuner_natures.py, in two columns: Move EVs, Set IVs / Ability, Hidden Power / Nature, Another /
+# Done
+MAIN = {"evs": (), "ivs": ("right",), "ability": ("down",), "hp": ("down", "right"), "nature": ("down", "down")}
+# the nature menus: the stat to raise (Attack, Defense / Speed, Sp. Atk / Sp. Def, None / Back), then the stat to
+# lower (the other four, in the same order, then Back)
+NATURE_STATS = ["Attack", "Defense", "Speed", "Sp. Atk", "Sp. Def"]
+TYPHLOSION = dict(hp=78, attack=84, defense=78, speed=100, spAttack=109, spDefense=85)
 # the harness's lead is a Typhlosion: Blaze and no second ability, so its menu is Blaze, Flash Fire (hidden), Back
 ABILITY = {"first": (), "hidden": ("down",)}
 # Hidden Power's types, three pages of two columns (eight buttons at most): six types, More, Back; six, More,
@@ -234,6 +239,50 @@ class Tuner(qol_test.Tester):
         self.leave()
         return ok, "; ".join(notes)
 
+    @staticmethod
+    def grid(k):
+        return ("down",) * (k // 2) + ("right",) * (k % 2)
+
+    def check_nature(self):
+        """Modest, Jolly, then none: the lead's stats against the formula (the harness's lead is a Typhlosion
+        with no EVs). Party stats: HP, Attack, Defense, Speed, Sp. Atk, Sp. Def."""
+        before = self.talk()
+        notes, ok = [], bool(before)
+        for up, down in (("Sp. Atk", "Attack"), ("Speed", "Sp. Atk"), (None, None)):
+            self.choose(MAIN["nature"])
+            self.g.run_every_frame(60)
+            self.shot("nature_now")
+            self.press("a")                         # "... nature is ...: ... up, ... down."
+            k = NATURE_STATS.index(up) if up else 5
+            self.choose(self.grid(k))
+            if up:
+                rest = [s for s in NATURE_STATS if s != up]
+                self.choose(self.grid(rest.index(down)), wait=90)
+            else:
+                self.g.run_every_frame(30)
+            self.shot("nature_%s" % (up or "none"))
+            self.press("a")                         # the new nature, described
+            self.g.run_every_frame(60)
+            mon = self.party_lead()
+            got = qol_test.stats(mon) if mon else None
+            ivs = qol_test.ivs(mon) if mon else None
+            level = mon.stats[4] if mon else 0
+            want = []
+            order = [("hp", None), ("attack", "Attack"), ("defense", "Defense"), ("speed", "Speed"),
+                     ("spAttack", "Sp. Atk"), ("spDefense", "Sp. Def")]
+            for i, (key, name) in enumerate(order):
+                core = (2 * TYPHLOSION[key] + (ivs[i] if ivs else 0)) * level // 100
+                if key == "hp":
+                    want.append(core + level + 10)
+                    continue
+                v = core + 5
+                want.append(v * 110 // 100 if name == up else v * 90 // 100 if name == down else v)
+            good = got is not None and list(got)[:6] == want
+            ok = ok and good
+            notes.append("%s: %s (want %s)" % ("+%s -%s" % (up, down) if up else "neutral", got, want))
+        self.leave()
+        return ok, "; ".join(notes)
+
     def check_centers(self):
         """Each center: stand in front of him, face him, A: his first message must open."""
         from PIL import ImageChops
@@ -272,7 +321,7 @@ class Tuner(qol_test.Tester):
         return not bad and n == 24, "%d centers; no message in %s" % (n, bad or "none")
 
 
-CHECKS = ["ev_move", "ev_cap", "ev_all", "iv_set", "ability", "hidden_power", "centers"]
+CHECKS = ["ev_move", "ev_cap", "ev_all", "iv_set", "ability", "hidden_power", "nature", "centers"]
 
 
 def main():

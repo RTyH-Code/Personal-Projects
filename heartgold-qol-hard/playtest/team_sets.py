@@ -369,6 +369,20 @@ EV_TOTAL = {0: 128, 1: 192, 2: 256, 3: 320, 4: 384, 5: 448}       # by badges he
 IV = int(os.environ.get("TEAM_SETS_IVS", "15"))
 MAX_EVS = os.environ.get("TEAM_SETS_EVS") == "max"
 NEUTRAL = 12            # Serious: no stat raised or lowered
+# a nature's number is 5 * the stat it raises + the one it lowers, in this order (the same stat: no change)
+NATURES = ["HARDY", "LONELY", "BRAVE", "ADAMANT", "NAUGHTY", "BOLD", "DOCILE", "RELAXED", "IMPISH", "LAX", "TIMID",
+           "HASTY", "SERIOUS", "JOLLY", "NAIVE", "MODEST", "MILD", "QUIET", "BASHFUL", "RASH", "CALM", "GENTLE",
+           "SASSY", "CAREFUL", "QUIRKY"]
+NATURE_STATS = ["attack", "defense", "speed", "spAttack", "spDefense"]
+
+
+def nature_stat(nature, stat, value):
+    """A stat after its nature: a tenth up or down, rounded down."""
+    up, down = divmod(nature, 5)
+    if up == down or stat not in NATURE_STATS:
+        return value
+    k = NATURE_STATS.index(stat)
+    return value * 110 // 100 if k == up else value * 90 // 100 if k == down else value
 GROWTH = ["MEDIUM_FAST", "ERRATIC", "FLUCTUATING", "MEDIUM_SLOW", "FAST", "SLOW"]
 STAT_ORDER = ["hp", "attack", "defense", "speed", "spAttack", "spDefense"]      # the order EVs and IVs are kept in
 
@@ -579,11 +593,13 @@ class Data:
         evs = self.evs(name, moves, spec["badges"])
         mon = pkm.Mon(template.encode())
         tid, sid = mon.u16(0x04), mon.u16(0x06)
-        # a personality value with a neutral nature that is not shiny; it also sets gender and ability slot
+        # a personality value with a neutral nature (or the one the stat tuner gives it) that is not shiny; it also
+        # sets gender and ability slot
+        nature = spec.get("natures", {}).get(name, NEUTRAL)
         pid = (self.species_ids[name] * 2654435761) & 0xFFFFFFFF
         ratio = sp["gender"]
         want_female = spec.get("female") and ratio not in (0, 255)
-        while (pid % 25 != NEUTRAL or ((pid >> 16) ^ (pid & 0xFFFF) ^ tid ^ sid) < 8
+        while (pid % 25 != nature or ((pid >> 16) ^ (pid & 0xFFFF) ^ tid ^ sid) < 8
                or (want_female and ratio != 254 and (pid & 0xFF) >= ratio)):
             pid = (pid + 1) & 0xFFFFFFFF
         mon.pid = pid
@@ -618,7 +634,7 @@ class Data:
         for i, stat in enumerate(STAT_ORDER):
             base, ev = sp["stats"][stat], evs[stat]
             core = (2 * base + iv_list[i] + ev // 4) * level // 100
-            stats[stat] = core + level + 10 if stat == "hp" else core + 5
+            stats[stat] = core + level + 10 if stat == "hp" else nature_stat(nature, stat, core + 5)
         mon.stats[:] = bytes(100)
         struct.pack_into("<IBBHHHHHHH", mon.stats, 0, 0, level, 0, stats["hp"], stats["hp"], stats["attack"],
                          stats["defense"], stats["speed"], stats["spAttack"], stats["spDefense"])
