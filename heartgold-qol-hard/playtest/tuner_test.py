@@ -11,6 +11,9 @@ Lucario, has EVs HP 2, Attack 252, Defense 2, Speed 252, Sp. Atk 2, Sp. Def 0). 
 - ev_cap: from Attack to Speed (252 already), 1: nothing moves;
 - ev_all: from Speed to Defense, all: Defense 252, Speed 2 (no stat passes 252);
 - iv_set: Set IVs, Speed to 0; then every stat to 31; then HP down 5: Speed 0, then all 31, then HP 26;
+- ability: Ability, the hidden one (Justified), then the first (Steadfast);
+- hidden_power: Hidden Power, Rock (first page), then Ice (second page): the IVs make that type, each IV moved
+  by at most one;
 - centers: in each of the 24 Pokemon Centers, talking to him from in front opens his first message.
 
 CHECK names some of them. Prints PASS or FAIL for each, with screenshots in OUT.
@@ -32,7 +35,13 @@ STAT = {"HP": (), "Attack": ("right",), "Defense": ("down",), "Sp. Atk": ("down"
 AMOUNT = {"1": (), "4": ("right",), "10": ("down",), "32": ("down", "right"), "all": ("down", "down")}
 SET = {"31": (), "0": ("right",), "up 1": ("down",), "down 1": ("down", "right"), "up 5": ("down", "down"),
        "down 5": ("down", "down", "right")}
-MAIN = {"evs": (), "ivs": ("down",)}                  # one column
+MAIN = {"evs": (), "ivs": ("down",), "ability": ("down", "down"), "hp": ("down", "down", "down")}   # one column
+ABILITY = {"first": (), "second": ("down",), "hidden": ("down", "down")}   # one column, Back last
+# Hidden Power's types, two pages of two columns: Fighting to Steel, More, Back; Fire to Dark, Back
+HP_PAGE1 = ["Fighting", "Flying", "Poison", "Ground", "Rock", "Bug", "Ghost", "Steel", "More"]
+HP_PAGE2 = ["Fire", "Water", "Grass", "Electric", "Psychic", "Ice", "Dragon", "Dark"]
+HP_TYPES = HP_PAGE1[:8] + HP_PAGE2
+LUCARIO = {"first": 80, "second": 39, "hidden": 154}   # Steadfast, Inner Focus, Justified
 
 
 def evs(mon):
@@ -157,6 +166,63 @@ class Tuner(qol_test.Tester):
             notes.append("Speed stat %d -> %d" % (qol_test.stats(before)[3], qol_test.stats(after)[3]))
         return ok, "; ".join(notes)
 
+    def party_lead(self):
+        """The lead as it stands in memory, with no party screen open (so retry)."""
+        for _ in range(10):
+            _, mons = qol_test.grind_test.party(self.g)
+            if mons:
+                return mons[0]
+            self.g.run(20)
+        return None
+
+    def check_ability(self):
+        before = self.talk()
+        notes, ok = [], bool(before)
+        for which in ("hidden", "first"):
+            self.choose(MAIN["ability"])
+            self.choose(ABILITY[which], wait=90)
+            self.shot("ability_%s" % which)
+            self.press("a")                      # "There! ... is ... now."
+            self.g.run_every_frame(60)
+            mon = self.party_lead()
+            got = mon.blocks[0x0D] if mon else None
+            good = got == LUCARIO[which]
+            ok = ok and good
+            notes.append("%s: ability %s (want %d)" % (which, got, LUCARIO[which]))
+        self.leave()
+        return ok, "; ".join(notes)
+
+    @staticmethod
+    def hp_type(ivs):
+        bits = sum((v & 1) << i for i, v in enumerate(ivs))
+        return HP_TYPES[bits * 15 // 63]
+
+    def check_hidden_power(self):
+        before = self.talk()
+        notes, ok = [], bool(before)
+        last = qol_test.ivs(before) if before else None
+        for want in ("Rock", "Ice"):
+            self.choose(MAIN["hp"])
+            if want in HP_PAGE1:
+                k = HP_PAGE1.index(want)
+                self.choose(("down",) * (k // 2) + ("right",) * (k % 2), wait=90)
+            else:
+                self.choose(("down",) * 4)       # More
+                k = HP_PAGE2.index(want)
+                self.choose(("down",) * (k // 2) + ("right",) * (k % 2), wait=90)
+            self.shot("hp_%s" % want)
+            self.press("a")
+            self.g.run_every_frame(60)
+            mon = self.party_lead()
+            got = qol_test.ivs(mon) if mon else None
+            good = bool(got) and self.hp_type(got) == want and bool(last) and \
+                all(abs(a - b) <= 1 for a, b in zip(got, last))
+            ok = ok and good
+            notes.append("%s: IVs %s -> %s (%s)" % (want, last, got, self.hp_type(got) if got else None))
+            last = got
+        self.leave()
+        return ok, "; ".join(notes)
+
     def check_centers(self):
         """Each center: stand in front of him, face him, A: his first message must open."""
         from PIL import ImageChops
@@ -195,7 +261,7 @@ class Tuner(qol_test.Tester):
         return not bad and n == 24, "%d centers; no message in %s" % (n, bad or "none")
 
 
-CHECKS = ["ev_move", "ev_cap", "ev_all", "iv_set", "centers"]
+CHECKS = ["ev_move", "ev_cap", "ev_all", "iv_set", "ability", "hidden_power", "centers"]
 
 
 def main():
