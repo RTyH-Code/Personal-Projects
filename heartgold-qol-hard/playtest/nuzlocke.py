@@ -41,8 +41,8 @@ prints that seed's encounters and drafts.
 plays each seed's run in the emulator (a build with the test harness, as for rematch_test.py): for each boss in
 turn, the drafted team at the level cap fights it once, with smart turns (STORY_SMART=1), from a save state at
 the bedroom PC as rematch_test.py does. Every one of ours that faints is gone for the rest of the run; a loss
-ends the run there. --no-items is the hardcore rule of no items in battle (the bot's potions are not stocked;
-held items stay). Each fight goes to OUT/nuzlocke.jsonl, and the summary is printed at the end, or at any time
+ends the run there. --no-items is the hardcore rule of no items in battle (the bot's potions are not stocked,
+and the game's own rule from challenge_rules.py is on, so the bosses use none either; held items stay). Each fight goes to OUT/nuzlocke.jsonl, and the summary is printed at the end, or at any time
 with --report OUT: per boss, how many runs reached it, how many it ended, and the deaths it cost.
 
 --fresh fights every boss with the whole box caught by then, as if no one had died before it, and a loss does
@@ -584,8 +584,9 @@ def main():
         return report(args.report)
     if args.fight:
         os.environ["STORY_SMART"] = "1"
-        if args.no_items:
+        if args.no_items:       # the bot stocks no potions, and the game's own rule is on: no items for either side
             os.environ["STORY_SMART_POTIONS"] = "0"
+            os.environ["CHALLENGE_RULES"] = "2"
         if args.player or args.careful:
             os.environ["STORY_SMART_PLAYER"] = "1"
         if args.careful:
