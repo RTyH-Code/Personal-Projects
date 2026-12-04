@@ -593,6 +593,8 @@ class Data:
         mon.blocks[0x0C] = sp["friendship"]
         abilities = [a for a in sp["abilities"] if a != "NONE"] or ["NONE"]
         ability = self.ability_ids[abilities[pid & 1] if len(abilities) > 1 else abilities[0]]
+        if spec.get("abilities", {}).get(name):     # one the stat tuner gives it (tuner_extras.py): any of its own
+            ability = self.ability_ids[spec["abilities"][name]]
         # hg-engine keeps an ability's ninth bit in the top bit of the experience word (newer abilities pass 255)
         mon.blocks[0x0D] = ability & 0xFF
         mon.set_u32(0x08, (mon.u32(0x08) & 0x7FFFFFFF) | ((ability >> 8) & 1) << 31)
@@ -603,7 +605,9 @@ class Data:
             mon.set_u16(0x20 + 2 * i, self.move_ids[move] if move else 0)
             mon.blocks[0x28 + i] = self.pp.get(move, 0) if move else 0
             mon.blocks[0x2C + i] = 0
-        ivs = sum(IV << (5 * i) for i in range(6))            # all 15 (TEAM_SETS_IVS); not an egg, not nicknamed
+        own = spec.get("ivs", {}).get(name)                   # set by the stat tuner (Hidden Power's type)
+        iv_list = list(own) if own else [IV] * 6
+        ivs = sum(v << (5 * i) for i, v in enumerate(iv_list))  # all 15 (TEAM_SETS_IVS); not an egg, not nicknamed
         mon.set_u32(0x30, ivs)
         female = ratio == 254 or (ratio not in (0, 255) and (pid & 0xFF) < ratio)
         mon.blocks[0x38] = (mon.blocks[0x38] & 1) | (2 if female else 0) | (4 if ratio == 255 else 0)  # form 0
@@ -613,7 +617,7 @@ class Data:
         stats = {}
         for i, stat in enumerate(STAT_ORDER):
             base, ev = sp["stats"][stat], evs[stat]
-            core = (2 * base + IV + ev // 4) * level // 100
+            core = (2 * base + iv_list[i] + ev // 4) * level // 100
             stats[stat] = core + level + 10 if stat == "hp" else core + 5
         mon.stats[:] = bytes(100)
         struct.pack_into("<IBBHHHHHHH", mon.stats, 0, 0, level, 0, stats["hp"], stats["hp"], stats["attack"],

@@ -248,7 +248,7 @@ def power(data, a, d, move, mv, field):
     elif move == "SPIT_UP":
         p = 100 * a.get("stockpile", 0)
     elif move == "HIDDEN_POWER":
-        p = 60
+        p = hidden_power(a["ivs"])[1] if a.get("ivs") else 60
     elif move == "TRIPLE_KICK":
         p = 10
     elif move == "TRIPLE_AXEL":
@@ -307,6 +307,16 @@ def power(data, a, d, move, mv, field):
     return max(1, q_down(p, mod)) % 65536
 
 
+def hidden_power(ivs):
+    """(type, power) of Hidden Power for IVs in the game's order (HP, Attack, Defense, Speed, Sp. Atk, Sp. Def), as
+    the game works them out (CalcHiddenPowerParams, Gen 4): the type from each IV's lowest bit, the power (30-70)
+    from each one's second bit. The type numbers skip 9 (the Mystery type, TYPES' FAIRY slot)."""
+    low = sum((v & 1) << i for i, v in enumerate(ivs))
+    second = sum(((v >> 1) & 1) << i for i, v in enumerate(ivs))
+    t = low * 15 // 63 + 1
+    return TYPES[t + 1 if t >= 9 else t], second * 40 // 63 + 30
+
+
 def rolls(data, a, d, move, crit=False, field=None, first_hit=True):
     """The sixteen damages the move can do, from the top roll (100%) down to the bottom (85%); all 0 if it can't
     hurt the defender. a and d as the module docstring says."""
@@ -320,6 +330,8 @@ def rolls(data, a, d, move, crit=False, field=None, first_hit=True):
     breaker = ab in MOLD_BREAKERS
     dab_on = None if breaker else dab
     ty = mv["type"]
+    if move == "HIDDEN_POWER" and a.get("ivs"):
+        ty = hidden_power(a["ivs"])[0]
     if move == "WEATHER_BALL":
         ty = "WATER" if weather & RAIN else "FIRE" if weather & SUN else "ROCK" if weather & SAND else \
             "ICE" if weather & (HAIL | SNOW) else "NORMAL"
@@ -518,6 +530,7 @@ def read_battler(data, mem, at, species_names, species_types=None):
         moves=[data.move_name.get(u16(0x0C + 2 * k)) for k in range(4)],
         pp=[u8(0x2C + k) for k in range(4)],
         stages=dict(zip(("hp", "atk", "def", "spe", "spa", "spd", "acc", "eva"), (s8(0x18 + k) - 6 for k in range(8)))),
+        ivs=[(u32(0x14) >> (5 * k)) & 31 for k in range(6)],
         weight=u32(0x20), level=u8(0x34), friendship=u8(0x35), hp=u32(0x4C), max_hp=u32(0x50),
         status=u32(0x6C), status2=u32(0x70), focus_energy=bool(u32(0x70) & 0x100000), effects=u32(0x80),
         rollout=(u32(0x88) >> 15) & 7, fury_cutter=(u32(0x88) >> 18) & 7, stockpile=(u32(0x88) >> 21) & 7,
@@ -536,6 +549,7 @@ def read_party(data, mon, species_names, species_types):
     return dict(species=species, types=list(species_types.get(species, [])), level=level,
                 stats={"atk": atk, "def": dfn, "spe": spe, "spa": spa, "spd": spd},
                 stages={}, hp=hp, max_hp=max_hp, status=status, friendship=mon.blocks[0x0C],
+                ivs=[(mon.u32(0x30) >> (5 * k)) & 31 for k in range(6)],
                 item=data.item_name.get(mon.u16(0x02)) if mon.u16(0x02) else None,
                 ability=data.ability_name.get(ability),
                 moves=[data.move_name.get(mon.u16(0x20 + 2 * k)) for k in range(4)],

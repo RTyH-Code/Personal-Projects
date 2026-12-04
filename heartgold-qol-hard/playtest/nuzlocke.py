@@ -66,6 +66,10 @@ two badges, each as its badge lock allows (shop_tms; reusable, so one teaches th
 two as the money allows, the ones the team would use most (buy_tms), and X Attack,
 X Sp. Atk and X Speed in the bag (STORY_CALC_X), which the careful player uses when a raised stat turns the race
 (careful.x_item). Meant with --tools, which puts the X items in the Violet City Mart before Falkner.
+--tuner uses the stat tuner's ability and Hidden Power choices and TM10 from the Violet City Mart (patch 0059,
+tools/hack/tuner_extras.py): for each Pokemon that can learn it, Hidden Power of the type that does most against the
+boss in place of its least useful move (Nuzlocke.tune), with the IVs the tuner sets for that type, and the most
+useful of its abilities, hidden ones too (a rough score: ABILITY_VALUE, and ABSORB against the boss's move types).
 
 Between bosses, the rivals, the executives and the trainers on the routes are not played, so the runs are kinder
 than a real one: read the deaths as a floor. Every fight starts with the team healed, PP and status too, as from
@@ -116,6 +120,10 @@ class Nuzlocke:
         self.children = {}
         for child, (parent, method, param) in self.data.parents.items():
             self.children.setdefault(parent, []).append(child)
+        hidden = open(os.path.join(tree, "data/HiddenAbilityTable.c"), encoding="utf-8").read()
+        self.hidden_ability = dict(re.findall(r"\[SPECIES_(\w+?)\s*\] = ABILITY_(\w+),", hidden))
+        self.hp = {}            # Hidden Power's type for each Pokemon the tuner set it for (--tuner)
+        self.plan = {}          # (moves, IVs, ability) per Pokemon the tuner and TM10 changed (--tuner)
         self.bosses = {}
         for name, trainer, _ in FIGHTS:
             label, built, _ = self.bt.build(trainer)
@@ -273,6 +281,10 @@ class Nuzlocke:
         best = 0.0
         for m in moves:
             mv = self.bt.MOVES.get(m)
+            if m == "HIDDEN_POWER" and mv:     # its type and power from the IVs: set by the tuner, else all IV
+                import calc
+                ty, power = (self.hp[attacker], 70) if attacker in self.hp else calc.hidden_power([team_sets.IV] * 6)
+                mv = dict(mv, type=ty, power=power)
             if not mv or mv["split"] == "STATUS" or mv["power"] <= 1:
                 continue
             phys = mv["split"] == "PHYSICAL"
@@ -296,11 +308,85 @@ class Nuzlocke:
         faster = 1.15 if me["speed"] > them["speed"] else 1.0
         return out * faster / max(back, 0.05)
 
+    tuner = False
+    HP_TYPES = ["FIGHTING", "FLYING", "POISON", "GROUND", "ROCK", "BUG", "GHOST", "STEEL",
+                "FIRE", "WATER", "GRASS", "ELECTRIC", "PSYCHIC", "ICE", "DRAGON", "DARK"]
+    # abilities a player would reach for, roughly by how much they do in any fight (the stat tuner sets any of
+    # the species' own, hidden ones too)
+    ABILITY_VALUE = dict(HUGE_POWER=10, PURE_POWER=10, SPEED_BOOST=6, ADAPTABILITY=5, INTIMIDATE=5, MOXIE=4,
+                         TECHNICIAN=4, SHEER_FORCE=4, TOUGH_CLAWS=4, GUTS=3, SERENE_GRACE=3, MAGIC_GUARD=3,
+                         MULTISCALE=3, REGENERATOR=2, NATURAL_CURE=2, SHED_SKIN=2, STURDY=2, FILTER=2,
+                         SOLID_ROCK=2, SNIPER=1, SUPER_LUCK=1, IRON_FIST=2, RECKLESS=2, STRONG_JAW=2, SKILL_LINK=3,
+                         TINTED_LENS=3, BLAZE=1, TORRENT=1, OVERGROW=1, SWARM=1, CLEAR_BODY=1, INNER_FOCUS=1,
+                         KEEN_EYE=0, RUN_AWAY=0, PICKUP=0, ILLUMINATE=0)
+    # abilities that take one type's moves, worth as much as the boss's Pokemon with moves of that type
+    ABSORB = dict(LEVITATE="GROUND", FLASH_FIRE="FIRE", WATER_ABSORB="WATER", STORM_DRAIN="WATER", DRY_SKIN="WATER",
+                  VOLT_ABSORB="ELECTRIC", LIGHTNING_ROD="ELECTRIC", MOTOR_DRIVE="ELECTRIC", SAP_SIPPER="GRASS",
+                  THICK_FAT="FIRE ICE", HEATPROOF="FIRE")
+
+    def tune(self, name, level, spec, foes):
+        """What the stat tuner (tuner_extras.py) and TM10 give one Pokemon against this boss: Hidden Power of the
+        type that does most against the boss's team in place of its least useful move, with the IVs the tuner
+        sets for that type (fewest changes from 31: some 30s), and the best of its abilities, hidden ones too.
+        Goes into self.plan[name] = (moves, IVs, ability) and self.hp[name] = the type; spec["moves"] too."""
+        import calc
+        moves = list(self.data.moves(name, spec))
+        me = dict(self.stats(name, level), level=level)
+        them = [(f, dict(self.stats(f["species"], f["level"]), level=f["level"])) for f in foes]
+        score = lambda ms: sum(self.damage(name, self.types[name], me, ms, self.types[f["species"]], st)
+                               for f, st in them)
+        ivs, best = None, None
+        saved = self.bt.MACHINES
+        self.bt.MACHINES = set(spec["tms"])
+        try:
+            legal = "HIDDEN_POWER" in self.bt.legal_moves(name, level, False)
+        finally:
+            self.bt.MACHINES = saved
+        if legal:
+            base = [m for m in moves if m != "HIDDEN_POWER"]
+            now = score(base)
+            for t in self.HP_TYPES:
+                self.hp[name] = t
+                import careful      # never in place of the sleep and paralysis moves the careful player uses
+                keep = careful.SLEEP_MOVES | careful.PARALYZE_MOVES
+                tries = [base + ["HIDDEN_POWER"]] if len(base) < 4 else \
+                    [base[:k] + base[k + 1:] + ["HIDDEN_POWER"] for k in range(len(base)) if base[k] not in keep]
+                for ms in tries:
+                    v = score(ms)
+                    if v > now * 1.05 and (best is None or v > best[0]):
+                        best = (v, t, ms)
+            self.hp.pop(name, None)
+            if best:
+                _, t, moves = best
+                self.hp[name] = t
+                ivs = [31] * 6
+                for k in range(64):     # the tuner's way: the fewest IVs moved by one, a 31 to 30
+                    trial = [31 - ((k >> i) & 1) for i in range(6)]
+                    if calc.hidden_power(trial)[0] == t:
+                        if ivs == [31] * 6 or sum(v == 30 for v in trial) < sum(v == 30 for v in ivs):
+                            ivs = trial
+                spec["moves"][name] = moves
+        # the ability: the species' own and its hidden one, the most useful against this boss
+        own = [a for a in self.data.species[name]["abilities"] if a != "NONE"]
+        if self.hidden_ability.get(name) and self.hidden_ability[name] != "NONE":
+            own.append(self.hidden_ability[name])
+        boss_types = [self.bt.MOVES[m]["type"] for f in foes for m in f["moves"]
+                      if self.bt.MOVES.get(m) and self.bt.MOVES[m]["split"] != "STATUS"]
+        value = lambda a: self.ABILITY_VALUE.get(a, 1) + sum(
+            1.5 for t in boss_types if t in self.ABSORB.get(a, "").split())
+        ability = max(own, key=value) if own else None
+        self.plan[name] = (moves, ivs, ability)
+
     def draft(self, box, fight, spec, level):
         """Six (or fewer) from the box against the boss: [(species, score against each of the boss's)]."""
         spec = dict(spec, level=level)
         foes = self.bosses[fight]
         table = {}
+        if self.tuner:
+            self.hp, self.plan = {}, {}
+            spec = dict(spec, moves=dict(spec.get("moves", {})))
+            for name in box:
+                self.tune(self.evolve(name, spec), level, spec, foes)
         for name in box:
             evolved = self.evolve(name, spec)
             table[evolved] = [self.matchup(evolved, level, spec, f) for f in foes]
@@ -465,11 +551,13 @@ def main():
     ap.add_argument("--tuned", action="store_true")
     ap.add_argument("--tools", action="store_true")
     ap.add_argument("--shop", action="store_true")
+    ap.add_argument("--tuner", action="store_true")
     ap.add_argument("--report")
     args = ap.parse_args()
     if args.tuned:              # IVs of 31, as the stat tuner in every Pokemon Center sets them for free
         team_sets.IV = 31
     Nuzlocke.tools = args.tools
+    Nuzlocke.tuner = args.tuner
     if args.report:
         return report(args.report)
     if args.fight:
@@ -570,6 +658,8 @@ def fight_runs(nz, args):
             alive = [n for n in box if nz.base(n) not in dead]
             spec = team_sets.SETS[sets[fight]]
             level = args.cap or level_cap(nz, fight)
+            if args.tuner:      # TM10 Hidden Power from the Violet City Mart (tuner_extras.py), before Falkner
+                spec = dict(spec, tms=list(spec["tms"]) + ["HIDDEN_POWER"])
             bought = []
             if args.shop:       # the TMs bought on Goldenrod 5F by then, next to the ones found
                 spec, bought = buy_tms(nz, alive, fight, spec, level, shop)
@@ -583,7 +673,11 @@ def fight_runs(nz, args):
             items = {}
             if args.player or args.careful:
                 team, items = nz.prepare(team, fight, spec, level)
-            team_sets.SETS["nuzlocke"] = dict(spec, team=team, moves={}, items=items, level=level)
+            plan = {n: nz.plan[n] for n in team if n in nz.plan} if args.tuner else {}
+            team_sets.SETS["nuzlocke"] = dict(spec, team=team, items=items, level=level,
+                                              moves={n: p[0] for n, p in plan.items() if p[1]},
+                                              ivs={n: p[1] for n, p in plan.items() if p[1]},
+                                              abilities={n: p[2] for n, p in plan.items() if p[2]})
             bot.rematch_set, bot.rematch_level = "nuzlocke", level
             before = sum(1 for _ in open(record_path)) if os.path.exists(record_path) else 0
             result = rematch_test.fight(bot, state, trainer)
@@ -603,7 +697,9 @@ def fight_runs(nz, args):
                 dead.update(nz.base(n) for n in deaths)
             entry = dict(seed=seed, fight=fight, result=result, team=team, deaths=deaths, by=killers, box=len(alive),
                          level=level, starter=start, items=not args.no_items, gifts=not args.no_gifts,
-                         fresh=args.fresh, player=args.player, careful=args.careful, tuned=args.tuned, tools=args.tools, shop=args.shop, bought=bought, held=items)
+                         fresh=args.fresh, player=args.player, careful=args.careful, tuned=args.tuned, tools=args.tools, shop=args.shop, bought=bought, held=items,
+                         tuner=args.tuner, hidden_power={n: nz.hp[n] for n in team if n in nz.hp} if args.tuner else None,
+                         abilities={n: nz.plan[n][2] for n in team if n in nz.plan} if args.tuner else None)
             log.write(json.dumps(entry) + "\n")
             log.flush()
             print("seed %d %-8s %-5s team %s; lost %s" % (seed, fight, result, ", ".join(n.title() for n in team),
