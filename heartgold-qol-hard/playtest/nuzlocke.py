@@ -61,6 +61,11 @@ STORY_SMART_PLAYER=1). --careful does the same with the careful player's turns (
 calc.py: damage races, and its own sleep and paralysis moves when they turn the race). --tuned gives the boxes
 IVs of 31, as the stat tuner in every Pokemon Center does for free. --tools gives the player the boss tools
 (tools/hack/boss_tools.py): the resist berries found on the way and the held items Goldenrod 4F sells.
+--shop has the player buy what the shops sell, as a player who reads the bosses would: TMs on Goldenrod 5F from
+two badges, each as its badge lock allows (shop_tms; reusable, so one teaches the team), one for each badge from
+two as the money allows, the ones the team would use most (buy_tms), and X Attack,
+X Sp. Atk and X Speed in the bag (STORY_CALC_X), which the careful player uses when a raised stat turns the race
+(careful.x_item). Meant with --tools, which puts the X items in the Violet City Mart before Falkner.
 
 Between bosses, the rivals, the executives and the trainers on the routes are not played, so the runs are kinder
 than a real one: read the deaths as a floor. Every fight starts with the team healed, PP and status too, as from
@@ -399,6 +404,41 @@ class Nuzlocke:
         return sum(max(table[n][i] for n in team) for i in range(len(foes))) / len(foes)
 
 
+def shop_tms(tree):
+    """[(badges, move)]: the TMs Goldenrod Department Store 5F sells and from how many badges (src/field/mart.c's
+    stock and sBadgeLockedMartItems, data/MachineMoves.c for the moves). TMs are reusable in the hack, so one
+    bought teaches the whole team. Goldenrod is reached after Bugsy, so none before two badges."""
+    mart = open(os.path.join(tree, "src/field/mart.c"), encoding="utf-8").read()
+    stock = re.findall(r"ITEM_(TM\d+)", re.search(r"sGoldenrodDepartment5F\[\] = \{(.*?)\};", mart, re.S).group(1))
+    locks = {n: int(b) for n, b in re.findall(r"\{ ITEM_(TM\d+), (\d+) \}", mart)}
+    machines = open(os.path.join(tree, "data/MachineMoves.c"), encoding="utf-8").read()
+    moves = {tm: m for m, tm in re.findall(r"MOVE_(\w+), // (TM\d+)", machines)}
+    return [(max(2, locks.get(tm, 0)), moves[tm]) for tm in stock if tm in moves]
+
+
+def buy_tms(nz, box, fight, spec, level, shop):
+    """(spec with the TMs bought, [moves bought]): a budget of one TM for each badge from two (the player's prize
+    money, roughly: the 5F TMs cost 1,500 to 5,500), spent on the TMs the team drafted with every one on sale
+    would use most, the cheaper first on a tie (the stock's order)."""
+    import careful
+    usable = lambda m: nz.bt.MOVES.get(m) and (nz.bt.MOVES[m]["split"] != "STATUS" and nz.bt.MOVES[m]["power"] > 1
+                                                or m in careful.SLEEP_MOVES | careful.PARALYZE_MOVES)
+    # only what the careful player uses: attacks, and its sleep and paralysis moves (no set-up moves)
+    on_sale = [m for b, m in shop if spec["badges"] >= b and m not in spec["tms"] and usable(m)]
+    budget = max(0, spec["badges"] - 1)
+    if not on_sale or not budget:
+        return spec, []
+    full = dict(spec, tms=list(spec["tms"]) + on_sale)
+    team, _ = nz.draft(box, fight, full, level)
+    used = {}
+    for n in team:
+        for m in nz.data.moves(n, dict(full, level=level)):
+            if m in on_sale:
+                used[m] = used.get(m, 0) + 1
+    bought = sorted(used, key=lambda m: (-used[m], on_sale.index(m)))[:budget]
+    return dict(spec, tms=list(spec["tms"]) + bought), bought
+
+
 def level_cap(nz, fight):
     return max(f["level"] for f in nz.bosses[fight])
 
@@ -424,6 +464,7 @@ def main():
     ap.add_argument("--careful", action="store_true")
     ap.add_argument("--tuned", action="store_true")
     ap.add_argument("--tools", action="store_true")
+    ap.add_argument("--shop", action="store_true")
     ap.add_argument("--report")
     args = ap.parse_args()
     if args.tuned:              # IVs of 31, as the stat tuner in every Pokemon Center sets them for free
@@ -439,6 +480,8 @@ def main():
             os.environ["STORY_SMART_PLAYER"] = "1"
         if args.careful:
             os.environ["STORY_CALC"] = "1"
+        if args.shop and not args.no_items:     # X items in the bag (Violet City Mart with --tools, else Goldenrod 3F)
+            os.environ.setdefault("STORY_CALC_X", "X_ATTACK,X_SP_ATK,X_SPEED")
     nz = Nuzlocke(args.tree, args.dump)
     if args.fight:
         return fight_runs(nz, args)
@@ -507,6 +550,7 @@ def fight_runs(nz, args):
             if line.strip():
                 e = json.loads(line)
                 earlier.setdefault(e["seed"], []).append(e)
+    shop = shop_tms(args.tree) if args.shop else []
     log = open(os.path.join(out, "nuzlocke.jsonl"), "a")
     for seed in range(args.first, args.first + args.seeds):
         start, run = nz.roll(seed, gifts=not args.no_gifts, catch_all=args.catch_all, starter=args.starter)
@@ -526,6 +570,9 @@ def fight_runs(nz, args):
             alive = [n for n in box if nz.base(n) not in dead]
             spec = team_sets.SETS[sets[fight]]
             level = args.cap or level_cap(nz, fight)
+            bought = []
+            if args.shop:       # the TMs bought on Goldenrod 5F by then, next to the ones found
+                spec, bought = buy_tms(nz, alive, fight, spec, level, shop)
             team, _ = nz.draft(alive, fight, spec, level)
             if not team:
                 entry = dict(seed=seed, fight=fight, result="no team", team=[], deaths=[], box=len(alive))
@@ -556,7 +603,7 @@ def fight_runs(nz, args):
                 dead.update(nz.base(n) for n in deaths)
             entry = dict(seed=seed, fight=fight, result=result, team=team, deaths=deaths, by=killers, box=len(alive),
                          level=level, starter=start, items=not args.no_items, gifts=not args.no_gifts,
-                         fresh=args.fresh, player=args.player, careful=args.careful, tuned=args.tuned, tools=args.tools, held=items)
+                         fresh=args.fresh, player=args.player, careful=args.careful, tuned=args.tuned, tools=args.tools, shop=args.shop, bought=bought, held=items)
             log.write(json.dumps(entry) + "\n")
             log.flush()
             print("seed %d %-8s %-5s team %s; lost %s" % (seed, fight, result, ", ".join(n.title() for n in team),

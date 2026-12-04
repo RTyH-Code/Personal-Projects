@@ -275,6 +275,11 @@ def turn(data, me, foe, bench, state, field):
                 state["items"] -= 1
                 state["last"] = "heal"
                 return dict(action="heal", why="%d would knock out %s; healed to %d" % (hit, me["species"], after))
+    # 2e. an X item (STORY_CALC_X): a turn spent raising the stat that turns or shortens the race, when the foe needs
+    # three hits or more to knock it out, so the turn spent can't cost it
+    boost = x_item(data, me, foe, field, state, pick, hit, wins, margin)
+    if boost:
+        return boost
     # 3. a status worth a turn, when not in danger
     status = me.get("status", 0)
     hurts = status & calc.STATUS_SLEEP and (status & calc.STATUS_SLEEP) > 1 or status & calc.STATUS_FREEZE \
@@ -290,6 +295,44 @@ def turn(data, me, foe, bench, state, field):
         return dict(action="fight", slot=pick[0], why="%s (%s)" % (pick[1], "wins the race" if wins else
                                                                     "can fall this turn" if danger else "loses the race"))
     return dict(action="fight", slot=None, why="no damaging move")
+
+
+X_STAT = {"X_ATTACK": "atk", "X_SP_ATK": "spa", "X_SPEED": "spe"}
+X_MAX_STAGE = 2               # no X item past +2 in that stat
+X_PER_MON = 2                 # X items used on one Pokemon in a battle, at most
+
+
+def x_item(data, me, foe, field, state, pick, hit, wins, margin):
+    """An X item for me, as dict(action="x_item", kind=...), or None. state["x_items"] holds the kinds left in
+    the bag, in the order the bag shows them, with their counts. Only when the foe needs at least three hits to
+    knock me out (a crit on the top roll counted), and the raised stat either turns a lost race into a won one or
+    wins it by two turns more."""
+    left = state.get("x_items") or {}
+    if not pick or hit * 2 >= me["hp"]:
+        return None
+    used = state.setdefault("x_used", {})
+    if used.get(me["species"], 0) >= X_PER_MON or state.get("last") == "x_item":
+        return None
+    phys = data.moves[pick[1]]["split"] == "PHYSICAL"
+    best = None
+    for kind, stat in X_STAT.items():
+        if left.get(kind, 0) <= 0 or kind == "X_ATTACK" and not phys or kind == "X_SP_ATK" and phys:
+            continue
+        stages = dict(me.get("stages", {}))
+        if stages.get(stat, 0) >= X_MAX_STAGE:
+            continue
+        stages[stat] = stages.get(stat, 0) + 1
+        ok, m = race(data, dict(me, stages=stages), foe, field, hp=me["hp"] - hit)
+        if ok and (not wins or m >= margin + 2) and (best is None or m > best[0]):
+            best = (m, kind)
+    if not best:
+        return None
+    kind = best[1]
+    left[kind] -= 1
+    used[me["species"]] = used.get(me["species"], 0) + 1
+    state["last"] = "x_item"
+    return dict(action="x_item", kind=kind, why="%s: the race %s -> won by %d" % (
+        kind, "won by %d" % margin if wins else "lost", best[0]))
 
 
 def replace(data, foe, bench, field):

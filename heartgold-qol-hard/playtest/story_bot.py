@@ -101,6 +101,8 @@ BAG_FUNCS = (0x023D80BC, 0x023D8128, 0x023D8200, 0x023D8298, 0x023D82BA, 0x023D8
 # where the medicine pocket starts in the bag (include/bag.h): items (165 + 32 + 48 Mega Stones), key items (50 + 42),
 # TMs and HMs (101) and mail (12), four bytes a slot; 40 slots of medicine, then 64 of berries
 BAG_MEDICINE, BAG_MEDICINE_SLOTS, BAG_BERRIES_SLOTS = (245 + 92 + 101 + 12) * 4, 40, 64
+# then 26 slots of balls, and 30 of battle items (the X items)
+BAG_BATTLE_ITEMS, BAG_BATTLE_ITEMS_SLOTS = BAG_MEDICINE + (40 + 64 + 26) * 4, 30
 EXPERT_AI = 0x7                 # F_PRIORITIZE_SUPER_EFFECTIVE | F_EVALUATE_ATTACKS | F_EXPERT_ATTACKS
 TRAINER_ITEMS = 0x04            # Trainer.items[4], after type, class, sprite and party size
 # STORY_BATTLE_ITEMS=HYPER_POTION,FULL_HEAL,...: up to four items the player's side carries into each trainer battle,
@@ -120,6 +122,10 @@ SMART = SMART or CALC
 SMART_KEEP = [int(x) for x in os.environ.get("STORY_SMART_KEEP", "0,3,4").split(",")] + ([1] if CALC else [])
 SMART_POTIONS = int(os.environ.get("STORY_SMART_POTIONS", "6"))
 # and of the status cures (Full Heals, or before four badges the one-status heals), the same way
+# STORY_CALC_X=X_ATTACK,X_SP_ATK,X_SPEED: X items kept in the bag's Battle Items pocket, STORY_CALC_X_COUNT of
+# each, and used by the careful player (careful.x_item). Off by default, so earlier results stay comparable
+X_ITEMS = [i for i in os.environ.get("STORY_CALC_X", "").split(",") if i]
+X_COUNT = int(os.environ.get("STORY_CALC_X_COUNT", "3"))
 SMART_CURES = int(os.environ.get("STORY_SMART_CURES", os.environ.get("STORY_SMART_POTIONS", "6")))
 # STORY_CALC_CHECK=1: each time the game works out a hit (hg-engine's CalcDamageOverall, build/rom_gen_battle.ld), note
 # the inputs and the damage the game settled on, with what calc.py makes of the same inputs, in calc_check.jsonl
@@ -1383,7 +1389,8 @@ class Bot:
                      # with smart turns, the potions the bot used from the bag (the count from the trainer's item
                      # slots below is the older STORY_BATTLE_ITEMS mechanism, and stays 0 for these)
                      items_used=getattr(self, "choices", []).count("heal") if SMART else getattr(self, "items_used", None),
-                     cures_used=getattr(self, "choices", []).count("cure") if SMART else None)
+                     cures_used=getattr(self, "choices", []).count("cure") if SMART else None,
+                     x_items_used=getattr(self, "choices", []).count("x_item") if SMART else None)
         with open(os.path.join(self.out, "battles.jsonl"), "a") as f:
             f.write(json.dumps(entry) + "\n")
 
@@ -1465,6 +1472,11 @@ class Bot:
         for a, (kind, count) in zip(free, wanted):
             for k, b in enumerate(struct.pack("<HH", items[kind], count)):
                 mem[a + k] = b
+        if X_ITEMS:     # the X items, alone in the Battle Items pocket and in this order, so the bot knows the cells
+            for k in range(BAG_BATTLE_ITEMS_SLOTS):
+                kind = X_ITEMS[k] if k < len(X_ITEMS) else None
+                for j, b in enumerate(struct.pack("<HH", items[kind], X_COUNT) if kind else bytes(4)):
+                    mem[bag + BAG_BATTLE_ITEMS + 4 * k + j] = b
         return SMART_POTIONS
 
     def _badges(self):
@@ -1670,6 +1682,8 @@ class Bot:
             import careful
             cme, cfoe, cbench, field = self.calc_view(party)
             self.smart_state["potion"] = self._potion_kind() if self.smart_state["stocked"] else None
+            if "x_items" not in self.smart_state:
+                self.smart_state["x_items"] = {k: X_COUNT for k in X_ITEMS} if self.smart_state["stocked"] else {}
             plan = careful.turn(self.calc, cme, cfoe, cbench, self.smart_state, field)
             print("  calc: %s against %s: %s, %s" % (cme["species"], cfoe["species"], plan["action"], plan["why"]),
                   flush=True)
@@ -1705,6 +1719,17 @@ class Bot:
                 g.touch(*battle_test.PARTY_SLOTS[0], after=120)
                 if battle_test.screen_state(g.emu.screenshot()) != "party":
                     break
+            return 800
+        if choice == "x_item":
+            k = X_ITEMS.index(plan["kind"])
+            print("  x item: %s on %s against %s" % (plan["kind"].lower().replace("_", " "), me["name"], foe["name"]),
+                  flush=True)
+            shot = (lambda tag: g.emu.screenshot().save(os.path.join(self.out, "x_%07d_%s.png" % (g.frames, tag)))) \
+                if os.environ.get("STORY_SMART_DEBUG") else (lambda tag: None)
+            cell = (64 + 128 * (k % 2), 40 + 48 * (k // 2))      # the Battle Items' grid, two to a row
+            for xy, wait in (((36, 172), 200), ((192, 125), 150), (cell, 200), ((110, 172), 60)):
+                g.touch(*xy, after=wait)
+                shot("%d_%d" % xy)
             return 800
         if choice == "heal":
             print("  heal: a potion on %s (%d/%d HP) against %s" % (me["name"], me["hp"], me["max_hp"], foe["name"]),
