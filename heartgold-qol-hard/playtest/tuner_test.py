@@ -4,15 +4,16 @@ Pokemon's earned EVs between its stats and sets its IVs.
 
     tuner_test.py TEST_ROM TREE DUMP OUT [CHECK ...]
 
-TEST_ROM, TREE and DUMP are as for qol_test.py (a build with the test harness; the harness's lead, a Lv. 100
-Lucario, has EVs HP 2, Attack 252, Defense 2, Speed 252, Sp. Atk 2, Sp. Def 0). In the Goldenrod City center:
+TEST_ROM, TREE and DUMP are as for qol_test.py (a build with the test harness). The EV checks need a lead with
+EVs (the harness's Lucario of earlier save states had HP 2, Attack 252, Defense 2, Speed 252, Sp. Atk 2); with a
+lead that has none (a fresh save state's Typhlosion) they are skipped. In the Goldenrod City center:
 
 - ev_move: Move EVs, from Attack to Sp. Def, 32: Attack 220, Sp. Def 32, the total the same, the stats follow;
 - ev_cap: from Attack to Speed (252 already), 1: nothing moves;
 - ev_all: from Speed to Defense, all: Defense 252, Speed 2 (no stat passes 252);
 - iv_set: Set IVs, Speed to 0; then every stat to 31; then HP down 5: Speed 0, then all 31, then HP 26;
-- ability: Ability, the hidden one (Justified), then the first (Steadfast);
-- hidden_power: Hidden Power, Rock (first page), then Ice (second page): the IVs make that type, each IV moved
+- ability: Ability, the hidden one (Typhlosion's Flash Fire), then the first (Blaze);
+- hidden_power: Hidden Power, Rock (first page), then Ice (third page): the IVs make that type, each IV moved
   by at most one;
 - centers: in each of the 24 Pokemon Centers, talking to him from in front opens his first message.
 
@@ -35,13 +36,17 @@ STAT = {"HP": (), "Attack": ("right",), "Defense": ("down",), "Sp. Atk": ("down"
 AMOUNT = {"1": (), "4": ("right",), "10": ("down",), "32": ("down", "right"), "all": ("down", "down")}
 SET = {"31": (), "0": ("right",), "up 1": ("down",), "down 1": ("down", "right"), "up 5": ("down", "down"),
        "down 5": ("down", "down", "right")}
-MAIN = {"evs": (), "ivs": ("down",), "ability": ("down", "down"), "hp": ("down", "down", "down")}   # one column
-ABILITY = {"first": (), "second": ("down",), "hidden": ("down", "down")}   # one column, Back last
-# Hidden Power's types, two pages of two columns: Fighting to Steel, More, Back; Fire to Dark, Back
-HP_PAGE1 = ["Fighting", "Flying", "Poison", "Ground", "Rock", "Bug", "Ghost", "Steel", "More"]
-HP_PAGE2 = ["Fire", "Water", "Grass", "Electric", "Psychic", "Ice", "Dragon", "Dark"]
-HP_TYPES = HP_PAGE1[:8] + HP_PAGE2
-LUCARIO = {"first": 80, "second": 39, "hidden": 154}   # Steadfast, Inner Focus, Justified
+# six items since tuner_extras.py, in two columns: Move EVs, Set IVs / Ability, Hidden Power / Another, Done
+MAIN = {"evs": (), "ivs": ("right",), "ability": ("down",), "hp": ("down", "right")}
+# the harness's lead is a Typhlosion: Blaze and no second ability, so its menu is Blaze, Flash Fire (hidden), Back
+ABILITY = {"first": (), "hidden": ("down",)}
+# Hidden Power's types, three pages of two columns (eight buttons at most): six types, More, Back; six, More,
+# Back; four, Back
+HP_TYPES = ["Fighting", "Flying", "Poison", "Ground", "Rock", "Bug", "Ghost", "Steel",
+            "Fire", "Water", "Grass", "Electric", "Psychic", "Ice", "Dragon", "Dark"]
+HP_PAGES = [HP_TYPES[:6], HP_TYPES[6:12], HP_TYPES[12:]]
+MORE = ("down", "down", "down")             # the seventh button
+LEAD_ABILITY = {"first": 66, "hidden": 18}             # Blaze, Flash Fire
 
 
 def evs(mon):
@@ -110,6 +115,8 @@ class Tuner(qol_test.Tester):
         before, after = self.move_evs("Attack", "Sp. Def", "32")
         if not before or not after:
             return False, "no party"
+        if not sum(evs(before)):
+            return None, "the lead has no EVs to move (a save state whose party has none)"
         b, a = evs(before), evs(after)
         want = b[:]
         want[1] -= 32
@@ -123,6 +130,8 @@ class Tuner(qol_test.Tester):
         before, after = self.move_evs("Attack", "Speed", "1")
         if not before or not after:
             return False, "no party"
+        if not sum(evs(before)):
+            return None, "the lead has no EVs to move (a save state whose party has none)"
         ok = evs(before)[3] == 252 and evs(after) == evs(before)
         return ok, "Speed at %d; EVs %s -> %s" % (evs(before)[3], evs(before), evs(after))
 
@@ -130,6 +139,8 @@ class Tuner(qol_test.Tester):
         before, after = self.move_evs("Speed", "Defense", "all")
         if not before or not after:
             return False, "no party"
+        if not sum(evs(before)):
+            return None, "the lead has no EVs to move (a save state whose party has none)"
         b, a = evs(before), evs(after)
         n = min(b[3], 252 - b[2])
         want = b[:]
@@ -180,15 +191,17 @@ class Tuner(qol_test.Tester):
         notes, ok = [], bool(before)
         for which in ("hidden", "first"):
             self.choose(MAIN["ability"])
+            self.wait_menu()
+            self.shot("ability_menu")
             self.choose(ABILITY[which], wait=90)
             self.shot("ability_%s" % which)
             self.press("a")                      # "There! ... is ... now."
             self.g.run_every_frame(60)
             mon = self.party_lead()
             got = mon.blocks[0x0D] if mon else None
-            good = got == LUCARIO[which]
+            good = got == LEAD_ABILITY[which]
             ok = ok and good
-            notes.append("%s: ability %s (want %d)" % (which, got, LUCARIO[which]))
+            notes.append("%s: ability %s (want %d)" % (which, got, LEAD_ABILITY[which]))
         self.leave()
         return ok, "; ".join(notes)
 
@@ -203,13 +216,11 @@ class Tuner(qol_test.Tester):
         last = qol_test.ivs(before) if before else None
         for want in ("Rock", "Ice"):
             self.choose(MAIN["hp"])
-            if want in HP_PAGE1:
-                k = HP_PAGE1.index(want)
-                self.choose(("down",) * (k // 2) + ("right",) * (k % 2), wait=90)
-            else:
-                self.choose(("down",) * 4)       # More
-                k = HP_PAGE2.index(want)
-                self.choose(("down",) * (k // 2) + ("right",) * (k % 2), wait=90)
+            page = next(i for i, p in enumerate(HP_PAGES) if want in p)
+            for _ in range(page):
+                self.choose(MORE)
+            k = HP_PAGES[page].index(want)
+            self.choose(("down",) * (k // 2) + ("right",) * (k % 2), wait=90)
             self.shot("hp_%s" % want)
             self.press("a")
             self.g.run_every_frame(60)
@@ -278,8 +289,8 @@ def main():
     results = []
     for name in [c for c in CHECKS if c in only]:
         ok, note = getattr(t, "check_" + name)()
-        results.append(ok)
-        print("%-10s %s  %s" % (name, "PASS" if ok else "FAIL", note), flush=True)
+        results.append(ok is not False)
+        print("%-10s %s  %s" % (name, "SKIP" if ok is None else "PASS" if ok else "FAIL", note), flush=True)
     sys.exit(0 if all(results) else 1)
 
 
