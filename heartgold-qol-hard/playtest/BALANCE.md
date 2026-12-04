@@ -1420,3 +1420,70 @@ What's left is Falkner for Chikorita, and Pryce and Clair. The next tools to try
 itself rather than a type: something for Noctowl (a Flying or Rock answer catchable before him, or Rock Smash/Rock
 Tomb earlier), and for Clair's Gyarados and Kingdra (an Electric or Ice option before Blackthorn), which is where an
 encounter-table change would come in.
+
+## The hardest rules: no items in battle, with and without the tuner (v1.20 candidate, patches to 0060)
+
+Two 80-run tests on the same ROM (patches up to 0060, tuner natures in), both under the in-game no-items rule
+(var 0x416F = 2): neither side uses items in trainer battles, so no potions or X items for the player and none of
+the bosses' Full Restores either. The bot plays careful, Set style, with tuned boxes, the boss tools (berries and the
+Goldenrod 4F held items) and shop TMs.
+
+- **n120, with the tuner**: per fight it sets each Pokémon's Hidden Power type, ability and nature (`--tuner`).
+- **n121, without the tuner**: every Pokémon keeps its rolled ability, its own Hidden Power and a neutral nature
+  (the bot's IV/EV tuning stays, as in v1.18).
+
+Won/reached (Pokémon lost). v1.18 (items allowed, no tuner choices, before natures) for reference:
+
+| Boss | n120: tuner | n121: no tuner | v1.18 |
+|---|---|---|---|
+| Falkner | 80/80 (36) | 55/80 (273) | 62/80 (242) |
+| Bugsy | 80/80 (73) | 54/55 (63) | — |
+| Whitney | 80/80 (107) | 54/54 (68) | — |
+| Morty | 79/80 (143) | 53/54 (113) | — |
+| Chuck | 79/79 (99) | 51/53 (102) | 58/59 (132) |
+| Jasmine | 79/79 (90) | 50/51 (96) | 57/58 (120) |
+| Pryce | 76/79 (260) | 40/50 (184) | 44/57 (237) |
+| Clair | 76/76 (149) | 38/40 (129) | 27/44 (199) |
+| Will | 70/76 (259) | 32/38 (150) | 19/27 (117) |
+| Koga | 68/70 (139) | 29/32 (88) | 17/19 (57) |
+| Bruno | 60/68 (244) | 20/29 (125) | 9/17 (76) |
+| Karen | 38/60 (237) | 8/20 (95) | 2/9 (49) |
+| Lance | 31/38 (161) | 4/8 (39) | 0/2 (12) |
+| **Champions** | **31/80 (39%)** | **4/80 (5%)** | 0/80 |
+
+Where the runs ended:
+- n120: Karen 22, Bruno 8, Lance 7, Will 6, Pryce 3, Koga 2, Morty 1.
+- n121: Falkner 25, Karen 12, Pryce 10, Bruno 9, Will 6, Lance 4, Koga 3, Chuck 2, Clair 2, Bugsy 1, Morty 1,
+  Jasmine 1.
+
+What it shows:
+
+- **The tuner is what makes the hardest rules winnable.** Without it 4 runs in 80 become Champion; with it 31, and
+  that's with no healing in battle at all. Even counting only the runs that got past Falkner, n121 makes 4 Champions
+  out of 55 (7%) against 31 of 80.
+- **Falkner is solved by Hidden Power.** Without the tuner he ends 25 runs and Noctowl takes 226 of the 273 Pokémon
+  lost there (Murkrow 47); Chikorita (16 won/29) and Totodile (13/23) suffer most, Cyndaquil (26/28) least. With the
+  tuner every run wins and only 36 Pokémon die: a Rock or Electric Hidden Power on an early catch answers the birds.
+- **Pryce and Clair, the old walls, are mostly answered too**: Pryce 76/79 (96%) and Clair 76/76 with the tuner,
+  against 80% and 95% without it and 77% and 61% on v1.18. Fire Hidden Power (735 fights) is the Pryce answer.
+- **The Elite Four is now the wall.** With the tuner the runs end at Karen (22), Bruno (8), Lance (7) and Will (6).
+  Karen wins 38 of 60 (63%): Gengar (62 lost), Tyranitar (57), Houndoom (56) and Weavile (33). Bruno's Annihilape
+  (75), Hitmonlee (55) and Hitmonchan (45); Will's Xatu (68), Wobbuffet (62) and Espeon (54); Lance's Dragonite (48)
+  and Kingdra (45). Pryce's Mamoswine (77), Jynx (73) and Lapras (63) still take the most Pokémon of any gym, but
+  runs survive it.
+- **What the bot chose.** Hidden Power types, fights used: Rock 779, Fire 735, Flying 552, Fighting 545, Ghost 308,
+  Ice 300, Electric 222. Natures: Rash 1311, Modest 1271, Adamant 887, Lax 684, Naughty 411, Mild 410, Lonely 236,
+  Bold 183. It raises the attacking stat its moves use and lowers a defence or the attack it doesn't use, never Speed.
+  Shop TMs bought most: Brick Break, Ice Beam, Thunder Wave, Stone Edge, Focus Blast, Fire Blast.
+
+Caveats:
+- Both sides lose items under this rule, so the bosses here are weaker than with items allowed; v1.18's column had
+  items allowed for both sides (but the bot didn't use potions then).
+- A run on items allowed with the tuner (n119) was stopped after 16 seeds and isn't counted.
+- The bot is not a perfect player: it doesn't switch to scout, doesn't use status beyond its own few moves, and
+  picks natures and Hidden Power by a damage model. A person should do at least as well.
+
+On the user's test ("if the player can get by on just the tuning changes on the hardest rules, the Nuzlocke is in a
+good spot"): it can. 39% of bot runs finish with no items in battle, and nearly every loss is in the Elite Four,
+where a Nuzlocke ought to be hardest. Without the tuner's choices, the same rules are close to impossible (5%).
+If anything is tuned next it would be Karen's Gengar/Tyranitar/Houndoom and Bruno's Annihilape, not the gyms.
