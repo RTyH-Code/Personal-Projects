@@ -1394,9 +1394,10 @@ class Bot:
         with open(os.path.join(self.out, "battles.jsonl"), "a") as f:
             f.write(json.dumps(entry) + "\n")
 
-    def _bag_looks_right(self, bag):
+    def _bag_looks_right(self, bag, empty_ok=False):
         """Whether the pockets look right at this address: medicine slots empty or an item and a count, berry
-        slots empty or a berry, and something in one of them."""
+        slots empty or a berry, and something in one of them (or, with empty_ok, all of them empty: the bag at the
+        start of the game, at an address an earlier run of the same game found)."""
         if not 0x02000000 <= bag < 0x023F0000:
             return False
         mem = self.game.emu.memory.unsigned
@@ -1405,7 +1406,7 @@ class Bot:
         ber = [slot(bag + BAG_MEDICINE + 4 * (BAG_MEDICINE_SLOTS + k)) for k in range(BAG_BERRIES_SLOTS)]
         return all(s == (0, 0) or 0 < s[0] < 1000 and 0 < s[1] < 1000 for s in med) and \
             all(s == (0, 0) or 149 <= s[0] <= 212 and 0 < s[1] < 1000 for s in ber) and \
-            any(s != (0, 0) for s in med + ber)
+            (empty_ok or any(s != (0, 0) for s in med + ber))
 
     def _bag_seen(self, address, size):
         """A bag function was called outside battle (in battle they may be given the battle's own copy of the
@@ -1425,7 +1426,7 @@ class Bot:
         menu goes wrong in too many places (a conversation, surfing). Until it is known, the bot has no potions."""
         if not self.bag:
             path = os.path.join(self.out, "bag.json")
-            if os.path.exists(path) and self._bag_looks_right(json.load(open(path))):
+            if os.path.exists(path) and self._bag_looks_right(json.load(open(path)), empty_ok=True):
                 self.bag = json.load(open(path))
         return self.bag
 
@@ -1475,7 +1476,9 @@ class Bot:
         if X_ITEMS:     # the X items, alone in the Battle Items pocket and in this order, so the bot knows the cells
             for k in range(BAG_BATTLE_ITEMS_SLOTS):
                 kind = X_ITEMS[k] if k < len(X_ITEMS) else None
-                for j, b in enumerate(struct.pack("<HH", items[kind], X_COUNT) if kind else bytes(4)):
+                # (X Sp. Atk's line in item.h ends in a comment, which the item table's pattern skips)
+                number = items.get(kind, {"X_ATTACK": 57, "X_SPEED": 59, "X_SP_ATK": 61}.get(kind))
+                for j, b in enumerate(struct.pack("<HH", number, X_COUNT) if kind else bytes(4)):
                     mem[bag + BAG_BATTLE_ITEMS + 4 * k + j] = b
         return SMART_POTIONS
 
@@ -1650,6 +1653,14 @@ class Bot:
         o = self.smart_order
         o[0], o[slot] = o[slot], o[0]
 
+    def open_battle_bag(self):
+        """Tap Bag on the command menu until the menu has gone (a tap as it comes in is lost). Whether it opened."""
+        for _ in range(3):
+            self.game.touch(36, 172, after=200)
+            if battle_test.screen_state(self.game.emu.screenshot()) != "menu":
+                return True
+        return False
+
     def smart_turn(self, image, n):
         """The player's command menu is up (STORY_SMART): fight, switch or heal, by smart.choose. On Fight the AI
         picks the move; a switch and a heal (a Hyper Potion from the bag) the bot does through the menus."""
@@ -1687,6 +1698,8 @@ class Bot:
             plan = careful.turn(self.calc, cme, cfoe, cbench, self.smart_state, field)
             print("  calc: %s against %s: %s, %s" % (cme["species"], cfoe["species"], plan["action"], plan["why"]),
                   flush=True)
+            if os.environ.get("STORY_SMART_DEBUG"):
+                print("  [stages %s]" % {k: v for k, v in cme.get("stages", {}).items() if v}, flush=True)
             choice = plan["action"]
             self.calc_slot = plan.get("slot") if choice == "fight" else None
             calc_target = next((b for b in bench if b["slot"] == plan.get("slot")), None) if choice == "switch" else None
@@ -1709,7 +1722,9 @@ class Bot:
                                                          foe["name"]), flush=True)
             party_up = lambda im: battle_test.screen_state(im) == "party"
             cell = (64 + 128 * (k % 2), 40 + 48 * (k // 2))      # the Status Healers' grid, two to a row
-            for xy, wait in (((36, 172), 200), ((64, 125), 150), (cell, 200), ((110, 172), 60)):
+            if not self.open_battle_bag():
+                return 60
+            for xy, wait in (((64, 125), 150), (cell, 200), ((110, 172), 60)):
                 g.touch(*xy, after=wait)
             for _ in range(20):
                 if party_up(g.emu.screenshot()):
@@ -1727,7 +1742,10 @@ class Bot:
             shot = (lambda tag: g.emu.screenshot().save(os.path.join(self.out, "x_%07d_%s.png" % (g.frames, tag)))) \
                 if os.environ.get("STORY_SMART_DEBUG") else (lambda tag: None)
             cell = (64 + 128 * (k % 2), 40 + 48 * (k // 2))      # the Battle Items' grid, two to a row
-            for xy, wait in (((36, 172), 200), ((192, 125), 150), (cell, 200), ((110, 172), 60)):
+            if not self.open_battle_bag():
+                return 60                       # no bag: the menu again next time round
+            shot("bag")
+            for xy, wait in (((192, 125), 150), (cell, 200), ((110, 172), 60)):
                 g.touch(*xy, after=wait)
                 shot("%d_%d" % xy)
             return 800
@@ -1743,7 +1761,9 @@ class Bot:
             party_up = lambda im: battle_test.screen_state(im) == "party"
             shot = (lambda tag: g.emu.screenshot().save(os.path.join(self.out, "heal_%07d_%s.png" % (g.frames, tag)))) \
                 if os.environ.get("STORY_SMART_DEBUG") else (lambda tag: None)
-            for xy, wait in (((36, 172), 200), ((64, 50), 150), ((64, 40), 200), ((110, 172), 60)):
+            if not self.open_battle_bag():
+                return 60
+            for xy, wait in (((64, 50), 150), ((64, 40), 200), ((110, 172), 60)):
                 g.touch(*xy, after=wait)
                 shot("%d_%d" % xy)
             until(party_up, 400)

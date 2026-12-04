@@ -308,6 +308,13 @@ def x_item(data, me, foe, field, state, pick, hit, wins, margin):
     knock me out (a crit on the top roll counted), and the raised stat either turns a lost race into a won one or
     wins it by two turns more."""
     left = state.get("x_items") or {}
+    if os.environ.get("STORY_CALC_X_FORCE") and not state.get("x_used") and pick:   # a check of the bag's menus
+        kind = next((k for k in X_STAT if left.get(k, 0) > 0), None)
+        if kind:
+            left[kind] -= 1
+            state["x_used"] = {me["species"]: 1}
+            state["last"] = "x_item"
+            return dict(action="x_item", kind=kind, why="forced (STORY_CALC_X_FORCE)")
     if not pick or hit * 2 >= me["hp"]:
         return None
     used = state.setdefault("x_used", {})
