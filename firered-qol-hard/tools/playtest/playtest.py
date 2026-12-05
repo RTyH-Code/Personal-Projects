@@ -28,6 +28,8 @@ presses, then reads the save block to confirm the milestone happened:
   nuzlocke_exhibition  Nuzlocke: losing to a peak trainer doesn't (exhibition battle)
   nuzlocke_poison  Nuzlocke: a field-poison black-out after a Trainer Tower loss still ends the run
   exp_share   Party Exp. Share: the Pokemon that didn't battle levels up too
+  tuner_*     the team tuner in the Viridian Pokemon Center: a nature, an egg move, an IV
+  summary_no_edit  the ordinary summary screen no longer edits IVs/EVs (the tuner does)
   vr_rematch  the VS Seeker in Victory Road: Naomi's rematch team (Lv. 56 Persian)
   brock       Brock's real gym script: battle won, Boulder Badge awarded
 
@@ -87,6 +89,7 @@ def mash(n, wait=120):
     return "".join(f"press A 6\nwait {wait}\n" for _ in range(n))
 
 
+TUNER_TALK = "wait 150\npress U 2\nwait 30\npress A 6\nwait 120\npress A 6\nwait 90\n"  # face the tuner, past his intro
 TALK_LEFT = "wait 120\npress L 2\nwait 30\npress A 6\nwait 300\n"
 CHECKS = {
     "boot": dict(
@@ -251,6 +254,40 @@ CHECKS = {
                   "patch": [gentleman("\tsetwildbattle SPECIES_RATTATA, 20\n\tdowildbattle")]},
         body=TALK_LEFT + mash(30, 90),
         expect=[("level_min", 1, 6), ("level", 0, 40)]),
+    "tuner_nature": dict(
+        # The team tuner (Viridian Pokemon Center): raise Attack, lower Sp. Atk -> Adamant (nature 3).
+        scenario={"party": [["BULBASAUR", 5, ["TACKLE"]]], "warp": ["MAP_VIRIDIAN_CITY_POKEMON_CENTER_1F", 8, 4]},
+        body=(TUNER_TALK + "press A 6\nwait 90\npress A 6\nwait 150\npress A 6\nwait 150\n"   # NATURE, which mon, pick it
+              + "press A 6\nwait 90\n"                                                          # raise: ATTACK
+              + "press D 6\nwait 15\npress D 6\nwait 15\npress D 6\nwait 15\npress A 6\nwait 200\n"  # lower: SP. ATK
+              + "press A 6\nwait 90\npress B 6\nwait 90\n" + mash(3)),
+        expect=[("nature", 0, 3)]),
+    "tuner_moves": dict(
+        # The tuner's MOVES: a Lv. 5 Bulbasaur that knows all its level-up moves gets
+        # its first egg move, Light Screen.
+        scenario={"party": [["BULBASAUR", 5, ["TACKLE", "GROWL", "VINE_WHIP"]]], "warp": ["MAP_VIRIDIAN_CITY_POKEMON_CENTER_1F", 8, 4]},
+        body=(TUNER_TALK + "press D 6\nwait 15\npress D 6\nwait 15\npress D 6\nwait 15\npress A 6\nwait 90\n"
+              + "press A 6\nwait 150\npress A 6\nwait 150\npress A 6\nwait 150\n"   # which mon, pick it, which move
+              + "press A 6\nwait 90\npress A 6\nwait 90\n" + mash(4, 90) + "press B 6\nwait 90\n" + mash(3)),
+        expect=[("knows_move", (0, "MOVE_LIGHT_SCREEN"), 1)]),
+    "tuner_ivs": dict(
+        # The tuner's IVs/EVs: the summary opens on the skills page; START, raise the
+        # HP IV from 10 by five, START saves.
+        scenario={"party": [["BULBASAUR", 5, ["TACKLE"]]], "warp": ["MAP_VIRIDIAN_CITY_POKEMON_CENTER_1F", 8, 4],
+                  "code": ["{ u8 iv = 10; SetMonData(&gPlayerParty[0], MON_DATA_HP_IV, &iv); }"]},
+        body=(TUNER_TALK + "press D 6\nwait 15\npress D 6\nwait 15\npress A 6\nwait 90\n"
+              + "press A 6\nwait 60\npress A 6\nwait 60\npress A 6\nwait 90\npress A 6\nwait 150\npress A 6\nwait 300\n"  # how-to, which mon, pick
+              + "press S 6\nwait 60\n" + "press R 6\nwait 20\n" * 5 + "shot tuner_ivs_editing\npress S 6\nwait 60\nshot tuner_ivs_editor\n"
+              + "press B 6\nwait 200\npress B 6\nwait 90\n" + mash(3)),
+        expect=[("iv", (0, 0), 15)]),
+    "summary_no_edit": dict(
+        # Tuner only: START on the ordinary summary's skills page edits nothing.
+        scenario={"party": [["BULBASAUR", 5, ["TACKLE"]]], "warp": VIRIDIAN,
+                  "code": ["{ u8 iv = 10; SetMonData(&gPlayerParty[0], MON_DATA_HP_IV, &iv); }"]},
+        body=("wait 150\npress S 6\nwait 60\npress A 6\nwait 150\npress A 6\nwait 60\npress A 6\nwait 150\n"  # Start, POKeMON, mon, SUMMARY
+              + "press R 6\nwait 60\npress S 6\nwait 60\n" + "press R 6\nwait 20\n" * 5 + "press S 6\nwait 60\nshot summary_no_edit_skills\n"
+              + "press B 6\nwait 150\npress B 6\nwait 90\npress B 6\nwait 90\n"),
+        expect=[("iv", (0, 0), 10)]),
     "vr_rematch": dict(
         # The real VS Seeker flow in Victory Road: use it, then challenge Naomi.
         scenario={"party": [["MEWTWO", 70, ["PSYCHIC"]]], "items": [["VS_SEEKER", 1]],
@@ -284,6 +321,7 @@ def build(name, cfg, workdir):
                         f"SetMonData(&gPlayerParty[{i}], MON_DATA_PP1 + {j}, &gBattleMoves[mv].pp);")
     for it, n in cfg.get("items", []):
         code.append(f"        AddBagItem(ITEM_{it}, {n});")
+    code += ["        " + c for c in cfg.get("code", [])]
     code.append("        FlagSet(FLAG_SYS_POKEMON_GET);")
     code += [f"        FlagSet({f});" for f in cfg.get("set", [])]
     if "tower" in cfg:
@@ -325,6 +363,22 @@ ITEMS = {n: int(v) for n, v in re.findall(r"#define (ITEM_\w+)\s+(\d+)\n", read(
 for n, v in re.findall(r"#define (ITEM_\w+)\s+(ITEM_\w+)", read("include/constants/items.h")):
     if v in ITEMS:
         ITEMS[n] = ITEMS[v]
+
+
+MOVES = {n: int(v) for n, v in re.findall(r"#define (MOVE_\w+)\s+(\d+)\n", read("include/constants/moves.h"))}
+SUB_ORDER = ["GAEM", "GAME", "GEAM", "GEMA", "GMAE", "GMEA", "AGEM", "AGME", "AEGM", "AEMG", "AMGE", "AMEG",
+             "EGAM", "EGMA", "EAGM", "EAMG", "EMGA", "EMAG", "MGAE", "MGEA", "MAGE", "MAEG", "MEGA", "MEAG"]
+
+
+def mon_substructs(party, slot):
+    """Decrypt a party Pokemon's four substructures (Growth, Attacks, EVs, Misc)."""
+    base = 100 * slot
+    pers = int.from_bytes(party[base:base + 4], "little")
+    key = pers ^ int.from_bytes(party[base + 4:base + 8], "little")
+    data = b"".join((int.from_bytes(party[base + 0x20 + 4 * i:base + 0x24 + 4 * i], "little") ^ key).to_bytes(4, "little")
+                    for i in range(12))
+    order = SUB_ORDER[pers % 24]
+    return pers, {order[i]: data[12 * i:12 * i + 12] for i in range(4)}
 
 
 def species_id(name, depth=0):
@@ -388,6 +442,14 @@ def check(name, spec, workdir, outdir):
         elif kind == "level_min":
             lvl = r["party"][100 * what + 0x54]
             got = want if lvl >= want else lvl
+        elif kind == "knows_move":
+            _, sub = mon_substructs(r["party"], what[0])
+            got = int(MOVES[what[1]] in [int.from_bytes(sub["A"][2 * i:2 * i + 2], "little") for i in range(4)])
+        elif kind == "nature":
+            got = mon_substructs(r["party"], what)[0] % 25
+        elif kind == "iv":
+            _, sub = mon_substructs(r["party"], what[0])
+            got = (int.from_bytes(sub["M"][4:8], "little") >> (5 * what[1])) & 31
         elif kind == "alive":
             got = int((r["party"][100 * what + 0x56] | (r["party"][100 * what + 0x57] << 8)) > 0)
         elif kind == "party_count":
