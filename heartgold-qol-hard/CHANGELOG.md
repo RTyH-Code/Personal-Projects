@@ -19,6 +19,36 @@
   not the bosses: with boxes at the bosses' IVs and EVs and a player that
   races damage, wins went up at every gym tried and deaths roughly halved
   (`playtest/BALANCE.md`). The tuner closes that gap for free.
+- A tool before each boss (patch 0058). Item balls on the way to each boss
+  hold an answer to it in place of a Potion, a status heal or a repel: Coba
+  Berries on Route 30 and Sprout Tower 3F and a Persim Berry on Route 31 for
+  Falkner; a Tanga Berry in Union Cave for Bugsy; a Mental Herb in the
+  Goldenrod Department Store Basement for Miltank's Attract; Kasib (Burned
+  Tower), Chople, Babiri and Shuca (Olivine Lighthouse), Yache (Route 43,
+  Mt. Mortar), Haban (Ice Path, Route 44) and TM29 Psychic on Victory Road
+  for Bruno. The Violet City Mart sells X Attack, X Defense, X Sp. Atk and
+  X Speed. Goldenrod Department Store 4F sells the held items Celadon sold
+  only after the Champion, by badges: Muscle Band and Wise Glasses from
+  three; Scope Lens, Shell Bell, Light Clay, Black Sludge, White Herb and
+  Power Herb from four; Leftovers and Focus Sash from five; Expert Belt from
+  six; Life Orb and the Choice items from eight.
+- The stat tuner changes abilities and Hidden Power's type (patch 0059).
+  He names a Pokémon's ability and changes it to any its species has, the
+  hidden one too; and he says what type its Hidden Power is (the summary
+  screen always shows Normal) and sets it to any type, changing the fewest
+  IVs by one point each so its power stays the same. TM10 Hidden Power is
+  sold in the Violet City Mart, before Falkner. Free, as often as you like.
+- The stat tuner sets natures (patch 0060). He says a Pokémon's nature and
+  what it does, then asks which stat should go up (or none) and which
+  should go down. He uses the same override as the mints, so gender,
+  shininess and the ability stay as they are; stats change at once and the
+  summary screen shows the new nature. The mints stay on sale.
+
+All three were played in the emulator (`playtest/tuner_test.py`: ability,
+Hidden Power and nature checks pass, the stats match the formula). In 80
+automated Nuzlocke runs under the hardest rules (no items in trainer
+battles, Set mode), a bot that uses the tuner became Champion 31 times; the
+same bot without the tuner's choices did 4 times (`playtest/BALANCE.md`).
 
 ## v1.16
 

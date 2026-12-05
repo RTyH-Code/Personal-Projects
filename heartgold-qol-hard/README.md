@@ -166,7 +166,8 @@ that its credits are reproduced: see [CREDITS-hg-engine.md](CREDITS-hg-engine.md
 - **Held items for money:** the Celadon Department Store 4F counter also
   sells seventeen held items from the original games. Leftovers, the three
   Choice items, Life Orb and Focus Sash cost ₽25,000 and the rest ₽10,000.
-  Celadon is past the Champion, so this is a post-game shop.
+  Fifteen of them are also on Goldenrod 4F before the Champion, by badges
+  (patch 0058, below).
 - **Berries and PP restorers:** the Goldenrod Department Store 3F counter
   also sells Oran and the status berries from the start; Sitrus, Lum and
   Ether at 4 badges; the type-resist berries and Elixir at 6; Max Ether, Max
@@ -202,7 +203,45 @@ that its credits are reproduced: see [CREDITS-hg-engine.md](CREDITS-hg-engine.md
   takes the place of the hyper trainer on Goldenrod 5F and the Bottle Caps
   (patch 0045), which are gone (patch 0057, `tools/hack/tuner_only.py`).
   Boss Pokémon have perfect IVs and, from Chuck on, full EV spreads; the
-  tuner lets yours match them.
+  tuner lets yours match them. He also (patches 0059 and 0060,
+  `tools/hack/tuner_extras.py`, `tools/hack/tuner_natures.py`):
+  - **Ability**: names its ability and the ones its species could have,
+    hidden ones included, and changes it to any of them.
+  - **Hidden Power**: says its type (the summary screen always shows
+    Normal) and sets it to any type, by changing the fewest IVs by one
+    point each, which keeps the move's power. TM10 Hidden Power is sold in
+    the Violet City Mart, before Falkner.
+  - **Nature**: says its nature and what it does, and sets any nature by
+    asking which stat goes up (or none) and which goes down. It uses the
+    mints' override, so gender, shininess and the ability stay put.
+
+  All free and as often as you like. The Ability Capsule, Ability Patch and
+  mints are still sold, but he does what they do.
+- **Boss tools** (patch 0058, `tools/hack/boss_tools.py`): something to
+  answer each boss, found or bought on the way.
+  - Item balls hold a berry that halves one hit of the boss's type (or
+    another answer) in place of a Potion, a status heal or a repel:
+
+    | Boss | Where | Was | Now |
+    |---|---|---|---|
+    | Falkner | Route 30, Sprout Tower 3F | Potion | Coba Berry |
+    | Falkner (Noctowl's Confusion) | Route 31 | Potion | Persim Berry |
+    | Bugsy | Union Cave 1F | Potion | Tanga Berry |
+    | Whitney (Miltank's Attract) | Goldenrod Dept. Store Basement | Burn Heal | Mental Herb |
+    | Morty | Burned Tower 1F | Antidote | Kasib Berry |
+    | Chuck | Olivine Lighthouse 3F | Ether | Chople Berry |
+    | Jasmine | Olivine Lighthouse 5F | Super Repel | Babiri Berry |
+    | Jasmine (Steelix's Earthquake) | Olivine Lighthouse Light Room | Super Potion | Shuca Berry |
+    | Pryce | Route 43, Mt. Mortar 1F Entrance | Max Ether, Ether | Yache Berry |
+    | Clair | Ice Path B2F, Route 44 | Full Heal, Ultra Ball | Haban Berry |
+    | Bruno | Victory Road 1F | Full Heal | TM29 Psychic |
+
+  - The Violet City Mart sells X Attack, X Defense, X Sp. Atk and X Speed.
+  - Goldenrod 4F sells held items that were Celadon-only: Muscle Band and
+    Wise Glasses from three badges; Scope Lens, Shell Bell, Light Clay,
+    Black Sludge, White Herb and Power Herb from four; Leftovers and Focus
+    Sash from five; Expert Belt from six; Life Orb and the Choice Band,
+    Specs and Scarf from eight. Prices are as in Celadon.
 - **Free Move Reminders** (patch 0041, `tools/hack/move_reminder.py`):
   Blackthorn City's Move Maniac no longer asks for a Heart Scale, and a
   second reminder, a woman in Cherrygrove City's Pokémon Center, does the
@@ -236,7 +275,9 @@ haven't been tried in play. In play, a King's Rock used on a Slowpoke evolved it
 Slowking and a Rare Candy took a Lv. 36 Kadabra to 37 and Alakazam
 (`playtest/qol_test.py`, which also tries both reminders and a mint). The
 stat tuner was played in the emulator (`playtest/tuner_test.py`): EVs moved,
-the 252 cap, IVs set, and talking to him in all 24 centers. The shop's stock list and badge check are in the built
+the 252 cap, IVs set, an ability changed, Hidden Power set to a type and
+read back, natures set (Modest, Jolly, then none) with the stats checked
+against the formula, and talking to him in all 24 centers. The shop's stock list and badge check are in the built
 ROM, and the overworld playtester has since bought every item on the shop's
 list with no badges and with all of them.
 
@@ -559,7 +600,8 @@ The FireRed recipe, and where each part comes from here:
 | Field HMs without teaching them | Done |
 | Held-item shop, berry and consumables stand, earlier mart stock | Done: `tools/hack/shops.py` |
 | Training items: mints, EV-lowering berries, Power items | Done: `tools/hack/training_items.py` |
-| Stat tuner (EVs and IVs) in every Pokémon Center | Done: `tools/hack/ev_iv_tuner.py`, `tools/hack/tuner_only.py` |
+| Stat tuner (EVs, IVs, abilities, Hidden Power, natures) in every Pokémon Center | Done: `tools/hack/ev_iv_tuner.py`, `tools/hack/tuner_only.py`, `tools/hack/tuner_extras.py`, `tools/hack/tuner_natures.py` |
+| A found or bought answer before each boss | Done: `tools/hack/boss_tools.py` |
 | Faster breeding | Done: `tools/hack/faster_breeding.py` |
 | Raikou and Entei don't roam | Done: `tools/hack/beasts_stay.py` |
 | Safari Zone, Pokéathlon, Bug-Catching Contest, Game Corners, Pokéwalker and Battle Frontier not needed for anything | Done: their Pokémon and goods are elsewhere; `tools/hack/pp_shop.py`, `tools/hack/park_bugs.py`, `tools/hack/gap_items.py`, `tools/hack/corner_items.py` |
