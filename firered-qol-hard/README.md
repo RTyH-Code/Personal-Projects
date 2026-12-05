@@ -4,7 +4,7 @@
 
 A quality-of-life, modernization and difficulty hack built on the pret/pokefirered decompilation.
 
-## What's new (releases 10–25)
+## What's new (releases 10–26)
 Coming back after a while? Here's the short version. Every detail is in
 [CHANGELOG.md](CHANGELOG.md), and the full feature list follows below.
 
@@ -19,6 +19,8 @@ Coming back after a while? Here's the short version. Every detail is in
   Center, free from the start: nature, ability, IVs and EVs (with Hidden
   Power), and moves (level-up and egg moves).
 - **Main game:**
+  - The Safari Zone is an ordinary area: free, no step limit, normal
+    battles and your own Poké Balls (26).
   - Victory Road VS Seeker rematches (11).
   - One double battle per gym from Misty on (13).
   - Wild levels raised to match the trainers (10, 14).
@@ -45,6 +47,12 @@ Coming back after a while? Here's the short version. Every detail is in
 
 ## Quality of life
 - Running Shoes work from the start (hold B).
+- **The Safari Zone is an ordinary area:** entry is free, there's no step
+  limit and no Safari Balls. Its Pokémon are battled and caught like any
+  other wild Pokémon, with your own Pokémon and Poké Balls. Its 12
+  Pokémon found nowhere else in the wild (Chansey, Kangaskhan, Tauros,
+  Scyther, Pinsir, Dratini, Dragonair, Rhyhorn, Nidorina, Nidorino,
+  Girafarig and Corphish) and its items are unchanged.
 - New games default to Fast text and the "Set" battle style.
 - TMs are reusable, like in later generations. They can't be sold or tossed.
 - HM moves can be forgotten at any time.
@@ -426,7 +434,7 @@ Lv. 5 Pokémon 75.
 - **First encounter only:** you can only catch the first wild Pokémon you meet
   in each area. That includes grass, caves, water, fishing and the Safari Zone.
   Once an area is used, Poké Balls won't work there. The game tells you and
-  the ball isn't used up (a Safari Ball still is).
+  the ball isn't used up.
 - **Dupes clause:** if that first Pokémon is in an evolution family you
   already own, it doesn't count, so the area stays open until you find a
   new one.
@@ -649,7 +657,7 @@ There are two patches, one per game revision; both produce the same hacked ROM.
 
 Patched ROM SHA-1: `0023cbed3f25de81673713eb055f049c973d31da`
 
-Current release: **25**. See [CHANGELOG.md](CHANGELOG.md) for what changed in each release.
+Current release: **26**. See [CHANGELOG.md](CHANGELOG.md) for what changed in each release.
 Saves made on release 7 or later carry over to this release. Older saves need a new game.
 
 ## Building from source
@@ -682,7 +690,7 @@ unmodified pret data:
 - `peak_trainers.py`: peak teams, gym rematches and the Elite Four round 3.
 - `spoiler_guide.py <dir>`: regenerates the spoiler guide from the game data.
 - `tower_sets.py <dir>`: the competitive Trainer Tower teams, from Showdown's random-battle set files (read as data).
-- `playtest/`: an automated playtest (a headless mGBA harness plus 30 milestone checks, from the first battles to the post-game rewards).
+- `playtest/`: an automated playtest (a headless mGBA harness plus 31 milestone checks, from the first battles to the post-game rewards).
 - `gym_doubles.py`: the gym double battles and their doubles movesets.
 - `learnsets.py`: what each species can learn in this hack (used by the trainer scripts).
 - `vr_rematches.py`: the Victory Road VS Seeker rematch teams and scripts.

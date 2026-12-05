@@ -8,6 +8,21 @@ made it, so you can see exactly what changed.
 previous release keeps working. In short, saves made on **release 7 or later**
 carry over to the current release. Older saves need a new game.
 
+## Release 26 (2026-12-05)
+Pull requests: [#82](https://github.com/RTyH-Code/Personal-Projects/pull/82)
+
+- **The Safari Zone is an ordinary area:**
+  - Entry is free, and there's no step limit and no Safari Balls.
+  - Its Pokémon are ordinary wild battles: use your own Pokémon to weaken
+    them and throw your own Poké Balls.
+  - The same Pokémon (including the 12 found nowhere else in the wild) and
+    the same items as before.
+  - In Nuzlocke mode it counts like any other area.
+- **Saves:** release 25 saves carry over. A save made inside the Safari Zone
+  during the old Safari Game finishes that visit the old way.
+- **Automated playtest:** now 31 checks, adding the free entry and walking
+  back out.
+
 ## Release 25 (2026-12-05)
 Pull requests: [#81](https://github.com/RTyH-Code/Personal-Projects/pull/81)
 
