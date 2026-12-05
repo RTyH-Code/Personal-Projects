@@ -1,0 +1,1233 @@
+From 24ab28fe695634cb4ef72c60e9b6bdf2490949d9 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 5 Dec 2026 11:11:12 +0000
+Subject: [PATCH] Team tuner in every Pokemon Center (R25)
+
+- A scientist beside the nurse in all 19 Pokemon Centers, free from the
+  start: nature, ability, IVs and EVs (with Hidden Power), and moves
+  (level-up moves up to its level and egg moves; everything after the
+  Champion).
+- The IV/EV editor now opens only from the tuner (straight onto the
+  skills page); the ordinary summary screen no longer edits.
+- Relearner: a tuner list mode sharing the modern tutor's mode byte
+  (EWRAM is nearly full); egg moves factored into AddEggMoves.
+- Coach text: "X's nature is now Y!" (was "a ADAMANT nature").
+- Playtest: tuner_nature, tuner_moves, tuner_ivs, summary_no_edit (30
+  checks), with a decoder for party Pokemon's encrypted data.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01JQmLEZftLdDmGYX3wiQ71G
+---
+ HACK_NOTES.md                                 |  62 +++---
+ data/event_scripts.s                          |   1 +
+ .../CeladonCity_PokemonCenter_1F/map.json     |  14 ++
+ .../CeruleanCity_PokemonCenter_1F/map.json    |  14 ++
+ .../CinnabarIsland_PokemonCenter_1F/map.json  |  14 ++
+ .../maps/FiveIsland_PokemonCenter_1F/map.json |  14 ++
+ .../maps/FourIsland_PokemonCenter_1F/map.json |  14 ++
+ .../FuchsiaCity_PokemonCenter_1F/map.json     |  14 ++
+ .../IndigoPlateau_PokemonCenter_1F/map.json   |  14 ++
+ .../IndigoPlateau_PokemonCenter_1F/text.inc   |   8 +-
+ .../LavenderTown_PokemonCenter_1F/map.json    |  14 ++
+ data/maps/OneIsland_PokemonCenter_1F/map.json |  14 ++
+ .../maps/PewterCity_PokemonCenter_1F/map.json |  14 ++
+ data/maps/Route10_PokemonCenter_1F/map.json   |  14 ++
+ data/maps/Route4_PokemonCenter_1F/map.json    |  14 ++
+ .../SaffronCity_PokemonCenter_1F/map.json     |  14 ++
+ .../SevenIsland_PokemonCenter_1F/map.json     |  14 ++
+ data/maps/SixIsland_PokemonCenter_1F/map.json |  14 ++
+ .../ThreeIsland_PokemonCenter_1F/map.json     |  14 ++
+ data/maps/TwoIsland_PokemonCenter_1F/map.json |  14 ++
+ .../VermilionCity_PokemonCenter_1F/map.json   |  14 ++
+ .../ViridianCity_PokemonCenter_1F/map.json    |  14 ++
+ data/scripts/hack_team_tuner.inc              | 180 ++++++++++++++++++
+ data/specials.inc                             |   2 +
+ include/constants/menu.h                      |   1 +
+ include/hack_version.h                        |   2 +-
+ include/pokemon.h                             |   3 +
+ src/pokemon.c                                 |  84 ++++++--
+ src/pokemon_summary_screen.c                  |  18 +-
+ src/script_menu.c                             |  14 ++
+ tools/hack/playtest/playtest.py               |  62 ++++++
+ 31 files changed, 658 insertions(+), 45 deletions(-)
+ create mode 100644 data/scripts/hack_team_tuner.inc
+
+diff --git a/HACK_NOTES.md b/HACK_NOTES.md
+index b94bf30de..e63931b1f 100644
+--- a/HACK_NOTES.md
++++ b/HACK_NOTES.md
+@@ -83,31 +83,45 @@ every move the modern tutor can teach it.
+   Items pocket to cycle Normal → Attack → Defense → Speed.
+ - The Speed Forme sprites come from pret's Pokémon Emerald decompilation.
+ 
+-## IV/EV editor
+-On a Pokémon's summary, go to the **POKéMON SKILLS** page and press **START**.
++## Team tuner
++A scientist stands beside the nurse in every Pokémon Center (behind the
++counter; talk to him across it). He's free from the first center on, as
++often as you like. Pick what to tune, then the Pokémon:
+ 
+-| Button | Action |
+-|---|---|
+-| Up / Down | Choose a stat |
+-| A | Switch between the IV and EV columns |
+-| Left / Right (IV column) | Set the IV (0–31) |
+-| Left / Right (EV column) | Move 4 EVs out of the stat into the pool / from the pool into the stat |
+-| START | Save. Only allowed when the EV pool is 0 |
+-| B | Cancel without saving |
+-
+-The memo line shows the **Hidden Power** type and power your IVs give, and
+-updates as you change them. You can set IVs freely. EVs can only be moved between stats, so the total
+-you earned never goes up. Each stat is capped at 255. The editor works for
+-party and PC Pokémon, but not during battles, trades or link play.
+-
+-## Nature and ability coach
+-Once you're Champion, an old woman in the Indigo Plateau Pokémon Center (next
+-to the League official) changes a party Pokémon's nature or ability. It's free
+-and you can use her as often as you like.
+ - **Nature:** pick the stat to raise and the stat to lower (or Neutral).
+   Stats update at once. Gender, shininess, Unown's letter and Wurmple's
+   evolution don't change.
+-- **Ability:** switches a Pokémon to its species' other ability, if it has two.
++- **Ability:** switches it to another ability its species can have,
++  hidden abilities included.
++- **IVs / EVs:** opens its summary on the **POKéMON SKILLS** page. Press
++  **START** to edit:
++
++  | Button | Action |
++  |---|---|
++  | Up / Down | Choose a stat |
++  | A | Switch between the IV and EV columns |
++  | Left / Right (IV column) | Set the IV (0–31) |
++  | Left / Right (EV column) | Move 4 EVs out of the stat into the pool / from the pool into the stat |
++  | START | Save. Only allowed when the EV pool is 0 |
++  | B | Cancel without saving |
++
++  The memo line shows the **Hidden Power** type and power the IVs give, and
++  updates as you change them. IVs can be set freely. EVs can only be moved
++  between stats, so the total you earned never goes up, and each stat is
++  capped at 255. Up and Down on the summary switch to your other party
++  Pokémon. The ordinary summary screen (from the party menu or the PC) no
++  longer edits; the tuner is the place for it.
++- **Moves:** remembers moves: level-up moves up to its level and its egg
++  moves. Once you're Champion, it's everything it can learn, as at the Move
++  Maniac.
++
++The nature and ability coach at the Indigo Plateau and the Move Maniac on
++Two Island are still there; the tuner does what they do and more.
++
++## Nature and ability coach
++Once you're Champion, an old woman in the Indigo Plateau Pokémon Center (next
++to the League official) changes a party Pokémon's nature or ability, the same
++way the team tuner does.
+ 
+ ## Modern battle mechanics
+ - **Physical/special split.** Each move has its own category (from Gen 4
+@@ -577,7 +591,7 @@ done. The first time you beat it, or the peak round 3, you get:
+ - **Free vitamins:** HP Up, Protein, Iron, Calcium, Zinc and Carbos cost
+   ₽0 at the Celadon Dept. Store. One use now fills that stat's EVs up to
+   the base game's caps: 255 per stat and 510 in total.
+-  Use the IV/EV editor to spread them exactly how you want.
++  Use the team tuner's IVs / EVs option to spread them exactly how you want.
+ 
+ ## Generator scripts (`tools/hack/`)
+ Each script runs once against the original pret data:
+@@ -597,7 +611,7 @@ Each script runs once against the original pret data:
+   Tower team is fully evolved with no repeated species or item, and no
+   Lv. 50+ trainer Pokémon is left unevolved (level-up or classic
+   stone/item/trade/friendship evolutions; any evolution at Lv. 75+).
+-- `playtest/playtest.py [check ...]`: automated playtest. It runs 26 milestone
++- `playtest/playtest.py [check ...]`: automated playtest. It runs 30 milestone
+   checks in a headless mGBA:
+   - The boot menu.
+   - A wild battle stopping at the level cap.
+@@ -617,6 +631,8 @@ Each script runs once against the original pret data:
+   - Nuzlocke blackouts: an ordinary loss ends the run, a peak trainer loss
+     doesn't, and a field-poison black-out after a Trainer Tower loss does.
+   - Party Exp. Share.
++  - The team tuner: a nature, an egg move and an IV set, and the ordinary
++    summary screen no longer editing.
+ 
+   Each check reads the game's memory to confirm it worked. Build the harness first with
+   `gcc -O2 -w -o tools/hack/playtest/harness tools/hack/playtest/harness.c -lmgba`.
+diff --git a/data/event_scripts.s b/data/event_scripts.s
+index c31f76da3..8729e6b32 100644
+--- a/data/event_scripts.s
++++ b/data/event_scripts.s
+@@ -1360,6 +1360,7 @@ Text_TestMsg::
+ 	.include "data/scripts/test.inc"
+ 	.include "data/scripts/hack_legendaries.inc"
+ 	.include "data/scripts/hack_peak_trainers.inc"
++	.include "data/scripts/hack_team_tuner.inc"
+ 	.include "data/text/save.inc"
+ 	.include "data/text/new_game_intro.inc"
+ 	.include "data/text/pokedude.inc"
+diff --git a/data/maps/CeladonCity_PokemonCenter_1F/map.json b/data/maps/CeladonCity_PokemonCenter_1F/map.json
+index 1beb9871f..b562a6ee5 100644
+--- a/data/maps/CeladonCity_PokemonCenter_1F/map.json
++++ b/data/maps/CeladonCity_PokemonCenter_1F/map.json
+@@ -71,6 +71,20 @@
+       "trainer_sight_or_berry_tree_id": "0",
+       "script": "CeladonCity_PokemonCenter_1F_EventScript_Youngster",
+       "flag": "0"
++    },
++    {
++      "type": "object",
++      "graphics_id": "OBJ_EVENT_GFX_SCIENTIST",
++      "x": 8,
++      "y": 2,
++      "elevation": 3,
++      "movement_type": "MOVEMENT_TYPE_FACE_DOWN",
++      "movement_range_x": 0,
++      "movement_range_y": 0,
++      "trainer_type": "TRAINER_TYPE_NONE",
++      "trainer_sight_or_berry_tree_id": "0",
++      "script": "Hack_EventScript_TeamTuner",
++      "flag": "0"
+     }
+   ],
+   "warp_events": [
+diff --git a/data/maps/CeruleanCity_PokemonCenter_1F/map.json b/data/maps/CeruleanCity_PokemonCenter_1F/map.json
+index 98ef71cd0..1412f99c5 100644
+--- a/data/maps/CeruleanCity_PokemonCenter_1F/map.json
++++ b/data/maps/CeruleanCity_PokemonCenter_1F/map.json
+@@ -113,6 +113,20 @@
+       "trainer_sight_or_berry_tree_id": "0",
+       "script": "CeruleanCity_PokemonCenter_1F_EventScript_PokemonJournalMisty",
+       "flag": "FLAG_HIDE_POSTGAME_GOSSIPERS"
++    },
++    {
++      "type": "object",
++      "graphics_id": "OBJ_EVENT_GFX_SCIENTIST",
++      "x": 8,
++      "y": 2,
++      "elevation": 3,
++      "movement_type": "MOVEMENT_TYPE_FACE_DOWN",
++      "movement_range_x": 0,
++      "movement_range_y": 0,
++      "trainer_type": "TRAINER_TYPE_NONE",
++      "trainer_sight_or_berry_tree_id": "0",
++      "script": "Hack_EventScript_TeamTuner",
++      "flag": "0"
+     }
+   ],
+   "warp_events": [
+diff --git a/data/maps/CinnabarIsland_PokemonCenter_1F/map.json b/data/maps/CinnabarIsland_PokemonCenter_1F/map.json
+index a89d9c479..12e58049b 100644
+--- a/data/maps/CinnabarIsland_PokemonCenter_1F/map.json
++++ b/data/maps/CinnabarIsland_PokemonCenter_1F/map.json
+@@ -114,6 +114,20 @@
+       "trainer_sight_or_berry_tree_id": "0",
+       "script": "CinnabarIsland_PokemonCenter_1F_EventScript_Bill",
+       "flag": "FLAG_HIDE_CINNABAR_POKECENTER_BILL"
++    },
++    {
++      "type": "object",
++      "graphics_id": "OBJ_EVENT_GFX_SCIENTIST",
++      "x": 8,
++      "y": 2,
++      "elevation": 3,
++      "movement_type": "MOVEMENT_TYPE_FACE_DOWN",
++      "movement_range_x": 0,
++      "movement_range_y": 0,
++      "trainer_type": "TRAINER_TYPE_NONE",
++      "trainer_sight_or_berry_tree_id": "0",
++      "script": "Hack_EventScript_TeamTuner",
++      "flag": "0"
+     }
+   ],
+   "warp_events": [
+diff --git a/data/maps/FiveIsland_PokemonCenter_1F/map.json b/data/maps/FiveIsland_PokemonCenter_1F/map.json
+index 530899734..0e1658aba 100644
+--- a/data/maps/FiveIsland_PokemonCenter_1F/map.json
++++ b/data/maps/FiveIsland_PokemonCenter_1F/map.json
+@@ -85,6 +85,20 @@
+       "trainer_sight_or_berry_tree_id": "0",
+       "script": "FiveIsland_PokemonCenter_1F_EventScript_PokemonJournal",
+       "flag": "FLAG_HIDE_POSTGAME_GOSSIPERS"
++    },
++    {
++      "type": "object",
++      "graphics_id": "OBJ_EVENT_GFX_SCIENTIST",
++      "x": 8,
++      "y": 2,
++      "elevation": 3,
++      "movement_type": "MOVEMENT_TYPE_FACE_DOWN",
++      "movement_range_x": 0,
++      "movement_range_y": 0,
++      "trainer_type": "TRAINER_TYPE_NONE",
++      "trainer_sight_or_berry_tree_id": "0",
++      "script": "Hack_EventScript_TeamTuner",
++      "flag": "0"
+     }
+   ],
+   "warp_events": [
+diff --git a/data/maps/FourIsland_PokemonCenter_1F/map.json b/data/maps/FourIsland_PokemonCenter_1F/map.json
+index 8956a19b2..e8e92bbaa 100644
+--- a/data/maps/FourIsland_PokemonCenter_1F/map.json
++++ b/data/maps/FourIsland_PokemonCenter_1F/map.json
+@@ -71,6 +71,20 @@
+       "trainer_sight_or_berry_tree_id": "0",
+       "script": "FourIsland_PokemonCenter_1F_EventScript_Gentleman",
+       "flag": "0"
++    },
++    {
++      "type": "object",
++      "graphics_id": "OBJ_EVENT_GFX_SCIENTIST",
++      "x": 8,
++      "y": 2,
++      "elevation": 3,
++      "movement_type": "MOVEMENT_TYPE_FACE_DOWN",
++      "movement_range_x": 0,
++      "movement_range_y": 0,
++      "trainer_type": "TRAINER_TYPE_NONE",
++      "trainer_sight_or_berry_tree_id": "0",
++      "script": "Hack_EventScript_TeamTuner",
++      "flag": "0"
+     }
+   ],
+   "warp_events": [
+diff --git a/data/maps/FuchsiaCity_PokemonCenter_1F/map.json b/data/maps/FuchsiaCity_PokemonCenter_1F/map.json
+index ef8fe462c..6fc102a00 100644
+--- a/data/maps/FuchsiaCity_PokemonCenter_1F/map.json
++++ b/data/maps/FuchsiaCity_PokemonCenter_1F/map.json
+@@ -71,6 +71,20 @@
+       "trainer_sight_or_berry_tree_id": "0",
+       "script": "FuchsiaCity_PokemonCenter_1F_EventScript_Youngster",
+       "flag": "0"
++    },
++    {
++      "type": "object",
++      "graphics_id": "OBJ_EVENT_GFX_SCIENTIST",
++      "x": 8,
++      "y": 2,
++      "elevation": 3,
++      "movement_type": "MOVEMENT_TYPE_FACE_DOWN",
++      "movement_range_x": 0,
++      "movement_range_y": 0,
++      "trainer_type": "TRAINER_TYPE_NONE",
++      "trainer_sight_or_berry_tree_id": "0",
++      "script": "Hack_EventScript_TeamTuner",
++      "flag": "0"
+     }
+   ],
+   "warp_events": [
+diff --git a/data/maps/IndigoPlateau_PokemonCenter_1F/map.json b/data/maps/IndigoPlateau_PokemonCenter_1F/map.json
+index e10b1f9f8..dac1739fb 100644
+--- a/data/maps/IndigoPlateau_PokemonCenter_1F/map.json
++++ b/data/maps/IndigoPlateau_PokemonCenter_1F/map.json
+@@ -156,6 +156,20 @@
+       "trainer_sight_or_berry_tree_id": "0",
+       "script": "IndigoPlateau_PokemonCenter_1F_EventScript_NatureCoach",
+       "flag": "0"
++    },
++    {
++      "type": "object",
++      "graphics_id": "OBJ_EVENT_GFX_SCIENTIST",
++      "x": 14,
++      "y": 10,
++      "elevation": 3,
++      "movement_type": "MOVEMENT_TYPE_FACE_DOWN",
++      "movement_range_x": 0,
++      "movement_range_y": 0,
++      "trainer_type": "TRAINER_TYPE_NONE",
++      "trainer_sight_or_berry_tree_id": "0",
++      "script": "Hack_EventScript_TeamTuner",
++      "flag": "0"
+     }
+   ],
+   "warp_events": [
+diff --git a/data/maps/IndigoPlateau_PokemonCenter_1F/text.inc b/data/maps/IndigoPlateau_PokemonCenter_1F/text.inc
+index ca3b0aef8..ed63fa774 100644
+--- a/data/maps/IndigoPlateau_PokemonCenter_1F/text.inc
++++ b/data/maps/IndigoPlateau_PokemonCenter_1F/text.inc
+@@ -72,12 +72,12 @@ Hack_Text_CoachLower::
+     .string "And which stat should it lower?$"
+ 
+ Hack_Text_CoachNatureDone::
+-    .string "{STR_VAR_1} now has\n"
+-    .string "a {STR_VAR_2} nature!$"
++    .string "{STR_VAR_1}'s nature is\n"
++    .string "now {STR_VAR_2}!$"
+ 
+ Hack_Text_CoachSameNature::
+-    .string "{STR_VAR_1} already has\n"
+-    .string "a {STR_VAR_2} nature.$"
++    .string "{STR_VAR_1}'s nature is\n"
++    .string "already {STR_VAR_2}.$"
+ 
+ Hack_Text_CoachSwapAbility::
+     .string "{STR_VAR_1} could have\n"
+diff --git a/data/maps/LavenderTown_PokemonCenter_1F/map.json b/data/maps/LavenderTown_PokemonCenter_1F/map.json
+index 1c1c56edc..f63516f7c 100644
+--- a/data/maps/LavenderTown_PokemonCenter_1F/map.json
++++ b/data/maps/LavenderTown_PokemonCenter_1F/map.json
+@@ -85,6 +85,20 @@
+       "trainer_sight_or_berry_tree_id": "0",
+       "script": "LavenderTown_PokemonCenter_1F_EventScript_BaldingMan",
+       "flag": "FLAG_HIDE_POSTGAME_GOSSIPERS"
++    },
++    {
++      "type": "object",
++      "graphics_id": "OBJ_EVENT_GFX_SCIENTIST",
++      "x": 8,
++      "y": 2,
++      "elevation": 3,
++      "movement_type": "MOVEMENT_TYPE_FACE_DOWN",
++      "movement_range_x": 0,
++      "movement_range_y": 0,
++      "trainer_type": "TRAINER_TYPE_NONE",
++      "trainer_sight_or_berry_tree_id": "0",
++      "script": "Hack_EventScript_TeamTuner",
++      "flag": "0"
+     }
+   ],
+   "warp_events": [
+diff --git a/data/maps/OneIsland_PokemonCenter_1F/map.json b/data/maps/OneIsland_PokemonCenter_1F/map.json
+index 713c9cae1..1816d49be 100644
+--- a/data/maps/OneIsland_PokemonCenter_1F/map.json
++++ b/data/maps/OneIsland_PokemonCenter_1F/map.json
+@@ -101,6 +101,20 @@
+       "trainer_sight_or_berry_tree_id": "0",
+       "script": "OneIsland_PokemonCenter_1F_EventScript_CrushGirl",
+       "flag": "0"
++    },
++    {
++      "type": "object",
++      "graphics_id": "OBJ_EVENT_GFX_SCIENTIST",
++      "x": 6,
++      "y": 2,
++      "elevation": 3,
++      "movement_type": "MOVEMENT_TYPE_FACE_DOWN",
++      "movement_range_x": 0,
++      "movement_range_y": 0,
++      "trainer_type": "TRAINER_TYPE_NONE",
++      "trainer_sight_or_berry_tree_id": "0",
++      "script": "Hack_EventScript_TeamTuner",
++      "flag": "0"
+     }
+   ],
+   "warp_events": [
+diff --git a/data/maps/PewterCity_PokemonCenter_1F/map.json b/data/maps/PewterCity_PokemonCenter_1F/map.json
+index 28789f97b..5c9b013a7 100644
+--- a/data/maps/PewterCity_PokemonCenter_1F/map.json
++++ b/data/maps/PewterCity_PokemonCenter_1F/map.json
+@@ -113,6 +113,20 @@
+       "trainer_sight_or_berry_tree_id": "0",
+       "script": "PewterCity_PokemonCenter_1F_EventScript_GBAKid2",
+       "flag": "0"
++    },
++    {
++      "type": "object",
++      "graphics_id": "OBJ_EVENT_GFX_SCIENTIST",
++      "x": 8,
++      "y": 2,
++      "elevation": 3,
++      "movement_type": "MOVEMENT_TYPE_FACE_DOWN",
++      "movement_range_x": 0,
++      "movement_range_y": 0,
++      "trainer_type": "TRAINER_TYPE_NONE",
++      "trainer_sight_or_berry_tree_id": "0",
++      "script": "Hack_EventScript_TeamTuner",
++      "flag": "0"
+     }
+   ],
+   "warp_events": [
+diff --git a/data/maps/Route10_PokemonCenter_1F/map.json b/data/maps/Route10_PokemonCenter_1F/map.json
+index 1e86ed1e1..8aa59fa0f 100644
+--- a/data/maps/Route10_PokemonCenter_1F/map.json
++++ b/data/maps/Route10_PokemonCenter_1F/map.json
+@@ -85,6 +85,20 @@
+       "trainer_sight_or_berry_tree_id": "0",
+       "script": "Route10_PokemonCenter_1F_EventScript_Aide",
+       "flag": "0"
++    },
++    {
++      "type": "object",
++      "graphics_id": "OBJ_EVENT_GFX_SCIENTIST",
++      "x": 8,
++      "y": 2,
++      "elevation": 0,
++      "movement_type": "MOVEMENT_TYPE_FACE_DOWN",
++      "movement_range_x": 0,
++      "movement_range_y": 0,
++      "trainer_type": "TRAINER_TYPE_NONE",
++      "trainer_sight_or_berry_tree_id": "0",
++      "script": "Hack_EventScript_TeamTuner",
++      "flag": "0"
+     }
+   ],
+   "warp_events": [
+diff --git a/data/maps/Route4_PokemonCenter_1F/map.json b/data/maps/Route4_PokemonCenter_1F/map.json
+index ab3235ecf..ed8bf10cf 100644
+--- a/data/maps/Route4_PokemonCenter_1F/map.json
++++ b/data/maps/Route4_PokemonCenter_1F/map.json
+@@ -99,6 +99,20 @@
+       "trainer_sight_or_berry_tree_id": "0",
+       "script": "Route4_PokemonCenter_1F_EventScript_Newspaper",
+       "flag": "0"
++    },
++    {
++      "type": "object",
++      "graphics_id": "OBJ_EVENT_GFX_SCIENTIST",
++      "x": 8,
++      "y": 2,
++      "elevation": 0,
++      "movement_type": "MOVEMENT_TYPE_FACE_DOWN",
++      "movement_range_x": 0,
++      "movement_range_y": 0,
++      "trainer_type": "TRAINER_TYPE_NONE",
++      "trainer_sight_or_berry_tree_id": "0",
++      "script": "Hack_EventScript_TeamTuner",
++      "flag": "0"
+     }
+   ],
+   "warp_events": [
+diff --git a/data/maps/SaffronCity_PokemonCenter_1F/map.json b/data/maps/SaffronCity_PokemonCenter_1F/map.json
+index 429e53776..cee3d949b 100644
+--- a/data/maps/SaffronCity_PokemonCenter_1F/map.json
++++ b/data/maps/SaffronCity_PokemonCenter_1F/map.json
+@@ -99,6 +99,20 @@
+       "trainer_sight_or_berry_tree_id": "0",
+       "script": "SaffronCity_PokemonCenter_1F_EventScript_PokemonJournalSabrina",
+       "flag": "FLAG_HIDE_SAFFRON_CITY_POKECENTER_SABRINA_JOURNALS"
++    },
++    {
++      "type": "object",
++      "graphics_id": "OBJ_EVENT_GFX_SCIENTIST",
++      "x": 8,
++      "y": 2,
++      "elevation": 3,
++      "movement_type": "MOVEMENT_TYPE_FACE_DOWN",
++      "movement_range_x": 0,
++      "movement_range_y": 0,
++      "trainer_type": "TRAINER_TYPE_NONE",
++      "trainer_sight_or_berry_tree_id": "0",
++      "script": "Hack_EventScript_TeamTuner",
++      "flag": "0"
+     }
+   ],
+   "warp_events": [
+diff --git a/data/maps/SevenIsland_PokemonCenter_1F/map.json b/data/maps/SevenIsland_PokemonCenter_1F/map.json
+index 33d0e4423..94730edbb 100644
+--- a/data/maps/SevenIsland_PokemonCenter_1F/map.json
++++ b/data/maps/SevenIsland_PokemonCenter_1F/map.json
+@@ -99,6 +99,20 @@
+       "trainer_sight_or_berry_tree_id": "0",
+       "script": "SevenIsland_PokemonCenter_1F_EventScript_PokemonJournal",
+       "flag": "FLAG_HIDE_POSTGAME_GOSSIPERS"
++    },
++    {
++      "type": "object",
++      "graphics_id": "OBJ_EVENT_GFX_SCIENTIST",
++      "x": 8,
++      "y": 2,
++      "elevation": 3,
++      "movement_type": "MOVEMENT_TYPE_FACE_DOWN",
++      "movement_range_x": 0,
++      "movement_range_y": 0,
++      "trainer_type": "TRAINER_TYPE_NONE",
++      "trainer_sight_or_berry_tree_id": "0",
++      "script": "Hack_EventScript_TeamTuner",
++      "flag": "0"
+     }
+   ],
+   "warp_events": [
+diff --git a/data/maps/SixIsland_PokemonCenter_1F/map.json b/data/maps/SixIsland_PokemonCenter_1F/map.json
+index a53a6df47..e07b0d8f6 100644
+--- a/data/maps/SixIsland_PokemonCenter_1F/map.json
++++ b/data/maps/SixIsland_PokemonCenter_1F/map.json
+@@ -72,6 +72,20 @@
+       "trainer_sight_or_berry_tree_id": "0",
+       "script": "SixIsland_PokemonCenter_1F_EventScript_OldMan",
+       "flag": "0"
++    },
++    {
++      "type": "object",
++      "graphics_id": "OBJ_EVENT_GFX_SCIENTIST",
++      "x": 8,
++      "y": 2,
++      "elevation": 3,
++      "movement_type": "MOVEMENT_TYPE_FACE_DOWN",
++      "movement_range_x": 0,
++      "movement_range_y": 0,
++      "trainer_type": "TRAINER_TYPE_NONE",
++      "trainer_sight_or_berry_tree_id": "0",
++      "script": "Hack_EventScript_TeamTuner",
++      "flag": "0"
+     }
+   ],
+   "warp_events": [
+diff --git a/data/maps/ThreeIsland_PokemonCenter_1F/map.json b/data/maps/ThreeIsland_PokemonCenter_1F/map.json
+index 663610c18..b38298b03 100644
+--- a/data/maps/ThreeIsland_PokemonCenter_1F/map.json
++++ b/data/maps/ThreeIsland_PokemonCenter_1F/map.json
+@@ -71,6 +71,20 @@
+       "trainer_sight_or_berry_tree_id": "0",
+       "script": "ThreeIsland_PokemonCenter_1F_EventScript_Sailor",
+       "flag": "0"
++    },
++    {
++      "type": "object",
++      "graphics_id": "OBJ_EVENT_GFX_SCIENTIST",
++      "x": 8,
++      "y": 2,
++      "elevation": 0,
++      "movement_type": "MOVEMENT_TYPE_FACE_DOWN",
++      "movement_range_x": 0,
++      "movement_range_y": 0,
++      "trainer_type": "TRAINER_TYPE_NONE",
++      "trainer_sight_or_berry_tree_id": "0",
++      "script": "Hack_EventScript_TeamTuner",
++      "flag": "0"
+     }
+   ],
+   "warp_events": [
+diff --git a/data/maps/TwoIsland_PokemonCenter_1F/map.json b/data/maps/TwoIsland_PokemonCenter_1F/map.json
+index f294d71b0..f9bbfb85a 100644
+--- a/data/maps/TwoIsland_PokemonCenter_1F/map.json
++++ b/data/maps/TwoIsland_PokemonCenter_1F/map.json
+@@ -57,6 +57,20 @@
+       "trainer_sight_or_berry_tree_id": "0",
+       "script": "TwoIsland_PokemonCenter_1F_EventScript_BugCatcher",
+       "flag": "0"
++    },
++    {
++      "type": "object",
++      "graphics_id": "OBJ_EVENT_GFX_SCIENTIST",
++      "x": 8,
++      "y": 2,
++      "elevation": 3,
++      "movement_type": "MOVEMENT_TYPE_FACE_DOWN",
++      "movement_range_x": 0,
++      "movement_range_y": 0,
++      "trainer_type": "TRAINER_TYPE_NONE",
++      "trainer_sight_or_berry_tree_id": "0",
++      "script": "Hack_EventScript_TeamTuner",
++      "flag": "0"
+     }
+   ],
+   "warp_events": [
+diff --git a/data/maps/VermilionCity_PokemonCenter_1F/map.json b/data/maps/VermilionCity_PokemonCenter_1F/map.json
+index e937f548e..3641451dc 100644
+--- a/data/maps/VermilionCity_PokemonCenter_1F/map.json
++++ b/data/maps/VermilionCity_PokemonCenter_1F/map.json
+@@ -113,6 +113,20 @@
+       "trainer_sight_or_berry_tree_id": "0",
+       "script": "VermilionCity_PokemonCenter_1F_EventScript_PokemonJournalLtSurge",
+       "flag": "FLAG_HIDE_FAME_CHECKER_LT_SURGE_JOURNAL"
++    },
++    {
++      "type": "object",
++      "graphics_id": "OBJ_EVENT_GFX_SCIENTIST",
++      "x": 8,
++      "y": 2,
++      "elevation": 3,
++      "movement_type": "MOVEMENT_TYPE_FACE_DOWN",
++      "movement_range_x": 0,
++      "movement_range_y": 0,
++      "trainer_type": "TRAINER_TYPE_NONE",
++      "trainer_sight_or_berry_tree_id": "0",
++      "script": "Hack_EventScript_TeamTuner",
++      "flag": "0"
+     }
+   ],
+   "warp_events": [
+diff --git a/data/maps/ViridianCity_PokemonCenter_1F/map.json b/data/maps/ViridianCity_PokemonCenter_1F/map.json
+index 85d0a2b81..6c390f143 100644
+--- a/data/maps/ViridianCity_PokemonCenter_1F/map.json
++++ b/data/maps/ViridianCity_PokemonCenter_1F/map.json
+@@ -99,6 +99,20 @@
+       "trainer_sight_or_berry_tree_id": "0",
+       "script": "ViridianCity_PokemonCenter_1F_EventScript_ModernTutor",
+       "flag": "0"
++    },
++    {
++      "type": "object",
++      "graphics_id": "OBJ_EVENT_GFX_SCIENTIST",
++      "x": 8,
++      "y": 2,
++      "elevation": 3,
++      "movement_type": "MOVEMENT_TYPE_FACE_DOWN",
++      "movement_range_x": 0,
++      "movement_range_y": 0,
++      "trainer_type": "TRAINER_TYPE_NONE",
++      "trainer_sight_or_berry_tree_id": "0",
++      "script": "Hack_EventScript_TeamTuner",
++      "flag": "0"
+     }
+   ],
+   "warp_events": [
+diff --git a/data/scripts/hack_team_tuner.inc b/data/scripts/hack_team_tuner.inc
+new file mode 100644
+index 000000000..5aa866db1
+--- /dev/null
++++ b/data/scripts/hack_team_tuner.inc
+@@ -0,0 +1,180 @@
++@ FireRed QoL+Hard: the team tuner, beside the nurse in every Pokémon Center.
++@ Free, from the start, as often as you like: nature, ability, IVs and EVs
++@ (with Hidden Power's type and power), and moves (level-up and egg moves).
++Hack_EventScript_TeamTuner::
++	goto_if_questlog EventScript_ReleaseEnd
++	lock
++	faceplayer
++	msgbox Hack_Text_TunerIntro
++Hack_EventScript_TunerMenu::
++	message Hack_Text_TunerWhichService
++	waitmessage
++	multichoice 19, 0, MULTICHOICE_HACK_TUNER, FALSE
++	switch VAR_RESULT
++	case 0, Hack_EventScript_TunerNature
++	case 1, Hack_EventScript_TunerAbility
++	case 2, Hack_EventScript_TunerIvEv
++	case 3, Hack_EventScript_TunerMoves
++	goto Hack_EventScript_TunerDone
++	end
++
++@ VAR_0x8007: 0 = chosen, 1 = cancelled, 2 = egg
++Hack_EventScript_TunerChooseMon::
++	setvar VAR_0x8007, 1
++	special ChoosePartyMon
++	waitstate
++	goto_if_ge VAR_0x8004, PARTY_SIZE, Hack_EventScript_TunerChosen
++	setvar VAR_0x8007, 2
++	special IsSelectedMonEgg
++	goto_if_eq VAR_RESULT, TRUE, Hack_EventScript_TunerChosen
++	setvar VAR_0x8007, 0
++	special Hack_BufferNatureAndAbility
++Hack_EventScript_TunerChosen::
++	return
++
++Hack_EventScript_TunerEgg::
++	msgbox Hack_Text_CoachEgg
++	goto Hack_EventScript_TunerMenu
++	end
++
++Hack_EventScript_TunerNature::
++	msgbox Hack_Text_CoachWhichMon
++	call Hack_EventScript_TunerChooseMon
++	goto_if_eq VAR_0x8007, 1, Hack_EventScript_TunerMenu
++	goto_if_eq VAR_0x8007, 2, Hack_EventScript_TunerEgg
++	message Hack_Text_CoachRaise
++	waitmessage
++	multichoice 20, 0, MULTICHOICE_HACK_RAISE_STAT, FALSE
++	goto_if_eq VAR_RESULT, SCR_MENU_CANCEL, Hack_EventScript_TunerMenu
++	copyvar VAR_0x8005, VAR_RESULT
++	setvar VAR_0x8006, 5
++	goto_if_eq VAR_0x8005, 5, Hack_EventScript_TunerApplyNature
++	message Hack_Text_CoachLower
++	waitmessage
++	multichoice 20, 0, MULTICHOICE_HACK_LOWER_STAT, FALSE
++	goto_if_eq VAR_RESULT, SCR_MENU_CANCEL, Hack_EventScript_TunerMenu
++	copyvar VAR_0x8006, VAR_RESULT
++Hack_EventScript_TunerApplyNature::
++	special Hack_SetNature
++	goto_if_eq VAR_RESULT, FALSE, Hack_EventScript_TunerSameNature
++	playfanfare MUS_LEVEL_UP
++	waitfanfare
++	msgbox Hack_Text_CoachNatureDone
++	goto Hack_EventScript_TunerAnother
++	end
++
++Hack_EventScript_TunerSameNature::
++	msgbox Hack_Text_CoachSameNature
++	goto Hack_EventScript_TunerMenu
++	end
++
++Hack_EventScript_TunerAbility::
++	msgbox Hack_Text_CoachWhichMon
++	call Hack_EventScript_TunerChooseMon
++	goto_if_eq VAR_0x8007, 1, Hack_EventScript_TunerMenu
++	goto_if_eq VAR_0x8007, 2, Hack_EventScript_TunerEgg
++	setvar VAR_0x8005, 255
++	setvar VAR_0x8006, 0
++Hack_EventScript_TunerAbilityNext::
++	special Hack_FindNextAbility
++	goto_if_eq VAR_RESULT, FALSE, Hack_EventScript_TunerAbilityNoMore
++	setvar VAR_0x8006, 1
++	msgbox Hack_Text_CoachSwapAbility, MSGBOX_YESNO
++	goto_if_eq VAR_RESULT, NO, Hack_EventScript_TunerAbilityNext
++	special Hack_SetAbilitySlot
++	playfanfare MUS_LEVEL_UP
++	waitfanfare
++	msgbox Hack_Text_CoachAbilityDone
++	goto Hack_EventScript_TunerAnother
++	end
++
++Hack_EventScript_TunerAbilityNoMore::
++	goto_if_eq VAR_0x8006, 0, Hack_EventScript_TunerOneAbility
++	goto Hack_EventScript_TunerMenu
++	end
++
++Hack_EventScript_TunerOneAbility::
++	msgbox Hack_Text_CoachOneAbility
++	goto Hack_EventScript_TunerMenu
++	end
++
++@ IVs and EVs: the summary screen's IV/EV page, opened for the chosen Pokémon.
++Hack_EventScript_TunerIvEv::
++	msgbox Hack_Text_TunerIvEvHow
++	msgbox Hack_Text_CoachWhichMon
++	call Hack_EventScript_TunerChooseMon
++	goto_if_eq VAR_0x8007, 1, Hack_EventScript_TunerMenu
++	goto_if_eq VAR_0x8007, 2, Hack_EventScript_TunerEgg
++	fadescreen FADE_TO_BLACK
++	special Hack_TunerOpenSummary
++	waitstate
++	special Hack_EndModernTutor
++	goto Hack_EventScript_TunerAnother
++	end
++
++@ Moves: level-up moves up to the Pokémon's level and its egg moves (after
++@ the Champion, everything it can learn).
++Hack_EventScript_TunerMoves::
++	msgbox Hack_Text_CoachWhichMon
++	special Hack_StartTunerMoves
++	special ChooseMonForMoveRelearner
++	waitstate
++	goto_if_ge VAR_0x8004, PARTY_SIZE, Hack_EventScript_TunerMovesEnd
++	special IsSelectedMonEgg
++	goto_if_eq VAR_RESULT, TRUE, Hack_EventScript_TunerMovesEgg
++	goto_if_eq VAR_0x8005, 0, Hack_EventScript_TunerNoMoves
++	msgbox Hack_Text_TunerWhichMove
++	special TeachMoveRelearnerMove
++	waitstate
++	goto_if_eq VAR_0x8004, 0, Hack_EventScript_TunerMoves
++	special Hack_EndModernTutor
++	goto Hack_EventScript_TunerAnother
++	end
++
++Hack_EventScript_TunerMovesEgg::
++	special Hack_EndModernTutor
++	goto Hack_EventScript_TunerEgg
++	end
++
++Hack_EventScript_TunerNoMoves::
++	special Hack_EndModernTutor
++	msgbox Hack_Text_TunerNoMoves
++	goto Hack_EventScript_TunerMenu
++	end
++
++Hack_EventScript_TunerMovesEnd::
++	special Hack_EndModernTutor
++	goto Hack_EventScript_TunerMenu
++	end
++
++Hack_EventScript_TunerAnother::
++	msgbox Hack_Text_TunerAnother, MSGBOX_YESNO
++	goto_if_eq VAR_RESULT, YES, Hack_EventScript_TunerMenu
++Hack_EventScript_TunerDone::
++	msgbox Hack_Text_CoachBye
++	release
++	end
++
++Hack_Text_TunerIntro::
++	.string "I'm the TEAM TUNER! Free tuning\n"
++	.string "for your POKéMON, any time.$"
++
++Hack_Text_TunerWhichService::
++	.string "What shall I tune?$"
++
++Hack_Text_TunerIvEvHow::
++	.string "I'll open its stats page. Press\n"
++	.string "START there to set its IVs and to\l"
++	.string "move its EVs between stats.\p"
++	.string "The memo line shows the HIDDEN\n"
++	.string "POWER type and power its IVs give.$"
++
++Hack_Text_TunerWhichMove::
++	.string "Which move should it remember?$"
++
++Hack_Text_TunerNoMoves::
++	.string "It has no moves to remember\n"
++	.string "right now.$"
++
++Hack_Text_TunerAnother::
++	.string "Anything else?$"
+diff --git a/data/specials.inc b/data/specials.inc
+index 76babfa25..784f4f5a5 100644
+--- a/data/specials.inc
++++ b/data/specials.inc
+@@ -459,6 +459,8 @@ gSpecials::
+ 	def_special Hack_BufferLevelCap
+ 	def_special Hack_StartModernTutor
+ 	def_special Hack_EndModernTutor
++	def_special Hack_StartTunerMoves
++	def_special Hack_TunerOpenSummary
+ 	def_special Hack_ChallengeMenu
+ 	def_special Hack_UseRepelAgain
+ 	def_special Hack_NuzlockeTracker
+diff --git a/include/constants/menu.h b/include/constants/menu.h
+index ac5fbc53e..88c7afd02 100644
+--- a/include/constants/menu.h
++++ b/include/constants/menu.h
+@@ -74,6 +74,7 @@
+ #define MULTICHOICE_HACK_LOWER_STAT                            67
+ #define MULTICHOICE_HACK_SETTINGS                              68
+ #define MULTICHOICE_HACK_TRADER                                69
++#define MULTICHOICE_HACK_TUNER                                 70
+ 
+ #define MULTICHOICE_NONE                                      255
+ 
+diff --git a/include/hack_version.h b/include/hack_version.h
+index 8c7d18ed0..1526e4584 100644
+--- a/include/hack_version.h
++++ b/include/hack_version.h
+@@ -3,6 +3,6 @@
+ 
+ // FireRed QoL+Hard release number, shown in the Options menu. Bump it with
+ // each release (see CHANGELOG.md in the Personal-Projects repository).
+-#define HACK_RELEASE_STRING "R24"
++#define HACK_RELEASE_STRING "R25"
+ 
+ #endif // GUARD_HACK_VERSION_H
+diff --git a/include/pokemon.h b/include/pokemon.h
+index 92e0c71e5..76a95e49f 100644
+--- a/include/pokemon.h
++++ b/include/pokemon.h
+@@ -402,6 +402,9 @@ u32 Hack_ScaleExp(u32 exp, u8 foeLevel, u8 monLevel);
+ u8 Hack_RematchLevel(u8 level);
+ u16 Hack_RematchSpecies(u16 species, u8 level);
+ bool8 Hack_IsRematchBattle(void);
++void Hack_StartTunerMoves(void);
++void Hack_StartTunerSummary(void);
++bool8 Hack_IsTunerSummary(void);
+ u8 GetLevelUpMovesBySpecies(u16 species, u16 *moves);
+ u8 GetNumberOfRelearnableMoves(struct Pokemon *mon);
+ u16 SpeciesToPokedexNum(u16 species);
+diff --git a/src/pokemon.c b/src/pokemon.c
+index 965aca058..a50d0610f 100644
+--- a/src/pokemon.c
++++ b/src/pokemon.c
+@@ -6163,16 +6163,36 @@ static u16 GetFamilyBaseSpecies(u16 species)
+ 
+ #include "data/pokemon/hack_tutor_learnsets.h"
+ 
+-static EWRAM_DATA u8 sHackModernTutor = 0;
++// Which move list the relearner screen shows, and whether the summary screen
++// allows IV/EV editing. One byte (EWRAM is nearly full): the modern tutor,
++// the team tuner's moves, or the team tuner's IV/EV editor.
++enum { HACK_TUTOR_NONE, HACK_TUTOR_MODERN, HACK_TUTOR_TUNER_MOVES, HACK_TUTOR_TUNER_SUMMARY };
++static EWRAM_DATA u8 sHackModernTutor = HACK_TUTOR_NONE;
+ 
+ void Hack_StartModernTutor(void)
+ {
+-    sHackModernTutor = TRUE;
++    sHackModernTutor = HACK_TUTOR_MODERN;
+ }
+ 
++// Also ends the team tuner's modes.
+ void Hack_EndModernTutor(void)
+ {
+-    sHackModernTutor = FALSE;
++    sHackModernTutor = HACK_TUTOR_NONE;
++}
++
++void Hack_StartTunerMoves(void)
++{
++    sHackModernTutor = HACK_TUTOR_TUNER_MOVES;
++}
++
++void Hack_StartTunerSummary(void)
++{
++    sHackModernTutor = HACK_TUTOR_TUNER_SUMMARY;
++}
++
++bool8 Hack_IsTunerSummary(void)
++{
++    return sHackModernTutor == HACK_TUTOR_TUNER_SUMMARY;
+ }
+ 
+ static u8 AddRelearnerMove(u16 *moves, u8 count, const u16 *known, u16 move);
+@@ -6221,11 +6241,45 @@ static u8 AddRelearnerMove(u16 *moves, u8 count, const u16 *known, u16 move)
+     return count + 1;
+ }
+ 
++static u8 AddEggMoves(u16 species, u16 *moves, u8 count, const u16 *known)
++{
++    u16 base = GetFamilyBaseSpecies(species), i, j;
++
++    for (i = 0; gEggMoves[i] != HACK_EGG_MOVES_TERMINATOR; i++)
++    {
++        if (gEggMoves[i] == base + HACK_EGG_MOVES_SPECIES_OFFSET)
++        {
++            for (j = i + 1; gEggMoves[j] != HACK_EGG_MOVES_TERMINATOR && gEggMoves[j] < HACK_EGG_MOVES_SPECIES_OFFSET; j++)
++                count = AddRelearnerMove(moves, count, known, gEggMoves[j]);
++            break;
++        }
++    }
++    return count;
++}
++
++// The team tuner's list: level-up moves up to the Pokemon's level, and its
++// family's egg moves.
++static u8 GetTunerRelearnerMoves(struct Pokemon *mon, u16 *moves)
++{
++    u16 known[MAX_MON_MOVES];
++    u16 species = GetMonData(mon, MON_DATA_SPECIES, NULL);
++    u8 level = GetMonData(mon, MON_DATA_LEVEL, NULL);
++    u16 i;
++    u8 count = 0;
++
++    for (i = 0; i < MAX_MON_MOVES; i++)
++        known[i] = GetMonData(mon, MON_DATA_MOVE1 + i, NULL);
++    for (i = 0; i < MAX_LEVEL_UP_MOVES && gLevelUpLearnsets[species][i] != LEVEL_UP_END; i++)
++        if ((gLevelUpLearnsets[species][i] & LEVEL_UP_MOVE_LV) <= (level << 9))
++            count = AddRelearnerMove(moves, count, known, gLevelUpLearnsets[species][i] & LEVEL_UP_MOVE_ID);
++    return AddEggMoves(species, moves, count, known);
++}
++
+ static u8 GetFullRelearnerMoves(struct Pokemon *mon, u16 *moves)
+ {
+     u16 known[MAX_MON_MOVES];
+     u16 species = GetMonData(mon, MON_DATA_SPECIES, NULL);
+-    u16 base, i, j;
++    u16 i;
+     u8 count = 0;
+ 
+     for (i = 0; i < MAX_MON_MOVES; i++)
+@@ -6234,16 +6288,7 @@ static u8 GetFullRelearnerMoves(struct Pokemon *mon, u16 *moves)
+     for (i = 0; i < MAX_LEVEL_UP_MOVES && gLevelUpLearnsets[species][i] != LEVEL_UP_END; i++)
+         count = AddRelearnerMove(moves, count, known, gLevelUpLearnsets[species][i] & LEVEL_UP_MOVE_ID);
+ 
+-    base = GetFamilyBaseSpecies(species);
+-    for (i = 0; gEggMoves[i] != HACK_EGG_MOVES_TERMINATOR; i++)
+-    {
+-        if (gEggMoves[i] == base + HACK_EGG_MOVES_SPECIES_OFFSET)
+-        {
+-            for (j = i + 1; gEggMoves[j] != HACK_EGG_MOVES_TERMINATOR && gEggMoves[j] < HACK_EGG_MOVES_SPECIES_OFFSET; j++)
+-                count = AddRelearnerMove(moves, count, known, gEggMoves[j]);
+-            break;
+-        }
+-    }
++    count = AddEggMoves(species, moves, count, known);
+ 
+     for (i = 0; i < NUM_TECHNICAL_MACHINES + NUM_HIDDEN_MACHINES; i++)
+         if (CanMonLearnTMHM(mon, i))
+@@ -6272,10 +6317,12 @@ u8 GetMoveRelearnerMoves(struct Pokemon *mon, u16 *moves)
+     u8 level = GetMonData(mon, MON_DATA_LEVEL, NULL);
+     int i, j, k;
+ 
+-    if (sHackModernTutor)
++    if (sHackModernTutor == HACK_TUTOR_MODERN)
+         return Hack_ModernTutorList(mon, moves);
+     if (FlagGet(FLAG_SYS_GAME_CLEAR))
+         return GetFullRelearnerMoves(mon, moves);
++    if (sHackModernTutor == HACK_TUTOR_TUNER_MOVES)
++        return GetTunerRelearnerMoves(mon, moves);
+ 
+     for (i = 0; i < MAX_MON_MOVES; i++)
+         learnedMoves[i] = GetMonData(mon, MON_DATA_MOVE1 + i, NULL);
+@@ -6331,7 +6378,7 @@ u8 GetNumberOfRelearnableMoves(struct Pokemon *mon)
+     if (species == SPECIES_EGG)
+         return 0;
+ 
+-    if (sHackModernTutor)
++    if (sHackModernTutor == HACK_TUTOR_MODERN)
+     {
+         u16 tutorMoves[MAX_RELEARNER_MOVES];
+         return Hack_ModernTutorList(mon, tutorMoves);
+@@ -6341,6 +6388,11 @@ u8 GetNumberOfRelearnableMoves(struct Pokemon *mon)
+         u16 fullMoves[MAX_RELEARNER_MOVES];
+         return GetFullRelearnerMoves(mon, fullMoves);
+     }
++    if (sHackModernTutor == HACK_TUTOR_TUNER_MOVES)
++    {
++        u16 tunerMoves[MAX_RELEARNER_MOVES];
++        return GetTunerRelearnerMoves(mon, tunerMoves);
++    }
+ 
+     for (i = 0; i < MAX_MON_MOVES; i++)
+         learnedMoves[i] = GetMonData(mon, MON_DATA_MOVE1 + i, NULL);
+diff --git a/src/pokemon_summary_screen.c b/src/pokemon_summary_screen.c
+index ff4945387..19ca4468c 100644
+--- a/src/pokemon_summary_screen.c
++++ b/src/pokemon_summary_screen.c
+@@ -7,6 +7,7 @@
+ #include "menu_helpers.h"
+ #include "link.h"
+ #include "overworld.h"
++#include "field_fadetransition.h"
+ #include "constants/songs.h"
+ #include "strings.h"
+ #include "new_menu_helpers.h"
+@@ -1051,7 +1052,8 @@ void ShowPokemonSummaryScreen(struct Pokemon * party, u8 cursorPos, u8 lastIdx,
+     if (sMonSummaryScreen->isBadEgg == TRUE)
+         sMonSummaryScreen->isEgg = TRUE;
+ 
+-    sMonSummaryScreen->lastPageFlipDirection = 0xff;
++    // FireRed QoL+Hard: from the team tuner, flip to the skills (IV/EV) page at once
++    sMonSummaryScreen->lastPageFlipDirection = Hack_IsTunerSummary() ? 1 : 0xff;
+     SetMainCallback2(CB2_SetUpPSS);
+ }
+ 
+@@ -5268,8 +5270,12 @@ static EWRAM_DATA struct {
+ 
+ static void Task_InputHandler_IvEvEdit(u8 taskId);
+ 
++// FireRed QoL+Hard: IVs and EVs are edited only through the team tuner in
++// Pokemon Centers, which opens this screen in its tuner mode.
+ static bool8 IvEvEdit_IsAllowed(void)
+ {
++    if (!Hack_IsTunerSummary())
++        return FALSE;
+     if (sMonSummaryScreen->isEgg || sMonSummaryScreen->isEnemyParty || gMain.inBattle)
+         return FALSE;
+     if (sMonSummaryScreen->mode != PSS_MODE_NORMAL && sMonSummaryScreen->mode != PSS_MODE_BOX)
+@@ -5475,3 +5481,13 @@ static void Task_InputHandler_IvEvEdit(u8 taskId)
+     PlaySE(SE_SELECT);
+     IvEvEdit_Draw();
+ }
++
++// FireRed QoL+Hard: the team tuner's IV/EV option. Opens the summary of
++// party Pokemon gSpecialVar_0x8004 on its skills page, with IV/EV editing on
++// (START). The script fades out first and waits; Hack_EndModernTutor ends the mode.
++void Hack_TunerOpenSummary(void)
++{
++    Hack_StartTunerSummary();
++    ShowPokemonSummaryScreen(gPlayerParty, gSpecialVar_0x8004, gPlayerPartyCount - 1, CB2_ReturnToField, PSS_MODE_NORMAL);
++    gFieldCallback = FieldCB_ContinueScriptHandleMusic;
++}
+diff --git a/src/script_menu.c b/src/script_menu.c
+index 3416f38b5..3e757c4cb 100644
+--- a/src/script_menu.c
++++ b/src/script_menu.c
+@@ -535,6 +535,19 @@ static const struct MenuAction sMultichoiceList_HackTrader[] = {
+     { gOtherText_Exit }
+ };
+ 
++static const u8 sText_HackTunerNature[] = _("NATURE");
++static const u8 sText_HackTunerAbility[] = _("ABILITY");
++static const u8 sText_HackTunerIvEv[] = _("IVs / EVs");
++static const u8 sText_HackTunerMoves[] = _("MOVES");
++
++static const struct MenuAction sMultichoiceList_HackTuner[] = {
++    { sText_HackTunerNature },
++    { sText_HackTunerAbility },
++    { sText_HackTunerIvEv },
++    { sText_HackTunerMoves },
++    { gOtherText_Exit }
++};
++
+ // Order matches the nature table: Atk, Def, Spe, SpA, SpD.
+ static const struct MenuAction sMultichoiceList_HackStats[] = {
+     { sText_HackAttack },
+@@ -620,6 +633,7 @@ static const struct MultichoiceListStruct sMultichoiceLists[] = {
+     [MULTICHOICE_HACK_LOWER_STAT]                            = MULTICHOICE(sMultichoiceList_HackStats),
+     [MULTICHOICE_HACK_SETTINGS]                              = MULTICHOICE(sMultichoiceList_HackSettings),
+     [MULTICHOICE_HACK_TRADER]                                = MULTICHOICE(sMultichoiceList_HackTrader),
++    [MULTICHOICE_HACK_TUNER]                                 = MULTICHOICE(sMultichoiceList_HackTuner),
+ };
+ 
+ // From Cool to Berries goes unused
+diff --git a/tools/hack/playtest/playtest.py b/tools/hack/playtest/playtest.py
+index 1a4ef6ccd..f5cd1d3f9 100644
+--- a/tools/hack/playtest/playtest.py
++++ b/tools/hack/playtest/playtest.py
+@@ -28,6 +28,8 @@ presses, then reads the save block to confirm the milestone happened:
+   nuzlocke_exhibition  Nuzlocke: losing to a peak trainer doesn't (exhibition battle)
+   nuzlocke_poison  Nuzlocke: a field-poison black-out after a Trainer Tower loss still ends the run
+   exp_share   Party Exp. Share: the Pokemon that didn't battle levels up too
++  tuner_*     the team tuner in the Viridian Pokemon Center: a nature, an egg move, an IV
++  summary_no_edit  the ordinary summary screen no longer edits IVs/EVs (the tuner does)
+   vr_rematch  the VS Seeker in Victory Road: Naomi's rematch team (Lv. 56 Persian)
+   brock       Brock's real gym script: battle won, Boulder Badge awarded
+ 
+@@ -87,6 +89,7 @@ def mash(n, wait=120):
+     return "".join(f"press A 6\nwait {wait}\n" for _ in range(n))
+ 
+ 
++TUNER_TALK = "wait 150\npress U 2\nwait 30\npress A 6\nwait 120\npress A 6\nwait 90\n"  # face the tuner, past his intro
+ TALK_LEFT = "wait 120\npress L 2\nwait 30\npress A 6\nwait 300\n"
+ CHECKS = {
+     "boot": dict(
+@@ -251,6 +254,40 @@ CHECKS = {
+                   "patch": [gentleman("\tsetwildbattle SPECIES_RATTATA, 20\n\tdowildbattle")]},
+         body=TALK_LEFT + mash(30, 90),
+         expect=[("level_min", 1, 6), ("level", 0, 40)]),
++    "tuner_nature": dict(
++        # The team tuner (Viridian Pokemon Center): raise Attack, lower Sp. Atk -> Adamant (nature 3).
++        scenario={"party": [["BULBASAUR", 5, ["TACKLE"]]], "warp": ["MAP_VIRIDIAN_CITY_POKEMON_CENTER_1F", 8, 4]},
++        body=(TUNER_TALK + "press A 6\nwait 90\npress A 6\nwait 150\npress A 6\nwait 150\n"   # NATURE, which mon, pick it
++              + "press A 6\nwait 90\n"                                                          # raise: ATTACK
++              + "press D 6\nwait 15\npress D 6\nwait 15\npress D 6\nwait 15\npress A 6\nwait 200\n"  # lower: SP. ATK
++              + "press A 6\nwait 90\npress B 6\nwait 90\n" + mash(3)),
++        expect=[("nature", 0, 3)]),
++    "tuner_moves": dict(
++        # The tuner's MOVES: a Lv. 5 Bulbasaur that knows all its level-up moves gets
++        # its first egg move, Light Screen.
++        scenario={"party": [["BULBASAUR", 5, ["TACKLE", "GROWL", "VINE_WHIP"]]], "warp": ["MAP_VIRIDIAN_CITY_POKEMON_CENTER_1F", 8, 4]},
++        body=(TUNER_TALK + "press D 6\nwait 15\npress D 6\nwait 15\npress D 6\nwait 15\npress A 6\nwait 90\n"
++              + "press A 6\nwait 150\npress A 6\nwait 150\npress A 6\nwait 150\n"   # which mon, pick it, which move
++              + "press A 6\nwait 90\npress A 6\nwait 90\n" + mash(4, 90) + "press B 6\nwait 90\n" + mash(3)),
++        expect=[("knows_move", (0, "MOVE_LIGHT_SCREEN"), 1)]),
++    "tuner_ivs": dict(
++        # The tuner's IVs/EVs: the summary opens on the skills page; START, raise the
++        # HP IV from 10 by five, START saves.
++        scenario={"party": [["BULBASAUR", 5, ["TACKLE"]]], "warp": ["MAP_VIRIDIAN_CITY_POKEMON_CENTER_1F", 8, 4],
++                  "code": ["{ u8 iv = 10; SetMonData(&gPlayerParty[0], MON_DATA_HP_IV, &iv); }"]},
++        body=(TUNER_TALK + "press D 6\nwait 15\npress D 6\nwait 15\npress A 6\nwait 90\n"
++              + "press A 6\nwait 60\npress A 6\nwait 60\npress A 6\nwait 90\npress A 6\nwait 150\npress A 6\nwait 300\n"  # how-to, which mon, pick
++              + "press S 6\nwait 60\n" + "press R 6\nwait 20\n" * 5 + "shot tuner_ivs_editing\npress S 6\nwait 60\nshot tuner_ivs_editor\n"
++              + "press B 6\nwait 200\npress B 6\nwait 90\n" + mash(3)),
++        expect=[("iv", (0, 0), 15)]),
++    "summary_no_edit": dict(
++        # Tuner only: START on the ordinary summary's skills page edits nothing.
++        scenario={"party": [["BULBASAUR", 5, ["TACKLE"]]], "warp": VIRIDIAN,
++                  "code": ["{ u8 iv = 10; SetMonData(&gPlayerParty[0], MON_DATA_HP_IV, &iv); }"]},
++        body=("wait 150\npress S 6\nwait 60\npress A 6\nwait 150\npress A 6\nwait 60\npress A 6\nwait 150\n"  # Start, POKeMON, mon, SUMMARY
++              + "press R 6\nwait 60\npress S 6\nwait 60\n" + "press R 6\nwait 20\n" * 5 + "press S 6\nwait 60\nshot summary_no_edit_skills\n"
++              + "press B 6\nwait 150\npress B 6\nwait 90\npress B 6\nwait 90\n"),
++        expect=[("iv", (0, 0), 10)]),
+     "vr_rematch": dict(
+         # The real VS Seeker flow in Victory Road: use it, then challenge Naomi.
+         scenario={"party": [["MEWTWO", 70, ["PSYCHIC"]]], "items": [["VS_SEEKER", 1]],
+@@ -284,6 +321,7 @@ def build(name, cfg, workdir):
+                         f"SetMonData(&gPlayerParty[{i}], MON_DATA_PP1 + {j}, &gBattleMoves[mv].pp);")
+     for it, n in cfg.get("items", []):
+         code.append(f"        AddBagItem(ITEM_{it}, {n});")
++    code += ["        " + c for c in cfg.get("code", [])]
+     code.append("        FlagSet(FLAG_SYS_POKEMON_GET);")
+     code += [f"        FlagSet({f});" for f in cfg.get("set", [])]
+     if "tower" in cfg:
+@@ -327,6 +365,22 @@ for n, v in re.findall(r"#define (ITEM_\w+)\s+(ITEM_\w+)", read("include/constan
+         ITEMS[n] = ITEMS[v]
+ 
+ 
++MOVES = {n: int(v) for n, v in re.findall(r"#define (MOVE_\w+)\s+(\d+)\n", read("include/constants/moves.h"))}
++SUB_ORDER = ["GAEM", "GAME", "GEAM", "GEMA", "GMAE", "GMEA", "AGEM", "AGME", "AEGM", "AEMG", "AMGE", "AMEG",
++             "EGAM", "EGMA", "EAGM", "EAMG", "EMGA", "EMAG", "MGAE", "MGEA", "MAGE", "MAEG", "MEGA", "MEAG"]
++
++
++def mon_substructs(party, slot):
++    """Decrypt a party Pokemon's four substructures (Growth, Attacks, EVs, Misc)."""
++    base = 100 * slot
++    pers = int.from_bytes(party[base:base + 4], "little")
++    key = pers ^ int.from_bytes(party[base + 4:base + 8], "little")
++    data = b"".join((int.from_bytes(party[base + 0x20 + 4 * i:base + 0x24 + 4 * i], "little") ^ key).to_bytes(4, "little")
++                    for i in range(12))
++    order = SUB_ORDER[pers % 24]
++    return pers, {order[i]: data[12 * i:12 * i + 12] for i in range(4)}
++
++
+ def species_id(name, depth=0):
+     v = dict(re.findall(r"#define (SPECIES_\w+)\s+([^/\n]+)", read("include/constants/species.h")))[name].strip()
+     return int(v, 0) if re.fullmatch(r"(0x[0-9A-Fa-f]+|\d+)", v) else species_id(v, depth + 1)
+@@ -388,6 +442,14 @@ def check(name, spec, workdir, outdir):
+         elif kind == "level_min":
+             lvl = r["party"][100 * what + 0x54]
+             got = want if lvl >= want else lvl
++        elif kind == "knows_move":
++            _, sub = mon_substructs(r["party"], what[0])
++            got = int(MOVES[what[1]] in [int.from_bytes(sub["A"][2 * i:2 * i + 2], "little") for i in range(4)])
++        elif kind == "nature":
++            got = mon_substructs(r["party"], what)[0] % 25
++        elif kind == "iv":
++            _, sub = mon_substructs(r["party"], what[0])
++            got = (int.from_bytes(sub["M"][4:8], "little") >> (5 * what[1])) & 31
+         elif kind == "alive":
+             got = int((r["party"][100 * what + 0x56] | (r["party"][100 * what + 0x57] << 8)) > 0)
+         elif kind == "party_count":
+-- 
+2.43.0
+

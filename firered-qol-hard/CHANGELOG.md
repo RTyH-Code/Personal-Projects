@@ -8,6 +8,27 @@ made it, so you can see exactly what changed.
 previous release keeps working. In short, saves made on **release 7 or later**
 carry over to the current release. Older saves need a new game.
 
+## Release 25 (2026-12-05)
+Pull requests: [#81](https://github.com/RTyH-Code/Personal-Projects/pull/81)
+
+- **Team tuner:** a scientist beside the nurse in every Pokémon Center (all
+  19), free from the start and as often as you like. Pick what to tune,
+  then the Pokémon:
+  - **Nature:** the stat to raise and the stat to lower.
+  - **Ability:** any ability its species can have, hidden ones included.
+  - **IVs / EVs:** opens its stats page; press START to set IVs and move
+    EVs between stats. The memo line shows Hidden Power's type and power.
+  - **Moves:** level-up moves up to its level and its egg moves. Once
+    you're Champion, everything it can learn.
+- **IV/EV editing moves to the tuner:** START on the ordinary summary
+  screen no longer opens the editor.
+- The Indigo Plateau coach and the Two Island Move Maniac are unchanged.
+- **Text fix:** the coach says "X's nature is now Adamant!" instead of
+  "a ADAMANT nature".
+- **Automated playtest:** now 30 checks, adding a nature, an egg move and
+  an IV set at the tuner, and the ordinary summary screen not editing.
+- **Saves:** release 24 saves carry over.
+
 ## Release 24 (2026-11-09)
 Pull requests: [#51](https://github.com/RTyH-Code/Personal-Projects/pull/51)
 
