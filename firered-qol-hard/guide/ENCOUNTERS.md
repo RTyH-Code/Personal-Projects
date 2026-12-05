@@ -2,7 +2,7 @@
 
 Every FireRed encounter table. Percentages are the chance per encounter; **★** marks a Pokémon that wasn't in that spot in the original FireRed.
 
-Altering Cave uses one mixed table (the Mystery Gift tables aren't used). Tanoby Chambers only have Unown.
+Altering Cave uses one mixed table (the Mystery Gift tables aren't used). Tanoby Chambers only have Unown; each chamber's letters are equally likely: Monean A, ? (50% each); Liptoo C, D, H, U, O (20% each); Weepth N, S, I, E (25% each); Dilford P, L, J, R, Q (20% each); Scufib Y, T, G, F, K (20% each); Rixy V, W, X, M, B (20% each); Viapois Z, ! (50% each).
 
 ## Contents
 

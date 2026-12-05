@@ -304,6 +304,19 @@ def encounter_rows(e):
     return rows
 
 
+def unown_letters():
+    """Each Tanoby chamber's Unown letters, from the table in wild_encounter.c."""
+    table = re.search(r"sUnownChamberLetters\[\]\[[^]]*\] = \{(.*?)\n\};", read("src/wild_encounter.c"), re.S).group(1)
+    names = ["Monean", "Liptoo", "Weepth", "Dilford", "Scufib", "Rixy", "Viapois"]
+    sym = lambda n: chr(ord("A") + n) if n < 26 else "!?"[n - 26]
+    parts = []
+    for name, row in zip(names, re.findall(r"\{([^}]*)\}", table)):
+        nums = [int(x) for x in row.split(",") if x.strip()]
+        letters = [sym(n) for n in nums[1:1 + nums[0]]]
+        parts.append(f"{name} {', '.join(letters)} ({100 // len(letters)}% each)")
+    return "each chamber's letters are equally likely: " + "; ".join(parts)
+
+
 def write_encounters():
     cur = fr_tables(json.loads(read("src/data/wild_encounters.json")))
     old = fr_tables(json.loads(vanilla("src/data/wild_encounters.json")))
@@ -312,7 +325,7 @@ def write_encounters():
            "Every FireRed encounter table. Percentages are the chance per encounter; "
            "**★** marks a Pokémon that wasn't in that spot in the original FireRed.", "",
            "Altering Cave uses one mixed table (the Mystery Gift tables aren't used). "
-           "Tanoby Chambers only have Unown.", ""]
+           "Tanoby Chambers only have Unown; " + unown_letters() + ".", ""]
     out += ["## Contents", ""] + [f"- [{map_name(k)}](#{anchor(map_name(k))})" for k in order] + [""]
     for k in order:
         out += [f"## {map_name(k)}", "", "| Method | Pokémon | Levels | Chance |", "|---|---|---|---|"]

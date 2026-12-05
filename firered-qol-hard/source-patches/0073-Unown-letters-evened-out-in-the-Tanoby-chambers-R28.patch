@@ -1,0 +1,139 @@
+From 68000d2bdd98955fb6c6de1d77db64b9577dec28 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 5 Dec 2026 16:08:34 +0000
+Subject: [PATCH] Unown letters evened out in the Tanoby chambers (R28)
+
+- Each chamber keeps its letters, but picks one evenly at random instead
+  of by grass slot (where ? and ! were 1% slots). Monean is now A or ?
+  at 50% each (sampled in the emulator: 15 A, 9 ? in 24 encounters).
+- Spoiler guide: the Encounters page lists each chamber's letters.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01JQmLEZftLdDmGYX3wiQ71G
+---
+ HACK_NOTES.md               | 14 ++++++++++++++
+ include/hack_version.h      |  2 +-
+ src/wild_encounter.c        | 29 +++++++++++++----------------
+ tools/hack/spoiler_guide.py | 15 ++++++++++++++-
+ 4 files changed, 42 insertions(+), 18 deletions(-)
+
+diff --git a/HACK_NOTES.md b/HACK_NOTES.md
+index 9b1b1532a..22bccd272 100644
+--- a/HACK_NOTES.md
++++ b/HACK_NOTES.md
+@@ -20,6 +20,20 @@ A quality-of-life, modernization and difficulty hack built on the pret/pokefirer
+   steps instead of half the time. Losses are unchanged. Friendship
+   evolutions (Golbat, Chansey, Pichu, Cleffa, Igglybuff, Togepi and
+   Azurill) come much sooner.
++- **Unown letters are evened out:** each Tanoby chamber keeps its letters,
++  but every letter in it is equally likely. The original tied letters to
++  grass slots, so ? and ! were 1% finds. Now:
++
++  | Chamber | Letters (each equally likely) |
++  |---|---|
++  | Monean | A, ? |
++  | Liptoo | C, D, H, U, O |
++  | Weepth | N, S, I, E |
++  | Dilford | P, L, J, R, Q |
++  | Scufib | Y, T, G, F, K |
++  | Rixy | V, W, X, M, B |
++  | Viapois | Z, ! |
++
+ - **Faster breeding:** two Pokémon that can breed always have an egg after
+   256 steps (it was a 20–70% chance each time), and eggs hatch in about
+   half the steps.
+diff --git a/include/hack_version.h b/include/hack_version.h
+index 8e27f574b..430ab863e 100644
+--- a/include/hack_version.h
++++ b/include/hack_version.h
+@@ -3,6 +3,6 @@
+ 
+ // FireRed QoL+Hard release number, shown in the Options menu. Bump it with
+ // each release (see CHANGELOG.md in the Personal-Projects repository).
+-#define HACK_RELEASE_STRING "R27"
++#define HACK_RELEASE_STRING "R28"
+ 
+ #endif // GUARD_HACK_VERSION_H
+diff --git a/src/wild_encounter.c b/src/wild_encounter.c
+index fa358c028..2b7c63e56 100644
+--- a/src/wild_encounter.c
++++ b/src/wild_encounter.c
+@@ -46,21 +46,18 @@ static void AddToWildEncounterRateBuff(u8 encouterRate);
+ 
+ #include "data/wild_encounters.h"
+ 
+-static const u8 sUnownLetterSlots[][LAND_WILD_COUNT] = {
+-  //  A   A   A   A   A   A   A   A   A   A   A   ?
+-    { 0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0, 27},
+-  //  C   C   C   D   D   D   H   H   H   U   U   O
+-    { 2,  2,  2,  3,  3,  3,  7,  7,  7, 20, 20, 14},
+-  //  N   N   N   N   S   S   S   S   I   I   E   E
+-    {13, 13, 13, 13, 18, 18, 18, 18,  8,  8,  4,  4},
+-  //  P   P   L   L   J   J   R   R   R   Q   Q   Q
+-    {15, 15, 11, 11,  9,  9, 17, 17, 17, 16, 16, 16},
+-  //  Y   Y   T   T   G   G   G   F   F   F   K   K
+-    {24, 24, 19, 19,  6,  6,  6,  5,  5,  5, 10, 10},
+-  //  V   V   V   W   W   W   X   X   M   M   B   B
+-    {21, 21, 21, 22, 22, 22, 23, 23, 12, 12,  1,  1},
+-  //  Z   Z   Z   Z   Z   Z   Z   Z   Z   Z   Z   !
+-    {25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 26},
++// FireRed QoL+Hard: each Tanoby chamber keeps its letters, but every letter in
++// it is equally likely (the original tied letters to grass slots with 1-20%
++// odds, so ? and ! were 1%). Letter numbers: A = 0 ... Z = 25, ! = 26, ? = 27.
++#define UNOWN_LETTERS_PER_CHAMBER 5
++static const u8 sUnownChamberLetters[][UNOWN_LETTERS_PER_CHAMBER + 1] = {
++    {2,  0, 27},              // A ?
++    {5,  2,  3,  7, 20, 14},  // C D H U O
++    {4, 13, 18,  8,  4},      // N S I E
++    {5, 15, 11,  9, 17, 16},  // P L J R Q
++    {5, 24, 19,  6,  5, 10},  // Y T G F K
++    {5, 21, 22, 23, 12,  1},  // V W X M B
++    {2, 25, 26},              // Z !
+ };
+ 
+ void DisableWildEncounters(bool8 state)
+@@ -235,7 +232,7 @@ static void GenerateWildMon(u16 species, u8 level, u8 slot)
+     else
+     {
+         chamber = gSaveBlock1Ptr->location.mapNum - MAP_NUM(MAP_SEVEN_ISLAND_TANOBY_RUINS_MONEAN_CHAMBER);
+-        personality = GenerateUnownPersonalityByLetter(sUnownLetterSlots[chamber][slot]);
++        personality = GenerateUnownPersonalityByLetter(sUnownChamberLetters[chamber][1 + Random() % sUnownChamberLetters[chamber][0]]);
+         CreateMon(&gEnemyParty[0], species, level, USE_RANDOM_IVS, TRUE, personality, FALSE, 0);
+     }
+ }
+diff --git a/tools/hack/spoiler_guide.py b/tools/hack/spoiler_guide.py
+index 6d9db6a4b..d4d3a78f2 100644
+--- a/tools/hack/spoiler_guide.py
++++ b/tools/hack/spoiler_guide.py
+@@ -304,6 +304,19 @@ def encounter_rows(e):
+     return rows
+ 
+ 
++def unown_letters():
++    """Each Tanoby chamber's Unown letters, from the table in wild_encounter.c."""
++    table = re.search(r"sUnownChamberLetters\[\]\[[^]]*\] = \{(.*?)\n\};", read("src/wild_encounter.c"), re.S).group(1)
++    names = ["Monean", "Liptoo", "Weepth", "Dilford", "Scufib", "Rixy", "Viapois"]
++    sym = lambda n: chr(ord("A") + n) if n < 26 else "!?"[n - 26]
++    parts = []
++    for name, row in zip(names, re.findall(r"\{([^}]*)\}", table)):
++        nums = [int(x) for x in row.split(",") if x.strip()]
++        letters = [sym(n) for n in nums[1:1 + nums[0]]]
++        parts.append(f"{name} {', '.join(letters)} ({100 // len(letters)}% each)")
++    return "each chamber's letters are equally likely: " + "; ".join(parts)
++
++
+ def write_encounters():
+     cur = fr_tables(json.loads(read("src/data/wild_encounters.json")))
+     old = fr_tables(json.loads(vanilla("src/data/wild_encounters.json")))
+@@ -312,7 +325,7 @@ def write_encounters():
+            "Every FireRed encounter table. Percentages are the chance per encounter; "
+            "**★** marks a Pokémon that wasn't in that spot in the original FireRed.", "",
+            "Altering Cave uses one mixed table (the Mystery Gift tables aren't used). "
+-           "Tanoby Chambers only have Unown.", ""]
++           "Tanoby Chambers only have Unown; " + unown_letters() + ".", ""]
+     out += ["## Contents", ""] + [f"- [{map_name(k)}](#{anchor(map_name(k))})" for k in order] + [""]
+     for k in order:
+         out += [f"## {map_name(k)}", "", "| Method | Pokémon | Levels | Chance |", "|---|---|---|---|"]
+-- 
+2.43.0
+
