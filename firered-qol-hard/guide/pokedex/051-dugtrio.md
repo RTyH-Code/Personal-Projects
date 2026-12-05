@@ -58,7 +58,7 @@ Height 0.7 m (2′04″) · Weight 33.3 kg (73.4 lbs)
 
 ## Where to find it
 
-- **Diglett's Cave B1F**: Grass / cave Lv 29–31 (5%)
+- **Diglett's Cave B1F**: Grass / cave Lv 27–28 (5%)
 - Evolve [Diglett](050-diglett.md)
 
 ## Moves
