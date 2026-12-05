@@ -72,9 +72,10 @@ boss in place of its least useful move (Nuzlocke.tune), with the IVs the tuner s
 useful of its abilities, hidden ones too (a rough score: ABILITY_VALUE, and ABSORB against the boss's move types).
 And the nature that does most against the boss's team (patch 0060, tools/hack/tuner_natures.py).
 
---postgame goes on past the Champion (POSTGAME): the eight Kanto leaders, Blue, the Elite Four's second round and
-Lance's, and Red, each at its top level, with Kanto's areas met before each as the Kanto team sets (team_sets.kanto)
-allow. With --dead-from a log of runs that stopped at Lance, and --from Surge, it carries on the runs that became
+--postgame goes on past the Champion (POSTGAME): the seven Kanto leaders, Blue, the Elite Four's second round and
+Lance's, and Red, each at its top level. Every Kanto area is met on arriving in Vermilion, before any Kanto fight (a
+player can go round all of Kanto first; only Misty waits on the Power Plant's errand, whose areas are open too), and
+the leaders are fought in the order the drafted team does best against (pick_gym), Blue once all seven are beaten. With --dead-from a log of runs that stopped at Lance, and --from Surge, it carries on the runs that became
 Champion with the box each had left.
 
 Between bosses, the rivals, the executives and the trainers on the routes are not played, so the runs are kinder
@@ -104,13 +105,19 @@ FIGHTS = [("Falkner", 20, "falkner_v2"), ("Bugsy", 21, "bugsy_v2"), ("Whitney", 
           ("Pryce", 32, "pryce_v2"), ("Clair", 35, "clair_v2"), ("Will", 245, "elite_four_v2"),
           ("Koga", 247, "elite_four_v2"), ("Bruno", 418, "elite_four_v2"), ("Karen", 246, "elite_four_v2"),
           ("Lance", 244, "elite_four_v2")]
-# after the Champion (--postgame): the eight Kanto leaders in the order the story bot takes them from Vermilion,
-# Blue, the Elite Four's second round and Lance's, then Red, with the Kanto team sets' places, ways and TMs
-POSTGAME = [("Surge", 255, "surge"), ("Sabrina", 258, "sabrina"), ("Erika", 256, "erika"), ("Misty", 254, "misty"),
-            ("Janine", 257, "janine"), ("Brock", 253, "brock"), ("Blaine", 259, "blaine"), ("Blue", 261, "blue"),
+# after the Champion (--postgame): the seven Kanto leaders, Blue once they are beaten, the Elite Four's second round
+# and Lance's, then Red. From Vermilion on nearly all of Kanto is open (the Power Plant's errand comes before Misty,
+# and its areas are open too), so a player can go round catching before any fight: every Kanto area is met before
+# the first Kanto leader (the set kanto_open: all of Kanto's places and TMs), and the leaders are fought in the order
+# the player has the most answers for (pick_gym). The order below is only the list they are picked from
+POSTGAME = [("Surge", 255, "kanto_open"), ("Sabrina", 258, "kanto_open"), ("Erika", 256, "kanto_open"),
+            ("Misty", 254, "kanto_open"), ("Janine", 257, "kanto_open"), ("Brock", 253, "kanto_open"),
+            ("Blaine", 259, "kanto_open"), ("Blue", 261, "kanto_open"),
             ("Will 2", 702, "elite_four_2"), ("Koga 2", 703, "elite_four_2"), ("Bruno 2", 704, "elite_four_2"),
             ("Karen 2", 705, "elite_four_2"), ("Lance 2", 701, "elite_four_2"), ("Red", 260, "red")]
 CHAMPION = "Lance"
+KANTO_GYMS = ["Surge", "Sabrina", "Erika", "Misty", "Janine", "Brock", "Blaine"]
+team_sets.SETS["kanto_open"] = team_sets.kanto(64, 8, "VIRIDIAN_K", team_sets.SETS["surge"]["team"])
 if "--postgame" in sys.argv:
     FIGHTS = FIGHTS + POSTGAME
 GIFTS = [("TOGEPI", "Bugsy"), ("EEVEE", "Morty"), ("SHUCKLE", "Jasmine"), ("DRATINI", "Will")]
@@ -561,6 +568,23 @@ def buy_tms(nz, box, fight, spec, level, shop):
     return dict(spec, tms=list(spec["tms"]) + bought), bought
 
 
+def pick_gym(nz, alive, gyms, badges, args):
+    """Which Kanto leader to take on next: the one the team drafted against each does best against, by the draft's
+    score (the team's best answer to each of the leader's Pokemon, damage out over damage in), as a player who has
+    read the leaders' teams would go where they have the most answers first."""
+    spec = dict(team_sets.SETS["kanto_open"], badges=badges)
+    if args.tuner:
+        spec = dict(spec, tms=list(spec["tms"]) + ["HIDDEN_POWER"])
+    scores = {}
+    for g in gyms:
+        level = args.cap or level_cap(nz, g)
+        team, _ = nz.draft(alive, g, spec, level)
+        scores[g] = nz.team_score(team, g, spec, level) if team else 0
+    best = max(gyms, key=lambda g: scores[g])
+    print("  next Kanto leader: %s (%s)" % (best, ", ".join("%s %.1f" % (g, scores[g]) for g in gyms)), flush=True)
+    return best
+
+
 def level_cap(nz, fight):
     return max(f["level"] for f in nz.bosses[fight])
 
@@ -682,7 +706,20 @@ def fight_runs(nz, args):
         start, run = nz.roll(seed, gifts=not args.no_gifts, catch_all=args.catch_all, starter=args.starter)
         dead = set()               # evolution lines lost
         names = [f for f, _, _ in FIGHTS]
-        for fight, box, _ in run:
+        boxes = {f: b for f, b, _ in run}
+        pending = [f for f, _, _ in run]
+        kanto_badges = 0
+        while pending:
+            fight = pending.pop(0)
+            box = boxes[fight]
+            if fight in KANTO_GYMS and not args.only:   # the leader the player has the most answers for
+                left = [fight] + [f for f in pending if f in KANTO_GYMS]
+                alive_now = [n for n in box if nz.base(n) not in dead]
+                if args.dead_from and seed not in carried:
+                    prev = earlier.get(seed, [])
+                    alive_now = [n for n in box if nz.base(n) not in set(nz.base(x) for e in prev for x in e["deaths"])]
+                fight = pick_gym(nz, alive_now, left, 8 + kanto_badges, args)
+                pending = [f for f in left if f != fight] + [f for f in pending if f not in left]
             if args.start and names.index(fight) < names.index(args.start):
                 continue
             if args.only and fight not in args.only.split(","):
@@ -702,6 +739,8 @@ def fight_runs(nz, args):
             trainer = dict((f, tid) for f, tid, _ in FIGHTS)[fight]
             alive = [n for n in box if nz.base(n) not in dead]
             spec = team_sets.SETS[sets[fight]]
+            if sets[fight] == "kanto_open":     # a badge more for each Kanto leader beaten
+                spec = dict(spec, badges=8 + kanto_badges)
             level = args.cap or level_cap(nz, fight)
             if args.tuner:      # TM10 Hidden Power from the Violet City Mart (tuner_extras.py), before Falkner
                 spec = dict(spec, tms=list(spec["tms"]) + ["HIDDEN_POWER"])
@@ -751,6 +790,8 @@ def fight_runs(nz, args):
             log.flush()
             print("seed %d %-8s %-5s team %s; lost %s" % (seed, fight, result, ", ".join(n.title() for n in team),
                                                            ", ".join(n.title() for n in deaths) or "none"), flush=True)
+            if result == "won" and sets[fight] == "kanto_open":
+                kanto_badges += 1
             if result != "won" and not args.fresh:
                 break
     log.close()
