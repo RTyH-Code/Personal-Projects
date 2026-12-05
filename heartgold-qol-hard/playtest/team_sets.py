@@ -361,6 +361,7 @@ LEVEL_EVOS = {"EVO_LEVEL", "EVO_LEVEL_DAY", "EVO_LEVEL_NIGHT", "EVO_LEVEL_MALE",
               "EVO_LEVEL_ATK_GT_DEF", "EVO_LEVEL_ATK_EQ_DEF", "EVO_LEVEL_ATK_LT_DEF", "EVO_LEVEL_PID_LO",
               "EVO_LEVEL_PID_HI", "EVO_LEVEL_NINJASK"}
 FREE_EVOS = {"EVO_FRIENDSHIP", "EVO_FRIENDSHIP_DAY", "EVO_FRIENDSHIP_NIGHT", "EVO_HAS_MOVE"}
+MOVE_EVOS = {"EVO_HAS_MOVE_TYPE"}     # knowing a move of a type (Eevee: a Fairy move, for Sylveon)
 ITEM_EVOS = {"EVO_STONE", "EVO_STONE_MALE", "EVO_STONE_FEMALE", "EVO_ITEM_DAY", "EVO_ITEM_NIGHT"}
 EV_TOTAL = {0: 128, 1: 192, 2: 256, 3: 320, 4: 384, 5: 448}       # by badges held; 510 from 6 badges on
 # for measuring how much a boss's IVs and EVs are worth: TEAM_SETS_IVS=31 gives every IV that value (as the stat
@@ -446,10 +447,16 @@ class Data:
             if pp:
                 self.pp[m.group(1)] = int(pp.group(1))
         self.parents, self.evolutions = {}, {}
+        # a Pokemon some of whose evolutions have more than one way (Magneton: a magnetic field or a Thunder Stone;
+        # Feebas: beauty or a Prism Scale) is kept with the way a player most easily has: by level, then friendship
+        # or a move, then an item, then any other
+        rank = lambda method: (0 if method in LEVEL_EVOS else 1 if method in FREE_EVOS | MOVE_EVOS else
+                               2 if method in ITEM_EVOS else 3)
         for m in re.finditer(r"^    \[SPECIES_(\w+)\] = \{(.*?)^    \},", read("data/Evolutions.c"), re.S | re.M):
             for method, param, target in re.findall(r"\{ (EVO_\w+), ([^,]+), SPECIES_(\w+) \}", m.group(2)):
                 if method != "EVO_NONE" and target != m.group(1):
-                    self.parents.setdefault(target, (m.group(1), method, param.strip()))
+                    if target not in self.parents or rank(method) < rank(self.parents[target][1]):
+                        self.parents[target] = (m.group(1), method, param.strip())
         self.chars = {}
         for line in open(os.path.join(tree, "charmap.txt"), encoding="utf-8"):
             m = re.match(r"\s*([0-9A-Fa-f]{4})=(.)$", line.rstrip("\n"))
@@ -503,6 +510,18 @@ class Data:
                     if move not in legal:
                         problems.append("%s evolves knowing %s, which %s can't have by Lv. %d" % (
                             pre, move, pre, spec["level"]))
+                elif method == "EVO_HAS_MOVE_TYPE":
+                    # it evolves knowing a move of that type: one it can have by the set's level
+                    kind, pre = param.replace("TYPE_", ""), line[line.index((stage, method, param)) + 1][0]
+                    saved = self.bt.MACHINES
+                    self.bt.MACHINES = set(spec.get("tms", ()))
+                    try:
+                        legal = self.bt.legal_moves(pre, spec["level"], False)
+                    finally:
+                        self.bt.MACHINES = saved
+                    if not any(self.bt.MOVES.get(mv, {}).get("type") == kind for mv in legal):
+                        problems.append("%s evolves knowing a %s move, which %s can't have by Lv. %d" % (
+                            pre, kind, pre, spec["level"]))
                 elif method in FREE_EVOS:
                     pass
                 elif method in ITEM_EVOS:
