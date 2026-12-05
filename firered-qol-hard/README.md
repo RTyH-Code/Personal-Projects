@@ -4,7 +4,7 @@
 
 A quality-of-life, modernization and difficulty hack built on the pret/pokefirered decompilation.
 
-## What's new (releases 10–26)
+## What's new (releases 10–27)
 Coming back after a while? Here's the short version. Every detail is in
 [CHANGELOG.md](CHANGELOG.md), and the full feature list follows below.
 
@@ -15,12 +15,14 @@ Coming back after a while? Here's the short version. Every detail is in
   - An optional party-wide Exp. Share (13).
   - Nuzlocke-friendly exhibition battles in the Trainer Tower and against
     the peak trainers (18).
-- **Team tuner (25):** a scientist beside the nurse in every Pokémon
-  Center, free from the start: nature, ability, IVs and EVs (with Hidden
-  Power), and moves (level-up and egg moves).
+- **Team tuner (25, 27):** a scientist beside the nurse in every Pokémon
+  Center, free from the start: nature, ability, IVs and EVs, Hidden Power's
+  type, moves (level-up and egg moves), and your PC boxes.
 - **Main game:**
   - The Safari Zone is an ordinary area: free, no step limit, normal
     battles and your own Poké Balls (26).
+  - Game Corner prizes for money; friendship three times as fast; faster
+    breeding and hatching (27).
   - Victory Road VS Seeker rematches (11).
   - One double battle per gym from Misty on (13).
   - Wild levels raised to match the trainers (10, 14).
@@ -53,6 +55,19 @@ Coming back after a while? Here's the short version. Every detail is in
   Pokémon found nowhere else in the wild (Chansey, Kangaskhan, Tauros,
   Scyther, Pinsir, Dratini, Dragonair, Rhyhorn, Nidorina, Nidorino,
   Girafarig and Corphish) and its items are unchanged.
+- **The Celadon Game Corner's prizes cost money,** not coins, and no Coin
+  Case is needed: 5 times their old coin price. Abra ₽900, Clefairy ₽2,500,
+  Dratini ₽14,000, Scyther ₽27,500, Porygon ₽50,000; the TMs ₽17,500–22,500;
+  Smoke Ball ₽4,000, Miracle Seed, Charcoal and Mystic Water ₽5,000, Yellow
+  Flute ₽8,000. The slot machines still work, for fun.
+- **Friendship grows three times as fast:** every gain is tripled (a level-up
+  gives +15 instead of +5 at first), and the walking gain comes every 128
+  steps instead of half the time. Losses are unchanged. Friendship
+  evolutions (Golbat, Chansey, Pichu, Cleffa, Igglybuff, Togepi and
+  Azurill) come much sooner.
+- **Faster breeding:** two Pokémon that can breed always have an egg after
+  256 steps (it was a 20–70% chance each time), and eggs hatch in about
+  half the steps.
 - New games default to Fast text and the "Set" battle style.
 - TMs are reusable, like in later generations. They can't be sold or tossed.
 - HM moves can be forgotten at any time.
@@ -160,9 +175,15 @@ often as you like. Pick what to tune, then the Pokémon:
   capped at 255. Up and Down on the summary switch to your other party
   Pokémon. The ordinary summary screen (from the party menu or the PC) no
   longer edits; the tuner is the place for it.
+- **Hidden Power:** says its type and power, then sets it to any of the 16
+  types from a list. It moves the fewest IVs it can, by one point each, so
+  the power stays the same.
 - **Moves:** remembers moves: level-up moves up to its level and its egg
   moves. Once you're Champion, it's everything it can learn, as at the Move
   Maniac.
+- **PC boxes:** opens your PC from the tuner. A Pokémon's SUMMARY opens on
+  its stats page, where START edits its IVs and EVs, boxed or not. For the
+  rest, move it into your party there, then pick what to tune.
 
 The nature and ability coach at the Indigo Plateau and the Move Maniac on
 Two Island are still there; the tuner does what they do and more.
@@ -657,7 +678,7 @@ There are two patches, one per game revision; both produce the same hacked ROM.
 
 Patched ROM SHA-1: `1f7e1eec370bc358961746818cf13a49f3930466`
 
-Current release: **26**. See [CHANGELOG.md](CHANGELOG.md) for what changed in each release.
+Current release: **27**. See [CHANGELOG.md](CHANGELOG.md) for what changed in each release.
 Saves made on release 7 or later carry over to this release. Older saves need a new game.
 
 ## Building from source
@@ -690,7 +711,7 @@ unmodified pret data:
 - `peak_trainers.py`: peak teams, gym rematches and the Elite Four round 3.
 - `spoiler_guide.py <dir>`: regenerates the spoiler guide from the game data.
 - `tower_sets.py <dir>`: the competitive Trainer Tower teams, from Showdown's random-battle set files (read as data).
-- `playtest/`: an automated playtest (a headless mGBA harness plus 31 milestone checks, from the first battles to the post-game rewards).
+- `playtest/`: an automated playtest (a headless mGBA harness plus 36 milestone checks, from the first battles to the post-game rewards).
 - `gym_doubles.py`: the gym double battles and their doubles movesets.
 - `learnsets.py`: what each species can learn in this hack (used by the trainer scripts).
 - `vr_rematches.py`: the Victory Road VS Seeker rematch teams and scripts.
