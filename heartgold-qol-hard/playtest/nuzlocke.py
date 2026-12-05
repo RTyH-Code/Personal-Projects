@@ -169,7 +169,7 @@ class Nuzlocke:
         cap keeps early TMs weak), the strong moves with a drawback the careful player can weigh (Close Combat and
         the like), and the one utility slot only for a move the careful player uses: sleep, paralysis, set-up and
         recovery (careful.py), not screens, Toxic or weather, which it never would and which would leave a slot
-        empty."""
+        empty. And egg moves, which the Move Reminders teach for free."""
         import careful
         bt = self.bt
         bt.taught_power_cap = lambda level: 999
@@ -185,6 +185,21 @@ class Nuzlocke:
         bt.SPECIAL_SETUP = set(bt.SPECIAL_SETUP) | {"QUIVER_DANCE", "TAIL_GLOW"}
         assert all(m in careful.SETUP or m in careful.RECOVER or m in careful.SLEEP_MOVES | careful.PARALYZE_MOVES
                    for m in bt.UTILITY)
+        # egg moves, from either Move Reminder for free (egg_relearner.py): the species' own and its first stage's
+        if not getattr(bt, "_egg_moves", False):
+            level_legal = bt.legal_moves
+
+            def legal_moves(species, level, extra):
+                pool = level_legal(species, level, extra)
+                stages = [species]
+                while stages[-1] in bt.PARENT:
+                    stages.append(bt.PARENT[stages[-1]][0])
+                for s in (species, stages[-1]):
+                    pool.update(m[5:] for m in bt.LEARNSETS.get("SPECIES_" + s, {}).get("EggMoves", [])
+                                if m[5:] in bt.MOVES and bt.MOVES[m[5:]]["usable"])
+                return pool
+            bt.legal_moves = legal_moves
+            bt._egg_moves = True
 
     # ------------------------------------------------------------------ encounters
 
