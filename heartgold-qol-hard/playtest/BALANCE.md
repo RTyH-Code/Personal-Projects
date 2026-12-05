@@ -1487,3 +1487,73 @@ On the user's test ("if the player can get by on just the tuning changes on the 
 good spot"): it can. 39% of bot runs finish with no items in battle, and nearly every loss is in the Elite Four,
 where a Nuzlocke ought to be hardest. Without the tuner's choices, the same rules are close to impossible (5%).
 If anything is tuned next it would be Karen's Gengar/Tyranitar/Houndoom and Bruno's Annihilape, not the gyms.
+
+## The whole game under the hardest rules, with the player's full toolkit (n122)
+
+80 runs, Falkner to Red, on the same ROM and rules as n120 (no items in battle for either side, careful Set-style
+play, tuned boxes, boss tools, shop TMs, the tuner's choices), with the bot given more of what a player has:
+evolution items from Goldenrod 4F and the best branch of a branched line, set-up and recovery moves in its own turns,
+the player's moves without the bosses' move rules, egg moves from the Move Reminders (patch 0061), the legendaries and
+other one-off Pokémon at one try each (Sudowoodo, Lapras, the red Gyarados, Raikou, Entei, Ho-Oh, and Mewtwo, Kyogre,
+Groudon, Dialga, Palkia and Giratina after the Champion), the Tyrogue gift, and the Kanto leaders taken in the order
+the team has the most answers for. With `--postgame` each run that becomes Champion goes on through Kanto, the second
+Elite Four round and Red.
+
+Won/reached (Pokémon lost), against n120:
+
+| Boss | n122 | n120 |
+|---|---|---|
+| Falkner | 80/80 (39) | 80/80 (36) |
+| Bugsy | 80/80 (119) | 80/80 (73) |
+| Whitney | 80/80 (71) | 80/80 (107) |
+| Morty | 80/80 (86) | 79/80 (143) |
+| Chuck | 80/80 (147) | 79/79 (99) |
+| Jasmine | 80/80 (96) | 79/79 (90) |
+| Pryce | 78/80 (255) | 76/79 (260) |
+| Clair | 78/78 (165) | 76/76 (149) |
+| Will | 65/78 (221) | 70/76 (259) |
+| Koga | 65/65 (91) | 68/70 (139) |
+| Bruno | 57/65 (225) | 60/68 (244) |
+| Karen | 45/57 (227) | 38/60 (237) |
+| Lance | 33/45 (190) | 31/38 (161) |
+| **Champions** | **33/80 (41%)** | **31/80 (39%)** |
+
+After the Champion (Kanto leaders in the order the bot picked; the rows are the leaders, not the order):
+
+| Boss | Won/reached (lost) |
+|---|---|
+| Erika, Brock, Misty, Janine | 33/33 (27), 33/33 (28), 29/29 (25), 32/32 (42) |
+| Lt. Surge | 32/32 (68) |
+| Blaine | 31/33 (47) |
+| Sabrina | 28/32 (94) |
+| Blue | 27/27 (70) |
+| Will, Koga, Bruno (second round) | 27/27 (36), 27/27 (35), 27/27 (20) |
+| Karen (second round) | 25/27 (85) |
+| Lance (second round) | 23/25 (63) |
+| **Red** | **20/23: 20 of 80 runs (25%) finish the whole game** |
+
+Where the runs ended: Will 13, Karen 12, Lance 12, Bruno 8, Sabrina 4, Red 3, Blaine 2, Karen 2 2, Lance 2 2,
+Pryce 2. By starter, Champions: Cyndaquil 13/28, Totodile 11/23, Chikorita 9/29. A Champion run loses a median of 24
+Pokémon by Lance (worst 32).
+
+What it shows:
+
+- **The gyms are solved, the Elite Four is the wall, and the post-game is fair.** Every gym but Pryce (2 runs) is won
+  in every run; 46 of the 60 runs that end, end in the first Elite Four round. Once a run is Champion it rarely dies:
+  20 of 33 finish Red, and no Kanto leader ends more than 4.
+- **Karen is no longer the worst** (79%, from 63%): Gengar 59, Houndoom 47, Weavile 42, Tyranitar 37. **Will is now
+  the first wall** (83%, ending 13 runs): Espeon took 78, Xatu 44, Wobbuffet 43, Slowking 39. Many of the runs he
+  ended had leaned on Bug types for him (Butterfree, Ariados, Beedrill in 10 of 13 lost teams), which hit Psychic
+  super effectively but fold to Xatu and Espeon. That's the bot's draft scoring type advantage over bulk, more than
+  a Will problem; worth checking before tuning him.
+- **The one-off Pokémon get used**: Sudowoodo (162 fights), Lapras (160), Raikou (143), Hitmontop (139), Entei
+  (110), and post-game Mewtwo, Giratina and Ho-Oh about 75 each. They didn't change the Champion rate much (41% vs
+  39%): a Nuzlocke gets each one try, and the walls are bulky special attackers that one legendary doesn't answer.
+- **Sabrina**: 28/32 (88%), 94 Pokémon lost (about 3 a fight), ending 4 runs. With a free order the bot leaves her
+  for last or next to last in 30 of 32 runs, as a player would, and by then the team usually has an answer. Espeon
+  (31), Alakazam (24) and Slowbro (19) do the damage. She is the hardest Kanto leader but not a run-ender; the
+  choice between softening her Calm Mind users and adding Kanto Dark or Steel answers is still open, and on these
+  numbers leaving her as she is is reasonable.
+
+Not yet in this run (next, n123): the in-game trades (Onix, Machop, Voltorb, Magneton, Rhyhorn, Beldum), Rock
+Smash encounters from three badges, Headbutt trees, and a Focus Sash on the lead from five badges.
