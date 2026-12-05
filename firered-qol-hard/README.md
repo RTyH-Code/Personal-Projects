@@ -655,7 +655,7 @@ There are two patches, one per game revision; both produce the same hacked ROM.
 2. Apply the matching patch with Rom Patcher JS or Floating IPS.
 3. Play the patched ROM in any GBA emulator, such as mGBA.
 
-Patched ROM SHA-1: `0023cbed3f25de81673713eb055f049c973d31da`
+Patched ROM SHA-1: `1f7e1eec370bc358961746818cf13a49f3930466`
 
 Current release: **26**. See [CHANGELOG.md](CHANGELOG.md) for what changed in each release.
 Saves made on release 7 or later carry over to this release. Older saves need a new game.
