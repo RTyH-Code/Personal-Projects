@@ -4,7 +4,7 @@
 
 A quality-of-life, modernization and difficulty hack built on the pret/pokefirered decompilation.
 
-## What's new (releases 10–24)
+## What's new (releases 10–25)
 Coming back after a while? Here's the short version. Every detail is in
 [CHANGELOG.md](CHANGELOG.md), and the full feature list follows below.
 
@@ -15,6 +15,9 @@ Coming back after a while? Here's the short version. Every detail is in
   - An optional party-wide Exp. Share (13).
   - Nuzlocke-friendly exhibition battles in the Trainer Tower and against
     the peak trainers (18).
+- **Team tuner (25):** a scientist beside the nurse in every Pokémon
+  Center, free from the start: nature, ability, IVs and EVs (with Hidden
+  Power), and moves (level-up and egg moves).
 - **Main game:**
   - Victory Road VS Seeker rematches (11).
   - One double battle per gym from Misty on (13).
@@ -121,31 +124,45 @@ every move the modern tutor can teach it.
   Items pocket to cycle Normal → Attack → Defense → Speed.
 - The Speed Forme sprites come from pret's Pokémon Emerald decompilation.
 
-## IV/EV editor
-On a Pokémon's summary, go to the **POKéMON SKILLS** page and press **START**.
+## Team tuner
+A scientist stands beside the nurse in every Pokémon Center (behind the
+counter; talk to him across it). He's free from the first center on, as
+often as you like. Pick what to tune, then the Pokémon:
 
-| Button | Action |
-|---|---|
-| Up / Down | Choose a stat |
-| A | Switch between the IV and EV columns |
-| Left / Right (IV column) | Set the IV (0–31) |
-| Left / Right (EV column) | Move 4 EVs out of the stat into the pool / from the pool into the stat |
-| START | Save. Only allowed when the EV pool is 0 |
-| B | Cancel without saving |
-
-The memo line shows the **Hidden Power** type and power your IVs give, and
-updates as you change them. You can set IVs freely. EVs can only be moved between stats, so the total
-you earned never goes up. Each stat is capped at 255. The editor works for
-party and PC Pokémon, but not during battles, trades or link play.
-
-## Nature and ability coach
-Once you're Champion, an old woman in the Indigo Plateau Pokémon Center (next
-to the League official) changes a party Pokémon's nature or ability. It's free
-and you can use her as often as you like.
 - **Nature:** pick the stat to raise and the stat to lower (or Neutral).
   Stats update at once. Gender, shininess, Unown's letter and Wurmple's
   evolution don't change.
-- **Ability:** switches a Pokémon to its species' other ability, if it has two.
+- **Ability:** switches it to another ability its species can have,
+  hidden abilities included.
+- **IVs / EVs:** opens its summary on the **POKéMON SKILLS** page. Press
+  **START** to edit:
+
+  | Button | Action |
+  |---|---|
+  | Up / Down | Choose a stat |
+  | A | Switch between the IV and EV columns |
+  | Left / Right (IV column) | Set the IV (0–31) |
+  | Left / Right (EV column) | Move 4 EVs out of the stat into the pool / from the pool into the stat |
+  | START | Save. Only allowed when the EV pool is 0 |
+  | B | Cancel without saving |
+
+  The memo line shows the **Hidden Power** type and power the IVs give, and
+  updates as you change them. IVs can be set freely. EVs can only be moved
+  between stats, so the total you earned never goes up, and each stat is
+  capped at 255. Up and Down on the summary switch to your other party
+  Pokémon. The ordinary summary screen (from the party menu or the PC) no
+  longer edits; the tuner is the place for it.
+- **Moves:** remembers moves: level-up moves up to its level and its egg
+  moves. Once you're Champion, it's everything it can learn, as at the Move
+  Maniac.
+
+The nature and ability coach at the Indigo Plateau and the Move Maniac on
+Two Island are still there; the tuner does what they do and more.
+
+## Nature and ability coach
+Once you're Champion, an old woman in the Indigo Plateau Pokémon Center (next
+to the League official) changes a party Pokémon's nature or ability, the same
+way the team tuner does.
 
 ## Modern battle mechanics
 - **Physical/special split.** Each move has its own category (from Gen 4
@@ -613,7 +630,7 @@ done. The first time you beat it, or the peak round 3, you get:
 - **Free vitamins:** HP Up, Protein, Iron, Calcium, Zinc and Carbos cost
   ₽0 at the Celadon Dept. Store. One use now fills that stat's EVs up to
   the base game's caps: 255 per stat and 510 in total.
-  Use the IV/EV editor to spread them exactly how you want.
+  Use the team tuner's IVs / EVs option to spread them exactly how you want.
 
 ## Playing it
 
@@ -632,7 +649,7 @@ There are two patches, one per game revision; both produce the same hacked ROM.
 
 Patched ROM SHA-1: `147b427f924e78a44af1c330615691eb2aadd56c`
 
-Current release: **24**. See [CHANGELOG.md](CHANGELOG.md) for what changed in each release.
+Current release: **25**. See [CHANGELOG.md](CHANGELOG.md) for what changed in each release.
 Saves made on release 7 or later carry over to this release. Older saves need a new game.
 
 ## Building from source
@@ -665,7 +682,7 @@ unmodified pret data:
 - `peak_trainers.py`: peak teams, gym rematches and the Elite Four round 3.
 - `spoiler_guide.py <dir>`: regenerates the spoiler guide from the game data.
 - `tower_sets.py <dir>`: the competitive Trainer Tower teams, from Showdown's random-battle set files (read as data).
-- `playtest/`: an automated playtest (a headless mGBA harness plus 26 milestone checks, from the first battles to the post-game rewards).
+- `playtest/`: an automated playtest (a headless mGBA harness plus 30 milestone checks, from the first battles to the post-game rewards).
 - `gym_doubles.py`: the gym double battles and their doubles movesets.
 - `learnsets.py`: what each species can learn in this hack (used by the trainer scripts).
 - `vr_rematches.py`: the Victory Road VS Seeker rematch teams and scripts.
