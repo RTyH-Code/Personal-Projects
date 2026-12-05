@@ -26,6 +26,10 @@ sleep or confusion move costs the race turns (SLEEP_TURNS, CONFUSE_TURNS) unless
    c. else, if the foe can knock it out this turn, heal when a potion puts it out of reach and it then wins the
       race;
    d. else fight on: it falls either way, and taking the hit spares the bench.
+   e. a recovery move (Roost, Recover, Synthesis...) of its own, the same way as a potion: when the healed HP puts
+      it out of the foe's reach this turn and it then wins the race (recover).
+2f. A set-up move of its own (Swords Dance, Calm Mind, Dragon Dance...), the same way as an X item: when the foe
+   needs three hits or more to knock it out and the raised stats turn the race or win it by two turns more (setup).
 3. A status that costs it turns (asleep, frozen, badly poisoned, or a physical attacker burned): cure, if the foe
    can't knock it out this turn and a cure is left.
 4. Fight with the move most likely to knock the foe out, then the one doing the most damage on average.
@@ -275,6 +279,14 @@ def turn(data, me, foe, bench, state, field):
                 state["items"] -= 1
                 state["last"] = "heal"
                 return dict(action="heal", why="%d would knock out %s; healed to %d" % (hit, me["species"], after))
+        # e. a recovery move of its own, as a potion
+        rec = recover(data, me, foe, field, state, hit, danger)
+        if rec:
+            return rec
+    # 2f. a set-up move of its own, as an X item: a turn spent raising its stats, when that turns or shortens the race
+    up = setup(data, me, foe, field, state, pick, hit, wins, margin)
+    if up:
+        return up
     # 2e. an X item (STORY_CALC_X): a turn spent raising the stat that turns or shortens the race, when the foe needs
     # three hits or more to knock it out, so the turn spent can't cost it
     boost = x_item(data, me, foe, field, state, pick, hit, wins, margin)
@@ -340,6 +352,95 @@ def x_item(data, me, foe, field, state, pick, hit, wins, margin):
     state["last"] = "x_item"
     return dict(action="x_item", kind=kind, why="%s: the race %s -> won by %d" % (
         kind, "won by %d" % margin if wins else "lost", best[0]))
+
+
+# set-up moves: the stages each raises (Curse: a Pokemon that isn't a Ghost type). Growth raises both attacks
+SETUP = {"SWORDS_DANCE": {"atk": 2}, "NASTY_PLOT": {"spa": 2}, "CALM_MIND": {"spa": 1, "spd": 1},
+         "BULK_UP": {"atk": 1, "def": 1}, "DRAGON_DANCE": {"atk": 1, "spe": 1}, "AGILITY": {"spe": 2},
+         "ROCK_POLISH": {"spe": 2}, "CURSE": {"atk": 1, "def": 1, "spe": -1}, "QUIVER_DANCE": {"spa": 1, "spd": 1, "spe": 1},
+         "SHIFT_GEAR": {"atk": 1, "spe": 2}, "COIL": {"atk": 1, "def": 1}, "HONE_CLAWS": {"atk": 1},
+         "WORK_UP": {"atk": 1, "spa": 1}, "GROWTH": {"atk": 1, "spa": 1}, "IRON_DEFENSE": {"def": 2},
+         "ACID_ARMOR": {"def": 2}, "BARRIER": {"def": 2}, "AMNESIA": {"spd": 2}, "COSMIC_POWER": {"def": 1, "spd": 1},
+         "DEFEND_ORDER": {"def": 1, "spd": 1}, "HOWL": {"atk": 1}, "MEDITATE": {"atk": 1}, "SHARPEN": {"atk": 1},
+         "TAIL_GLOW": {"spa": 3}, "BELLY_DRUM": None, "SHELL_SMASH": None}
+SETUP_MAX_STAGE = 4           # no set-up past +4 in the stat it is for
+SETUP_PER_MON = 3             # set-up moves used by one Pokemon in a battle, at most
+# recovery moves: half its HP (in sun, Synthesis, Moonlight and Morning Sun heal two thirds, in other weather a quarter)
+RECOVER = {"ROOST", "RECOVER", "SLACK_OFF", "SOFT_BOILED", "MILK_DRINK", "HEAL_ORDER", "SYNTHESIS", "MOONLIGHT",
+           "MORNING_SUN", "SHORE_UP"}
+RECOVER_PER_MON = 3
+
+
+def own_moves(me, names):
+    """[(slot, move)] of me's moves in names with PP left."""
+    return [(k, m) for k, m in enumerate(me["moves"]) if m in names and not (me.get("pp") and me["pp"][k] == 0)]
+
+
+def setup(data, me, foe, field, state, pick, hit, wins, margin):
+    """A set-up move of me's own, as dict(action="fight", slot=k), or None: as for an X item (x_item), only when the
+    foe needs at least three hits to knock me out, and the raised stats either turn a lost race into a won one or win
+    it by two turns more."""
+    if not pick or hit * 2 >= me["hp"] or state.get("last") == "setup":
+        return None
+    used = state.setdefault("setups", {})
+    if used.get(me["species"], 0) >= SETUP_PER_MON:
+        return None
+    phys = data.moves[pick[1]]["split"] == "PHYSICAL"
+    best = None
+    for k, m in own_moves(me, SETUP):
+        raise_ = SETUP[m]
+        if not raise_ or m == "CURSE" and "GHOST" in me.get("types", ()):
+            continue
+        if ("atk" in raise_ and "spa" not in raise_ and not phys) or ("spa" in raise_ and "atk" not in raise_ and phys):
+            continue
+        stages = dict(me.get("stages", {}))
+        if any(stages.get(s, 0) >= SETUP_MAX_STAGE for s, v in raise_.items() if v > 0):
+            continue
+        for s, v in raise_.items():
+            stages[s] = max(-6, min(6, stages.get(s, 0) + v))
+        ok, mg = race(data, dict(me, stages=stages), foe, field, hp=me["hp"] - hit)
+        if ok and (not wins or mg >= margin + 2) and (best is None or mg > best[0]):
+            best = (mg, k, m)
+    if not best:
+        return None
+    used[me["species"]] = used.get(me["species"], 0) + 1
+    state["last"] = "setup"
+    return dict(action="fight", slot=best[1], why="%s: the race %s -> won by %d" % (
+        best[2], "won by %d" % margin if wins else "lost", best[0]))
+
+
+def recover(data, me, foe, field, state, hit, danger):
+    """A recovery move of me's own, as dict(action="fight", slot=k), or None: as for a potion, when the foe could
+    knock it out this turn (or it is under half its HP), the heal puts it out of the foe's reach, it then wins the
+    race, and the foe can't out-damage the heal. If the foe moves first and can knock it out now, it can't."""
+    moves = own_moves(me, RECOVER)
+    if not moves or state.get("last") == "recover":
+        return None
+    heals = state.setdefault("recovers", {})
+    if heals.get(me["species"], 0) >= RECOVER_PER_MON:
+        return None
+    if not (danger or me["hp"] * 2 < me["max_hp"]):
+        return None
+    k, m = moves[0]
+    weather = field.get("weather", 0)
+    share = 0.5
+    if m in ("SYNTHESIS", "MOONLIGHT", "MORNING_SUN") and weather:
+        share = 2 / 3.0 if weather & calc.SUN else 0.25
+    amount = int(me["max_hp"] * share)
+    if hit >= amount:                                     # it can't keep up
+        return None
+    slower = not first(data, me, foe, m, weather)
+    if slower and hit >= me["hp"]:                        # it falls before it heals
+        return None
+    after = min(me["max_hp"], (me["hp"] - hit if slower else me["hp"]) + amount)
+    if not slower and hit >= after:
+        return None
+    left = after if slower else after - hit
+    if not race(data, me, foe, field, hp=left)[0]:
+        return None
+    heals[me["species"]] = heals.get(me["species"], 0) + 1
+    state["last"] = "recover"
+    return dict(action="fight", slot=k, why="%s: %d HP -> %d" % (m, me["hp"], after))
 
 
 def replace(data, foe, bench, field):

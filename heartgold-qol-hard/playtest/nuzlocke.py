@@ -154,6 +154,7 @@ class Nuzlocke:
             label, built, _ = self.bt.build(trainer)
             self.bosses[name] = built
         self.areas = self.area_order()
+        self.player_moves()
         # the Johto sets get the evolution items the Goldenrod Department Store sells by their badges (the Kanto
         # sets have them all already)
         shop = self.shop_evo_items(tree)
@@ -161,6 +162,29 @@ class Nuzlocke:
             s = team_sets.SETS[set_name]
             if s.get("evo_items") != "all":
                 team_sets.SETS[set_name] = dict(s, evo_items=[i for b, i in shop if s["badges"] >= b])
+
+    def player_moves(self):
+        """The boss team tool picks the player's moves too (team_sets.Data.moves); its rules for the bosses are not
+        the player's. From here on (the bosses are built), for the player: any TM's power at any level (the bosses'
+        cap keeps early TMs weak), the strong moves with a drawback the careful player can weigh (Close Combat and
+        the like), and the one utility slot only for a move the careful player uses: sleep, paralysis, set-up and
+        recovery (careful.py), not screens, Toxic or weather, which it never would and which would leave a slot
+        empty."""
+        import careful
+        bt = self.bt
+        bt.taught_power_cap = lambda level: 999
+        bt.NEVER_PICK = set(bt.NEVER_PICK) - {"CLOSE_COMBAT", "SUPERPOWER", "HAMMER_ARM", "OVERHEAT", "LEAF_STORM",
+                                              "DRACO_METEOR", "PSYCHO_BOOST"}
+        bt.UTILITY = (["SPORE", "SLEEP_POWDER", "HYPNOSIS", "LOVELY_KISS", "SING", "GRASS_WHISTLE", "DARK_VOID"]
+                      + ["DRAGON_DANCE", "QUIVER_DANCE", "SHIFT_GEAR", "SWORDS_DANCE", "NASTY_PLOT", "CALM_MIND",
+                         "BULK_UP", "COIL", "TAIL_GLOW", "AGILITY", "ROCK_POLISH", "CURSE"]
+                      + ["ROOST", "RECOVER", "SLACK_OFF", "SOFT_BOILED", "MILK_DRINK", "SHORE_UP", "HEAL_ORDER",
+                         "MOONLIGHT", "SYNTHESIS", "MORNING_SUN"]
+                      + ["THUNDER_WAVE", "STUN_SPORE", "GLARE", "NUZZLE"])
+        bt.PHYSICAL_SETUP = set(bt.PHYSICAL_SETUP) | {"SHIFT_GEAR", "COIL"}
+        bt.SPECIAL_SETUP = set(bt.SPECIAL_SETUP) | {"QUIVER_DANCE", "TAIL_GLOW"}
+        assert all(m in careful.SETUP or m in careful.RECOVER or m in careful.SLEEP_MOVES | careful.PARALYZE_MOVES
+                   for m in bt.UTILITY)
 
     # ------------------------------------------------------------------ encounters
 
@@ -407,7 +431,7 @@ class Nuzlocke:
             for t in self.HP_TYPES:
                 self.hp[name] = t
                 import careful      # never in place of the sleep and paralysis moves the careful player uses
-                keep = careful.SLEEP_MOVES | careful.PARALYZE_MOVES
+                keep = careful.SLEEP_MOVES | careful.PARALYZE_MOVES | set(careful.SETUP) | careful.RECOVER
                 tries = [base + ["HIDDEN_POWER"]] if len(base) < 4 else \
                     [base[:k] + base[k + 1:] + ["HIDDEN_POWER"] for k in range(len(base)) if base[k] not in keep]
                 for ms in tries:
@@ -576,7 +600,14 @@ def shop_tms(tree):
     locks = {n: int(b) for n, b in re.findall(r"\{ ITEM_(TM\d+), (\d+) \}", mart)}
     machines = open(os.path.join(tree, "data/MachineMoves.c"), encoding="utf-8").read()
     moves = {tm: m for m, tm in re.findall(r"MOVE_(\w+), // (TM\d+)", machines)}
-    return [(max(2, locks.get(tm, 0)), moves[tm]) for tm in stock if tm in moves]
+    out = [(max(2, locks.get(tm, 0)), moves[tm]) for tm in stock if tm in moves]
+    # Celadon Department Store 3F, after the Champion (the Kanto sets, badges counted from 8): Dark Pulse, Return...
+    celadon = re.findall(r"ITEM_(TM\d+)", re.search(r"sCeladonDepartment3F\[\] = \{(.*?)\};", mart, re.S).group(1))
+    out += [(CELADON, moves[tm]) for tm in celadon if tm in moves]
+    return out
+
+
+CELADON = "celadon"     # a shop_tms entry sold in Celadon: only for the sets after the Champion
 
 
 def buy_tms(nz, box, fight, spec, level, shop):
@@ -585,9 +616,13 @@ def buy_tms(nz, box, fight, spec, level, shop):
     would use most, the cheaper first on a tie (the stock's order)."""
     import careful
     usable = lambda m: nz.bt.MOVES.get(m) and (nz.bt.MOVES[m]["split"] != "STATUS" and nz.bt.MOVES[m]["power"] > 1
-                                                or m in careful.SLEEP_MOVES | careful.PARALYZE_MOVES)
-    # only what the careful player uses: attacks, and its sleep and paralysis moves (no set-up moves)
-    on_sale = [m for b, m in shop if spec["badges"] >= b and m not in spec["tms"] and usable(m)]
+                                                or m in careful.SLEEP_MOVES | careful.PARALYZE_MOVES
+                                                or m in careful.SETUP or m in careful.RECOVER)
+    # only what the careful player uses: attacks, its sleep and paralysis moves, set-up and recovery
+    kanto = spec.get("evo_items") == "all"
+    on_sale = [m for b, m in shop if (kanto if b == CELADON else spec["badges"] >= b)
+               and m not in spec["tms"] and usable(m)]
+    on_sale = list(dict.fromkeys(on_sale))
     budget = max(0, spec["badges"] - 1)
     if not on_sale or not budget:
         return spec, []
