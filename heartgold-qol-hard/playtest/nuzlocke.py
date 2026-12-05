@@ -25,7 +25,9 @@ the game's chance for that catch rate; with a 5% chance each turn that the Pokem
 --catch-all catches every one.
 
 The draft, for each boss: every Pokemon still alive, evolved as far as it can by the boss's top level (the
-level cap: by level, friendship or a known move, and by item from seven badges, as the team sets allow), with
+level cap: by level, friendship or a known move, and by the evolution items Goldenrod Department Store 4F sells by
+the boss's badges, from two badges; in Kanto all of them; on a branch such as Gloom's or Eevee's, the form that does
+best against this boss, and once a Pokemon has been drafted evolved, its branch is kept for the rest of the run), with
 the boss team tool's moves from its level-up moves and the TMs had by then. Each is scored against each of the
 boss's Pokemon: the damage it can do (move power, type, same-type bonus and its attacking stat) over the worst
 the boss's Pokemon can do to it. The six are picked one at a time, each the one that most raises the team's
@@ -146,11 +148,19 @@ class Nuzlocke:
         self.hidden_ability = dict(re.findall(r"\[SPECIES_(\w+?)\s*\] = ABILITY_(\w+),", hidden))
         self.hp = {}            # Hidden Power's type for each Pokemon the tuner set it for (--tuner)
         self.plan = {}          # (moves, IVs, ability, nature) per Pokemon the tuner and TM10 changed (--tuner)
+        self.taken = {}         # stage: the evolution it took, in this run (an evolution can't be undone)
         self.bosses = {}
         for name, trainer, _ in FIGHTS:
             label, built, _ = self.bt.build(trainer)
             self.bosses[name] = built
         self.areas = self.area_order()
+        # the Johto sets get the evolution items the Goldenrod Department Store sells by their badges (the Kanto
+        # sets have them all already)
+        shop = self.shop_evo_items(tree)
+        for _, _, set_name in FIGHTS:
+            s = team_sets.SETS[set_name]
+            if s.get("evo_items") != "all":
+                team_sets.SETS[set_name] = dict(s, evo_items=[i for b, i in shop if s["badges"] >= b])
 
     # ------------------------------------------------------------------ encounters
 
@@ -276,20 +286,40 @@ class Nuzlocke:
     # ------------------------------------------------------------------ the draft
 
     def evolve(self, name, spec):
-        """As far as the line can evolve by the set's level, by the team sets' rules."""
-        best = name
+        """Every form the Pokemon can have by the set's level, by the team sets' rules (level, friendship, a known
+        move, and the evolution items the set has), as far as each branch goes: [form]. A branch already taken in
+        this run (self.taken, from an earlier draft: an evolution can't be undone) is the only one followed."""
+        out = []
         frontier = [name]
         while frontier:
-            nxt = []
-            for n in frontier:
-                for child in self.children.get(n, []):
-                    trial = dict(spec, team=[child], moves={}, gifts=[self.base(child)])
-                    if not self.data.check("nuzlocke", trial):
-                        nxt.append(child)
-            if nxt:
-                best = nxt[0]
-            frontier = nxt
-        return best
+            n = frontier.pop()
+            kids = []
+            for child in self.children.get(n, []):
+                if n in self.taken and self.taken[n] != child:
+                    continue
+                trial = dict(spec, team=[child], moves={}, gifts=[self.base(child)])
+                if not self.data.check("nuzlocke", trial):
+                    kids.append(child)
+            if kids:
+                frontier.extend(kids)
+            else:
+                out.append(n)
+        return out or [name]
+
+    def take(self, form):
+        """The player evolved one of theirs into `form`: its branch is fixed for the rest of the run."""
+        line = [n for n, _, _ in self.data.line(form)]
+        for child, parent in zip(line, line[1:]):
+            self.taken[parent] = child
+
+    def shop_evo_items(self, tree):
+        """[(badges, item)]: what Goldenrod Department Store 4F sells, from how many badges (src/field/mart.c), for
+        the item evolutions the Johto sets allow: Goldenrod is reached after Bugsy, so none before two badges."""
+        mart = open(os.path.join(tree, "src/field/mart.c"), encoding="utf-8").read()
+        stock = re.findall(r"ITEM_(\w+)", re.search(r"sGoldenrodDepartment4F\[\] = \{(.*?)\};", mart, re.S).group(1))
+        block = re.search(r"sBadgeLockedMartItems\[\] = \{(.*?)\};", mart, re.S).group(1)
+        locks = {n: int(b) for n, b in re.findall(r"\{ ITEM_(\w+), (\d+) \}", block)}
+        return [(max(2, locks.get(i, 0)), i) for i in stock]
 
     def stats(self, name, level):
         s = self.data.species[name]["stats"]
@@ -428,11 +458,15 @@ class Nuzlocke:
         if self.tuner:
             self.hp, self.plan = {}, {}
             spec = dict(spec, moves=dict(spec.get("moves", {})))
-            for name in box:
-                self.tune(self.evolve(name, spec), level, spec, foes)
         for name in box:
-            evolved = self.evolve(name, spec)
-            table[evolved] = [self.matchup(evolved, level, spec, f) for f in foes]
+            # each form it can have by now; on a branch (Gloom, Eevee, Slowpoke), the one that does best here
+            options = {}
+            for form in self.evolve(name, spec):
+                if self.tuner:
+                    self.tune(form, level, spec, foes)
+                options[form] = [self.matchup(form, level, spec, f) for f in foes]
+            evolved = max(sorted(options), key=lambda f: sum(options[f]))
+            table[evolved] = options[evolved]
         team, left = [], set(table)
 
         def gain(n):
@@ -644,6 +678,7 @@ def main():
     results = {f: [] for f, _, _ in FIGHTS}
     for seed in seeds:
         start, run = nz.roll(seed, gifts=not args.no_gifts, catch_all=args.catch_all, starter=args.starter)
+        nz.taken = {}
         if args.show is not None:
             print("seed %d, starter %s" % (seed, start.title()))
         logged = 0
@@ -651,6 +686,8 @@ def main():
             spec = team_sets.SETS[sets[fight]]
             level = level_cap(nz, fight)
             team, _ = nz.draft(box, fight, spec, level)
+            for n in team:
+                nz.take(n)
             score = nz.team_score(team, fight, spec, level) / reference[fight] if team else 0
             results[fight].append((score, len(box), seed, team))
             if args.show is not None:
@@ -704,6 +741,7 @@ def fight_runs(nz, args):
     log = open(os.path.join(out, "nuzlocke.jsonl"), "a")
     for seed in range(args.first, args.first + args.seeds):
         start, run = nz.roll(seed, gifts=not args.no_gifts, catch_all=args.catch_all, starter=args.starter)
+        nz.taken = {}
         dead = set()               # evolution lines lost
         names = [f for f, _, _ in FIGHTS]
         boxes = {f: b for f, b, _ in run}
@@ -754,6 +792,8 @@ def fight_runs(nz, args):
                 log.flush()
                 print(entry, flush=True)
                 break
+            for n in team:      # evolved for this fight: that branch it keeps
+                nz.take(n)
             items = {}
             if args.player or args.careful:
                 team, items = nz.prepare(team, fight, spec, level)
