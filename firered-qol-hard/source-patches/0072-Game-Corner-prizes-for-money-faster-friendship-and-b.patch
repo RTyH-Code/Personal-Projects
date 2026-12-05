@@ -1,4 +1,4 @@
-From 19127dc3521eceab16d30842321cc2f1ade51fc4 Mon Sep 17 00:00:00 2001
+From f99f14b619e9de4390e8f90006b62bcd3a381302 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sat, 5 Dec 2026 15:01:03 +0000
 Subject: [PATCH] Game Corner prizes for money, faster friendship and breeding,
@@ -31,7 +31,8 @@ Claude-Session: https://claude.ai/code/session_01JQmLEZftLdDmGYX3wiQ71G
  src/script_menu.c                             | 31 +++++++
  src/strings.c                                 | 30 +++---
  tools/hack/playtest/playtest.py               | 51 +++++++++-
- 13 files changed, 314 insertions(+), 51 deletions(-)
+ tools/hack/spoiler_guide.py                   |  3 +-
+ 14 files changed, 316 insertions(+), 52 deletions(-)
 
 diff --git a/HACK_NOTES.md b/HACK_NOTES.md
 index e6c7d692a..9b1b1532a 100644
@@ -752,6 +753,20 @@ index a0521b335..f91f70739 100644
          elif kind == "nature":
              got = mon_substructs(r["party"], what)[0] % 25
          elif kind == "iv":
+diff --git a/tools/hack/spoiler_guide.py b/tools/hack/spoiler_guide.py
+index daea5f580..6d9db6a4b 100644
+--- a/tools/hack/spoiler_guide.py
++++ b/tools/hack/spoiler_guide.py
+@@ -570,7 +570,8 @@ def special_encounters():
+             for sp in re.findall(r"setvar VAR_TEMP_1, (SPECIES_\w+)", body):
+                 loc = label_location(lab)
+                 coins = re.search(r"setvar VAR_TEMP_2, (\d+)", body)
+-                kind = (f"Game Corner prize ({coins.group(1)} coins)" if coins else "Game Corner prize") \
++                # the prize counter takes money now: 5 times the old coin price
++                kind = (f"Game Corner prize (₽{int(coins.group(1)) * 5:,})" if coins else "Game Corner prize") \
+                     if "PrizeRoom" in lab else "Gift (choose one)"
+                 lvl = re.search(r"case %s,\s*(\w+)" % sp, all_scripts)
+                 lv = "?"
 -- 
 2.43.0
 

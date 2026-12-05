@@ -570,7 +570,8 @@ def special_encounters():
             for sp in re.findall(r"setvar VAR_TEMP_1, (SPECIES_\w+)", body):
                 loc = label_location(lab)
                 coins = re.search(r"setvar VAR_TEMP_2, (\d+)", body)
-                kind = (f"Game Corner prize ({coins.group(1)} coins)" if coins else "Game Corner prize") \
+                # the prize counter takes money now: 5 times the old coin price
+                kind = (f"Game Corner prize (₽{int(coins.group(1)) * 5:,})" if coins else "Game Corner prize") \
                     if "PrizeRoom" in lab else "Gift (choose one)"
                 lvl = re.search(r"case %s,\s*(\w+)" % sp, all_scripts)
                 lv = "?"

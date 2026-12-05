@@ -61,7 +61,7 @@ Height 1.8 m (5′11″) · Weight 3.3 kg (7.3 lbs)
 - **Safari Zone East**: Super Rod Lv 15–25 (15%)
 - **Safari Zone North**: Super Rod Lv 15–25 (15%)
 - **Safari Zone West**: Super Rod Lv 15–25 (15%)
-- **Celadon City Game Corner Prize Room**: Game Corner prize (2800 coins), Lv 18
+- **Celadon City Game Corner Prize Room**: Game Corner prize (₽14,000), Lv 18
 - Breeding: hatches from an Egg left by a Dratini or Dragonair or Dragonite at the Four Island Day Care
 
 ## Moves

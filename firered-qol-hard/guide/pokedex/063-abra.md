@@ -60,7 +60,7 @@ Height 0.9 m (2′11″) · Weight 19.5 kg (43.0 lbs)
 
 - **Route 24**: Grass / cave Lv 10–12 (11%)
 - **Route 25**: Grass / cave Lv 9–13 (15%)
-- **Celadon City Game Corner Prize Room**: Game Corner prize (180 coins), Lv 9
+- **Celadon City Game Corner Prize Room**: Game Corner prize (₽900), Lv 9
 - Breeding: hatches from an Egg left by a Abra or Kadabra or Alakazam at the Four Island Day Care
 
 ## Moves
