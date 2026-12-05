@@ -1,0 +1,104 @@
+# Testing-bot lessons (draft)
+
+Lessons from building the balance bots for this hack. This is the working draft; when the ROM is complete it
+becomes a standalone handoff for building testing bots for other Pokémon ROM hacks.
+
+## 1. The power-gap audit: what can the player use that the bot isn't using?
+
+A balance bot is only as strong as the tools it's told about. Each gap makes the game look harder than it is,
+and leads to softening bosses for the wrong reason. Here, an offhand question about Onix needing a Metal Coat
+showed that the bot never used item evolutions, and pulling on that thread found much more. Go through this list
+before every big run, and again after any ROM change that adds a tool.
+
+**Evolutions: every method, not just level**
+- Level, friendship, held or used items (stones, trade items), knowing a move or a move of some type
+  (Piloswine needs Ancient Power), time of day, location, party conditions, gender and branching.
+- Where does the player get each item, and from how many badges? Where are trade evolutions turned into
+  item or level ones?
+- For branched lines (Eevee, Gloom, Poliwhirl, Tyrogue), pick the best branch per fight, then keep it: an
+  evolution can't be undone.
+- For multi-method evolutions, keep the method the player can actually reach.
+
+**Moves: every source**
+- Level-up moves, TMs (which shops, from which badge, and which only post-game), HMs, tutors, egg moves (here
+  the Move Reminders teach them for free) and moves the relearner restores.
+- A move-picking tool written for bosses may have boss-only caps (a power cap per level, a "never pick" list).
+  Lift those for the player.
+- Utility slots: give only moves the battle bot actually uses (sleep, paralysis, setup, recovery). Otherwise the
+  slot is dead. Here 1235 of 1885 utility slots were wasted on screens and Toxic.
+
+**Encounters: every kind**
+- Grass by time of day, surfing, each rod, Headbutt, Rock Smash, swarms and radio-dependent ones.
+- Gifts (eggs, NPC Pokémon), static and one-off encounters (Sudowoodo, Snorlax, legendaries, roamers) and
+  in-game trades.
+- When each opens: story flags and HMs, not just geography. Once a region opens up, the player can catch
+  everything before the next fight.
+
+**Stats and builds**
+- IVs, EVs, natures, abilities (hidden too) and Hidden Power type, and whatever in the hack changes them
+  (here a free tuner NPC).
+- Build boxes at the stats the player would have, not at defaults.
+
+**Items**
+- In-battle items (Potions, X items, status heals) if the rules allow them, and held items (Leftovers, Choice,
+  type-resist berries, Focus Sash).
+- Shop stock by badge count. Parse the badge-locked block, not the whole price table (a past bug).
+- Items the hack places before bosses on purpose.
+
+**Battle play**
+- Setup moves, recovery, priority, switching, weather and sleep or paralysis first.
+- Each needs a rule that says when it's safe (don't heal into a bigger hit, don't set up against priority).
+
+**Route choices**
+- Free gym orders (here, the Kanto leaders in any order). Let the bot pick the fight it has the most answers
+  for, as a player would.
+
+How to run it: for each item above, ask "does the bot know about this?" and find the line of code that proves
+it. If there's no line, it's a gap.
+
+## 2. Harness and bot design
+
+- **Use two layers.** A fast draft model (roll encounters, draft teams, score match-ups from data) for broad
+  sweeps over many seeds, and a real emulator run with a damage-calc battle bot to confirm. The draft finds
+  candidates; the emulator settles it.
+- **Read data from the hack's own source tree** (species, learnsets, evolutions, encounters, trainers, marts),
+  never from memory of the original game. Hacks change these.
+- **Make every run reproducible by seed.** Give one-off rolls (statics) their own RNG stream, so adding them
+  doesn't reshuffle every other roll and comparisons with earlier runs stay valid.
+- **Keep a story timeline.** Each fight has a set listing what's reachable by then: places, ways to meet
+  Pokémon, TMs, badges, items and the level cap. Every tool checks against it.
+- **Check legality.** A checker that says whether a team could exist by a given point catches bugs in the
+  model itself.
+- **Use a battle bot that races damage.** Will I KO it before it KOs me? Who moves first? Add careful rules for
+  healing, setup and switching. Unit-test those rules on hand-made positions before full runs (Scizor sets up on
+  Snorlax; Skarmory doesn't Roost into a 4x hit).
+- **Keep test harness code out of the shipped build**, as uncommitted changes or a separate build.
+
+## 3. Running long experiments
+
+- Run seeds in parallel workers, one seed per process, with a done file so a restart resumes and doesn't
+  replay finished seeds.
+- Background jobs hit time limits. Make restarting safe and quiet.
+- Restart runs after changing the code. A long-lived process picks up edits partway through, which mixes code
+  versions in one result set.
+- Delete emulator battery saves between seeds; a stale save next to a fresh state crashed the emulator.
+- Make sure kill commands actually kill the workers (`pkill -9 -f`).
+- Keep results as JSONL per fight (seed, fight, result, team, deaths) and summarize with small scripts. Compare
+  runs with matched seeds.
+
+## 4. Reading results and making balance calls
+
+- Look at the player's tools before the bosses. Here, giving the player free stat tuning and a better bot
+  roughly halved deaths, and the bosses went back to full strength.
+- Report medians and bad-luck percentiles, not just win rates. Name the walls: which boss ends most runs, and
+  why. For example, an all-special Psychic team with Calm Mind ×3, against a region with few Dark or Steel
+  answers.
+- Fix the bot first, then tune the ROM. Leave the design call to the human.
+
+## 5. Pitfalls we hit
+
+- Regenerating docs against a stale tree, missing the latest patches.
+- Defaults that keep the first match (`setdefault`) and pick an unreachable evolution method.
+- Constants with a wrong name that only fail at runtime (`calc.WEATHER_SUN` vs `calc.SUN`). Run a smoke test
+  before launching 80 seeds.
+- A fixed gym order that turned one leader into a wall, where real players would choose the order.
