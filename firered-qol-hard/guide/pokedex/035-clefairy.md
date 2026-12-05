@@ -61,7 +61,7 @@ Height 0.6 m (2′00″) · Weight 7.5 kg (16.5 lbs)
 
 - **Mt. Moon 1F**: Grass / cave Lv 8 (1%)
 - **Mt. Moon B2F**: Grass / cave Lv 10–12 (6%)
-- **Celadon City Game Corner Prize Room**: Game Corner prize (500 coins), Lv 8
+- **Celadon City Game Corner Prize Room**: Game Corner prize (₽2,500), Lv 8
 - Evolve [Cleffa](173-cleffa.md)
 
 ## Moves

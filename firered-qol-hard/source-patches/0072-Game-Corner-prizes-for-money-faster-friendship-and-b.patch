@@ -1,0 +1,772 @@
+From f99f14b619e9de4390e8f90006b62bcd3a381302 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 5 Dec 2026 15:01:03 +0000
+Subject: [PATCH] Game Corner prizes for money, faster friendship and breeding,
+ tuner Hidden Power and PC (R27)
+
+- Celadon prize counter: prizes cost money (old coin price x 5), no COIN
+  CASE needed (Hack_PrizeCheckMoney / Hack_PrizePay).
+- Friendship gains tripled; the walking gain every 128 steps.
+- Day Care: compatible Pokemon always have an egg every 256 steps; eggs
+  lose two hatch cycles at a time.
+- Team tuner: HIDDEN POWER (any of the 16 types from a grid, moving the
+  fewest IVs by one point, so the power is kept) and PC BOXES (the PC in
+  tuner mode: box summaries open on the stats page with IV/EV editing).
+- Playtest: prize_money, friendship, daycare_egg, egg_hatch, tuner_hp
+  (36 checks).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01JQmLEZftLdDmGYX3wiQ71G
+---
+ HACK_NOTES.md                                 | 24 ++++-
+ .../scripts.inc                               | 39 ++++----
+ .../CeladonCity_GameCorner_PrizeRoom/text.inc |  5 +-
+ data/scripts/hack_team_tuner.inc              | 62 ++++++++++++-
+ data/specials.inc                             |  5 +
+ include/constants/menu.h                      |  1 +
+ include/hack_version.h                        |  2 +-
+ src/daycare.c                                 |  9 +-
+ src/hack_challenge.c                          | 93 +++++++++++++++++++
+ src/pokemon.c                                 | 13 +--
+ src/script_menu.c                             | 31 +++++++
+ src/strings.c                                 | 30 +++---
+ tools/hack/playtest/playtest.py               | 51 +++++++++-
+ tools/hack/spoiler_guide.py                   |  3 +-
+ 14 files changed, 316 insertions(+), 52 deletions(-)
+
+diff --git a/HACK_NOTES.md b/HACK_NOTES.md
+index e6c7d692a..9b1b1532a 100644
+--- a/HACK_NOTES.md
++++ b/HACK_NOTES.md
+@@ -10,6 +10,19 @@ A quality-of-life, modernization and difficulty hack built on the pret/pokefirer
+   Pokémon found nowhere else in the wild (Chansey, Kangaskhan, Tauros,
+   Scyther, Pinsir, Dratini, Dragonair, Rhyhorn, Nidorina, Nidorino,
+   Girafarig and Corphish) and its items are unchanged.
++- **The Celadon Game Corner's prizes cost money,** not coins, and no Coin
++  Case is needed: 5 times their old coin price. Abra ₽900, Clefairy ₽2,500,
++  Dratini ₽14,000, Scyther ₽27,500, Porygon ₽50,000; the TMs ₽17,500–22,500;
++  Smoke Ball ₽4,000, Miracle Seed, Charcoal and Mystic Water ₽5,000, Yellow
++  Flute ₽8,000. The slot machines still work, for fun.
++- **Friendship grows three times as fast:** every gain is tripled (a level-up
++  gives +15 instead of +5 at first), and the walking gain comes every 128
++  steps instead of half the time. Losses are unchanged. Friendship
++  evolutions (Golbat, Chansey, Pichu, Cleffa, Igglybuff, Togepi and
++  Azurill) come much sooner.
++- **Faster breeding:** two Pokémon that can breed always have an egg after
++  256 steps (it was a 20–70% chance each time), and eggs hatch in about
++  half the steps.
+ - New games default to Fast text and the "Set" battle style.
+ - TMs are reusable, like in later generations. They can't be sold or tossed.
+ - HM moves can be forgotten at any time.
+@@ -117,9 +130,15 @@ often as you like. Pick what to tune, then the Pokémon:
+   capped at 255. Up and Down on the summary switch to your other party
+   Pokémon. The ordinary summary screen (from the party menu or the PC) no
+   longer edits; the tuner is the place for it.
++- **Hidden Power:** says its type and power, then sets it to any of the 16
++  types from a list. It moves the fewest IVs it can, by one point each, so
++  the power stays the same.
+ - **Moves:** remembers moves: level-up moves up to its level and its egg
+   moves. Once you're Champion, it's everything it can learn, as at the Move
+   Maniac.
++- **PC boxes:** opens your PC from the tuner. A Pokémon's SUMMARY opens on
++  its stats page, where START edits its IVs and EVs, boxed or not. For the
++  rest, move it into your party there, then pick what to tune.
+ 
+ The nature and ability coach at the Indigo Plateau and the Move Maniac on
+ Two Island are still there; the tuner does what they do and more.
+@@ -617,7 +636,7 @@ Each script runs once against the original pret data:
+   Tower team is fully evolved with no repeated species or item, and no
+   Lv. 50+ trainer Pokémon is left unevolved (level-up or classic
+   stone/item/trade/friendship evolutions; any evolution at Lv. 75+).
+-- `playtest/playtest.py [check ...]`: automated playtest. It runs 31 milestone
++- `playtest/playtest.py [check ...]`: automated playtest. It runs 36 milestone
+   checks in a headless mGBA:
+   - The boot menu.
+   - A wild battle stopping at the level cap.
+@@ -640,6 +659,9 @@ Each script runs once against the original pret data:
+   - The team tuner: a nature, an egg move and an IV set, and the ordinary
+     summary screen no longer editing.
+   - The Safari Zone's free entry, and walking back out.
++  - A Hidden Power type set at the tuner, a prize bought with money, the
++    tripled friendship gain, a Day Care egg after 256 steps and an egg
++    hatching in half the steps.
+ 
+   Each check reads the game's memory to confirm it worked. Build the harness first with
+   `gcc -O2 -w -o tools/hack/playtest/harness tools/hack/playtest/harness.c -lmgba`.
+diff --git a/data/maps/CeladonCity_GameCorner_PrizeRoom/scripts.inc b/data/maps/CeladonCity_GameCorner_PrizeRoom/scripts.inc
+index 9c753f3ad..303f50e6f 100644
+--- a/data/maps/CeladonCity_GameCorner_PrizeRoom/scripts.inc
++++ b/data/maps/CeladonCity_GameCorner_PrizeRoom/scripts.inc
+@@ -1,3 +1,5 @@
++@ FireRed QoL+Hard: prizes cost money (their old coin price x 5), not coins,
++@ and no COIN CASE is needed (Hack_PrizeCheckMoney / Hack_PrizePay).
+ CeladonCity_GameCorner_PrizeRoom_MapScripts::
+ 	.byte 0
+ 
+@@ -12,9 +14,8 @@ CeladonCity_GameCorner_PrizeRoom_EventScript_OldMan::
+ CeladonCity_GameCorner_PrizeRoom_EventScript_PrizeClerkMons::
+ 	lock
+ 	faceplayer
+-	goto_if_unset FLAG_GOT_COIN_CASE, CeladonCity_GameCorner_PrizeRoom_EventScript_NeedCoinCase
+ 	goto_if_questlog EventScript_ReleaseEnd
+-	showcoinsbox 0, 0
++	showmoneybox 0, 0
+ 	msgbox CeladonCity_GameCorner_PrizeRoom_Text_WeExchangeCoinsForPrizes
+ 	goto CeladonCity_GameCorner_PrizeRoom_EventScript_ChoosePrizeMon
+ 	end
+@@ -34,7 +35,7 @@ CeladonCity_GameCorner_PrizeRoom_EventScript_ChoosePrizeMon::
+ 	end
+ 
+ CeladonCity_GameCorner_PrizeRoom_EventScript_EndPrizeExchange::
+-	hidecoinsbox 0, 0
++	hidemoneybox
+ 	release
+ 	end
+ 
+@@ -93,7 +94,7 @@ CeladonCity_GameCorner_PrizeRoom_EventScript_ScytherDratini::
+ CeladonCity_GameCorner_PrizeRoom_EventScript_Porygon::
+ 	.ifdef FIRERED
+ 	setvar VAR_TEMP_1, SPECIES_PORYGON
+-	setvar VAR_TEMP_2, 9999
++	setvar VAR_TEMP_2, 10000
+ 	.else
+ 	.ifdef LEAFGREEN
+ 	setvar VAR_TEMP_1, SPECIES_PORYGON
+@@ -107,8 +108,8 @@ CeladonCity_GameCorner_PrizeRoom_EventScript_ConfirmPrizeMon::
+ 	bufferspeciesname STR_VAR_1, VAR_TEMP_1
+ 	msgbox CeladonCity_GameCorner_PrizeRoom_Text_YouWantPrize, MSGBOX_YESNO
+ 	goto_if_eq VAR_RESULT, NO, CeladonCity_GameCorner_PrizeRoom_EventScript_EndPrizeExchange
+-	checkcoins VAR_RESULT
+-	goto_if_lt VAR_RESULT, VAR_TEMP_2, CeladonCity_GameCorner_PrizeRoom_EventScript_NotEnoughCoins
++	special Hack_PrizeCheckMoney
++	goto_if_eq VAR_RESULT, FALSE, CeladonCity_GameCorner_PrizeRoom_EventScript_NotEnoughCoins
+ 	textcolor NPC_TEXT_COLOR_NEUTRAL
+ 	switch VAR_TEMP_1
+ 	case SPECIES_ABRA,     CeladonCity_GameCorner_PrizeRoom_EventScript_GiveAbra
+@@ -182,7 +183,7 @@ CeladonCity_GameCorner_PrizeRoom_EventScript_CheckReceivedMon::
+ CeladonCity_GameCorner_PrizeRoom_EventScript_PartyFull::
+ 	textcolor NPC_TEXT_COLOR_NEUTRAL
+ 	msgbox Text_NoMoreRoomForPokemon
+-	hidecoinsbox 0, 0
++	hidemoneybox
+ 	release
+ 	end
+ 
+@@ -206,8 +207,8 @@ CeladonCity_GameCorner_PrizeRoom_EventScript_NotEnoughCoins::
+ 	end
+ 
+ CeladonCity_GameCorner_PrizeRoom_EventScript_ReceivedMonParty::
+-	removecoins VAR_TEMP_2
+-	updatecoinsbox 0, 5
++	special Hack_PrizePay
++	updatemoneybox
+ 	bufferspeciesname STR_VAR_1, VAR_TEMP_1
+ 	playfanfare MUS_LEVEL_UP
+ 	message Text_PlayerObtainedTheMon
+@@ -219,8 +220,8 @@ CeladonCity_GameCorner_PrizeRoom_EventScript_ReceivedMonParty::
+ 	end
+ 
+ CeladonCity_GameCorner_PrizeRoom_EventScript_ReceivedMonPC::
+-	removecoins VAR_TEMP_2
+-	updatecoinsbox 0, 5
++	special Hack_PrizePay
++	updatemoneybox
+ 	bufferspeciesname STR_VAR_1, VAR_TEMP_1
+ 	playfanfare MUS_LEVEL_UP
+ 	message Text_PlayerObtainedTheMon
+@@ -240,9 +241,8 @@ CeladonCity_GameCorner_PrizeRoom_EventScript_TransferredToPC::
+ CeladonCity_GameCorner_PrizeRoom_EventScript_PrizeClerkTMs::
+ 	lock
+ 	faceplayer
+-	goto_if_unset FLAG_GOT_COIN_CASE, CeladonCity_GameCorner_PrizeRoom_EventScript_NeedCoinCase
+ 	goto_if_questlog EventScript_ReleaseEnd
+-	showcoinsbox 0, 0
++	showmoneybox 0, 0
+ 	msgbox CeladonCity_GameCorner_PrizeRoom_Text_WeExchangeCoinsForPrizes
+ 	goto CeladonCity_GameCorner_PrizeRoom_EventScript_ChoosePrizeTM
+ 	end
+@@ -311,12 +311,12 @@ CeladonCity_GameCorner_PrizeRoom_EventScript_ConfirmPrizeItem::
+ 
+ CeladonCity_GameCorner_PrizeRoom_EventScript_TryGivePrize::
+ 	bufferitemname STR_VAR_1, VAR_TEMP_1
+-	checkcoins VAR_RESULT
+-	goto_if_lt VAR_RESULT, VAR_TEMP_2, CeladonCity_GameCorner_PrizeRoom_EventScript_NotEnoughCoins
++	special Hack_PrizeCheckMoney
++	goto_if_eq VAR_RESULT, FALSE, CeladonCity_GameCorner_PrizeRoom_EventScript_NotEnoughCoins
+ 	checkitemspace VAR_TEMP_1
+ 	goto_if_eq VAR_RESULT, FALSE, CeladonCity_GameCorner_PrizeRoom_EventScript_BagFull
+-	removecoins VAR_TEMP_2
+-	updatecoinsbox 0, 5
++	special Hack_PrizePay
++	updatemoneybox
+ 	giveitem VAR_TEMP_1
+ 	goto CeladonCity_GameCorner_PrizeRoom_EventScript_EndPrizeExchange
+ 	end
+@@ -324,16 +324,15 @@ CeladonCity_GameCorner_PrizeRoom_EventScript_TryGivePrize::
+ CeladonCity_GameCorner_PrizeRoom_EventScript_BagFull::
+ 	textcolor NPC_TEXT_COLOR_NEUTRAL
+ 	msgbox Text_TooBadBagFull
+-	hidecoinsbox 0, 0
++	hidemoneybox
+ 	release
+ 	end
+ 
+ CeladonCity_GameCorner_PrizeRoom_EventScript_PrizeClerkItems::
+ 	lock
+ 	faceplayer
+-	goto_if_unset FLAG_GOT_COIN_CASE, CeladonCity_GameCorner_PrizeRoom_EventScript_NeedCoinCase
+ 	goto_if_questlog EventScript_ReleaseEnd
+-	showcoinsbox 0, 0
++	showmoneybox 0, 0
+ 	msgbox CeladonCity_GameCorner_PrizeRoom_Text_WeExchangeCoinsForPrizes
+ 	goto CeladonCity_GameCorner_PrizeRoom_EventScript_ChoosePrizeItem
+ 	end
+diff --git a/data/maps/CeladonCity_GameCorner_PrizeRoom/text.inc b/data/maps/CeladonCity_GameCorner_PrizeRoom/text.inc
+index 9f688bc11..70b26c08b 100644
+--- a/data/maps/CeladonCity_GameCorner_PrizeRoom/text.inc
++++ b/data/maps/CeladonCity_GameCorner_PrizeRoom/text.inc
+@@ -10,7 +10,8 @@ CeladonCity_GameCorner_PrizeRoom_Text_CoinCaseRequired::
+     .string "A COIN CASE is required…$"
+ 
+ CeladonCity_GameCorner_PrizeRoom_Text_WeExchangeCoinsForPrizes::
+-    .string "We exchange your COINS for prizes.$"
++    .string "Our prizes are for sale now. No\n"
++    .string "COINS needed, just money!$"
+ 
+ CeladonCity_GameCorner_PrizeRoom_Text_WhichPrize::
+     .string "Which prize would you like?$"
+@@ -26,7 +27,7 @@ CeladonCity_GameCorner_PrizeRoom_Text_YouWantTM::
+     .string "is what you want?$"
+ 
+ CeladonCity_GameCorner_PrizeRoom_Text_NeedMoreCoins::
+-    .string "Sorry, you'll need more COINS\n"
++    .string "Sorry, you'll need more money\n"
+     .string "than that.$"
+ 
+ CeladonCity_GameCorner_PrizeRoom_Text_OopsNotEnoughRoom::
+diff --git a/data/scripts/hack_team_tuner.inc b/data/scripts/hack_team_tuner.inc
+index 5aa866db1..697f0511b 100644
+--- a/data/scripts/hack_team_tuner.inc
++++ b/data/scripts/hack_team_tuner.inc
+@@ -9,12 +9,14 @@ Hack_EventScript_TeamTuner::
+ Hack_EventScript_TunerMenu::
+ 	message Hack_Text_TunerWhichService
+ 	waitmessage
+-	multichoice 19, 0, MULTICHOICE_HACK_TUNER, FALSE
++	multichoice 17, 0, MULTICHOICE_HACK_TUNER, FALSE
+ 	switch VAR_RESULT
+ 	case 0, Hack_EventScript_TunerNature
+ 	case 1, Hack_EventScript_TunerAbility
+ 	case 2, Hack_EventScript_TunerIvEv
+-	case 3, Hack_EventScript_TunerMoves
++	case 3, Hack_EventScript_TunerHiddenPower
++	case 4, Hack_EventScript_TunerMoves
++	case 5, Hack_EventScript_TunerPc
+ 	goto Hack_EventScript_TunerDone
+ 	end
+ 
+@@ -147,6 +149,44 @@ Hack_EventScript_TunerMovesEnd::
+ 	goto Hack_EventScript_TunerMenu
+ 	end
+ 
++@ Hidden Power: say its type and power, then set any type by moving the
++@ fewest IVs by one point each (the power stays the same).
++Hack_EventScript_TunerHiddenPower::
++	msgbox Hack_Text_CoachWhichMon
++	call Hack_EventScript_TunerChooseMon
++	goto_if_eq VAR_0x8007, 1, Hack_EventScript_TunerMenu
++	goto_if_eq VAR_0x8007, 2, Hack_EventScript_TunerEgg
++	special Hack_BufferHiddenPower
++	msgbox Hack_Text_TunerHpIs
++	closemessage
++	multichoicegrid 1, 1, MULTICHOICE_HACK_HP_TYPES, 2, FALSE
++	goto_if_eq VAR_RESULT, SCR_MENU_CANCEL, Hack_EventScript_TunerMenu
++	copyvar VAR_0x8005, VAR_RESULT
++	special Hack_SetHiddenPowerType
++	goto_if_eq VAR_RESULT, 0, Hack_EventScript_TunerHpSame
++	playfanfare MUS_LEVEL_UP
++	waitfanfare
++	msgbox Hack_Text_TunerHpDone
++	goto Hack_EventScript_TunerAnother
++	end
++
++Hack_EventScript_TunerHpSame::
++	msgbox Hack_Text_TunerHpSame
++	goto Hack_EventScript_TunerMenu
++	end
++
++@ PC boxes: the PC, opened here. A box Pokémon's SUMMARY opens on its stats page,
++@ where START edits its IVs and EVs; swap Pokémon into the party for the rest.
++Hack_EventScript_TunerPc::
++	msgbox Hack_Text_TunerPcHow
++	playse SE_PC_LOGIN
++	special Hack_StartTunerSummary
++	special ShowPokemonStorageSystemPC
++	waitstate
++	special Hack_EndModernTutor
++	goto Hack_EventScript_TunerAnother
++	end
++
+ Hack_EventScript_TunerAnother::
+ 	msgbox Hack_Text_TunerAnother, MSGBOX_YESNO
+ 	goto_if_eq VAR_RESULT, YES, Hack_EventScript_TunerMenu
+@@ -178,3 +218,21 @@ Hack_Text_TunerNoMoves::
+ 
+ Hack_Text_TunerAnother::
+ 	.string "Anything else?$"
++
++Hack_Text_TunerHpIs::
++	.string "{STR_VAR_1}'s HIDDEN POWER is\n"
++	.string "{STR_VAR_2}, power {STR_VAR_3}. Which type?$"
++
++Hack_Text_TunerHpDone::
++	.string "{STR_VAR_1}'s HIDDEN POWER is\n"
++	.string "now {STR_VAR_2}, power {STR_VAR_3}!$"
++
++Hack_Text_TunerHpSame::
++	.string "It's {STR_VAR_2} already!$"
++
++Hack_Text_TunerPcHow::
++	.string "Here's your PC. A POKéMON's SUMMARY\n"
++	.string "opens on its stats: press START to\l"
++	.string "set its IVs and EVs.\p"
++	.string "For anything else, move it to your\n"
++	.string "party, then pick what to tune.$"
+diff --git a/data/specials.inc b/data/specials.inc
+index 784f4f5a5..d2b86bf16 100644
+--- a/data/specials.inc
++++ b/data/specials.inc
+@@ -460,7 +460,12 @@ gSpecials::
+ 	def_special Hack_StartModernTutor
+ 	def_special Hack_EndModernTutor
+ 	def_special Hack_StartTunerMoves
++	def_special Hack_StartTunerSummary
+ 	def_special Hack_TunerOpenSummary
++	def_special Hack_PrizeCheckMoney
++	def_special Hack_PrizePay
++	def_special Hack_BufferHiddenPower
++	def_special Hack_SetHiddenPowerType
+ 	def_special Hack_ChallengeMenu
+ 	def_special Hack_UseRepelAgain
+ 	def_special Hack_NuzlockeTracker
+diff --git a/include/constants/menu.h b/include/constants/menu.h
+index 88c7afd02..c28f6cd29 100644
+--- a/include/constants/menu.h
++++ b/include/constants/menu.h
+@@ -75,6 +75,7 @@
+ #define MULTICHOICE_HACK_SETTINGS                              68
+ #define MULTICHOICE_HACK_TRADER                                69
+ #define MULTICHOICE_HACK_TUNER                                 70
++#define MULTICHOICE_HACK_HP_TYPES                              71
+ 
+ #define MULTICHOICE_NONE                                      255
+ 
+diff --git a/include/hack_version.h b/include/hack_version.h
+index 25e7e5613..8e27f574b 100644
+--- a/include/hack_version.h
++++ b/include/hack_version.h
+@@ -3,6 +3,6 @@
+ 
+ // FireRed QoL+Hard release number, shown in the Options menu. Bump it with
+ // each release (see CHANGELOG.md in the Personal-Projects repository).
+-#define HACK_RELEASE_STRING "R26"
++#define HACK_RELEASE_STRING "R27"
+ 
+ #endif // GUARD_HACK_VERSION_H
+diff --git a/src/daycare.c b/src/daycare.c
+index 2de29b11b..fba10c3d2 100644
+--- a/src/daycare.c
++++ b/src/daycare.c
+@@ -1153,8 +1153,9 @@ static bool8 TryProduceOrHatchEgg(struct DayCare *daycare)
+     // Check if an egg should be produced
+     if (daycare->offspringPersonality == 0 && validEggs == DAYCARE_MON_COUNT && (daycare->mons[1].steps & 0xFF) == 0xFF)
+     {
+-        u8 compatibility = GetDaycareCompatibilityScore(daycare);
+-        if (compatibility > (Random() * 100u) / USHRT_MAX)
++        // FireRed QoL+Hard: two Pokemon that can breed always have an egg
++        // (it was a 20-70% chance every 256 steps).
++        if (GetDaycareCompatibilityScore(daycare) > 0)
+             TriggerPendingDaycareEgg();
+     }
+ 
+@@ -1173,7 +1174,9 @@ static bool8 TryProduceOrHatchEgg(struct DayCare *daycare)
+             steps = GetMonData(&gPlayerParty[i], MON_DATA_FRIENDSHIP);
+             if (steps != 0)
+             {
+-                steps -= 1;
++                // FireRed QoL+Hard: two hatch cycles at a time, so eggs hatch in
++                // about half the steps
++                steps = (steps >= 2) ? steps - 2 : 0;
+                 SetMonData(&gPlayerParty[i], MON_DATA_FRIENDSHIP, &steps);
+             }
+             else // hatch the egg
+diff --git a/src/hack_challenge.c b/src/hack_challenge.c
+index 475e01354..b9c81f70b 100644
+--- a/src/hack_challenge.c
++++ b/src/hack_challenge.c
+@@ -2,11 +2,14 @@
+ #include "global.h"
+ #include "battle.h"
+ #include "battle_setup.h"
++#include "battle_main.h"
+ #include "event_data.h"
+ #include "item.h"
+ #include "main.h"
++#include "money.h"
+ #include "menu.h"
+ #include "new_menu_helpers.h"
++#include "party_menu.h"
+ #include "pokedex.h"
+ #include "pokemon.h"
+ #include "pokemon_storage_system.h"
+@@ -510,3 +513,93 @@ void Hack_NuzlockeTracker(void)
+     DrawStdWindowFrame(tWin, FALSE);
+     NzDraw(taskId);
+ }
++
++// FireRed QoL+Hard: the Celadon prize counter takes money. VAR_TEMP_2 holds the
++// prize's old price in COINS; it costs 5 times that in money.
++#define HACK_PRIZE_MONEY_PER_COIN 5
++
++void Hack_PrizeCheckMoney(void)
++{
++    gSpecialVar_Result = IsEnoughMoney(&gSaveBlock1Ptr->money, (u32)VarGet(VAR_TEMP_2) * HACK_PRIZE_MONEY_PER_COIN);
++}
++
++void Hack_PrizePay(void)
++{
++    RemoveMoney(&gSaveBlock1Ptr->money, (u32)VarGet(VAR_TEMP_2) * HACK_PRIZE_MONEY_PER_COIN);
++}
++
++// FireRed QoL+Hard: the team tuner's Hidden Power. The type comes from the
++// lowest bit of each IV (HP, Atk, Def, Speed, SpAtk, SpDef), the power from
++// the second bit. Moving an IV by one point (down if odd, up if even) flips
++// only its lowest bit, so the power never changes.
++static const u8 sHackHpIvIds[NUM_STATS] = {MON_DATA_HP_IV, MON_DATA_ATK_IV, MON_DATA_DEF_IV, MON_DATA_SPEED_IV, MON_DATA_SPATK_IV, MON_DATA_SPDEF_IV};
++
++static u8 Hack_HiddenPowerTypeIndex(u8 typeBits)
++{
++    return (15 * typeBits) / 63; // 0 = Fighting ... 15 = Dark
++}
++
++static u8 Hack_HiddenPowerType(u8 index)
++{
++    u8 type = index + 1; // past Normal
++    if (type >= TYPE_MYSTERY)
++        type++;
++    return type;
++}
++
++// STR_VAR_1 = nickname, STR_VAR_2 = type, STR_VAR_3 = power, of party Pokemon VAR_0x8004.
++void Hack_BufferHiddenPower(void)
++{
++    struct Pokemon *mon = &gPlayerParty[gSpecialVar_0x8004];
++    u8 i, iv, typeBits = 0, powerBits = 0;
++
++    for (i = 0; i < NUM_STATS; i++)
++    {
++        iv = GetMonData(mon, sHackHpIvIds[i]);
++        typeBits |= (iv & 1) << i;
++        powerBits |= ((iv >> 1) & 1) << i;
++    }
++    GetMonNickname(mon, gStringVar1);
++    StringCopy(gStringVar2, gTypeNames[Hack_HiddenPowerType(Hack_HiddenPowerTypeIndex(typeBits))]);
++    ConvertIntToDecimalStringN(gStringVar3, (40 * powerBits) / 63 + 30, STR_CONV_MODE_LEFT_ALIGN, 2);
++}
++
++// Sets party Pokemon VAR_0x8004's Hidden Power to type index VAR_0x8005
++// (0 = Fighting ... 15 = Dark) by changing the fewest IVs, by one point each.
++// VAR_RESULT = how many IVs changed (0: it already had that type).
++void Hack_SetHiddenPowerType(void)
++{
++    struct Pokemon *mon = &gPlayerParty[gSpecialVar_0x8004];
++    u8 i, iv, cur = 0, best = 0, bestCost = 0xFF, cost, diff;
++    u16 bits;
++
++    for (i = 0; i < NUM_STATS; i++)
++        cur |= (GetMonData(mon, sHackHpIvIds[i]) & 1) << i;
++    for (bits = 0; bits < 64; bits++)
++    {
++        if (Hack_HiddenPowerTypeIndex(bits) != gSpecialVar_0x8005)
++            continue;
++        for (cost = 0, diff = bits ^ cur; diff; diff >>= 1)
++            cost += diff & 1;
++        if (cost < bestCost)
++        {
++            bestCost = cost;
++            best = bits;
++        }
++    }
++    gSpecialVar_Result = 0;
++    if (bestCost == 0xFF)
++        return;
++    for (i = 0; i < NUM_STATS; i++)
++    {
++        if (((best ^ cur) >> i) & 1)
++        {
++            iv = GetMonData(mon, sHackHpIvIds[i]);
++            iv = (iv & 1) ? iv - 1 : iv + 1;
++            SetMonData(mon, sHackHpIvIds[i], &iv);
++            gSpecialVar_Result++;
++        }
++    }
++    CalculateMonStats(mon);
++    Hack_BufferHiddenPower();
++}
+diff --git a/src/pokemon.c b/src/pokemon.c
+index a50d0610f..dac96570d 100644
+--- a/src/pokemon.c
++++ b/src/pokemon.c
+@@ -1639,6 +1639,9 @@ static const u8 sStatsToRaise[] =
+ 
+ // 3 modifiers each for how much to change friendship for different ranges
+ // 0-99, 100-199, 200+
++// FireRed QoL+Hard: friendship gains are tripled (AdjustFriendship).
++#define HACK_FRIENDSHIP_GAIN_MULTIPLIER 3
++
+ static const s8 sFriendshipEventDeltas[][3] = 
+ {
+     [FRIENDSHIP_EVENT_GROW_LEVEL]           = { 5,  3,  2 },
+@@ -5859,12 +5862,8 @@ void AdjustFriendship(struct Pokemon *mon, u8 event)
+         if (friendship >= 200)
+             friendshipLevel++;
+ 
+-        if (event == FRIENDSHIP_EVENT_WALKING)
+-        {
+-            // 50% chance every 128 steps
+-            if (Random() & 1)
+-                return;
+-        }
++        // FireRed QoL+Hard: the walking gain comes every 128 steps (it was a
++        // 50% chance), and every gain is tripled below.
+         if (event == FRIENDSHIP_EVENT_LEAGUE_BATTLE)
+         {
+             // Only if it's a trainer battle with league progression significance
+@@ -5877,6 +5876,8 @@ void AdjustFriendship(struct Pokemon *mon, u8 event)
+         }
+ 
+         delta = sFriendshipEventDeltas[event][friendshipLevel];
++        if (delta > 0)
++            delta *= HACK_FRIENDSHIP_GAIN_MULTIPLIER;
+         if (delta > 0 && holdEffect == HOLD_EFFECT_FRIENDSHIP_UP)
+             // 50% increase, rounding down
+             delta = (150 * delta) / 100;
+diff --git a/src/script_menu.c b/src/script_menu.c
+index 3e757c4cb..085f1320c 100644
+--- a/src/script_menu.c
++++ b/src/script_menu.c
+@@ -540,14 +540,44 @@ static const u8 sText_HackTunerAbility[] = _("ABILITY");
+ static const u8 sText_HackTunerIvEv[] = _("IVs / EVs");
+ static const u8 sText_HackTunerMoves[] = _("MOVES");
+ 
++static const u8 sText_HackTunerHiddenPower[] = _("HIDDEN POWER");
++static const u8 sText_HackTunerPc[] = _("PC BOXES");
++
+ static const struct MenuAction sMultichoiceList_HackTuner[] = {
+     { sText_HackTunerNature },
+     { sText_HackTunerAbility },
+     { sText_HackTunerIvEv },
++    { sText_HackTunerHiddenPower },
+     { sText_HackTunerMoves },
++    { sText_HackTunerPc },
+     { gOtherText_Exit }
+ };
+ 
++// Hidden Power's 16 types, in the order of its type formula (0 = Fighting).
++static const u8 sText_HackHpFighting[] = _("FIGHTING");
++static const u8 sText_HackHpFlying[] = _("FLYING");
++static const u8 sText_HackHpPoison[] = _("POISON");
++static const u8 sText_HackHpGround[] = _("GROUND");
++static const u8 sText_HackHpRock[] = _("ROCK");
++static const u8 sText_HackHpBug[] = _("BUG");
++static const u8 sText_HackHpGhost[] = _("GHOST");
++static const u8 sText_HackHpSteel[] = _("STEEL");
++static const u8 sText_HackHpFire[] = _("FIRE");
++static const u8 sText_HackHpWater[] = _("WATER");
++static const u8 sText_HackHpGrass[] = _("GRASS");
++static const u8 sText_HackHpElectric[] = _("ELECTRIC");
++static const u8 sText_HackHpPsychic[] = _("PSYCHIC");
++static const u8 sText_HackHpIce[] = _("ICE");
++static const u8 sText_HackHpDragon[] = _("DRAGON");
++static const u8 sText_HackHpDark[] = _("DARK");
++
++static const struct MenuAction sMultichoiceList_HackHpTypes[] = {
++    { sText_HackHpFighting }, { sText_HackHpFlying }, { sText_HackHpPoison }, { sText_HackHpGround },
++    { sText_HackHpRock }, { sText_HackHpBug }, { sText_HackHpGhost }, { sText_HackHpSteel },
++    { sText_HackHpFire }, { sText_HackHpWater }, { sText_HackHpGrass }, { sText_HackHpElectric },
++    { sText_HackHpPsychic }, { sText_HackHpIce }, { sText_HackHpDragon }, { sText_HackHpDark },
++};
++
+ // Order matches the nature table: Atk, Def, Spe, SpA, SpD.
+ static const struct MenuAction sMultichoiceList_HackStats[] = {
+     { sText_HackAttack },
+@@ -634,6 +664,7 @@ static const struct MultichoiceListStruct sMultichoiceLists[] = {
+     [MULTICHOICE_HACK_SETTINGS]                              = MULTICHOICE(sMultichoiceList_HackSettings),
+     [MULTICHOICE_HACK_TRADER]                                = MULTICHOICE(sMultichoiceList_HackTrader),
+     [MULTICHOICE_HACK_TUNER]                                 = MULTICHOICE(sMultichoiceList_HackTuner),
++    [MULTICHOICE_HACK_HP_TYPES]                              = MULTICHOICE(sMultichoiceList_HackHpTypes),
+ };
+ 
+ // From Cool to Berries goes unused
+diff --git a/src/strings.c b/src/strings.c
+index 45521e4eb..e9193c4c6 100644
+--- a/src/strings.c
++++ b/src/strings.c
+@@ -436,11 +436,11 @@ const u8 gText_GreenShard[] = _("GREEN SHARD");
+ const u8 gText_BattleTower[] = _("バトルタワ-");
+ const u8 gText_Right[] = _("Right");
+ const u8 gText_Left[] = _("Left");
+-const u8 gText_Tm13_4000Coins[] = _("TM13{CLEAR_TO 0x48}{FONT_SMALL}4,000 COINS");
+-const u8 gText_Tm23_3500Coins[] = _("TM23{CLEAR_TO 0x48}{FONT_SMALL}3,500 COINS");
+-const u8 gText_Tm24_4000Coins[] = _("TM24{CLEAR_TO 0x48}{FONT_SMALL}4,000 COINS");
+-const u8 gText_Tm30_4500Coins[] = _("TM30{CLEAR_TO 0x48}{FONT_SMALL}4,500 COINS");
+-const u8 gText_Tm35_4000Coins[] = _("TM35{CLEAR_TO 0x48}{FONT_SMALL}4,000 COINS");
++const u8 gText_Tm13_4000Coins[] = _("TM13{CLEAR_TO 0x48}{FONT_SMALL}¥20,000");
++const u8 gText_Tm23_3500Coins[] = _("TM23{CLEAR_TO 0x48}{FONT_SMALL}¥17,500");
++const u8 gText_Tm24_4000Coins[] = _("TM24{CLEAR_TO 0x48}{FONT_SMALL}¥20,000");
++const u8 gText_Tm30_4500Coins[] = _("TM30{CLEAR_TO 0x48}{FONT_SMALL}¥22,500");
++const u8 gText_Tm35_4000Coins[] = _("TM35{CLEAR_TO 0x48}{FONT_SMALL}¥20,000");
+ const u8 gText_1F_2[] = _("1F");
+ const u8 gText_2F_2[] = _("2F");
+ const u8 gText_3F_2[] = _("3F");
+@@ -490,11 +490,11 @@ const u8 gText_Lemonade[] = _("LEMONADE");
+ const u8 gText_Coins_2[] = _("COINS");
+ const u8 gText_Bicycle_Price[] = _("BICYCLE{CLEAR_TO 0x49}{FONT_SMALL}¥1,000,000");
+ const u8 gText_NoThanks[] = _("NO THANKS");
+-const u8 gText_Abra_180Coins[] = _("ABRA{CLEAR_TO 0x55}{FONT_SMALL} 180 COINS");
+-const u8 gText_Clefairy_500Coins[] = _("CLEFAIRY{CLEAR_TO 0x55}{FONT_SMALL} 500 COINS");
+-const u8 gText_Dratini_2800Coins[] = _("DRATINI{CLEAR_TO 0x4B}{FONT_SMALL} 2,800 COINS");
+-const u8 gText_Scyther_5500Coins[] = _("SCYTHER{CLEAR_TO 0x4B}{FONT_SMALL} 5,500 COINS");
+-const u8 gText_Porygon_9999Coins[] = _("PORYGON{CLEAR_TO 0x4B}{FONT_SMALL} 9,999 COINS");
++const u8 gText_Abra_180Coins[] = _("ABRA{CLEAR_TO 0x55}{FONT_SMALL} ¥900");
++const u8 gText_Clefairy_500Coins[] = _("CLEFAIRY{CLEAR_TO 0x55}{FONT_SMALL} ¥2,500");
++const u8 gText_Dratini_2800Coins[] = _("DRATINI{CLEAR_TO 0x4B}{FONT_SMALL} ¥14,000");
++const u8 gText_Scyther_5500Coins[] = _("SCYTHER{CLEAR_TO 0x4B}{FONT_SMALL} ¥27,500");
++const u8 gText_Porygon_9999Coins[] = _("PORYGON{CLEAR_TO 0x4B}{FONT_SMALL} ¥50,000");
+ const u8 gText_Abra_120Coins[] = _("ABRA{CLEAR_TO 0x55}{FONT_SMALL} 120 COINS");
+ const u8 gText_Clefairy_750Coins[] = _("CLEFAIRY{CLEAR_TO 0x55}{FONT_SMALL} 750 COINS");
+ const u8 gText_Pinsir_2500Coins[] = _("PINSIR{CLEAR_TO 0x4B}{FONT_SMALL} 2,500 COINS");
+@@ -535,11 +535,11 @@ const u8 gText_1BigMushroom[] = _("1 BIG MUSHROOM");
+ const u8 gText_SeviiIslands[] = _("SEVII ISLANDS");
+ const u8 gText_NavelRock[] = _("NAVEL ROCK");
+ const u8 gText_BirthIsland[] = _("BIRTH ISLAND");
+-const u8 gText_MiracleSeed_1000Coins[] = _("MIRACLE SEED{CLEAR_TO 0x50}{FONT_SMALL}1,000 COINS");
+-const u8 gText_Charcoal_1000Coins[] = _("CHARCOAL{CLEAR_TO 0x50}{FONT_SMALL}1,000 COINS");
+-const u8 gText_MysticWater_1000Coins[] = _("MYSTIC WATER{CLEAR_TO 0x50}{FONT_SMALL}1,000 COINS");
+-const u8 gText_YellowFlute_1600Coins[] = _("YELLOW FLUTE{CLEAR_TO 0x50}{FONT_SMALL}1,600 COINS");
+-const u8 gText_SmokeBall_800Coins[] = _("SMOKE BALL{CLEAR_TO 0x5A}{FONT_SMALL}800 COINS");
++const u8 gText_MiracleSeed_1000Coins[] = _("MIRACLE SEED{CLEAR_TO 0x50}{FONT_SMALL}¥5,000");
++const u8 gText_Charcoal_1000Coins[] = _("CHARCOAL{CLEAR_TO 0x50}{FONT_SMALL}¥5,000");
++const u8 gText_MysticWater_1000Coins[] = _("MYSTIC WATER{CLEAR_TO 0x50}{FONT_SMALL}¥5,000");
++const u8 gText_YellowFlute_1600Coins[] = _("YELLOW FLUTE{CLEAR_TO 0x50}{FONT_SMALL}¥8,000");
++const u8 gText_SmokeBall_800Coins[] = _("SMOKE BALL{CLEAR_TO 0x5A}{FONT_SMALL}¥4,000");
+ const u8 gText_Multichoice_Empty2[] = _("");
+ const u8 gText_Multichoice_Empty1[] = _("");
+ const u8 gText_BecomeLeader[] = _("BECOME LEADER");
+diff --git a/tools/hack/playtest/playtest.py b/tools/hack/playtest/playtest.py
+index a0521b335..f91f70739 100644
+--- a/tools/hack/playtest/playtest.py
++++ b/tools/hack/playtest/playtest.py
+@@ -31,6 +31,9 @@ presses, then reads the save block to confirm the milestone happened:
+   tuner_*     the team tuner in the Viridian Pokemon Center: a nature, an egg move, an IV
+   summary_no_edit  the ordinary summary screen no longer edits IVs/EVs (the tuner does)
+   safari_free the Safari Zone: free entry, no Safari Game, and back out to Fuchsia
++  prize_money the Celadon prize counter sells ABRA for money, no COIN CASE
++  friendship  friendship gains are tripled (+15 for a level-up at 70)
++  daycare_egg, egg_hatch  faster breeding: an egg every 256 steps, hatching in half the steps
+   vr_rematch  the VS Seeker in Victory Road: Naomi's rematch team (Lv. 56 Persian)
+   brock       Brock's real gym script: battle won, Boulder Badge awarded
+ 
+@@ -267,7 +270,7 @@ CHECKS = {
+         # The tuner's MOVES: a Lv. 5 Bulbasaur that knows all its level-up moves gets
+         # its first egg move, Light Screen.
+         scenario={"party": [["BULBASAUR", 5, ["TACKLE", "GROWL", "VINE_WHIP"]]], "warp": ["MAP_VIRIDIAN_CITY_POKEMON_CENTER_1F", 8, 4]},
+-        body=(TUNER_TALK + "press D 6\nwait 15\npress D 6\nwait 15\npress D 6\nwait 15\npress A 6\nwait 90\n"
++        body=(TUNER_TALK + "press D 6\nwait 15\n" * 4 + "press A 6\nwait 90\n"                    # MOVES
+               + "press A 6\nwait 150\npress A 6\nwait 150\npress A 6\nwait 150\n"   # which mon, pick it, which move
+               + "press A 6\nwait 90\npress A 6\nwait 90\n" + mash(4, 90) + "press B 6\nwait 90\n" + mash(3)),
+         expect=[("knows_move", (0, "MOVE_LIGHT_SCREEN"), 1)]),
+@@ -281,6 +284,16 @@ CHECKS = {
+               + "press S 6\nwait 60\n" + "press R 6\nwait 20\n" * 5 + "shot tuner_ivs_editing\npress S 6\nwait 60\nshot tuner_ivs_editor\n"
+               + "press B 6\nwait 200\npress B 6\nwait 90\n" + mash(3)),
+         expect=[("iv", (0, 0), 15)]),
++    "tuner_hp": dict(
++        # The tuner's HIDDEN POWER: all IVs 10 (Fighting, power 70) -> Fire, by moving
++        # the fewest IVs one point: Attack and Sp. Def to 11 (power stays 70).
++        scenario={"party": [["BULBASAUR", 5, ["TACKLE"]]], "warp": ["MAP_VIRIDIAN_CITY_POKEMON_CENTER_1F", 8, 4],
++                  "code": ["{ u8 iv = 10, i; for (i = 0; i < 6; i++) SetMonData(&gPlayerParty[0], MON_DATA_HP_IV + i, &iv); }"]},
++        body=(TUNER_TALK + "press D 6\nwait 15\n" * 3 + "press A 6\nwait 90\n"                    # HIDDEN POWER
++              + "press A 6\nwait 150\npress A 6\nwait 150\npress A 6\nwait 90\n"   # which mon, pick it, its type
++              + "press D 6\nwait 15\n" * 4 + "press A 6\nwait 200\nshot tuner_hp_done\n"   # FIRE
++              + "press A 6\nwait 90\npress B 6\nwait 90\n" + mash(3)),
++        expect=[("iv", (0, 0), 10), ("iv", (0, 1), 11), ("iv", (0, 2), 10), ("iv", (0, 3), 10), ("iv", (0, 4), 10), ("iv", (0, 5), 11)]),
+     "summary_no_edit": dict(
+         # Tuner only: START on the ordinary summary's skills page edits nothing.
+         scenario={"party": [["BULBASAUR", 5, ["TACKLE"]]], "warp": VIRIDIAN,
+@@ -298,6 +311,37 @@ CHECKS = {
+               + "press D 16\nwait 20\n" * 3 + "wait 200\n" + "press D 16\nwait 20\n" * 5 + "wait 200\n"),
+         expect=[("flag", "FLAG_SYS_SAFARI_MODE", 0), ("var", "VAR_MAP_SCENE_FUCHSIA_CITY_SAFARI_ZONE_ENTRANCE", 0),
+                 ("map", None, "MAP_FUCHSIA_CITY")]),
++    "prize_money": dict(
++        # The Celadon prize counter sells for money, with no COIN CASE: buy ABRA (900).
++        scenario={"party": [["PIDGEY", 10]], "warp": ["MAP_CELADON_CITY_GAME_CORNER_PRIZE_ROOM", 4, 4],
++                  "patch": [["src/new_game.c", "(void)slot;", "(void)slot; SetMoney(&gSaveBlock1Ptr->money, 1000);"]]},
++        body=("wait 150\npress U 2\nwait 30\npress A 6\nwait 120\npress A 6\nwait 120\npress A 6\nwait 120\n"
++              + "press A 6\nwait 200\n" + mash(3, 120) + "press B 6\nwait 120\n" + mash(3)),
++        expect=[("party_count", None, 2)]),
++    "friendship": dict(
++        # Friendship gains are tripled: one level-up at friendship 70 gives +15 (it was +5).
++        scenario={"party": [["RATTATA", 14, ["HYPER_FANG"]]], "warp": VIRIDIAN,
++                  "code": ["{ u8 f = 70; SetMonData(&gPlayerParty[0], MON_DATA_FRIENDSHIP, &f); }"],
++                  "patch": [gentleman("\tsetwildbattle SPECIES_RATTATA, 5\n\tdowildbattle"),
++                            ["src/battle_script_commands.c", "expYield * gBattleMons[gBattlerFainted].level / 5;",
++                             "expYield * gBattleMons[gBattlerFainted].level * 3;"]]},
++        body=TALK_LEFT + mash(30, 90),
++        expect=[("level", 0, 15), ("friendship", 0, 85)]),
++    "daycare_egg": dict(
++        # Two Pokemon that can breed always have an egg: a Ditto and a Pidgey (a 20
++        # percent chance before) have one waiting after 256 steps.
++        scenario={"party": [["PIDGEY", 10], ["DITTO", 10], ["PIDGEY", 10]], "warp": ["MAP_VIRIDIAN_CITY_POKEMON_CENTER_1F", 8, 6],
++                  "code": ["gSaveBlock1Ptr->daycare.mons[0].mon = gPlayerParty[1].box;",
++                           "gSaveBlock1Ptr->daycare.mons[1].mon = gPlayerParty[2].box;"]},
++        body="wait 150\n" + "".join("press L 16\nwait 2\npress R 16\nwait 2\n" for _ in range(140)),
++        expect=[("flag", "FLAG_PENDING_DAYCARE_EGG", 1)]),
++    "egg_hatch": dict(
++        # Eggs hatch in about half the steps: a Magikarp egg (5 cycles, about 1,530
++        # steps before) has hatched after 1,060 steps.
++        scenario={"party": [["PIDGEY", 10]], "warp": ["MAP_VIRIDIAN_CITY_POKEMON_CENTER_1F", 8, 6],
++                  "code": ["ScriptGiveEgg(SPECIES_MAGIKARP);"]},
++        body="wait 150\n" + "".join("press L 16\nwait 2\npress R 16\nwait 2\n" for _ in range(530)) + mash(25, 120),
++        expect=[("party_count", None, 2), ("is_egg", 1, 0)]),
+     "vr_rematch": dict(
+         # The real VS Seeker flow in Victory Road: use it, then challenge Naomi.
+         scenario={"party": [["MEWTWO", 70, ["PSYCHIC"]]], "items": [["VS_SEEKER", 1]],
+@@ -458,6 +502,11 @@ def check(name, spec, workdir, outdir):
+         elif kind == "knows_move":
+             _, sub = mon_substructs(r["party"], what[0])
+             got = int(MOVES[what[1]] in [int.from_bytes(sub["A"][2 * i:2 * i + 2], "little") for i in range(4)])
++        elif kind == "friendship":
++            got = mon_substructs(r["party"], what)[1]["G"][9]
++        elif kind == "is_egg":
++            _, sub = mon_substructs(r["party"], what)
++            got = (int.from_bytes(sub["M"][4:8], "little") >> 30) & 1
+         elif kind == "nature":
+             got = mon_substructs(r["party"], what)[0] % 25
+         elif kind == "iv":
+diff --git a/tools/hack/spoiler_guide.py b/tools/hack/spoiler_guide.py
+index daea5f580..6d9db6a4b 100644
+--- a/tools/hack/spoiler_guide.py
++++ b/tools/hack/spoiler_guide.py
+@@ -570,7 +570,8 @@ def special_encounters():
+             for sp in re.findall(r"setvar VAR_TEMP_1, (SPECIES_\w+)", body):
+                 loc = label_location(lab)
+                 coins = re.search(r"setvar VAR_TEMP_2, (\d+)", body)
+-                kind = (f"Game Corner prize ({coins.group(1)} coins)" if coins else "Game Corner prize") \
++                # the prize counter takes money now: 5 times the old coin price
++                kind = (f"Game Corner prize (₽{int(coins.group(1)) * 5:,})" if coins else "Game Corner prize") \
+                     if "PrizeRoom" in lab else "Gift (choose one)"
+                 lvl = re.search(r"case %s,\s*(\w+)" % sp, all_scripts)
+                 lv = "?"
+-- 
+2.43.0
+

@@ -8,6 +8,31 @@ made it, so you can see exactly what changed.
 previous release keeps working. In short, saves made on **release 7 or later**
 carry over to the current release. Older saves need a new game.
 
+## Release 27 (2026-12-05)
+Pull requests: [#83](https://github.com/RTyH-Code/Personal-Projects/pull/83)
+
+- **Game Corner prizes for money:** the Celadon prize counter sells for
+  money, with no Coin Case needed, at 5 times the old coin price:
+  - Abra ₽900, Clefairy ₽2,500, Dratini ₽14,000, Scyther ₽27,500,
+    Porygon ₽50,000.
+  - The TMs ₽17,500–22,500.
+  - The items ₽4,000–8,000.
+- **Friendship three times as fast:**
+  - Every gain is tripled, and the walking gain comes every 128 steps.
+  - Losses are unchanged.
+  - Friendship evolutions (Golbat, Chansey, Pichu, Cleffa, Igglybuff,
+    Togepi, Azurill) come much sooner.
+- **Faster breeding:** two Pokémon that can breed always have an egg after
+  256 steps, and eggs hatch in about half the steps.
+- **Team tuner:**
+  - **Hidden Power:** pick any of its 16 types from a list. It moves the
+    fewest IVs by one point each, so the power stays the same.
+  - **PC Boxes:** opens your PC. A Pokémon's Summary opens on its stats,
+    where START edits IVs and EVs, boxed or not. Move a Pokémon to your
+    party there to use the other options.
+- **Automated playtest:** now 36 checks.
+- **Saves:** release 26 saves carry over.
+
 ## Release 26 (2026-12-05)
 Pull requests: [#82](https://github.com/RTyH-Code/Personal-Projects/pull/82)
 
