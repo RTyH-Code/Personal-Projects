@@ -245,7 +245,10 @@ that its credits are reproduced: see [CREDITS-hg-engine.md](CREDITS-hg-engine.md
 - **Free Move Reminders** (patch 0041, `tools/hack/move_reminder.py`):
   Blackthorn City's Move Maniac no longer asks for a Heart Scale, and a
   second reminder, a woman in Cherrygrove City's Pokémon Center, does the
-  same from the first town on.
+  same from the first town on. Both also teach egg moves (patch 0061,
+  `tools/hack/egg_relearner.py`): after the level-up moves they list every
+  move the Pokémon could have known from an Egg, its own and its line's
+  first stage's, so a team can be built without breeding.
 - **Poké Marts stock up a badge sooner:** Great Ball, Revive and Super
   Repel at 2 badges; Hyper Potion, Ultra Ball, Full Heal and Max Repel at 4;
   Max Potion at 6. Full Restore stays at 8.

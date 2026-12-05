@@ -50,6 +50,15 @@ automated Nuzlocke runs under the hardest rules (no items in trainer
 battles, Set mode), a bot that uses the tuner became Champion 31 times; the
 same bot without the tuner's choices did 4 times (`playtest/BALANCE.md`).
 
+- The Move Reminders teach egg moves too (patch 0061). Both the woman in
+  Cherrygrove City's Pokémon Center and Blackthorn City's Move Maniac list,
+  after the moves a Pokémon could have learned by level, every move it could
+  have known from an Egg (its own egg moves and its line's first stage's),
+  for free, as often as you like. Teams can be built without breeding, as
+  the tuner builds stats. Checked in the emulator (`playtest/qol_test.py`):
+  a Lv. 1 Bayleef that knows its four Lv. 1 moves remembers Vine Whip, and
+  both reminders still teach level-up moves.
+
 ## v1.16
 
 - More to catch between Jasmine and Pryce (patch 0054). Mt. Mortar's

@@ -37,7 +37,8 @@ A short guide for a first run. It has no story spoilers beyond what bosses you w
 - **Breeding is quicker:** eggs hatch in half the steps, and two Pokémon that can breed always have an egg
   waiting when the Day Care checks, every 256 steps.
 - **Moves can be remembered for free:** a woman in Cherrygrove City's Pokémon Center, and the Move Maniac in
-  Blackthorn City, make a Pokémon remember any move it could have learned by level, as often as you like.
+  Blackthorn City, make a Pokémon remember any move it could have learned by level, as often as you like. They
+  also teach its **egg moves**, the moves it could have known from an Egg, so there's no need to breed for them.
 
 ## Shops
 
