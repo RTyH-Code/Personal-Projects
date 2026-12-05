@@ -143,6 +143,15 @@ STATICS = [("SUDOWOODO", 22, "Morty"), ("LAPRAS", 22, "Chuck"), ("GYARADOS", 34,
         ("KYOGRE", 70), ("GROUDON", 70), ("MEWTWO", 80), ("DIALGA", 75), ("PALKIA", 75), ("GIRATINA", 75)]]
 # a static Pokemon can be put to sleep and worn down with care, and the player brings plenty of their best balls
 STATIC_THROWS, STATIC_SLIP, STATIC_STATUS = 30, 0.01, 2.0
+# the in-game trades (the ROM's NPC trade data, a/1/1/2: the Pokemon asked for at offset 0x4C, the one given at 0):
+# (asked for, given, the first fight the place is reached by). A player trades when it is worth it: the line given
+# is new to them and ends stronger (the base stats of its last stage) than the line asked for. Trades of a Pokemon
+# for the same one, and gifts made through the trade code (Shuckie, Kenya), are left out
+TRADES = [("BELLSPROUT", "ONIX", "Falkner"), ("DROWZEE", "MACHOP", "Whitney"), ("KRABBY", "VOLTORB", "Chuck"),
+          ("DRAGONAIR", "DODRIO", "Clair"), ("DUGTRIO", "MAGNETON", "Surge"), ("HAUNTER", "XATU", "Surge"),
+          ("BONSLY", "RHYHORN", "Surge"), ("FORRETRESS", "BELDUM", "Surge")]
+HEADBUTT_ODDS = None          # the trees' slots, taken as even
+SMASH_ODDS = [90, 10]
 
 
 class Nuzlocke:
@@ -228,6 +237,18 @@ class Nuzlocke:
         for t in self.guide.encounters:
             area, place = self.guide.place(t["code"])
             tables.setdefault(area, []).append((place, t))
+        # Headbutt trees (data/Headbutt.c, by map name: route29, ilexForest...): the ordinary trees, as a table of
+        # their own in the map's area
+        norm = lambda s: re.sub(r"[^a-z0-9]", "", s.lower())
+        named = {}
+        for code in self.guide.map_names:
+            area, place = self.guide.place(code)
+            named.setdefault(norm(place), (area, place))
+        for h in self.guide.headbutt:
+            if norm(h["name"]) in named and h["normal"]:
+                area, place = named[norm(h["name"])]
+                tables.setdefault(area, []).append((place, dict(code=None, land=None, surf=[], old=[], good=[],
+                                                                smash=[], headbutt=[(a, b, s) for s, a, b in h["normal"]])))
         seen, out = set(), []
         for fight, _, set_name in FIGHTS:
             spec = team_sets.SETS[set_name]
@@ -235,7 +256,7 @@ class Nuzlocke:
             for area, entries in tables.items():
                 if area in seen:
                     continue
-                usable = [(place, t) for place, t in entries if place in spec["places"] and self.ways(t, spec["ways"])]
+                usable = [(place, t) for place, t in entries if place in spec["places"] and self.ways(t, self.allowed(spec))]
                 if usable:
                     usable.sort(key=lambda e: spec["places"].index(e[0]))
                     new.append((area, usable))
@@ -255,7 +276,20 @@ class Nuzlocke:
             out.append("old rod")
         if t["good"] and "good rod" in allowed:
             out.append("good rod")
+        if t.get("headbutt") and "Headbutt" in allowed:
+            out.append("headbutt")
+        if t.get("smash") and "rock smash" in allowed:
+            out.append("rock smash")
         return out
+
+    @staticmethod
+    def allowed(spec):
+        """The ways to meet Pokemon by a set: its own, and Rock Smash with Headbutt from three badges (Rock Smash
+        is given on Route 36 once Sudowoodo is out of the way, after Whitney)."""
+        ways = tuple(spec["ways"])
+        if "Headbutt" in ways and spec["badges"] >= 3:
+            ways += ("rock smash",)
+        return ways
 
     def meet(self, rng, entries, allowed, anyhow=False):
         """The first Pokemon met in an area: (species, level, how). anyhow: by any way and place the area has
@@ -273,8 +307,9 @@ class Nuzlocke:
                     i = rng.choices(range(len(LAND_ODDS)), LAND_ODDS)[0]
                     return t["land"][part][i], t["levels"][i], how
                 slots, odds = {"surfing": (t["surf"], WATER_ODDS), "old rod": (t["old"], ROD_ODDS),
-                               "good rod": (t["good"], ROD_ODDS)}[how]
-                i = rng.choices(range(len(slots)), odds[:len(slots)])[0]
+                               "good rod": (t["good"], ROD_ODDS), "rock smash": (t.get("smash"), SMASH_ODDS),
+                               "headbutt": (t.get("headbutt"), HEADBUTT_ODDS)}[how]
+                i = rng.choices(range(len(slots)), odds[:len(slots)] if odds else None)[0]
                 low, high, name = slots[i]
                 return name, rng.randint(low, high), how
         return None
@@ -288,12 +323,20 @@ class Nuzlocke:
                     for part in ("Morning", "Day", "Night"):
                         out.update(n for n in t["land"][part] if n)
                 else:
-                    slots = {"surfing": t["surf"], "old rod": t["old"], "good rod": t["good"]}[how]
+                    slots = {"surfing": t["surf"], "old rod": t["old"], "good rod": t["good"],
+                             "rock smash": t.get("smash"), "headbutt": t.get("headbutt")}[how]
                     out.update(n for _, _, n in slots if n)
         return out
 
     def base(self, name):
         return self.data.line(name)[-1][0]
+
+    def final_bst(self, name):
+        """The best total base stats among the line's last stages from this Pokemon."""
+        kids = self.children.get(name, [])
+        if not kids:
+            return sum(self.data.species[name]["stats"].values())
+        return max(self.final_bst(k) for k in kids)
 
     def catch(self, rng, name, badges, throws=THROWS, slip=SLIP, status=1.0):
         ball = 2.0 if badges >= 3 else 1.5 if badges >= 1 else 1.0
@@ -314,6 +357,8 @@ class Nuzlocke:
         box, lines = [start], set(self.base(start) for _ in [0])
         log = ["New Bark Town: %s (starter)" % start.title()]
         out = []
+        self.trades_made = []       # (fight, asked for, given), for fight_runs: no trade if the one asked for died
+        order = [f for f, _ in self.areas]
         for fight, areas in self.areas:
             spec = team_sets.SETS[dict((f, s) for f, _, s in FIGHTS)[fight]]
             if gifts:
@@ -331,12 +376,24 @@ class Nuzlocke:
                 lines.add(self.base(name))
                 if caught:
                     box.append(name)
+            for give, get, when in TRADES:
+                if when not in order or order.index(when) > order.index(fight) or self.base(get) in lines:
+                    continue
+                # the very Pokemon asked for, or an earlier stage the player can evolve into it (a Pokemon can't be
+                # taken back a stage)
+                mine = [n for n in box if n == give or n in [s for s, _, _ in self.data.line(give)[1:]]]
+                if mine and self.final_bst(get) > self.final_bst(give):
+                    box.remove(mine[0])
+                    box.append(get)
+                    lines.add(self.base(get))
+                    self.trades_made.append((fight, mine[0], get))
+                    log.append("trade: %s for %s" % (mine[0].title(), get.title()))
             for area, entries in areas:
                 met = None
-                possible = self.species_in(entries, spec["ways"])
+                possible = self.species_in(entries, self.allowed(spec))
                 if any(self.base(n) not in lines for n in possible):   # else the area has only dupes
                     for k in range(1000):
-                        met = self.meet(rng, entries, spec["ways"], anyhow=k > 0)
+                        met = self.meet(rng, entries, self.allowed(spec), anyhow=k > 0)
                         if met and self.base(met[0]) not in lines:
                             break
                 if not met or self.base(met[0]) in lines:
@@ -579,7 +636,10 @@ class Nuzlocke:
         - against a boss with sleep moves, a Chesto Berry (Lum from four badges) for the three that do best
           against the boss; against Will-O-Wisp, a Rawst Berry (Lum) for a physical attacker;
         - a Silk Scarf for a Normal type whose strongest move is a Normal one (four badges);
+        - for the lead from five badges, a Focus Sash;
         - a Sitrus Berry from four badges, an Oran Berry before (from the berry trees on the first routes).
+        Choice items and Leftovers are not given: the battle bot doesn't play a locked move, nor count Leftovers in
+        its damage race.
         With --tools (tools/hack/boss_tools.py) the resist berries found on the way count before six badges, as
         many as there are (FOUND), and the two that do best against the boss hold a damage item from Goldenrod 4F
         where none of the above but the Sitrus Berry fits (power_item)."""
@@ -624,6 +684,10 @@ class Nuzlocke:
                 items[n] = "SILK_SCARF"
             elif power:
                 items[n] = power
+            elif badges >= 5 and n == team[0]:
+                # the lead, against the boss's lead: a Focus Sash (Goldenrod 4F from five badges) makes sure it
+                # gets its first hit in (careful.py counts it)
+                items[n] = "FOCUS_SASH"
             else:
                 items[n] = "SITRUS_BERRY" if badges >= 4 else "ORAN_BERRY"
         return team, items
@@ -827,9 +891,15 @@ def fight_runs(nz, args):
         boxes = {f: b for f, b, _ in run}
         pending = [f for f, _, _ in run]
         kanto_badges = 0
+        trades = list(nz.trades_made)
         while pending:
             fight = pending.pop(0)
             box = boxes[fight]
+            # a trade made by now: none if the Pokemon asked for had died before it (the line given is then lost)
+            for tr in [tr for tr in trades if names.index(tr[0]) <= names.index(fight)]:
+                trades.remove(tr)
+                if nz.base(tr[1]) in dead:
+                    dead.add(nz.base(tr[2]))
             if fight in KANTO_GYMS and not args.only:   # the leader the player has the most answers for
                 left = [fight] + [f for f in pending if f in KANTO_GYMS]
                 alive_now = [n for n in box if nz.base(n) not in dead]
