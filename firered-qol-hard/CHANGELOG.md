@@ -8,6 +8,16 @@ made it, so you can see exactly what changed.
 previous release keeps working. In short, saves made on **release 7 or later**
 carry over to the current release. Older saves need a new game.
 
+## Release 28 (2026-12-05)
+Pull requests: [#84](https://github.com/RTyH-Code/Personal-Projects/pull/84)
+
+- **Unown letters evened out:** each Tanoby chamber keeps the same letters,
+  but every letter in it is now equally likely. Before, ? and ! were 1%
+  finds. Now each is 50% in its chamber (Monean A or ?, Viapois Z or !),
+  and the other chambers split 4 or 5 ways. The guide's Encounters page
+  lists each chamber's letters.
+- **Saves:** release 27 saves carry over.
+
 ## Release 27 (2026-12-05)
 Pull requests: [#83](https://github.com/RTyH-Code/Personal-Projects/pull/83)
 
