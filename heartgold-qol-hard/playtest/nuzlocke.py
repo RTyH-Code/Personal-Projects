@@ -16,8 +16,12 @@ The rules (standard Nuzlocke):
 - the shiny clause does not come up (1 in 8192);
 - a Pokemon that faints is gone for good (in the fights, see --fight);
 - the starter is the player's (chosen at random per seed unless --starter); the gifts are the Togepi egg
-  (from Bugsy on), Bill's Eevee (from Morty on), Cianwood's Shuckle (from Jasmine on) and the Dragon's Den
-  Dratini (from the Elite Four on). --no-gifts leaves them out, as some hardcore rules do.
+  (from Bugsy on), Bill's Eevee (from Morty on), Cianwood's Shuckle (from Jasmine on), Mt. Mortar's Tyrogue (from
+  Pryce on) and the Dragon's Den Dratini (from the Elite Four on). --no-gifts leaves them out, as some hardcore
+  rules do;
+- the one-of-a-kind Pokemon (Sudowoodo, the Union Cave Lapras, the red Gyarados, the legendaries: STATICS) are one
+  try each, met once the story opens them and the level cap nears their level; a failed catch spends it, and the
+  dupes clause skips one whose line the player has. --no-statics leaves them out.
 
 The catch: the Pokemon is weakened to about a third of its HP and the player throws up to five of the best
 balls they have by then (Poke Balls, Great Balls from one badge, Ultra Balls from three), each caught with
@@ -122,8 +126,23 @@ KANTO_GYMS = ["Surge", "Sabrina", "Erika", "Misty", "Janine", "Brock", "Blaine"]
 team_sets.SETS["kanto_open"] = team_sets.kanto(64, 8, "VIRIDIAN_K", team_sets.SETS["surge"]["team"])
 if "--postgame" in sys.argv:
     FIGHTS = FIGHTS + POSTGAME
-GIFTS = [("TOGEPI", "Bugsy"), ("EEVEE", "Morty"), ("SHUCKLE", "Jasmine"), ("DRATINI", "Will")]
+GIFTS = [("TOGEPI", "Bugsy"), ("EEVEE", "Morty"), ("SHUCKLE", "Jasmine"), ("TYROGUE", "Pryce"), ("DRATINI", "Will")]
 THROWS, SLIP = 5, 0.05
+# the one-of-a-kind encounters (legendaries and the like), one try each: (Pokemon, level, the fight it is first met
+# before). Each comes once the story has opened it and the level cap is near its level (cap >= its level - 5); the
+# Kanto ones after the Champion are met with the rest of Kanto, before the first Kanto leader, and the last ones
+# (the Kanto League's 16 badges and the Pokemon that need them) before the Elite Four's second round
+STATICS = [("SUDOWOODO", 22, "Morty"), ("LAPRAS", 22, "Chuck"), ("GYARADOS", 34, "Pryce"),
+           ("RAIKOU", 46, "Pryce"), ("ENTEI", 46, "Pryce"), ("HO_OH", 52, "Clair")] + [
+    (name, level, "Surge") for name, level in [
+        ("SUICUNE", 60), ("LATIAS", 60), ("LATIOS", 60), ("REGIROCK", 60), ("REGICE", 60), ("REGISTEEL", 60),
+        ("UXIE", 60), ("MESPRIT", 60), ("AZELF", 60), ("HEATRAN", 65), ("CRESSELIA", 65), ("CELEBI", 65),
+        ("SHAYMIN", 65), ("MANAPHY", 65), ("ARTICUNO", 65), ("ZAPDOS", 65), ("MOLTRES", 65), ("LUGIA", 70),
+        ("SNORLAX", 65)]] + [
+    (name, level, "Will 2") for name, level in [
+        ("KYOGRE", 70), ("GROUDON", 70), ("MEWTWO", 80), ("DIALGA", 75), ("PALKIA", 75), ("GIRATINA", 75)]]
+# a static Pokemon can be put to sleep and worn down with care, and the player brings plenty of their best balls
+STATIC_THROWS, STATIC_SLIP, STATIC_STATUS = 30, 0.01, 2.0
 
 
 class Nuzlocke:
@@ -276,20 +295,21 @@ class Nuzlocke:
     def base(self, name):
         return self.data.line(name)[-1][0]
 
-    def catch(self, rng, name, badges):
+    def catch(self, rng, name, badges, throws=THROWS, slip=SLIP, status=1.0):
         ball = 2.0 if badges >= 3 else 1.5 if badges >= 1 else 1.0
-        a = min(255.0, (3 - 2 / 3.0) / 3 * self.catch_rate.get(name, 45) * ball)
+        a = min(255.0, (3 - 2 / 3.0) / 3 * self.catch_rate.get(name, 45) * ball * status)
         p = a / 255.0
-        for _ in range(THROWS):
-            if rng.random() < SLIP:
+        for _ in range(throws):
+            if rng.random() < slip:
                 return False
             if rng.random() < p:
                 return True
         return False
 
-    def roll(self, seed, gifts=True, catch_all=False, starter=None):
+    def roll(self, seed, gifts=True, catch_all=False, starter=None, statics=True):
         """One run's box as it grows: [(fight, [caught before it], [log lines])]."""
         rng = random.Random(seed)
+        static_rng = random.Random(seed * 7919 + 1)      # its own, so the areas roll as they did without them
         start = starter or rng.choice(sorted(team_sets.STARTERS))
         box, lines = [start], set(self.base(start) for _ in [0])
         log = ["New Bark Town: %s (starter)" % start.title()]
@@ -302,6 +322,15 @@ class Nuzlocke:
                         box.append(gift)
                         lines.add(self.base(gift))
                         log.append("gift: %s" % gift.title())
+            for name, level, when in (STATICS if statics else []):
+                if when != fight or self.base(name) in lines or name not in self.catch_rate:
+                    continue
+                caught = catch_all or self.catch(static_rng, name, spec["badges"], STATIC_THROWS, STATIC_SLIP,
+                                                 STATIC_STATUS)
+                log.append("static: %s Lv. %d%s" % (name.title(), level, "" if caught else ", got away"))
+                lines.add(self.base(name))
+                if caught:
+                    box.append(name)
             for area, entries in areas:
                 met = None
                 possible = self.species_in(entries, spec["ways"])
@@ -680,6 +709,7 @@ def main():
     ap.add_argument("--seeds", type=int, default=50)
     ap.add_argument("--first", type=int, default=1)
     ap.add_argument("--no-gifts", action="store_true")
+    ap.add_argument("--no-statics", action="store_true")
     ap.add_argument("--catch-all", action="store_true")
     ap.add_argument("--starter")
     ap.add_argument("--show", type=int)
@@ -727,7 +757,7 @@ def main():
     seeds = [args.show] if args.show is not None else range(args.first, args.first + args.seeds)
     results = {f: [] for f, _, _ in FIGHTS}
     for seed in seeds:
-        start, run = nz.roll(seed, gifts=not args.no_gifts, catch_all=args.catch_all, starter=args.starter)
+        start, run = nz.roll(seed, gifts=not args.no_gifts, catch_all=args.catch_all, starter=args.starter, statics=not args.no_statics)
         nz.taken = {}
         if args.show is not None:
             print("seed %d, starter %s" % (seed, start.title()))
@@ -790,7 +820,7 @@ def fight_runs(nz, args):
     shop = shop_tms(args.tree) if args.shop else []
     log = open(os.path.join(out, "nuzlocke.jsonl"), "a")
     for seed in range(args.first, args.first + args.seeds):
-        start, run = nz.roll(seed, gifts=not args.no_gifts, catch_all=args.catch_all, starter=args.starter)
+        start, run = nz.roll(seed, gifts=not args.no_gifts, catch_all=args.catch_all, starter=args.starter, statics=not args.no_statics)
         nz.taken = {}
         dead = set()               # evolution lines lost
         names = [f for f, _, _ in FIGHTS]
