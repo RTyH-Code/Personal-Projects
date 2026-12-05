@@ -58,7 +58,7 @@ Height 0.8 m (2′07″) · Weight 36.5 kg (80.5 lbs)
 
 ## Where to find it
 
-- **Celadon City Game Corner Prize Room**: Game Corner prize (9999 coins), Lv 26
+- **Celadon City Game Corner Prize Room**: Game Corner prize (10000 coins), Lv 26
 - Breeding: hatches from an Egg left by a Porygon or Porygon-Z or Porygon2 at the Four Island Day Care
 
 ## Moves

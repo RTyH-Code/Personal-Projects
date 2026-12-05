@@ -31,6 +31,9 @@ presses, then reads the save block to confirm the milestone happened:
   tuner_*     the team tuner in the Viridian Pokemon Center: a nature, an egg move, an IV
   summary_no_edit  the ordinary summary screen no longer edits IVs/EVs (the tuner does)
   safari_free the Safari Zone: free entry, no Safari Game, and back out to Fuchsia
+  prize_money the Celadon prize counter sells ABRA for money, no COIN CASE
+  friendship  friendship gains are tripled (+15 for a level-up at 70)
+  daycare_egg, egg_hatch  faster breeding: an egg every 256 steps, hatching in half the steps
   vr_rematch  the VS Seeker in Victory Road: Naomi's rematch team (Lv. 56 Persian)
   brock       Brock's real gym script: battle won, Boulder Badge awarded
 
@@ -267,7 +270,7 @@ CHECKS = {
         # The tuner's MOVES: a Lv. 5 Bulbasaur that knows all its level-up moves gets
         # its first egg move, Light Screen.
         scenario={"party": [["BULBASAUR", 5, ["TACKLE", "GROWL", "VINE_WHIP"]]], "warp": ["MAP_VIRIDIAN_CITY_POKEMON_CENTER_1F", 8, 4]},
-        body=(TUNER_TALK + "press D 6\nwait 15\npress D 6\nwait 15\npress D 6\nwait 15\npress A 6\nwait 90\n"
+        body=(TUNER_TALK + "press D 6\nwait 15\n" * 4 + "press A 6\nwait 90\n"                    # MOVES
               + "press A 6\nwait 150\npress A 6\nwait 150\npress A 6\nwait 150\n"   # which mon, pick it, which move
               + "press A 6\nwait 90\npress A 6\nwait 90\n" + mash(4, 90) + "press B 6\nwait 90\n" + mash(3)),
         expect=[("knows_move", (0, "MOVE_LIGHT_SCREEN"), 1)]),
@@ -281,6 +284,16 @@ CHECKS = {
               + "press S 6\nwait 60\n" + "press R 6\nwait 20\n" * 5 + "shot tuner_ivs_editing\npress S 6\nwait 60\nshot tuner_ivs_editor\n"
               + "press B 6\nwait 200\npress B 6\nwait 90\n" + mash(3)),
         expect=[("iv", (0, 0), 15)]),
+    "tuner_hp": dict(
+        # The tuner's HIDDEN POWER: all IVs 10 (Fighting, power 70) -> Fire, by moving
+        # the fewest IVs one point: Attack and Sp. Def to 11 (power stays 70).
+        scenario={"party": [["BULBASAUR", 5, ["TACKLE"]]], "warp": ["MAP_VIRIDIAN_CITY_POKEMON_CENTER_1F", 8, 4],
+                  "code": ["{ u8 iv = 10, i; for (i = 0; i < 6; i++) SetMonData(&gPlayerParty[0], MON_DATA_HP_IV + i, &iv); }"]},
+        body=(TUNER_TALK + "press D 6\nwait 15\n" * 3 + "press A 6\nwait 90\n"                    # HIDDEN POWER
+              + "press A 6\nwait 150\npress A 6\nwait 150\npress A 6\nwait 90\n"   # which mon, pick it, its type
+              + "press D 6\nwait 15\n" * 4 + "press A 6\nwait 200\nshot tuner_hp_done\n"   # FIRE
+              + "press A 6\nwait 90\npress B 6\nwait 90\n" + mash(3)),
+        expect=[("iv", (0, 0), 10), ("iv", (0, 1), 11), ("iv", (0, 2), 10), ("iv", (0, 3), 10), ("iv", (0, 4), 10), ("iv", (0, 5), 11)]),
     "summary_no_edit": dict(
         # Tuner only: START on the ordinary summary's skills page edits nothing.
         scenario={"party": [["BULBASAUR", 5, ["TACKLE"]]], "warp": VIRIDIAN,
@@ -298,6 +311,37 @@ CHECKS = {
               + "press D 16\nwait 20\n" * 3 + "wait 200\n" + "press D 16\nwait 20\n" * 5 + "wait 200\n"),
         expect=[("flag", "FLAG_SYS_SAFARI_MODE", 0), ("var", "VAR_MAP_SCENE_FUCHSIA_CITY_SAFARI_ZONE_ENTRANCE", 0),
                 ("map", None, "MAP_FUCHSIA_CITY")]),
+    "prize_money": dict(
+        # The Celadon prize counter sells for money, with no COIN CASE: buy ABRA (900).
+        scenario={"party": [["PIDGEY", 10]], "warp": ["MAP_CELADON_CITY_GAME_CORNER_PRIZE_ROOM", 4, 4],
+                  "patch": [["src/new_game.c", "(void)slot;", "(void)slot; SetMoney(&gSaveBlock1Ptr->money, 1000);"]]},
+        body=("wait 150\npress U 2\nwait 30\npress A 6\nwait 120\npress A 6\nwait 120\npress A 6\nwait 120\n"
+              + "press A 6\nwait 200\n" + mash(3, 120) + "press B 6\nwait 120\n" + mash(3)),
+        expect=[("party_count", None, 2)]),
+    "friendship": dict(
+        # Friendship gains are tripled: one level-up at friendship 70 gives +15 (it was +5).
+        scenario={"party": [["RATTATA", 14, ["HYPER_FANG"]]], "warp": VIRIDIAN,
+                  "code": ["{ u8 f = 70; SetMonData(&gPlayerParty[0], MON_DATA_FRIENDSHIP, &f); }"],
+                  "patch": [gentleman("\tsetwildbattle SPECIES_RATTATA, 5\n\tdowildbattle"),
+                            ["src/battle_script_commands.c", "expYield * gBattleMons[gBattlerFainted].level / 5;",
+                             "expYield * gBattleMons[gBattlerFainted].level * 3;"]]},
+        body=TALK_LEFT + mash(30, 90),
+        expect=[("level", 0, 15), ("friendship", 0, 85)]),
+    "daycare_egg": dict(
+        # Two Pokemon that can breed always have an egg: a Ditto and a Pidgey (a 20
+        # percent chance before) have one waiting after 256 steps.
+        scenario={"party": [["PIDGEY", 10], ["DITTO", 10], ["PIDGEY", 10]], "warp": ["MAP_VIRIDIAN_CITY_POKEMON_CENTER_1F", 8, 6],
+                  "code": ["gSaveBlock1Ptr->daycare.mons[0].mon = gPlayerParty[1].box;",
+                           "gSaveBlock1Ptr->daycare.mons[1].mon = gPlayerParty[2].box;"]},
+        body="wait 150\n" + "".join("press L 16\nwait 2\npress R 16\nwait 2\n" for _ in range(140)),
+        expect=[("flag", "FLAG_PENDING_DAYCARE_EGG", 1)]),
+    "egg_hatch": dict(
+        # Eggs hatch in about half the steps: a Magikarp egg (5 cycles, about 1,530
+        # steps before) has hatched after 1,060 steps.
+        scenario={"party": [["PIDGEY", 10]], "warp": ["MAP_VIRIDIAN_CITY_POKEMON_CENTER_1F", 8, 6],
+                  "code": ["ScriptGiveEgg(SPECIES_MAGIKARP);"]},
+        body="wait 150\n" + "".join("press L 16\nwait 2\npress R 16\nwait 2\n" for _ in range(530)) + mash(25, 120),
+        expect=[("party_count", None, 2), ("is_egg", 1, 0)]),
     "vr_rematch": dict(
         # The real VS Seeker flow in Victory Road: use it, then challenge Naomi.
         scenario={"party": [["MEWTWO", 70, ["PSYCHIC"]]], "items": [["VS_SEEKER", 1]],
@@ -458,6 +502,11 @@ def check(name, spec, workdir, outdir):
         elif kind == "knows_move":
             _, sub = mon_substructs(r["party"], what[0])
             got = int(MOVES[what[1]] in [int.from_bytes(sub["A"][2 * i:2 * i + 2], "little") for i in range(4)])
+        elif kind == "friendship":
+            got = mon_substructs(r["party"], what)[1]["G"][9]
+        elif kind == "is_egg":
+            _, sub = mon_substructs(r["party"], what)
+            got = (int.from_bytes(sub["M"][4:8], "little") >> 30) & 1
         elif kind == "nature":
             got = mon_substructs(r["party"], what)[0] % 25
         elif kind == "iv":

@@ -12,7 +12,7 @@ Legendaries added by this hack appear after your first Hall of Fame entry (see t
 | Celadon City Game Corner Prize Room | Abra | 9 | Game Corner prize (180 coins) |
 | Celadon City Game Corner Prize Room | Clefairy | 8 | Game Corner prize (500 coins) |
 | Celadon City Game Corner Prize Room | Dratini | 18 | Game Corner prize (2800 coins) |
-| Celadon City Game Corner Prize Room | Porygon | 26 | Game Corner prize (9999 coins) |
+| Celadon City Game Corner Prize Room | Porygon | 26 | Game Corner prize (10000 coins) |
 | Celadon City Game Corner Prize Room | Scyther | 25 | Game Corner prize (5500 coins) |
 | Saffron City Dojo | Hitmonchan | 25 | Gift (choose one) |
 | Saffron City Dojo | Hitmonlee | 25 | Gift (choose one) |
