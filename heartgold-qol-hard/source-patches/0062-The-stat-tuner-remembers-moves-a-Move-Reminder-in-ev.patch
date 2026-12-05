@@ -1,0 +1,169 @@
+From 082ad96939df2d1962fb9ae2ddc733689a510d02 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 5 Dec 2026 06:27:30 +0000
+Subject: [PATCH] The stat tuner remembers moves: a Move Reminder in every
+ Pokemon Center
+
+A Remember moves choice on the tuner's main menu opens the move reminder
+screen for the Pokemon he is tuning (level-up and egg moves, free).
+---
+ data/scr_seq/scr_seq_00003_commonscript.s | 22 ++++++
+ data/text/040.txt                         |  4 +-
+ tools/hack/tuner_moves.py                 | 82 +++++++++++++++++++++++
+ 3 files changed, 107 insertions(+), 1 deletion(-)
+ create mode 100644 tools/hack/tuner_moves.py
+
+diff --git a/data/scr_seq/scr_seq_00003_commonscript.s b/data/scr_seq/scr_seq_00003_commonscript.s
+index a6dc816a9..eb71b42b2 100644
+--- a/data/scr_seq/scr_seq_00003_commonscript.s
++++ b/data/scr_seq/scr_seq_00003_commonscript.s
+@@ -1786,6 +1786,7 @@ _tn_main:
+ 	menu_item_add 164, 255, 4
+ 	menu_item_add 165, 255, 5
+ 	menu_item_add 191, 255, 6
++	menu_item_add 226, 255, 7
+ 	menu_item_add 127, 255, 2
+ 	menu_item_add 128, 255, 3
+ 	menu_exec
+@@ -1800,6 +1801,8 @@ _tn_main:
+ 	goto_if_eq _tn_hp
+ 	compare VAR_SPECIAL_x8004, 6
+ 	goto_if_eq _tn_nature
++	compare VAR_SPECIAL_x8004, 7
++	goto_if_eq _tn_moves
+ 	compare VAR_SPECIAL_x8004, 2
+ 	goto_if_eq _tn_pick
+ 	goto _tn_bye
+@@ -2276,3 +2279,22 @@ _tn_nat_set:
+ 	play_se SEQ_SE_DP_SELECT
+ 	setvar VAR_SPECIAL_x8006, 1
+ 	goto _tn_nat_show
++
++// the tuner remembers moves (tools/hack/tuner_moves.py)
++_tn_moves:
++	scrcmd_466 VAR_SPECIAL_RESULT, VAR_SPECIAL_x8005
++	compare VAR_SPECIAL_RESULT, 0
++	goto_if_eq _tn_moves_none
++	closemsg
++	fade_screen 6, 1, 0, RGB_BLACK
++	wait_fade
++	move_relearner_init VAR_SPECIAL_x8005
++	move_relearner_get_result VAR_SPECIAL_RESULT
++	restore_overworld
++	fade_screen 6, 1, 1, RGB_BLACK
++	wait_fade
++	goto _tn_main
++_tn_moves_none:
++	bufferpartymonnick 1, VAR_SPECIAL_x8005
++	npc_msg 227
++	goto _tn_main
+diff --git a/data/text/040.txt b/data/text/040.txt
+index bd23c810e..2b7a49868 100644
+--- a/data/text/040.txt
++++ b/data/text/040.txt
+@@ -119,7 +119,7 @@ NOT TELLING
+ The repellent’s effect wore off!\nWould you like to use another one?
+ You used the {STRVAR_1 8, 1, 0}.
+ Begin auto-battle.
+-I tune Pokémon! I can move the EVs\na Pokémon has earned between its\fstats, and set its IVs as you like.\rIt’s free, so come by before any\nbig battle!\r
++I tune Pokémon! I can move the EVs\na Pokémon has earned between its\fstats, set its IVs, ability and\nnature, and make it remember moves.\rIt’s free, so come by before any\nbig battle!\r
+ Which Pokémon should I tune?\r
+ An Egg? Let it hatch first!\r
+ What should I do for\n{STRVAR_1 0, 0, 0}?
+@@ -224,3 +224,5 @@ Sp. Def
+ {STRVAR_1 1, 0, 0}’s nature is Sassy:\nSp. Def up, Speed down.\r
+ {STRVAR_1 1, 0, 0}’s nature is Careful:\nSp. Def up, Sp. Atk down.\r
+ {STRVAR_1 1, 0, 0}’s nature is Quirky:\nit doesn’t change any stat.\r
++Remember moves
++There isn’t any move I can make\n{STRVAR_1 1, 0, 0} remember.\r
+diff --git a/tools/hack/tuner_moves.py b/tools/hack/tuner_moves.py
+new file mode 100644
+index 000000000..1ac1b7a0a
+--- /dev/null
++++ b/tools/hack/tuner_moves.py
+@@ -0,0 +1,82 @@
++#!/usr/bin/env python3
++"""The stat tuner remembers moves too, so a Move Reminder is in every Pokemon Center.
++
++A "Remember moves" choice on the tuner's main menu opens the game's move reminder screen for the Pokemon he is
++tuning: every level-up move it could have learned by now and every egg move (egg_relearner.py), free, as often
++as the player likes. The two Move Reminders (move_reminder.py) stay where they are.
++
++Run after tuner_natures.py and egg_relearner.py, in the tree:
++    python3 tools/hack/tuner_moves.py
++"""
++import re
++import sys
++
++COMMON = "data/scr_seq/scr_seq_00003_commonscript.s"
++TEXT = "data/text/040.txt"
++INTRO_OLD = (r"I tune Pokémon! I can move the EVs\na Pokémon has earned between its\f"
++             r"stats, and set its IVs as you like.\r")
++INTRO_NEW = (r"I tune Pokémon! I can move the EVs\na Pokémon has earned between its\f"
++             r"stats, set its IVs, ability and\nnature, and make it remember moves.\r")
++MESSAGES = [("m_moves", "Remember moves"),
++            ("none", r"There isn’t any move I can make\n{STRVAR_1 1, 0, 0} remember.\r")]
++
++
++def read_lines(text):
++    lines = text.split("\r\n")
++    if lines[-1] == "":
++        lines.pop()
++    return lines
++
++
++def main():
++    common = open(COMMON, encoding="utf-8", newline="").read()
++    if "_tn_moves:" in common:
++        sys.exit("the tuner already remembers moves")
++    if "_tn_nature:" not in common:
++        sys.exit("run tuner_natures.py first")
++    m = re.search(r"(_tn_main:\n\tbufferpartymonnick 0, VAR_SPECIAL_x8005\n\tnpc_msg \d+\n\ttouchscreen_menu_hide\n"
++                  r"\tmenu_init 1, 1, 0, 1, VAR_SPECIAL_x8004\n(?:\tmenu_item_add \d+, 255, [01456]\n){5})", common)
++    if not m:
++        sys.exit("the tuner's main menu isn't as expected")
++
++    text = read_lines(open(TEXT, encoding="utf-8", newline="").read())
++    intro = [i for i, line in enumerate(text) if line.startswith(INTRO_OLD)]
++    if len(intro) != 1:
++        sys.exit("the tuner's greeting isn't as expected")
++    text[intro[0]] = text[intro[0]].replace(INTRO_OLD, INTRO_NEW)
++    first = len(text)
++    text += [msg for _, msg in MESSAGES]
++    open(TEXT, "w", encoding="utf-8", newline="").write("\r\n".join(text) + "\r\n")
++    n = {k: first + i for i, (k, _) in enumerate(MESSAGES)}
++
++    # the main menu: EVs, IVs, Ability, Hidden Power, Nature, Remember moves, another Pokemon, done
++    common = common.replace(m.group(1), m.group(1) + "\tmenu_item_add %d, 255, 7\n" % n["m_moves"])
++    old = "\tcompare VAR_SPECIAL_x8004, 6\n\tgoto_if_eq _tn_nature\n"
++    if common.count(old) != 1:
++        sys.exit("the tuner's main menu choices aren't as expected")
++    common = common.replace(old, old + "\tcompare VAR_SPECIAL_x8004, 7\n\tgoto_if_eq _tn_moves\n")
++
++    s = ["", "// the tuner remembers moves (tools/hack/tuner_moves.py)",
++         "_tn_moves:",
++         "\tscrcmd_466 VAR_SPECIAL_RESULT, VAR_SPECIAL_x8005",
++         "\tcompare VAR_SPECIAL_RESULT, 0",
++         "\tgoto_if_eq _tn_moves_none",
++         "\tclosemsg",
++         "\tfade_screen 6, 1, 0, RGB_BLACK",
++         "\twait_fade",
++         "\tmove_relearner_init VAR_SPECIAL_x8005",
++         "\tmove_relearner_get_result VAR_SPECIAL_RESULT",
++         "\trestore_overworld",
++         "\tfade_screen 6, 1, 1, RGB_BLACK",
++         "\twait_fade",
++         "\tgoto _tn_main",
++         "_tn_moves_none:",
++         "\tbufferpartymonnick 1, VAR_SPECIAL_x8005",
++         "\tnpc_msg %d" % n["none"],
++         "\tgoto _tn_main", ""]
++    open(COMMON, "w", encoding="utf-8", newline="").write(common.rstrip("\n") + "\n" + "\n".join(s))
++    print("tuner: remember moves")
++
++
++if __name__ == "__main__":
++    main()
+-- 
+2.43.0
+

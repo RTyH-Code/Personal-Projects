@@ -58,6 +58,11 @@ same bot without the tuner's choices did 4 times (`playtest/BALANCE.md`).
   the tuner builds stats. Checked in the emulator (`playtest/qol_test.py`):
   a Lv. 1 Bayleef that knows its four Lv. 1 moves remembers Vine Whip, and
   both reminders still teach level-up moves.
+- A Move Reminder in every Pokémon Center (patch 0062). The stat tuner's
+  menu has a Remember moves choice that opens the same screen, level-up and
+  egg moves, free. Checked in the emulator (`playtest/tuner_test.py`): a
+  Pokémon that knows only Tackle remembers a move from his menu, and his
+  other choices still work.
 
 ## v1.16
 

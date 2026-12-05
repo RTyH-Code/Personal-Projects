@@ -214,6 +214,9 @@ that its credits are reproduced: see [CREDITS-hg-engine.md](CREDITS-hg-engine.md
   - **Nature**: says its nature and what it does, and sets any nature by
     asking which stat goes up (or none) and which goes down. It uses the
     mints' override, so gender, shininess and the ability stay put.
+  - **Remember moves** (patch 0062, `tools/hack/tuner_moves.py`): opens the
+    Move Reminder's screen, level-up and egg moves, so a reminder is in
+    every Pokémon Center.
 
   All free and as often as you like. The Ability Capsule, Ability Patch and
   mints are still sold, but he does what they do.

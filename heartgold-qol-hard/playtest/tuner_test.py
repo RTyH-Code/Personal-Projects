@@ -15,6 +15,7 @@ lead that has none (a fresh save state's Typhlosion) they are skipped. In the Go
 - ability: Ability, the hidden one (Typhlosion's Flash Fire), then the first (Blaze);
 - hidden_power: Hidden Power, Rock (first page), then Ice (third page): the IVs make that type, each IV moved
   by at most one;
+- moves: Remember moves (tuner_moves.py), on a lead that knows only Tackle: it remembers a move;
 - centers: in each of the 24 Pokemon Centers, talking to him from in front opens his first message.
 
 CHECK names some of them. Prints PASS or FAIL for each, with screenshots in OUT.
@@ -36,9 +37,10 @@ STAT = {"HP": (), "Attack": ("right",), "Defense": ("down",), "Sp. Atk": ("down"
 AMOUNT = {"1": (), "4": ("right",), "10": ("down",), "32": ("down", "right"), "all": ("down", "down")}
 SET = {"31": (), "0": ("right",), "up 1": ("down",), "down 1": ("down", "right"), "up 5": ("down", "down"),
        "down 5": ("down", "down", "right")}
-# seven items since tuner_natures.py, in two columns: Move EVs, Set IVs / Ability, Hidden Power / Nature, Another /
-# Done
-MAIN = {"evs": (), "ivs": ("right",), "ability": ("down",), "hp": ("down", "right"), "nature": ("down", "down")}
+# eight items since tuner_moves.py, in two columns: Move EVs, Set IVs / Ability, Hidden Power / Nature, Remember
+# moves / Another, Done
+MAIN = {"evs": (), "ivs": ("right",), "ability": ("down",), "hp": ("down", "right"), "nature": ("down", "down"),
+        "moves": ("down", "down", "right")}
 # the nature menus: the stat to raise (Attack, Defense / Speed, Sp. Atk / Sp. Def, None / Back), then the stat to
 # lower (the other four, in the same order, then Back)
 NATURE_STATS = ["Attack", "Defense", "Speed", "Sp. Atk", "Sp. Def"]
@@ -60,10 +62,10 @@ def evs(mon):
 
 
 class Tuner(qol_test.Tester):
-    def talk(self, place=GOLDENROD):
+    def talk(self, place=GOLDENROD, lead_moves=None):
         """Warp in front of him, talk, through his lines to the party, pick the lead: his main menu is up."""
         name, tile, facing, key = place
-        self.start(name, tile, facing=facing)
+        self.start(name, tile, facing=facing, lead_moves=lead_moves)
         self.g.key(key, hold=2, after=20)
         before = None
         for i in range(5):                       # his three pages and "Which Pokemon"
@@ -283,6 +285,24 @@ class Tuner(qol_test.Tester):
         self.leave()
         return ok, "; ".join(notes)
 
+    def check_moves(self):
+        before = [self.tackle, 0, 0, 0]
+        if self.talk(lead_moves=before) is None:
+            return False, "no lead"
+        self.choose(MAIN["moves"], wait=120)
+        self.shot("moves_screen")
+        after = None
+        for _ in range(30):                 # the reminder's screen: the first move, learn it
+            self.g.key("a", after=50)
+            self.g.run_every_frame(30)
+            mon = self.party_lead()
+            if mon and qol_test.moves(mon) != before:
+                after = qol_test.moves(mon)
+                break
+        self.shot("moves_after")
+        self.leave()
+        return bool(after and any(m and m not in before for m in after)), "moves %s -> %s" % (before, after)
+
     def check_centers(self):
         """Each center: stand in front of him, face him, A: his first message must open."""
         from PIL import ImageChops
@@ -321,7 +341,7 @@ class Tuner(qol_test.Tester):
         return not bad and n == 24, "%d centers; no message in %s" % (n, bad or "none")
 
 
-CHECKS = ["ev_move", "ev_cap", "ev_all", "iv_set", "ability", "hidden_power", "nature", "centers"]
+CHECKS = ["ev_move", "ev_cap", "ev_all", "iv_set", "ability", "hidden_power", "nature", "moves", "centers"]
 
 
 def main():

@@ -65,7 +65,7 @@ A short guide for a first run. It has no story spoilers beyond what bosses you w
   earned EVs between its stats (the total stays the same, no stat passes 252) and sets its IVs: one stat or all
   six to 31 or 0, or up or down by 1 or 5. He also changes its **ability** to any its species has (hidden ones
   too), tells you its **Hidden Power** type and sets it to any type, and sets its **nature** (pick the stat to
-  raise and the one to lower). All free, as often as you like. Boss Pokémon have perfect IVs, and from Chuck on
+  raise and the one to lower). He also **remembers moves**, level-up and egg moves, like the Move Reminders. All free, as often as you like. Boss Pokémon have perfect IVs, and from Chuck on
   full EV spreads and natures, so a visit before each boss is worth it: in the playtests, a Hidden Power of the
   right type on an early catch was the answer to Falkner, and Fire Hidden Power to Pryce.
 - **Violet City Mart:** X Attack, X Defense, X Sp. Atk and X Speed, and TM10 Hidden Power, before Falkner.
