@@ -4,7 +4,7 @@
 
 A quality-of-life, modernization and difficulty hack built on the pret/pokefirered decompilation.
 
-## What's new (releases 10–27)
+## What's new (releases 10–28)
 Coming back after a while? Here's the short version. Every detail is in
 [CHANGELOG.md](CHANGELOG.md), and the full feature list follows below.
 
@@ -23,6 +23,7 @@ Coming back after a while? Here's the short version. Every detail is in
     battles and your own Poké Balls (26).
   - Game Corner prizes for money; friendship three times as fast; faster
     breeding and hatching (27).
+  - Unown letters evenly split in each Tanoby chamber (28).
   - Victory Road VS Seeker rematches (11).
   - One double battle per gym from Misty on (13).
   - Wild levels raised to match the trainers (10, 14).
@@ -65,6 +66,20 @@ Coming back after a while? Here's the short version. Every detail is in
   steps instead of half the time. Losses are unchanged. Friendship
   evolutions (Golbat, Chansey, Pichu, Cleffa, Igglybuff, Togepi and
   Azurill) come much sooner.
+- **Unown letters are evened out:** each Tanoby chamber keeps its letters,
+  but every letter in it is equally likely. The original tied letters to
+  grass slots, so ? and ! were 1% finds. Now:
+
+  | Chamber | Letters (each equally likely) |
+  |---|---|
+  | Monean | A, ? |
+  | Liptoo | C, D, H, U, O |
+  | Weepth | N, S, I, E |
+  | Dilford | P, L, J, R, Q |
+  | Scufib | Y, T, G, F, K |
+  | Rixy | V, W, X, M, B |
+  | Viapois | Z, ! |
+
 - **Faster breeding:** two Pokémon that can breed always have an egg after
   256 steps (it was a 20–70% chance each time), and eggs hatch in about
   half the steps.
@@ -676,9 +691,9 @@ There are two patches, one per game revision; both produce the same hacked ROM.
 2. Apply the matching patch with Rom Patcher JS or Floating IPS.
 3. Play the patched ROM in any GBA emulator, such as mGBA.
 
-Patched ROM SHA-1: `1ffaa600460d36ba064efe593640e93f1041ff9f`
+Patched ROM SHA-1: `8ce9a53ed9f58c51b385b10cc06adffbfcbf2032`
 
-Current release: **27**. See [CHANGELOG.md](CHANGELOG.md) for what changed in each release.
+Current release: **28**. See [CHANGELOG.md](CHANGELOG.md) for what changed in each release.
 Saves made on release 7 or later carry over to this release. Older saves need a new game.
 
 ## Building from source
