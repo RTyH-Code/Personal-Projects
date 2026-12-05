@@ -1,0 +1,231 @@
+From 85ca3552f69fe95cba389069d11809040ae200da Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 5 Dec 2026 12:06:51 +0000
+Subject: [PATCH] The Safari Zone is an ordinary area (R26)
+
+- The gate attendant lets you in for free: no fee, no Safari Balls, no
+  step limit, and Safari mode is never switched on, so encounters are
+  ordinary wild battles with your own Pokemon and Poke Balls.
+- Coming back out, a new scene value turns off the gate's entry triggers
+  for that visit, so you aren't asked again.
+- The old Safari Game scripts stay for saves made inside the zone.
+- Playtest: safari_free (31 checks); the harness reads the player's map.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01JQmLEZftLdDmGYX3wiQ71G
+---
+ HACK_NOTES.md                                 | 11 +++-
+ .../scripts.inc                               | 54 +++++++++++++++++--
+ include/hack_version.h                        |  2 +-
+ tools/hack/playtest/playtest.py               | 19 +++++--
+ 4 files changed, 75 insertions(+), 11 deletions(-)
+
+diff --git a/HACK_NOTES.md b/HACK_NOTES.md
+index e63931b1f..e6c7d692a 100644
+--- a/HACK_NOTES.md
++++ b/HACK_NOTES.md
+@@ -4,6 +4,12 @@ A quality-of-life, modernization and difficulty hack built on the pret/pokefirer
+ 
+ ## Quality of life
+ - Running Shoes work from the start (hold B).
++- **The Safari Zone is an ordinary area:** entry is free, there's no step
++  limit and no Safari Balls. Its Pokémon are battled and caught like any
++  other wild Pokémon, with your own Pokémon and Poké Balls. Its 12
++  Pokémon found nowhere else in the wild (Chansey, Kangaskhan, Tauros,
++  Scyther, Pinsir, Dratini, Dragonair, Rhyhorn, Nidorina, Nidorino,
++  Girafarig and Corphish) and its items are unchanged.
+ - New games default to Fast text and the "Set" battle style.
+ - TMs are reusable, like in later generations. They can't be sold or tossed.
+ - HM moves can be forgotten at any time.
+@@ -385,7 +391,7 @@ Lv. 5 Pokémon 75.
+ - **First encounter only:** you can only catch the first wild Pokémon you meet
+   in each area. That includes grass, caves, water, fishing and the Safari Zone.
+   Once an area is used, Poké Balls won't work there. The game tells you and
+-  the ball isn't used up (a Safari Ball still is).
++  the ball isn't used up.
+ - **Dupes clause:** if that first Pokémon is in an evolution family you
+   already own, it doesn't count, so the area stays open until you find a
+   new one.
+@@ -611,7 +617,7 @@ Each script runs once against the original pret data:
+   Tower team is fully evolved with no repeated species or item, and no
+   Lv. 50+ trainer Pokémon is left unevolved (level-up or classic
+   stone/item/trade/friendship evolutions; any evolution at Lv. 75+).
+-- `playtest/playtest.py [check ...]`: automated playtest. It runs 30 milestone
++- `playtest/playtest.py [check ...]`: automated playtest. It runs 31 milestone
+   checks in a headless mGBA:
+   - The boot menu.
+   - A wild battle stopping at the level cap.
+@@ -633,6 +639,7 @@ Each script runs once against the original pret data:
+   - Party Exp. Share.
+   - The team tuner: a nature, an egg move and an IV set, and the ordinary
+     summary screen no longer editing.
++  - The Safari Zone's free entry, and walking back out.
+ 
+   Each check reads the game's memory to confirm it worked. Build the harness first with
+   `gcc -O2 -w -o tools/hack/playtest/harness tools/hack/playtest/harness.c -lmgba`.
+diff --git a/data/maps/FuchsiaCity_SafariZone_Entrance/scripts.inc b/data/maps/FuchsiaCity_SafariZone_Entrance/scripts.inc
+index 959957400..0d337be91 100644
+--- a/data/maps/FuchsiaCity_SafariZone_Entrance/scripts.inc
++++ b/data/maps/FuchsiaCity_SafariZone_Entrance/scripts.inc
+@@ -6,6 +6,7 @@ FuchsiaCity_SafariZone_Entrance_OnFrame::
+ 	map_script_2 VAR_MAP_SCENE_FUCHSIA_CITY_SAFARI_ZONE_ENTRANCE, 1, FuchsiaCity_SafariZone_Entrance_EventScript_ExitWarpIn
+ 	map_script_2 VAR_MAP_SCENE_FUCHSIA_CITY_SAFARI_ZONE_ENTRANCE, 2, FuchsiaCity_SafariZone_Entrance_EventScript_ExitEarly
+ 	map_script_2 VAR_MAP_SCENE_FUCHSIA_CITY_SAFARI_ZONE_ENTRANCE, 3, FuchsiaCity_SafariZone_Entrance_EventScript_ExitWalkIn
++	map_script_2 VAR_MAP_SCENE_FUCHSIA_CITY_SAFARI_ZONE_ENTRANCE, 4, FuchsiaCity_SafariZone_Entrance_EventScript_HackExitFree
+ 	.2byte 0
+ 
+ @ When player runs out of balls mid-battle
+@@ -97,18 +98,41 @@ FuchsiaCity_SafariZone_Entrance_EventScript_EntryTriggerLeft::
+ 	goto FuchsiaCity_SafariZone_Entrance_EventScript_AskEnterSafariZone
+ 	end
+ 
++@ FireRed QoL+Hard: the Safari Zone is an ordinary area. Entry is free, there's
++@ no step limit and no Safari Balls: battle the Pokémon there and throw your own
++@ balls. (The old Safari Game scripts below stay for saves made inside it.)
+ FuchsiaCity_SafariZone_Entrance_EventScript_AskEnterSafariZone::
+ 	textcolor NPC_TEXT_COLOR_MALE
+ 	msgbox FuchsiaCity_SafariZone_Entrance_Text_WelcomeToSafariZone
+ 	applymovement LOCALID_PLAYER, Common_Movement_WalkInPlaceFasterRight
+ 	waitmovement 0
+-	showmoneybox 0, 0
+-	msgbox FuchsiaCity_SafariZone_Entrance_Text_PlaySafariGameFor500, MSGBOX_YESNO
+-	goto_if_eq VAR_RESULT, YES, FuchsiaCity_SafariZone_Entrance_EventScript_TryEnterSafariZone
++	msgbox Hack_Text_SafariFreeEntry, MSGBOX_YESNO
++	goto_if_eq VAR_RESULT, NO, FuchsiaCity_SafariZone_Entrance_EventScript_HackNotNow
++	msgbox Hack_Text_SafariGoodLuck
++	closemessage
++	call_if_eq VAR_TEMP_2, 0, FuchsiaCity_SafariZone_Entrance_EventScript_EnterSafariZoneMid
++	call_if_eq VAR_TEMP_2, 1, FuchsiaCity_SafariZone_Entrance_EventScript_EnterSafariZoneRight
++	call_if_eq VAR_TEMP_2, 2, FuchsiaCity_SafariZone_Entrance_EventScript_EnterSafariZoneLeft
++	setvar VAR_MAP_SCENE_FUCHSIA_CITY_SAFARI_ZONE_ENTRANCE, 4
++	warp MAP_SAFARI_ZONE_CENTER, 255, 26, 30
++	waitstate
++	end
++
++FuchsiaCity_SafariZone_Entrance_EventScript_HackNotNow::
+ 	msgbox FuchsiaCity_SafariZone_Entrance_Text_OkayPleaseComeAgain
+-	goto FuchsiaCity_SafariZone_Entrance_EventScript_ForcePlayerBack
++	closemessage
++	applymovement LOCALID_PLAYER, FuchsiaCity_SafariZone_Entrance_Movement_ForceBack
++	waitmovement 0
++	releaseall
+ 	end
+ 
++@ Back from the Safari Zone: walk out past the counter without being asked again.
++FuchsiaCity_SafariZone_Entrance_EventScript_HackExitFree::
++	setvar VAR_TEMP_1, 1
++	setvar VAR_MAP_SCENE_FUCHSIA_CITY_SAFARI_ZONE_ENTRANCE, 0
++	end
++
++@ Unused now (the old Safari Game entry)
+ FuchsiaCity_SafariZone_Entrance_EventScript_TryEnterSafariZone::
+ 	call FuchsiaCity_SafariZone_Entrance_EventScript_CheckSpaceForMons
+ 	checkmoney 500
+@@ -201,6 +225,26 @@ FuchsiaCity_SafariZone_Entrance_EventScript_InfoAttendant::
+ 	end
+ 
+ FuchsiaCity_SafariZone_Entrance_EventScript_ExplainSafariZone::
+-	msgbox FuchsiaCity_SafariZone_Entrance_Text_ExplainSafariZone
++	msgbox Hack_Text_SafariExplain
+ 	release
+ 	end
++
++Hack_Text_SafariFreeEntry::
++	.string "The SAFARI ZONE is free to enter\n"
++	.string "now, and you can stay as long as\l"
++	.string "you like.\p"
++	.string "Battle the POKéMON here like\n"
++	.string "anywhere else, and catch them with\l"
++	.string "your own POKé BALLS.\p"
++	.string "Would you like to go in?$"
++
++Hack_Text_SafariGoodLuck::
++	.string "Have fun in there!$"
++
++Hack_Text_SafariExplain::
++	.string "The SAFARI ZONE has four zones,\n"
++	.string "each with different POKéMON, even\l"
++	.string "some rare ones.\p"
++	.string "There's no SAFARI GAME any more.\n"
++	.string "Entry is free, and you battle and\l"
++	.string "catch POKéMON the usual way.$"
+diff --git a/include/hack_version.h b/include/hack_version.h
+index 1526e4584..25e7e5613 100644
+--- a/include/hack_version.h
++++ b/include/hack_version.h
+@@ -3,6 +3,6 @@
+ 
+ // FireRed QoL+Hard release number, shown in the Options menu. Bump it with
+ // each release (see CHANGELOG.md in the Personal-Projects repository).
+-#define HACK_RELEASE_STRING "R25"
++#define HACK_RELEASE_STRING "R26"
+ 
+ #endif // GUARD_HACK_VERSION_H
+diff --git a/tools/hack/playtest/playtest.py b/tools/hack/playtest/playtest.py
+index f5cd1d3f9..a0521b335 100644
+--- a/tools/hack/playtest/playtest.py
++++ b/tools/hack/playtest/playtest.py
+@@ -30,6 +30,7 @@ presses, then reads the save block to confirm the milestone happened:
+   exp_share   Party Exp. Share: the Pokemon that didn't battle levels up too
+   tuner_*     the team tuner in the Viridian Pokemon Center: a nature, an egg move, an IV
+   summary_no_edit  the ordinary summary screen no longer edits IVs/EVs (the tuner does)
++  safari_free the Safari Zone: free entry, no Safari Game, and back out to Fuchsia
+   vr_rematch  the VS Seeker in Victory Road: Naomi's rematch team (Lv. 56 Persian)
+   brock       Brock's real gym script: battle won, Boulder Badge awarded
+ 
+@@ -54,7 +55,7 @@ def read(p):
+ 
+ # ---------------------------------------------------------------- constants
+ DEFS = {}
+-for f in ("include/constants/flags.h", "include/constants/vars.h", "include/constants/opponents.h"):
++for f in ("include/constants/flags.h", "include/constants/vars.h", "include/constants/opponents.h", "include/constants/map_groups.h"):
+     for name, val in re.findall(r"#define (\w+)\s+([^/\n]+)", read(f)):
+         DEFS[name] = val.strip()
+ 
+@@ -288,6 +289,15 @@ CHECKS = {
+               + "press R 6\nwait 60\npress S 6\nwait 60\n" + "press R 6\nwait 20\n" * 5 + "press S 6\nwait 60\nshot summary_no_edit_skills\n"
+               + "press B 6\nwait 150\npress B 6\nwait 90\npress B 6\nwait 90\n"),
+         expect=[("iv", (0, 0), 10)]),
++    "safari_free": dict(
++        # The Safari Zone is an ordinary area: walk up to the gate counter, accept the
++        # free entry, and you're inside without the Safari Game (no Safari mode, so
++        # ordinary battles). Then walk back out to Fuchsia without being asked again.
++        scenario={"party": [["PIDGEY", 10]], "warp": ["MAP_FUCHSIA_CITY_SAFARI_ZONE_ENTRANCE", 4, 5]},
++        body=("wait 150\npress U 16\nwait 30\npress U 16\nwait 60\n" + mash(9, 90) + "wait 300\nshot safari_free_inside\n"
++              + "press D 16\nwait 20\n" * 3 + "wait 200\n" + "press D 16\nwait 20\n" * 5 + "wait 200\n"),
++        expect=[("flag", "FLAG_SYS_SAFARI_MODE", 0), ("var", "VAR_MAP_SCENE_FUCHSIA_CITY_SAFARI_ZONE_ENTRANCE", 0),
++                ("map", None, "MAP_FUCHSIA_CITY")]),
+     "vr_rematch": dict(
+         # The real VS Seeker flow in Victory Road: use it, then challenge Naomi.
+         scenario={"party": [["MEWTWO", 70, ["PSYCHIC"]]], "items": [["VS_SEEKER", 1]],
+@@ -409,7 +419,7 @@ def run(rom, body, outdir, name):
+     ptr = SYMS["gSaveBlock1Ptr"]
+     body = body.replace("BATTLE_PEEK", f"peek {SYMS['gBattleMons']:x} {4 * 0x58}")
+     script = INTRO + body + f"shot {name}_end\n"
+-    script += f"peekp {ptr:x} {SB1_FLAGS:x} 288\npeekp {ptr:x} {SB1_VARS:x} 512\n"
++    script += f"peekp {ptr:x} {SB1_FLAGS:x} 288\npeekp {ptr:x} {SB1_VARS:x} 512\npeekp {ptr:x} 0 8\n"
+     script += f"peek {SYMS['gPlayerPartyCount']:x} 1\npeek {SYMS['gPlayerParty']:x} 600\n"
+     script += f"peekp {ptr:x} {SB1_BAG:x} 172\npeekp {ptr:x} {SB1_ITEMS:x} 168\npeekp {ptr:x} {SB1_BALLS:x} 52\n"
+     os.makedirs(outdir, exist_ok=True)
+@@ -419,7 +429,7 @@ def run(rom, body, outdir, name):
+     reads = {}
+     for addr, data in re.findall(r"^PEEKP? (\S+) ([0-9a-f]*)$", out, re.M):
+         reads[addr] = bytes.fromhex(data)
+-    keyed = {"flags": reads.get(f"{ptr:08x}+{SB1_FLAGS:x}"), "vars": reads.get(f"{ptr:08x}+{SB1_VARS:x}"),
++    keyed = {"where": reads.get(f"{ptr:08x}+0"), "flags": reads.get(f"{ptr:08x}+{SB1_FLAGS:x}"), "vars": reads.get(f"{ptr:08x}+{SB1_VARS:x}"),
+              "count": reads.get(f"{SYMS['gPlayerPartyCount']:08x}"), "party": reads.get(f"{SYMS['gPlayerParty']:08x}"),
+              "battle": reads.get(f"{SYMS['gBattleMons']:08x}"), "bag": (reads.get(f"{ptr:08x}+{SB1_BAG:x}") or b"") + (reads.get(f"{ptr:08x}+{SB1_ITEMS:x}") or b"")
+              + (reads.get(f"{ptr:08x}+{SB1_BALLS:x}") or b"")}
+@@ -442,6 +452,9 @@ def check(name, spec, workdir, outdir):
+         elif kind == "level_min":
+             lvl = r["party"][100 * what + 0x54]
+             got = want if lvl >= want else lvl
++        elif kind == "map":
++            got = r["where"][5] | (r["where"][4] << 8) if r["where"] else None  # location: mapGroup, mapNum
++            want = const(want)
+         elif kind == "knows_move":
+             _, sub = mon_substructs(r["party"], what[0])
+             got = int(MOVES[what[1]] in [int.from_bytes(sub["A"][2 * i:2 * i + 2], "little") for i in range(4)])
+-- 
+2.43.0
+

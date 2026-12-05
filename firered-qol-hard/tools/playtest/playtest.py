@@ -30,6 +30,7 @@ presses, then reads the save block to confirm the milestone happened:
   exp_share   Party Exp. Share: the Pokemon that didn't battle levels up too
   tuner_*     the team tuner in the Viridian Pokemon Center: a nature, an egg move, an IV
   summary_no_edit  the ordinary summary screen no longer edits IVs/EVs (the tuner does)
+  safari_free the Safari Zone: free entry, no Safari Game, and back out to Fuchsia
   vr_rematch  the VS Seeker in Victory Road: Naomi's rematch team (Lv. 56 Persian)
   brock       Brock's real gym script: battle won, Boulder Badge awarded
 
@@ -54,7 +55,7 @@ def read(p):
 
 # ---------------------------------------------------------------- constants
 DEFS = {}
-for f in ("include/constants/flags.h", "include/constants/vars.h", "include/constants/opponents.h"):
+for f in ("include/constants/flags.h", "include/constants/vars.h", "include/constants/opponents.h", "include/constants/map_groups.h"):
     for name, val in re.findall(r"#define (\w+)\s+([^/\n]+)", read(f)):
         DEFS[name] = val.strip()
 
@@ -288,6 +289,15 @@ CHECKS = {
               + "press R 6\nwait 60\npress S 6\nwait 60\n" + "press R 6\nwait 20\n" * 5 + "press S 6\nwait 60\nshot summary_no_edit_skills\n"
               + "press B 6\nwait 150\npress B 6\nwait 90\npress B 6\nwait 90\n"),
         expect=[("iv", (0, 0), 10)]),
+    "safari_free": dict(
+        # The Safari Zone is an ordinary area: walk up to the gate counter, accept the
+        # free entry, and you're inside without the Safari Game (no Safari mode, so
+        # ordinary battles). Then walk back out to Fuchsia without being asked again.
+        scenario={"party": [["PIDGEY", 10]], "warp": ["MAP_FUCHSIA_CITY_SAFARI_ZONE_ENTRANCE", 4, 5]},
+        body=("wait 150\npress U 16\nwait 30\npress U 16\nwait 60\n" + mash(9, 90) + "wait 300\nshot safari_free_inside\n"
+              + "press D 16\nwait 20\n" * 3 + "wait 200\n" + "press D 16\nwait 20\n" * 5 + "wait 200\n"),
+        expect=[("flag", "FLAG_SYS_SAFARI_MODE", 0), ("var", "VAR_MAP_SCENE_FUCHSIA_CITY_SAFARI_ZONE_ENTRANCE", 0),
+                ("map", None, "MAP_FUCHSIA_CITY")]),
     "vr_rematch": dict(
         # The real VS Seeker flow in Victory Road: use it, then challenge Naomi.
         scenario={"party": [["MEWTWO", 70, ["PSYCHIC"]]], "items": [["VS_SEEKER", 1]],
@@ -409,7 +419,7 @@ def run(rom, body, outdir, name):
     ptr = SYMS["gSaveBlock1Ptr"]
     body = body.replace("BATTLE_PEEK", f"peek {SYMS['gBattleMons']:x} {4 * 0x58}")
     script = INTRO + body + f"shot {name}_end\n"
-    script += f"peekp {ptr:x} {SB1_FLAGS:x} 288\npeekp {ptr:x} {SB1_VARS:x} 512\n"
+    script += f"peekp {ptr:x} {SB1_FLAGS:x} 288\npeekp {ptr:x} {SB1_VARS:x} 512\npeekp {ptr:x} 0 8\n"
     script += f"peek {SYMS['gPlayerPartyCount']:x} 1\npeek {SYMS['gPlayerParty']:x} 600\n"
     script += f"peekp {ptr:x} {SB1_BAG:x} 172\npeekp {ptr:x} {SB1_ITEMS:x} 168\npeekp {ptr:x} {SB1_BALLS:x} 52\n"
     os.makedirs(outdir, exist_ok=True)
@@ -419,7 +429,7 @@ def run(rom, body, outdir, name):
     reads = {}
     for addr, data in re.findall(r"^PEEKP? (\S+) ([0-9a-f]*)$", out, re.M):
         reads[addr] = bytes.fromhex(data)
-    keyed = {"flags": reads.get(f"{ptr:08x}+{SB1_FLAGS:x}"), "vars": reads.get(f"{ptr:08x}+{SB1_VARS:x}"),
+    keyed = {"where": reads.get(f"{ptr:08x}+0"), "flags": reads.get(f"{ptr:08x}+{SB1_FLAGS:x}"), "vars": reads.get(f"{ptr:08x}+{SB1_VARS:x}"),
              "count": reads.get(f"{SYMS['gPlayerPartyCount']:08x}"), "party": reads.get(f"{SYMS['gPlayerParty']:08x}"),
              "battle": reads.get(f"{SYMS['gBattleMons']:08x}"), "bag": (reads.get(f"{ptr:08x}+{SB1_BAG:x}") or b"") + (reads.get(f"{ptr:08x}+{SB1_ITEMS:x}") or b"")
              + (reads.get(f"{ptr:08x}+{SB1_BALLS:x}") or b"")}
@@ -442,6 +452,9 @@ def check(name, spec, workdir, outdir):
         elif kind == "level_min":
             lvl = r["party"][100 * what + 0x54]
             got = want if lvl >= want else lvl
+        elif kind == "map":
+            got = r["where"][5] | (r["where"][4] << 8) if r["where"] else None  # location: mapGroup, mapNum
+            want = const(want)
         elif kind == "knows_move":
             _, sub = mon_substructs(r["party"], what[0])
             got = int(MOVES[what[1]] in [int.from_bytes(sub["A"][2 * i:2 * i + 2], "little") for i in range(4)])
