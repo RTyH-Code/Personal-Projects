@@ -72,6 +72,11 @@ boss in place of its least useful move (Nuzlocke.tune), with the IVs the tuner s
 useful of its abilities, hidden ones too (a rough score: ABILITY_VALUE, and ABSORB against the boss's move types).
 And the nature that does most against the boss's team (patch 0060, tools/hack/tuner_natures.py).
 
+--postgame goes on past the Champion (POSTGAME): the eight Kanto leaders, Blue, the Elite Four's second round and
+Lance's, and Red, each at its top level, with Kanto's areas met before each as the Kanto team sets (team_sets.kanto)
+allow. With --dead-from a log of runs that stopped at Lance, and --from Surge, it carries on the runs that became
+Champion with the box each had left.
+
 Between bosses, the rivals, the executives and the trainers on the routes are not played, so the runs are kinder
 than a real one: read the deaths as a floor. Every fight starts with the team healed, PP and status too, as from
 a Pokemon Center; for the Elite Four, with no Center between them, that stands for the potions, Ethers and
@@ -99,6 +104,15 @@ FIGHTS = [("Falkner", 20, "falkner_v2"), ("Bugsy", 21, "bugsy_v2"), ("Whitney", 
           ("Pryce", 32, "pryce_v2"), ("Clair", 35, "clair_v2"), ("Will", 245, "elite_four_v2"),
           ("Koga", 247, "elite_four_v2"), ("Bruno", 418, "elite_four_v2"), ("Karen", 246, "elite_four_v2"),
           ("Lance", 244, "elite_four_v2")]
+# after the Champion (--postgame): the eight Kanto leaders in the order the story bot takes them from Vermilion,
+# Blue, the Elite Four's second round and Lance's, then Red, with the Kanto team sets' places, ways and TMs
+POSTGAME = [("Surge", 255, "surge"), ("Sabrina", 258, "sabrina"), ("Erika", 256, "erika"), ("Misty", 254, "misty"),
+            ("Janine", 257, "janine"), ("Brock", 253, "brock"), ("Blaine", 259, "blaine"), ("Blue", 261, "blue"),
+            ("Will 2", 702, "elite_four_2"), ("Koga 2", 703, "elite_four_2"), ("Bruno 2", 704, "elite_four_2"),
+            ("Karen 2", 705, "elite_four_2"), ("Lance 2", 701, "elite_four_2"), ("Red", 260, "red")]
+CHAMPION = "Lance"
+if "--postgame" in sys.argv:
+    FIGHTS = FIGHTS + POSTGAME
 GIFTS = [("TOGEPI", "Bugsy"), ("EEVEE", "Morty"), ("SHUCKLE", "Jasmine"), ("DRATINI", "Will")]
 THROWS, SLIP = 5, 0.05
 
@@ -574,6 +588,7 @@ def main():
     ap.add_argument("--tools", action="store_true")
     ap.add_argument("--shop", action="store_true")
     ap.add_argument("--tuner", action="store_true")
+    ap.add_argument("--postgame", action="store_true")
     ap.add_argument("--report")
     args = ap.parse_args()
     if args.tuned:              # IVs of 31, as the stat tuner in every Pokemon Center sets them for free
@@ -655,7 +670,7 @@ def fight_runs(nz, args):
     for key, sp in nz.data.species.items():
         by_upper[key] = key
         by_upper[sp["name"].upper()] = key
-    earlier = {}
+    earlier, carried = {}, set()
     if args.dead_from:
         for line in open(args.dead_from):
             if line.strip():
@@ -673,10 +688,17 @@ def fight_runs(nz, args):
             if args.only and fight not in args.only.split(","):
                 continue
             if args.dead_from:   # the box as that earlier run had it on reaching this boss
-                before = [e for e in earlier.get(seed, []) if names.index(e["fight"]) < names.index(fight)]
-                if not any(e["fight"] == fight for e in earlier.get(seed, [])):
+                prev = earlier.get(seed, [])
+                if any(e["fight"] == fight for e in prev):
+                    before = [e for e in prev if names.index(e["fight"]) < names.index(fight)]
+                    dead = set(nz.base(n) for e in before for n in e["deaths"])
+                elif any(e["fight"] == CHAMPION and e["result"] == "won" for e in prev):
+                    # past where that run's log ends (it became Champion): its losses, then this run's own
+                    if seed not in carried:
+                        dead |= set(nz.base(n) for e in prev for n in e["deaths"])
+                        carried.add(seed)
+                else:
                     break
-                dead = set(nz.base(n) for e in before for n in e["deaths"])
             trainer = dict((f, tid) for f, tid, _ in FIGHTS)[fight]
             alive = [n for n in box if nz.base(n) not in dead]
             spec = team_sets.SETS[sets[fight]]
@@ -753,7 +775,7 @@ def report(out):
         print("| %s | %d | %d | %.1f | %d | %s |" % (fight, len(here), ended, sum(deaths) / len(deaths), max(deaths),
               ", ".join("%s %d" % (k.title(), v) for k, v in took.most_common(3))))
     finished = [s for s in runs if any(r["seed"] == s and r["fight"] == FIGHTS[-1][0] and r["result"] == "won" for r in rows)]
-    print("\nruns that beat Lance: %d of %d" % (len(finished), len(runs)))
+    print("\nruns that beat %s: %d of %d" % (FIGHTS[-1][0], len(finished), len(runs)))
 
 
 if __name__ == "__main__":
