@@ -1587,7 +1587,7 @@ Won/reached (Pokémon lost):
 | Sabrina | 32/39 (137) | 28/32 (94) |
 | Red | 20/24 (62) | 20/23 (56) |
 
-- **The early game is no easier.** Falkner to Pryce lost 814 Pokémon against n122's 811, and no gym came near zero.
+- **The early game is no easier.** Falkner to Pryce lost 819 Pokémon against n122's 813, and no gym came near zero.
   The first lesson, at Whitney, was nearly always Superpower (on Geodude, Krabby and the like), and Whitney's losses
   didn't move (73 and 71). Price is the limit: ₽3,000 at the start and ₽8,000 for the cheapest move.
 - **The gain is at the end of the Elite Four**: 40 Champions against 33, Karen and Lance both easier. The lessons
