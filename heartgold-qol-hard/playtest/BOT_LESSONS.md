@@ -22,6 +22,9 @@ before every big run, and again after any ROM change that adds a tool.
 **Moves: every source**
 - Level-up moves, TMs (which shops, from which badge, and which only post-game), HMs, tutors, egg moves (here
   the Move Reminders teach them for free) and moves the relearner restores.
+- Tutors in every currency, not just money: here the Battle Frontier's 52 tutor moves (Knock Off, Sucker Punch,
+  Iron Head, the elemental punches, Earth Power...) cost BP, and both the bot and the hack's own docs missed
+  them. Read the tutor table from the source (`src/field/move_tutor.c`) and the learnsets' tutor lists.
 - A move-picking tool written for bosses may have boss-only caps (a power cap per level, a "never pick" list).
   Lift those for the player.
 - Utility slots: give only moves the battle bot actually uses (sleep, paralysis, setup, recovery). Otherwise the
@@ -97,6 +100,8 @@ it. If there's no line, it's a gap.
 
 ## 5. Pitfalls we hit
 
+- Trusting the hack's own docs as the audit. "Nothing here you can't get elsewhere" was checked for items and
+  TMs, not for tutors. Audit against the data, not the README.
 - Regenerating docs against a stale tree, missing the latest patches.
 - Defaults that keep the first match (`setdefault`) and pick an unreachable evolution method.
 - Constants with a wrong name that only fail at runtime (`calc.WEATHER_SUN` vs `calc.SUN`). Run a smoke test
