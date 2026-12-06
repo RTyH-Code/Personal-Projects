@@ -28,7 +28,8 @@ A short guide for a first run. It has no story spoilers beyond what bosses you w
 - **Every Pokémon family can be caught in Johto before the Elite Four**, with nothing needing a trade, the
   Day Care or the Safari Zone. Trade evolutions use an item (King's Rock, Metal Coat and the like) or
   happen at Lv. 37. The Safari Zone, the Pokéathlon, the Bug-Catching Contest, the Game Corners, the Battle
-  Frontier's BP and the Pokéwalker have nothing you can't get elsewhere.
+  Frontier's BP and the Pokéwalker have nothing you can't get elsewhere (the Frontier's tutor moves are sold
+  by the stat tuner, below).
 - **Raikou and Entei don't roam:** once the Burned Tower scene wakes them, each waits in the Burned Tower's
   basement where it slept (Lv. 46). Beat or run from one and it is back after your next Hall of Fame.
 - **HMs work without being taught**, as long as the HM is in your bag and you have the badge. HM moves can
@@ -65,7 +66,10 @@ A short guide for a first run. It has no story spoilers beyond what bosses you w
   earned EVs between its stats (the total stays the same, no stat passes 252) and sets its IVs: one stat or all
   six to 31 or 0, or up or down by 1 or 5. He also changes its **ability** to any its species has (hidden ones
   too), tells you its **Hidden Power** type and sets it to any type, and sets its **nature** (pick the stat to
-  raise and the one to lower). He also **remembers moves**, level-up and egg moves, like the Move Reminders. All free, as often as you like. Boss Pokémon have perfect IVs, and from Chuck on
+  raise and the one to lower). Under **Moves** he makes it **remember moves**, level-up and egg moves, like the
+  Move Reminders, all free, as often as you like; and he **teaches tutor moves** for money (Knock Off, Sucker
+  Punch, Iron Head, the elemental punches, Earth Power and many more, ₽8,000 to ₽16,000 each), from the start.
+  Boss Pokémon have perfect IVs, and from Chuck on
   full EV spreads and natures, so a visit before each boss is worth it: in the playtests, a Hidden Power of the
   right type on an early catch was the answer to Falkner, and Fire Hidden Power to Pryce.
 - **Violet City Mart:** X Attack, X Defense, X Sp. Atk and X Speed, and TM10 Hidden Power, before Falkner.

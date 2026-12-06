@@ -63,6 +63,17 @@ same bot without the tuner's choices did 4 times (`playtest/BALANCE.md`).
   egg moves, free. Checked in the emulator (`playtest/tuner_test.py`): a
   Pokémon that knows only Tackle remembers a move from his menu, and his
   other choices still work.
+- Tutor moves for money, in every Pokémon Center (patch 0063). The 52 moves
+  the Battle Frontier's tutors taught for BP (Knock Off, Sucker Punch, Iron
+  Head, Zen Headbutt, the elemental punches, Earth Power, Gunk Shot,
+  Superpower, Outrage, Heat Wave and more) now cost money: a quarter of the
+  BP price in thousands, ₽8,000 to ₽16,000. The stat tuner's Remember moves
+  is now **Moves**, with Remember moves and **Teach moves**: every tutor
+  move the Pokémon can learn, from the start. The Frontier, which opens after
+  the Champion, is unchanged except that its three tutors take money too.
+  Checked in the emulator (`playtest/tuner_test.py`): from the tuner and
+  from a Frontier tutor, a Pokémon learns a move and the money goes down by
+  its price.
 
 ## v1.16
 

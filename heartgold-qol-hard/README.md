@@ -214,9 +214,13 @@ that its credits are reproduced: see [CREDITS-hg-engine.md](CREDITS-hg-engine.md
   - **Nature**: says its nature and what it does, and sets any nature by
     asking which stat goes up (or none) and which goes down. It uses the
     mints' override, so gender, shininess and the ability stay put.
-  - **Remember moves** (patch 0062, `tools/hack/tuner_moves.py`): opens the
-    Move Reminder's screen, level-up and egg moves, so a reminder is in
-    every Pokémon Center.
+  - **Moves** (patches 0062 and 0063, `tools/hack/tuner_moves.py`,
+    `tools/hack/tutor_money.py`): **Remember moves** opens the Move
+    Reminder's screen, level-up and egg moves, so a reminder is in every
+    Pokémon Center. **Teach moves** sells every tutor move the Pokémon can
+    learn, the 52 the Battle Frontier's tutors taught for BP, for a quarter
+    of the BP price in thousands (₽8,000 to ₽16,000), from the start. The
+    Frontier's own three tutors take money too.
 
   All free and as often as you like. The Ability Capsule, Ability Patch and
   mints are still sold, but he does what they do.
@@ -492,7 +496,10 @@ Contest, are in the National Park's own grass at any time since patch 0047 (`too
     six badges, ₽2,000;
   - Goldenrod 2F: Dive, Luxury, Repeat and Timer Balls from two badges,
     ₽1,000;
-  - Celadon 4F: the Damp, Heat, Icy and Smooth Rocks, ₽10,000.
+  - Celadon 4F: the Damp, Heat, Icy and Smooth Rocks, ₽10,000;
+  - every Pokémon Center: the Frontier's 52 tutor moves, from the stat
+    tuner's Teach moves since patch 0063 (`tools/hack/tutor_money.py`),
+    ₽8,000 to ₽16,000.
 
   The Pokéwalker's course table was read from the game (overlay 112), the
   Frontier's prizes from its exchange script, and each item checked against
@@ -610,7 +617,7 @@ The FireRed recipe, and where each part comes from here:
 | A found or bought answer before each boss | Done: `tools/hack/boss_tools.py` |
 | Faster breeding | Done: `tools/hack/faster_breeding.py` |
 | Raikou and Entei don't roam | Done: `tools/hack/beasts_stay.py` |
-| Safari Zone, Pokéathlon, Bug-Catching Contest, Game Corners, Pokéwalker and Battle Frontier not needed for anything | Done: their Pokémon and goods are elsewhere; `tools/hack/pp_shop.py`, `tools/hack/park_bugs.py`, `tools/hack/gap_items.py`, `tools/hack/corner_items.py` |
+| Safari Zone, Pokéathlon, Bug-Catching Contest, Game Corners, Pokéwalker and Battle Frontier not needed for anything | Done: their Pokémon and goods are elsewhere; `tools/hack/pp_shop.py`, `tools/hack/park_bugs.py`, `tools/hack/gap_items.py`, `tools/hack/corner_items.py`, `tools/hack/tutor_money.py` |
 | Party-wide Exp. Share as a player option | Done: `tools/hack/party_exp_share.py` |
 | Free Move Reminders, one from the first town | Done: `tools/hack/move_reminder.py` |
 | Spoiler guide generated from the data | Done: `tools/spoiler_guide.py` writes [guide/](guide/README.md), and `tools/boss_guide.py` its boss teams page |

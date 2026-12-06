@@ -15,7 +15,11 @@ lead that has none (a fresh save state's Typhlosion) they are skipped. In the Go
 - ability: Ability, the hidden one (Typhlosion's Flash Fire), then the first (Blaze);
 - hidden_power: Hidden Power, Rock (first page), then Ice (third page): the IVs make that type, each IV moved
   by at most one;
-- moves: Remember moves (tuner_moves.py), on a lead that knows only Tackle: it remembers a move;
+- moves: Moves, Remember moves (tuner_moves.py), on a lead that knows only Tackle: it remembers a move;
+- teach: Moves, Teach moves (tutor_money.py), on a lead that knows only Tackle: it learns the first tutor move on the list,
+  and the money goes down by that move's price (a quarter of its old BP cost, in thousands);
+- frontier: the first Battle Frontier tutor (tutor_money.py) takes money too: the lead learns his first move and the
+  money goes down by its price;
 - centers: in each of the 24 Pokemon Centers, talking to him from in front opens his first message.
 
 CHECK names some of them. Prints PASS or FAIL for each, with screenshots in OUT.
@@ -31,16 +35,18 @@ sys.path.insert(0, HERE)
 import qol_test
 
 GOLDENROD = ("T25PC0101", (2, 10), 2, "left")        # map, where to stand, facing (left), the key to face him
+FRONTIER_TUTOR = ("D32R0103", (6, 5), 2, "left")      # the first of the Battle Frontier's three tutors
 # the menus fill two columns, row by row: the keys from the top left to each button
 STAT = {"HP": (), "Attack": ("right",), "Defense": ("down",), "Sp. Atk": ("down", "right"),
         "Sp. Def": ("down", "down"), "Speed": ("down", "down", "right"), "Every stat": ("down", "down", "down")}
 AMOUNT = {"1": (), "4": ("right",), "10": ("down",), "32": ("down", "right"), "all": ("down", "down")}
 SET = {"31": (), "0": ("right",), "up 1": ("down",), "down 1": ("down", "right"), "up 5": ("down", "down"),
        "down 5": ("down", "down", "right")}
-# eight items since tuner_moves.py, in two columns: Move EVs, Set IVs / Ability, Hidden Power / Nature, Remember
-# moves / Another, Done
+# eight items since tuner_moves.py, in two columns: Move EVs, Set IVs / Ability, Hidden Power / Nature, Moves /
+# Another, Done; Moves (tutor_money.py) opens Remember moves, Teach moves, Back (one column)
 MAIN = {"evs": (), "ivs": ("right",), "ability": ("down",), "hp": ("down", "right"), "nature": ("down", "down"),
         "moves": ("down", "down", "right")}
+MOVES = {"remember": (), "teach": ("down",)}
 # the nature menus: the stat to raise (Attack, Defense / Speed, Sp. Atk / Sp. Def, None / Back), then the stat to
 # lower (the other four, in the same order, then Back)
 NATURE_STATS = ["Attack", "Defense", "Speed", "Sp. Atk", "Sp. Def"]
@@ -289,7 +295,8 @@ class Tuner(qol_test.Tester):
         before = [self.tackle, 0, 0, 0]
         if self.talk(lead_moves=before) is None:
             return False, "no lead"
-        self.choose(MAIN["moves"], wait=120)
+        self.choose(MAIN["moves"])
+        self.choose(MOVES["remember"], wait=120)
         self.shot("moves_screen")
         after = None
         for _ in range(30):                 # the reminder's screen: the first move, learn it
@@ -302,6 +309,82 @@ class Tuner(qol_test.Tester):
         self.shot("moves_after")
         self.leave()
         return bool(after and any(m and m not in before for m in after)), "moves %s -> %s" % (before, after)
+
+    def tutor_prices(self):
+        """{move id: price} from the tree's tutor table (prices in thousands) and its move constants."""
+        import re
+        ids = {}
+        for line in open(os.path.join(self.tree, "include/constants/moves.h"), encoding="utf-8"):
+            m = re.match(r"#define (MOVE_\w+)\s+(\d+)", line)
+            if m:
+                ids[m.group(1)] = int(m.group(2))
+        table = open(os.path.join(self.tree, "src/field/move_tutor.c"), encoding="utf-8").read()
+        return {ids[m]: int(c) * 1000 for m, c in re.findall(r"\{ (MOVE_\w+), (\d+), MOVE_TUTOR_NPC_\w+ \}", table)}
+
+    def ram_words(self):
+        """Main RAM as 32-bit words (the money is somewhere in it; nothing points the harness at it here)."""
+        import struct
+        m = self.g.emu.memory.unsigned
+        data = bytes(m[0x02000000:0x02400000])
+        return struct.unpack("<%dI" % (len(data) // 4), data)
+
+    def check_teach(self):
+        before = [self.tackle, 0, 0, 0]
+        if self.talk(lead_moves=before) is None:
+            return False, "no lead"
+        ram = self.ram_words()
+        self.choose(MAIN["moves"])
+        self.choose(MOVES["teach"], wait=120)
+        self.shot("teach_list")
+        after = None
+        for _ in range(30):                 # the tutor's list: the first move, learn it
+            self.g.key("a", after=50)
+            self.g.run_every_frame(30)
+            mon = self.party_lead()
+            if mon and qol_test.moves(mon) != before:
+                after = qol_test.moves(mon)
+                break
+        self.shot("teach_after")
+        self.g.run_every_frame(240)         # the fanfare, then the payment
+        self.shot("teach_paid")
+        for _ in range(6):                  # through "learned" and back to his menu
+            self.g.key("a", after=40)
+            self.g.run_every_frame(20)
+        new = [m for m in (after or []) if m and m not in before]
+        price = self.tutor_prices().get(new[0]) if new else None
+        # the money: a word that went down by exactly the price, from a sum the harness's 500,000 makes plausible
+        now = self.ram_words()
+        paid = price if price and any(b - a == price and 100000 <= b <= 999999 for b, a in zip(ram, now)) else None
+        self.leave()
+        ok = bool(new) and price is not None and paid == price
+        return ok, "moves %s -> %s; price %s, paid %s" % (before, after, price, paid)
+
+    def check_frontier(self):
+        name, tile, facing, key = FRONTIER_TUTOR
+        before = [self.tackle, 0, 0, 0]
+        self.start(name, tile, facing=facing, lead_moves=before)
+        self.g.key(key, hold=2, after=20)
+        ram = self.ram_words()
+        after = None
+        for i in range(40):                 # his lines, yes, the lead, his first move
+            self.g.key("a", after=50)
+            self.g.run_every_frame(30)
+            if i == 6:
+                self.shot("frontier_list")
+            mon = self.party_lead()
+            if mon and qol_test.moves(mon) != before:
+                after = qol_test.moves(mon)
+                break
+        self.g.run_every_frame(240)
+        self.shot("frontier_paid")
+        new = [m for m in (after or []) if m and m not in before]
+        price = self.tutor_prices().get(new[0]) if new else None
+        now = self.ram_words()
+        paid = price if price and any(b - a == price and 100000 <= b <= 999999 for b, a in zip(ram, now)) else None
+        for _ in range(6):
+            self.g.key("b", after=30)
+        return bool(new) and price is not None and paid == price, \
+            "moves %s -> %s; price %s, paid %s" % (before, after, price, paid)
 
     def check_centers(self):
         """Each center: stand in front of him, face him, A: his first message must open."""
@@ -341,7 +424,8 @@ class Tuner(qol_test.Tester):
         return not bad and n == 24, "%d centers; no message in %s" % (n, bad or "none")
 
 
-CHECKS = ["ev_move", "ev_cap", "ev_all", "iv_set", "ability", "hidden_power", "nature", "moves", "centers"]
+CHECKS = ["ev_move", "ev_cap", "ev_all", "iv_set", "ability", "hidden_power", "nature", "moves", "teach",
+          "frontier", "centers"]
 
 
 def main():
