@@ -1557,3 +1557,45 @@ What it shows:
 
 Not yet in this run (next, n123): the in-game trades (Onix, Machop, Voltorb, Magneton, Rhyhorn, Beldum), Rock
 Smash encounters from three badges, Headbutt trees, and a Focus Sash on the lead from five badges.
+
+## Tutor moves for money from the start (patch 0063): 80 runs (n124)
+
+The same 80 seeds and rules as n122, with the stat tuner selling the Frontier's tutor moves (₽8,000-16,000) from the
+start (`--tutors`). The bot's budget is one lesson for each two badges, so nothing before Whitney; it teaches the move
+that adds the most damage against the next boss, skipping moves the Pokémon gets free. The bot also has the in-game
+trades, Headbutt and Rock Smash encounters and the Focus Sash (n123's changes), so not all of the difference is the
+tutors. The question was whether strong moves this early make the early game trivial.
+
+Won/reached (Pokémon lost):
+
+| Boss | n124 (tutors) | n122 |
+|---|---|---|
+| Falkner | 80/80 (43) | 80/80 (39) |
+| Bugsy | 80/80 (121) | 80/80 (119) |
+| Whitney | 80/80 (73) | 80/80 (71) |
+| Morty | 80/80 (105) | 80/80 (86) |
+| Chuck | 79/80 (143) | 80/80 (147) |
+| Jasmine | 79/79 (69) | 80/80 (96) |
+| Pryce | 74/79 (265) | 78/80 (255) |
+| Clair | 74/74 (147) | 78/78 (165) |
+| Will | 61/74 (243) | 65/78 (221) |
+| Koga | 61/61 (100) | 65/65 (91) |
+| Bruno | 51/61 (213) | 57/65 (225) |
+| Karen | 45/51 (183) | 45/57 (227) |
+| Lance | 40/45 (167) | 33/45 (190) |
+| **Champions** | **40/80 (50%)** | **33/80 (41%)** |
+| Sabrina | 32/39 (137) | 28/32 (94) |
+| Red | 20/24 (62) | 20/23 (56) |
+
+- **The early game is no easier.** Falkner to Pryce lost 814 Pokémon against n122's 811, and no gym came near zero.
+  The first lesson, at Whitney, was nearly always Superpower (on Geodude, Krabby and the like), and Whitney's losses
+  didn't move (73 and 71). Price is the limit: ₽3,000 at the start and ₽8,000 for the cheapest move.
+- **The gain is at the end of the Elite Four**: 40 Champions against 33, Karen and Lance both easier. The lessons
+  bought for Will (Signal Beam, Outrage, Knock Off) and for Pryce (Superpower, Iron Head) are the Dark, Steel and
+  Fighting answers the boxes lacked; Will still ended 13 runs.
+- **Lessons:** 451 in the 80 runs. By boss: Whitney 80, Pryce 69, Will 66, Chuck 46, Will 2 38, Sabrina 30, the rest
+  fewer. By move: Superpower 149, Signal Beam 73, Outrage 72, Air Cutter 38, Iron Head 24, Earth Power 21, Fire Punch
+  19, Heat Wave 14, Knock Off and Aqua Tail 10.
+- Red is unchanged (20 wins either way); Sabrina ended 7 of 39 runs that reached her.
+
+No badge tiers needed on this evidence: the tutors fill late-game type gaps rather than flattening the early gyms.
