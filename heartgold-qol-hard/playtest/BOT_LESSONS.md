@@ -85,7 +85,11 @@ it. If there's no line, it's a gap.
 - Restart runs after changing the code. A long-lived process picks up edits partway through, which mixes code
   versions in one result set.
 - Delete emulator battery saves between seeds; a stale save next to a fresh state crashed the emulator.
-- Make sure kill commands actually kill the workers (`pkill -9 -f`).
+- Make sure kill commands actually kill the workers (`pkill -9 -f`): the worker loops as well as the game
+  processes. Killing only the launcher left its loops starting new seeds with newer code, and a killed seed was
+  marked done. Count a seed only if its record ends in a finished run.
+- Check the UI limits of anything the hack adds: a touch-screen menu holds eight buttons, and a ninth crashed
+  the game. Prices and labels need a look in a screenshot, not just a passing test.
 - Keep results as JSONL per fight (seed, fight, result, team, deaths) and summarize with small scripts. Compare
   runs with matched seeds.
 
