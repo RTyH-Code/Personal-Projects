@@ -77,6 +77,9 @@ tools/hack/tuner_extras.py): for each Pokemon that can learn it, Hidden Power of
 boss in place of its least useful move (Nuzlocke.tune), with the IVs the tuner sets for that type, and the most
 useful of its abilities, hidden ones too (a rough score: ABILITY_VALUE, and ABSORB against the boss's move types).
 And the nature that does most against the boss's team (patch 0060, tools/hack/tuner_natures.py).
+--tutors has the stat tuner teach tutor moves for money (patch 0063, tools/hack/tutor_money.py): a lesson (one
+move for one Pokemon) for each two badges over the run, kept with that line, each spent before a boss on the move
+that adds the most damage against it (buy_tutors). Sucker Punch stays out (the bot doesn't play it).
 
 --postgame goes on past the Champion (POSTGAME): the seven Kanto leaders, Blue, the Elite Four's second round and
 Lance's, and Red, each at its top level. Every Kanto area is met on arriving in Vermilion, before any Kanto fight (a
@@ -217,7 +220,7 @@ class Nuzlocke:
         if not getattr(bt, "_egg_moves", False):
             level_legal = bt.legal_moves
 
-            def legal_moves(species, level, extra):
+            def legal_moves(species, level, extra, tutors=True):
                 pool = level_legal(species, level, extra)
                 stages = [species]
                 while stages[-1] in bt.PARENT:
@@ -225,9 +228,16 @@ class Nuzlocke:
                 for s in (species, stages[-1]):
                     pool.update(m[5:] for m in bt.LEARNSETS.get("SPECIES_" + s, {}).get("EggMoves", [])
                                 if m[5:] in bt.MOVES and bt.MOVES[m[5:]]["usable"])
+                # tutor moves (--tutors): the ones taught to this line (TUTOR_TAUGHT, by its first stage), or, while
+                # choosing what to buy, every one on sale (TUTOR_OPEN)
+                taught = bt.TUTOR_TAUGHT.get(stages[-1], set()) | (bt.TUTOR_OPEN or set())
+                if taught and tutors:
+                    pool.update(m[5:] for m in bt.LEARNSETS.get("SPECIES_" + species, {}).get("TutorMoves", [])
+                                if m[5:] in taught and m[5:] in bt.MOVES and bt.MOVES[m[5:]]["usable"])
                 return pool
             bt.legal_moves = legal_moves
             bt._egg_moves = True
+            bt.TUTOR_TAUGHT, bt.TUTOR_OPEN = {}, None
 
     # ------------------------------------------------------------------ encounters
 
@@ -745,6 +755,64 @@ def buy_tms(nz, box, fight, spec, level, shop):
     return dict(spec, tms=list(spec["tms"]) + bought), bought
 
 
+def tutor_moves(tree):
+    """The ROM's tutor moves (src/field/move_tutor.c), which the stat tuner sells from the start (tutor_money.py)."""
+    table = open(os.path.join(tree, "src/field/move_tutor.c"), encoding="utf-8").read()
+    return [m[5:] for m in re.findall(r"\{ (MOVE_\w+), \d+, MOVE_TUTOR_NPC_\w+ \}", table)]
+
+
+def buy_tutors(nz, box, fight, spec, level, tutors):
+    """Tutor lessons from the stat tuner (--tutors): one move for one Pokemon, P8,000-16,000 each. A budget of one
+    lesson for each two badges over the run (the player's prize money: about P195,000 by the Elite Four, which
+    the TMs share), kept with the line it is taught to. Draft with every tutor move open, then teach the moves that
+    add the most damage against this boss, until the budget is spent. Returns [(Pokemon, move)] taught now."""
+    import careful
+    bt = nz.bt
+    usable = lambda m: bt.MOVES.get(m) and (bt.MOVES[m]["split"] != "STATUS" and bt.MOVES[m]["power"] > 1
+                                            or m in careful.SLEEP_MOVES | careful.PARALYZE_MOVES
+                                            or m in careful.SETUP or m in careful.RECOVER)
+    left = spec["badges"] // 2 - nz.lessons
+    if left <= 0:
+        return []
+    bt.TUTOR_OPEN = {m for m in tutors if usable(m)}
+    try:
+        team, _ = nz.draft(box, fight, spec, level)
+        spec_l = dict(spec, level=level)
+        wants = []
+        for n in team:
+            moves = list(nz.data.moves(n, spec_l))
+            first = nz.base(n)
+            saved = bt.MACHINES
+            bt.MACHINES = set(spec["tms"])
+            try:        # what it can know without a lesson: by level, TM or egg (all free or bought already)
+                free = bt.legal_moves(n, level, False, tutors=False)
+            finally:
+                bt.MACHINES = saved
+            new = [m for m in moves if m in bt.TUTOR_OPEN and m not in bt.TUTOR_TAUGHT.get(first, set())
+                   and m not in free]
+            if not new:
+                continue
+            me = dict(nz.mine(n, level), level=level)
+            for m in new:
+                without = [x for x in moves if x != m]
+                gain = 0.0
+                for f in nz.bosses[fight]:
+                    them = dict(nz.stats(f["species"], f["level"]), level=f["level"])
+                    gain += nz.damage(n, nz.types[n], me, moves, nz.types[f["species"]], them) - \
+                        nz.damage(n, nz.types[n], me, without, nz.types[f["species"]], them)
+                wants.append((gain, n, m))
+    finally:
+        bt.TUTOR_OPEN = None
+    taught = []
+    for gain, n, m in sorted(wants, reverse=True):
+        if len(taught) >= left or gain <= 0:
+            break
+        bt.TUTOR_TAUGHT.setdefault(nz.base(n), set()).add(m)
+        taught.append((n, m))
+    nz.lessons += len(taught)
+    return taught
+
+
 def pick_gym(nz, alive, gyms, badges, args):
     """Which Kanto leader to take on next: the one the team drafted against each does best against, by the draft's
     score (the team's best answer to each of the leader's Pokemon, damage out over damage in), as a player who has
@@ -789,6 +857,7 @@ def main():
     ap.add_argument("--tuned", action="store_true")
     ap.add_argument("--tools", action="store_true")
     ap.add_argument("--shop", action="store_true")
+    ap.add_argument("--tutors", action="store_true")
     ap.add_argument("--tuner", action="store_true")
     ap.add_argument("--postgame", action="store_true")
     ap.add_argument("--report")
@@ -823,6 +892,7 @@ def main():
     for seed in seeds:
         start, run = nz.roll(seed, gifts=not args.no_gifts, catch_all=args.catch_all, starter=args.starter, statics=not args.no_statics)
         nz.taken = {}
+        nz.lessons, nz.bt.TUTOR_TAUGHT = 0, {}      # tutor lessons bought this run (--tutors)
         if args.show is not None:
             print("seed %d, starter %s" % (seed, start.title()))
         logged = 0
@@ -882,10 +952,12 @@ def fight_runs(nz, args):
                 e = json.loads(line)
                 earlier.setdefault(e["seed"], []).append(e)
     shop = shop_tms(args.tree) if args.shop else []
+    tutors = tutor_moves(args.tree) if args.tutors else []
     log = open(os.path.join(out, "nuzlocke.jsonl"), "a")
     for seed in range(args.first, args.first + args.seeds):
         start, run = nz.roll(seed, gifts=not args.no_gifts, catch_all=args.catch_all, starter=args.starter, statics=not args.no_statics)
         nz.taken = {}
+        nz.lessons, nz.bt.TUTOR_TAUGHT = 0, {}      # tutor lessons bought this run (--tutors)
         dead = set()               # evolution lines lost
         names = [f for f, _, _ in FIGHTS]
         boxes = {f: b for f, b, _ in run}
@@ -935,6 +1007,11 @@ def fight_runs(nz, args):
             bought = []
             if args.shop:       # the TMs bought on Goldenrod 5F by then, next to the ones found
                 spec, bought = buy_tms(nz, alive, fight, spec, level, shop)
+            taught = []
+            if tutors:          # tutor lessons from the stat tuner, on a budget (tutor_money.py)
+                taught = buy_tutors(nz, alive, fight, spec, level, tutors)
+                if taught:
+                    print("  tutor lessons: %s" % ", ".join("%s %s" % (n.title(), m) for n, m in taught), flush=True)
             team, _ = nz.draft(alive, fight, spec, level)
             if not team:
                 entry = dict(seed=seed, fight=fight, result="no team", team=[], deaths=[], box=len(alive))
@@ -972,7 +1049,7 @@ def fight_runs(nz, args):
                 dead.update(nz.base(n) for n in deaths)
             entry = dict(seed=seed, fight=fight, result=result, team=team, deaths=deaths, by=killers, box=len(alive),
                          level=level, starter=start, items=not args.no_items, gifts=not args.no_gifts,
-                         fresh=args.fresh, player=args.player, careful=args.careful, tuned=args.tuned, tools=args.tools, shop=args.shop, bought=bought, held=items,
+                         fresh=args.fresh, player=args.player, careful=args.careful, tuned=args.tuned, tools=args.tools, shop=args.shop, bought=bought, taught=taught, held=items,
                          tuner=args.tuner, hidden_power={n: nz.hp[n] for n in team if n in nz.hp} if args.tuner else None,
                          abilities={n: nz.plan[n][2] for n in team if n in nz.plan} if args.tuner else None,
                          natures={n: team_sets.NATURES[nz.plan[n][3]] for n in team if n in nz.plan} if args.tuner else None)
