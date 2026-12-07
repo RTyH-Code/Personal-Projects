@@ -359,11 +359,31 @@ STARTERS = {"CHIKORITA", "CYNDAQUIL", "TOTODILE"}
 # the set says the player can have it: "all" from 7 badges, when the Goldenrod Department Store 4F sells every one
 LEVEL_EVOS = {"EVO_LEVEL", "EVO_LEVEL_DAY", "EVO_LEVEL_NIGHT", "EVO_LEVEL_MALE", "EVO_LEVEL_FEMALE",
               "EVO_LEVEL_ATK_GT_DEF", "EVO_LEVEL_ATK_EQ_DEF", "EVO_LEVEL_ATK_LT_DEF", "EVO_LEVEL_PID_LO",
-              "EVO_LEVEL_PID_HI", "EVO_LEVEL_NINJASK"}
+              "EVO_LEVEL_PID_HI", "EVO_LEVEL_NINJASK", "EVO_LEVEL_SHEDINJA"}
 FREE_EVOS = {"EVO_FRIENDSHIP", "EVO_FRIENDSHIP_DAY", "EVO_FRIENDSHIP_NIGHT", "EVO_HAS_MOVE"}
+MOVE_EVOS = {"EVO_HAS_MOVE_TYPE"}     # knowing a move of a type (Eevee: a Fairy move, for Sylveon)
 ITEM_EVOS = {"EVO_STONE", "EVO_STONE_MALE", "EVO_STONE_FEMALE", "EVO_ITEM_DAY", "EVO_ITEM_NIGHT"}
 EV_TOTAL = {0: 128, 1: 192, 2: 256, 3: 320, 4: 384, 5: 448}       # by badges held; 510 from 6 badges on
+# for measuring how much a boss's IVs and EVs are worth: TEAM_SETS_IVS=31 gives every IV that value (as the stat
+# tuner, patch 0056, lets a player do from the start); TEAM_SETS_EVS=max gives 252 in the stat it attacks with
+# and in Speed, and 6 in HP, whatever the badges, as the bosses have
+IV = int(os.environ.get("TEAM_SETS_IVS", "15"))
+MAX_EVS = os.environ.get("TEAM_SETS_EVS") == "max"
 NEUTRAL = 12            # Serious: no stat raised or lowered
+# a nature's number is 5 * the stat it raises + the one it lowers, in this order (the same stat: no change)
+NATURES = ["HARDY", "LONELY", "BRAVE", "ADAMANT", "NAUGHTY", "BOLD", "DOCILE", "RELAXED", "IMPISH", "LAX", "TIMID",
+           "HASTY", "SERIOUS", "JOLLY", "NAIVE", "MODEST", "MILD", "QUIET", "BASHFUL", "RASH", "CALM", "GENTLE",
+           "SASSY", "CAREFUL", "QUIRKY"]
+NATURE_STATS = ["attack", "defense", "speed", "spAttack", "spDefense"]
+
+
+def nature_stat(nature, stat, value):
+    """A stat after its nature: a tenth up or down, rounded down."""
+    up, down = divmod(nature, 5)
+    if up == down or stat not in NATURE_STATS:
+        return value
+    k = NATURE_STATS.index(stat)
+    return value * 110 // 100 if k == up else value * 90 // 100 if k == down else value
 GROWTH = ["MEDIUM_FAST", "ERRATIC", "FLUCTUATING", "MEDIUM_SLOW", "FAST", "SLOW"]
 STAT_ORDER = ["hp", "attack", "defense", "speed", "spAttack", "spDefense"]      # the order EVs and IVs are kept in
 
@@ -427,10 +447,19 @@ class Data:
             if pp:
                 self.pp[m.group(1)] = int(pp.group(1))
         self.parents, self.evolutions = {}, {}
+        # a Pokemon some of whose evolutions have more than one way (Magneton: a magnetic field or a Thunder Stone;
+        # Feebas: beauty or a Prism Scale) is kept with the way a player most easily has: by level, then friendship
+        # or a move, then an item, then any other
+        rank = lambda method: (0 if method in LEVEL_EVOS else 1 if method in FREE_EVOS | MOVE_EVOS else
+                               2 if method in ITEM_EVOS else 3)
         for m in re.finditer(r"^    \[SPECIES_(\w+)\] = \{(.*?)^    \},", read("data/Evolutions.c"), re.S | re.M):
             for method, param, target in re.findall(r"\{ (EVO_\w+), ([^,]+), SPECIES_(\w+) \}", m.group(2)):
                 if method != "EVO_NONE" and target != m.group(1):
-                    self.parents.setdefault(target, (m.group(1), method, param.strip()))
+                    # Gallade and Froslass give the Dawn Stone by its number (109), not its name
+                    if method in ITEM_EVOS and param.strip().isdigit():
+                        param = "ITEM_" + {v: k for k, v in self.item_ids.items()}[int(param)]
+                    if target not in self.parents or rank(method) < rank(self.parents[target][1]):
+                        self.parents[target] = (m.group(1), method, param.strip())
         self.chars = {}
         for line in open(os.path.join(tree, "charmap.txt"), encoding="utf-8"):
             m = re.match(r"\s*([0-9A-Fa-f]{4})=(.)$", line.rstrip("\n"))
@@ -484,6 +513,18 @@ class Data:
                     if move not in legal:
                         problems.append("%s evolves knowing %s, which %s can't have by Lv. %d" % (
                             pre, move, pre, spec["level"]))
+                elif method == "EVO_HAS_MOVE_TYPE":
+                    # it evolves knowing a move of that type: one it can have by the set's level
+                    kind, pre = param.replace("TYPE_", ""), line[line.index((stage, method, param)) + 1][0]
+                    saved = self.bt.MACHINES
+                    self.bt.MACHINES = set(spec.get("tms", ()))
+                    try:
+                        legal = self.bt.legal_moves(pre, spec["level"], False)
+                    finally:
+                        self.bt.MACHINES = saved
+                    if not any(self.bt.MOVES.get(mv, {}).get("type") == kind for mv in legal):
+                        problems.append("%s evolves knowing a %s move, which %s can't have by Lv. %d" % (
+                            pre, kind, pre, spec["level"]))
                 elif method in FREE_EVOS:
                     pass
                 elif method in ITEM_EVOS:
@@ -523,13 +564,14 @@ class Data:
             bt.MACHINES = saved
 
     def evs(self, name, moves, badges):
-        total = EV_TOTAL.get(badges, 510)
+        total = 510 if MAX_EVS else EV_TOTAL.get(badges, 510)
         physical = sum(1 for m in moves if self.bt.MOVES[m]["split"] == "PHYSICAL")
         special = sum(1 for m in moves if self.bt.MOVES[m]["split"] == "SPECIAL")
         main = "attack" if physical >= special else "spAttack"
         evs = dict.fromkeys(STAT_ORDER, 0)
         evs[main] = min(252, total // 2)
         evs["speed"] = min(252, total - evs[main])
+        evs["hp"] = total - evs[main] - evs["speed"] if MAX_EVS else 0
         return evs
 
     def at_level(self, spec, level):
@@ -573,11 +615,13 @@ class Data:
         evs = self.evs(name, moves, spec["badges"])
         mon = pkm.Mon(template.encode())
         tid, sid = mon.u16(0x04), mon.u16(0x06)
-        # a personality value with a neutral nature that is not shiny; it also sets gender and ability slot
+        # a personality value with a neutral nature (or the one the stat tuner gives it) that is not shiny; it also
+        # sets gender and ability slot
+        nature = spec.get("natures", {}).get(name, NEUTRAL)
         pid = (self.species_ids[name] * 2654435761) & 0xFFFFFFFF
         ratio = sp["gender"]
         want_female = spec.get("female") and ratio not in (0, 255)
-        while (pid % 25 != NEUTRAL or ((pid >> 16) ^ (pid & 0xFFFF) ^ tid ^ sid) < 8
+        while (pid % 25 != nature or ((pid >> 16) ^ (pid & 0xFFFF) ^ tid ^ sid) < 8
                or (want_female and ratio != 254 and (pid & 0xFF) >= ratio)):
             pid = (pid + 1) & 0xFFFFFFFF
         mon.pid = pid
@@ -587,6 +631,8 @@ class Data:
         mon.blocks[0x0C] = sp["friendship"]
         abilities = [a for a in sp["abilities"] if a != "NONE"] or ["NONE"]
         ability = self.ability_ids[abilities[pid & 1] if len(abilities) > 1 else abilities[0]]
+        if spec.get("abilities", {}).get(name):     # one the stat tuner gives it (tuner_extras.py): any of its own
+            ability = self.ability_ids[spec["abilities"][name]]
         # hg-engine keeps an ability's ninth bit in the top bit of the experience word (newer abilities pass 255)
         mon.blocks[0x0D] = ability & 0xFF
         mon.set_u32(0x08, (mon.u32(0x08) & 0x7FFFFFFF) | ((ability >> 8) & 1) << 31)
@@ -597,7 +643,9 @@ class Data:
             mon.set_u16(0x20 + 2 * i, self.move_ids[move] if move else 0)
             mon.blocks[0x28 + i] = self.pp.get(move, 0) if move else 0
             mon.blocks[0x2C + i] = 0
-        ivs = sum(15 << (5 * i) for i in range(6))            # all 15; not an egg, not nicknamed
+        own = spec.get("ivs", {}).get(name)                   # set by the stat tuner (Hidden Power's type)
+        iv_list = list(own) if own else [IV] * 6
+        ivs = sum(v << (5 * i) for i, v in enumerate(iv_list))  # all 15 (TEAM_SETS_IVS); not an egg, not nicknamed
         mon.set_u32(0x30, ivs)
         female = ratio == 254 or (ratio not in (0, 255) and (pid & 0xFF) < ratio)
         mon.blocks[0x38] = (mon.blocks[0x38] & 1) | (2 if female else 0) | (4 if ratio == 255 else 0)  # form 0
@@ -607,8 +655,8 @@ class Data:
         stats = {}
         for i, stat in enumerate(STAT_ORDER):
             base, ev = sp["stats"][stat], evs[stat]
-            core = (2 * base + 15 + ev // 4) * level // 100
-            stats[stat] = core + level + 10 if stat == "hp" else core + 5
+            core = (2 * base + iv_list[i] + ev // 4) * level // 100
+            stats[stat] = core + level + 10 if stat == "hp" else nature_stat(nature, stat, core + 5)
         mon.stats[:] = bytes(100)
         struct.pack_into("<IBBHHHHHHH", mon.stats, 0, 0, level, 0, stats["hp"], stats["hp"], stats["attack"],
                          stats["defense"], stats["speed"], stats["spAttack"], stats["spDefense"])

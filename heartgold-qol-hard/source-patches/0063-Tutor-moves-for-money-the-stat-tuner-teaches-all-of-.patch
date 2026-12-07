@@ -1,0 +1,771 @@
+From c1f690cfb3adf02b16f680ece479e4f5c7a6910a Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 6 Dec 2026 01:42:40 +0000
+Subject: [PATCH] Tutor moves for money: the stat tuner teaches all of them,
+ and the Frontier tutors take money
+
+The 52 tutor moves cost a quarter of their BP price in thousands (8,000-16,000). The stat tuner's Remember moves
+becomes Moves, with Remember moves and Teach moves; the Battle Frontier's three tutors take money in place of BP.
+---
+ data/scr_seq/scr_seq_00003_commonscript.s |  22 +-
+ data/scr_seq/scr_seq_0002.s               | 310 ++++++++++++++++++++++
+ data/text/040.txt                         |   7 +-
+ data/text/custom/748.txt                  |  41 +++
+ src/field/move_tutor.c                    | 105 ++++----
+ tools/hack/tutor_money.py                 | 189 +++++++++++++
+ 6 files changed, 619 insertions(+), 55 deletions(-)
+ create mode 100644 data/scr_seq/scr_seq_0002.s
+ create mode 100644 data/text/custom/748.txt
+ create mode 100644 tools/hack/tutor_money.py
+
+diff --git a/data/scr_seq/scr_seq_00003_commonscript.s b/data/scr_seq/scr_seq_00003_commonscript.s
+index eb71b42b2..b266a435e 100644
+--- a/data/scr_seq/scr_seq_00003_commonscript.s
++++ b/data/scr_seq/scr_seq_00003_commonscript.s
+@@ -1802,7 +1802,7 @@ _tn_main:
+ 	compare VAR_SPECIAL_x8004, 6
+ 	goto_if_eq _tn_nature
+ 	compare VAR_SPECIAL_x8004, 7
+-	goto_if_eq _tn_moves
++	goto_if_eq _tn_moves_menu
+ 	compare VAR_SPECIAL_x8004, 2
+ 	goto_if_eq _tn_pick
+ 	goto _tn_bye
+@@ -2298,3 +2298,23 @@ _tn_moves_none:
+ 	bufferpartymonnick 1, VAR_SPECIAL_x8005
+ 	npc_msg 227
+ 	goto _tn_main
++
++// the tuner's Moves: remember them, or learn tutor moves for money (tools/hack/tutor_money.py)
++_tn_moves_menu:
++	touchscreen_menu_hide
++	menu_init 1, 1, 0, 1, VAR_SPECIAL_x8004
++	menu_item_add 228, 255, 0
++	menu_item_add 229, 255, 1
++	menu_item_add 230, 255, 2
++	menu_exec
++	touchscreen_menu_show
++	compare VAR_SPECIAL_x8004, 0
++	goto_if_eq _tn_moves
++	compare VAR_SPECIAL_x8004, 1
++	goto_if_eq _tn_teach
++	goto _tn_main
++_tn_teach:
++	copyvar VAR_SPECIAL_x8001, VAR_SPECIAL_x8005
++	callstd 10443
++	copyvar VAR_SPECIAL_x8005, VAR_SPECIAL_x8001
++	goto _tn_main
+diff --git a/data/scr_seq/scr_seq_0002.s b/data/scr_seq/scr_seq_0002.s
+new file mode 100644
+index 000000000..4f10b273c
+--- /dev/null
++++ b/data/scr_seq/scr_seq_0002.s
+@@ -0,0 +1,310 @@
++.include "asm/include/interop_macros.inc"
++
++.include "asm/include/scriptmacros.inc"
++.include "asm/include/flags.inc"
++.include "asm/include/soundeffects.inc"
++.include "asm/include/vars.inc"
++
++.include "asm/include/events.inc"
++.include "asm/include/game_stats.inc"
++.include "asm/include/maps.inc"
++.include "asm/include/map_sections.inc"
++.include "asm/include/movements.inc"
++.include "asm/include/rankings.inc"
++.include "asm/include/spawns.inc"
++.include "asm/include/std_scripts.inc"
++.include "asm/include/trainers.inc"
++
++#include "constants/item.h"
++#include "constants/moves.h"
++#include "constants/species.h"
++
++
++// text archive to grab from: 748.txt
++
++.data
++
++
++scrdef scr_seq_0002_000
++scrdef scr_seq_0002_001
++scrdef scr_seq_0002_002
++scrdef scr_seq_0002_003
++scrdef_end
++
++scr_seq_0002_000:
++	setvar VAR_SPECIAL_x8000, 0
++	setvar VAR_TEMP_x400F, 0
++	setvar VAR_SPECIAL_x8007, 0
++	goto _005C
++
++	.byte 0x02, 0x00
++scr_seq_0002_001:
++	setvar VAR_SPECIAL_x8000, 1
++	setvar VAR_TEMP_x400F, 12
++	setvar VAR_SPECIAL_x8007, 1
++	goto _005C
++
++	.byte 0x02, 0x00
++scr_seq_0002_002:
++	setvar VAR_SPECIAL_x8000, 2
++	setvar VAR_TEMP_x400F, 24
++	setvar VAR_SPECIAL_x8007, 2
++	goto _005C
++
++	.byte 0x02, 0x00
++_005C:
++	script_overlay_cmd 3, 0
++	show_money_box 21, 1
++	setvar VAR_SPECIAL_x8004, 4
++	addvar VAR_SPECIAL_x8004, VAR_TEMP_x400F
++	non_npc_msg_var VAR_SPECIAL_x8004
++	touchscreen_menu_hide
++	getmenuchoice VAR_SPECIAL_RESULT
++	compare VAR_SPECIAL_RESULT, 0
++	goto_if_ne _0352
++_008A:
++	fade_screen 6, 1, 0, RGB_BLACK
++	wait_fade
++	closemsg
++	hide_money_box
++	party_select_ui
++	get_party_selection VAR_SPECIAL_x8001
++	restore_overworld
++	show_money_box 21, 1
++	fade_screen 6, 1, 1, RGB_BLACK
++	wait_fade
++	compare VAR_SPECIAL_x8001, 255
++	goto_if_eq _0352
++	get_partymon_species VAR_SPECIAL_x8001, VAR_SPECIAL_x8002
++	compare VAR_SPECIAL_x8002, 0
++	goto_if_eq _0391
++	scrcmd_652 VAR_SPECIAL_x8001, VAR_SPECIAL_x8000, VAR_SPECIAL_x8002
++	compare VAR_SPECIAL_x8002, 0
++	goto_if_eq _00F0
++	goto _0125
++
++_00F0:
++	compare VAR_SPECIAL_x8007, 0
++	goto_if_ne _0106
++	npc_msg 5
++	goto _011F
++
++_0106:
++	compare VAR_SPECIAL_x8007, 1
++	goto_if_ne _011C
++	npc_msg 17
++	goto _011F
++
++_011C:
++	npc_msg 29
++_011F:
++	goto _008A
++
++_0125:
++	setvar VAR_SPECIAL_x8004, 0
++	touchscreen_menu_hide
++	nop_var_490 VAR_SPECIAL_x8000
++	nop_var_490 VAR_SPECIAL_x8001
++	nop_var_490 VAR_SPECIAL_x8002
++	nop_var_490 VAR_SPECIAL_x8003
++_013D:
++	move_tutor_choose_move VAR_SPECIAL_x8001, VAR_SPECIAL_x8000, VAR_SPECIAL_x8004, VAR_SPECIAL_RESULT
++	nop_var_490 VAR_SPECIAL_x8000
++	nop_var_490 VAR_SPECIAL_x8001
++	nop_var_490 VAR_SPECIAL_x8002
++	nop_var_490 VAR_SPECIAL_x8003
++	copyvar VAR_SPECIAL_x8003, VAR_SPECIAL_RESULT
++	compare VAR_SPECIAL_x8003, 65533
++	goto_if_ne _018F
++	addvar VAR_SPECIAL_x8004, 1
++	compare VAR_SPECIAL_x8004, VAR_SPECIAL_x8002
++	goto_if_lt _013D
++	setvar VAR_SPECIAL_x8004, 0
++	goto _013D
++
++	.byte 0x16, 0x00, 0x41, 0x00, 0x00, 0x00
++_018F:
++	compare VAR_SPECIAL_x8003, 65534
++	goto_if_ne _01D0
++	bufferpartymonnick 0, VAR_SPECIAL_x8001
++	setvar VAR_SPECIAL_x8004, 7
++	addvar VAR_SPECIAL_x8004, VAR_TEMP_x400F
++	non_npc_msg_var VAR_SPECIAL_x8004
++	getmenuchoice VAR_SPECIAL_RESULT
++	compare VAR_SPECIAL_RESULT, 0
++	goto_if_eq _0352
++	setvar VAR_SPECIAL_x8004, 0
++	closemsg
++	goto _013D
++
++_01D0:
++	tutor_move_get_price VAR_SPECIAL_x8003, VAR_TEMP_x4001
++	setvar VAR_SPECIAL_x8005, 0
++_money_price:
++	compare VAR_TEMP_x4001, 0
++	goto_if_eq _money_check
++	addvar VAR_SPECIAL_x8005, 1000
++	subvar VAR_TEMP_x4001, 1
++	goto _money_price
++_money_check:
++	hasenoughmoneyvar VAR_SPECIAL_RESULT, VAR_SPECIAL_x8005
++	compare VAR_SPECIAL_RESULT, 0
++	goto_if_eq _01EF
++	goto _0224
++
++_01EF:
++	compare VAR_SPECIAL_x8007, 0
++	goto_if_ne _0205
++	npc_msg 6
++	goto _021E
++
++_0205:
++	compare VAR_SPECIAL_x8007, 1
++	goto_if_ne _021B
++	npc_msg 18
++	goto _021E
++
++_021B:
++	npc_msg 30
++_021E:
++	goto _0352
++
++_0224:
++	bufferpartymonnick 0, VAR_SPECIAL_x8001
++	buffer_move_name 1, VAR_SPECIAL_x8003
++	count_mon_moves VAR_SPECIAL_x8006, VAR_SPECIAL_x8001
++	compare VAR_SPECIAL_x8006, 4
++	goto_if_lt _0328
++_0241:
++	setvar VAR_SPECIAL_x8004, 8
++	addvar VAR_SPECIAL_x8004, VAR_TEMP_x400F
++	non_npc_msg_var VAR_SPECIAL_x8004
++	touchscreen_menu_hide
++	getmenuchoice VAR_SPECIAL_RESULT
++	compare VAR_SPECIAL_RESULT, 1
++	goto_if_eq _03A4
++	fade_screen 6, 1, 0, RGB_BLACK
++	wait_fade
++	closemsg
++	hide_money_box
++	pokemon_summary_screen 1, VAR_SPECIAL_x8001, VAR_SPECIAL_x8003
++	get_move_selection 1, VAR_SPECIAL_x8006
++	nop_var_490 VAR_SPECIAL_x8006
++	restore_overworld
++	show_money_box 21, 1
++	fade_screen 6, 1, 1, RGB_BLACK
++	wait_fade
++	compare VAR_SPECIAL_x8006, 4
++	goto_if_eq _03A4
++	nop_var_490 VAR_SPECIAL_x8006
++	buffer_party_mon_move_name 2, VAR_SPECIAL_x8001, VAR_SPECIAL_x8006
++	setvar VAR_SPECIAL_x8004, 9
++	addvar VAR_SPECIAL_x8004, VAR_TEMP_x400F
++	non_npc_msg_var VAR_SPECIAL_x8004
++	touchscreen_menu_hide
++	getmenuchoice VAR_SPECIAL_RESULT
++	compare VAR_SPECIAL_RESULT, 1
++	goto_if_eq _03A4
++	compare VAR_SPECIAL_x8007, 0
++	goto_if_ne _02EA
++	npc_msg 12
++	goto _0303
++
++_02EA:
++	compare VAR_SPECIAL_x8007, 1
++	goto_if_ne _0300
++	npc_msg 24
++	goto _0303
++
++_0300:
++	npc_msg 36
++_0303:
++	play_se SEQ_SE_DP_KON
++	wait_se SEQ_SE_DP_KON
++	wait 30, VAR_SPECIAL_RESULT
++	buffer_party_mon_move_name 1, VAR_SPECIAL_x8001, VAR_SPECIAL_x8006
++	setvar VAR_SPECIAL_x8004, 13
++	addvar VAR_SPECIAL_x8004, VAR_TEMP_x400F
++	non_npc_msg_var VAR_SPECIAL_x8004
++_0328:
++	buffer_move_name 1, VAR_SPECIAL_x8003
++	setvar VAR_SPECIAL_x8004, 14
++	addvar VAR_SPECIAL_x8004, VAR_TEMP_x400F
++	non_npc_msg_var VAR_SPECIAL_x8004
++	play_fanfare SEQ_ME_LVUP
++	wait_fanfare
++	submoneyvar VAR_SPECIAL_x8005
++	update_money_box
++	tutor_move_teach_in_slot VAR_SPECIAL_x8001, VAR_SPECIAL_x8006, VAR_SPECIAL_x8003
++_0352:
++	compare VAR_SPECIAL_x8000, 4
++	goto_if_eq _tuner_end
++	compare VAR_SPECIAL_x8007, 0
++	goto_if_ne _0368
++	npc_msg 15
++	goto _0381
++
++_0368:
++	compare VAR_SPECIAL_x8007, 1
++	goto_if_ne _037E
++	npc_msg 27
++	goto _0381
++
++_037E:
++	npc_msg 39
++_0381:
++	wait_button
++	closemsg
++	touchscreen_menu_show
++	hide_money_box
++	script_overlay_cmd 3, 1
++	endstd
++	end
++
++_0391:
++	npc_msg 40
++	wait_button
++	closemsg
++	touchscreen_menu_show
++	hide_money_box
++	script_overlay_cmd 3, 1
++	endstd
++	end
++
++_03A4:
++	setvar VAR_SPECIAL_x8004, 10
++	addvar VAR_SPECIAL_x8004, VAR_TEMP_x400F
++	non_npc_msg_var VAR_SPECIAL_x8004
++	touchscreen_menu_hide
++	getmenuchoice VAR_SPECIAL_RESULT
++	touchscreen_menu_show
++	compare VAR_SPECIAL_RESULT, 1
++	goto_if_eq _0241
++	setvar VAR_SPECIAL_x8004, 11
++	addvar VAR_SPECIAL_x8004, VAR_TEMP_x400F
++	non_npc_msg_var VAR_SPECIAL_x8004
++	goto _0352
++
++	.byte 0x02
++	.byte 0x00, 0x00, 0x00, 0x00
++	.balign 4
++
++// the stat tuner's Teach moves (tools/hack/tutor_money.py): every tutor move, for money
++scr_seq_0002_003:
++	setvar VAR_SPECIAL_x8000, 4
++	setvar VAR_TEMP_x400F, 0
++	setvar VAR_SPECIAL_x8007, 0
++	script_overlay_cmd 3, 0
++	show_money_box 21, 1
++	scrcmd_652 VAR_SPECIAL_x8001, VAR_SPECIAL_x8000, VAR_SPECIAL_x8002
++	compare VAR_SPECIAL_x8002, 0
++	goto_if_ne _0125
++	npc_msg 5
++_tuner_end:
++	closemsg
++	touchscreen_menu_show
++	hide_money_box
++	script_overlay_cmd 3, 1
++	endstd
++	end
++	.balign 4
+diff --git a/data/text/040.txt b/data/text/040.txt
+index 2b7a49868..484d63654 100644
+--- a/data/text/040.txt
++++ b/data/text/040.txt
+@@ -119,7 +119,7 @@ NOT TELLING
+ The repellent’s effect wore off!\nWould you like to use another one?
+ You used the {STRVAR_1 8, 1, 0}.
+ Begin auto-battle.
+-I tune Pokémon! I can move the EVs\na Pokémon has earned between its\fstats, set its IVs, ability and\nnature, and make it remember moves.\rIt’s free, so come by before any\nbig battle!\r
++I tune Pokémon! I can move the EVs\na Pokémon has earned between its\fstats, set its IVs, ability and\nnature, and teach it moves.\rIt’s free, so come by before any\nbig battle!\r
+ Which Pokémon should I tune?\r
+ An Egg? Let it hatch first!\r
+ What should I do for\n{STRVAR_1 0, 0, 0}?
+@@ -224,5 +224,8 @@ Sp. Def
+ {STRVAR_1 1, 0, 0}’s nature is Sassy:\nSp. Def up, Speed down.\r
+ {STRVAR_1 1, 0, 0}’s nature is Careful:\nSp. Def up, Sp. Atk down.\r
+ {STRVAR_1 1, 0, 0}’s nature is Quirky:\nit doesn’t change any stat.\r
+-Remember moves
++Moves
+ There isn’t any move I can make\n{STRVAR_1 1, 0, 0} remember.\r
++Remember moves
++Teach moves
++Back
+diff --git a/data/text/custom/748.txt b/data/text/custom/748.txt
+new file mode 100644
+index 000000000..0f752abda
+--- /dev/null
++++ b/data/text/custom/748.txt
+@@ -0,0 +1,41 @@
++{STRVAR_1 6, 0, 0}{CURSOR_X 112}${STRVAR_1 51, 1, 0}000
++{STRVAR_1 6, 0, 0}\n          ${STRVAR_1 51, 1, 0}000
++NEXT
++QUIT
++If you’ve become a bit of a fanatic\nabout battles, I’m the guy who can\fteach your Pokémon all kinds of moves.\rMay I teach your Pokémon\nmoves in exchange for money? {YESNO 0}
++Oh, how unlucky! There’s no move I can\nteach that Pokémon!\r
++Oh, what an unhappy thing!\nYou don’t have enough money!\r
++Giving up on teaching {STRVAR_1 0, 0, 0}\na move!\fThat’s what you want, right? {YESNO 0}
++{STRVAR_1 0, 0, 0} wants to learn the move\n{STRVAR_1 6, 1, 0}...\rBut {STRVAR_1 0, 0, 0} already knows four\nmoves, so it can’t!\rForget a move so that {STRVAR_1 6, 1, 0}\ncan be learned?{YESNO 0}
++{STRVAR_1 6, 2, 0} will be forgotten.\nThat’s OK, right? {YESNO 0}
++So you want to give up on\n{STRVAR_1 6, 1, 0}, am I right? {YESNO 0}
++{STRVAR_1 0, 0, 0} gave up on learning\n{STRVAR_1 6, 1, 0}!\r
++1{PAUSE 20}, 2{PAUSE 20}, and{PAUSE 20}... {PAUSE 20}... Poof!
++{STRVAR_1 0, 0, 0} forgot how to\nuse {STRVAR_1 6, 1, 0}.\rAnd...\r
++{STRVAR_1 0, 0, 0} learned how to use\n{STRVAR_1 6, 1, 0}. Wow!\r
++Well then!\nUntil next time!
++If you’ve poured your whole life into\nPokémon battles, I’m the guy who can\fteach your Pokémon all kinds of moves.\rMay I teach your Pokémon\nmoves in exchange for money? {YESNO 0}
++Oh no!\nThere’s no move I can teach that\fPokémon!\r
++Oh no!\nYou don’t have enough money!\r
++Quit trying to teach {STRVAR_1 0, 0, 0} new\nmoves? {YESNO 0}
++{STRVAR_1 0, 0, 0} wants to learn the move\n{STRVAR_1 6, 1, 0}...\rBut {STRVAR_1 0, 0, 0} already knows four\nmoves!\rForget a move so that {STRVAR_1 6, 1, 0}\ncan be learned?{YESNO 0}
++Forget {STRVAR_1 6, 2, 0}, am I\nright? {YESNO 0}
++So you want to give up on\n{STRVAR_1 6, 1, 0}, am I right? {YESNO 0}
++{STRVAR_1 0, 0, 0} gave up on learning\n{STRVAR_1 6, 1, 0}!\r
++1{PAUSE 20}, 2{PAUSE 20}, and{PAUSE 20}... {PAUSE 20}... Poof!
++{STRVAR_1 0, 0, 0} forgot how to\nuse {STRVAR_1 6, 1, 0}.\rAnd...\r
++{STRVAR_1 0, 0, 0} learned how to use\n{STRVAR_1 6, 1, 0}. Great!\r
++Well then! See you next time!
++If you’ve poured your heart and soul\ninto Pokémon battles, I’m the guy who\fcan teach your Pokémon all kinds\fof moves.\rMay I teach your Pokémon\nmoves in exchange for money? {YESNO 0}
++Oh... There’s no move I can\nteach that Pokémon!\r
++How sad...\nYou don’t have enough money!\r
++Giving up on teaching {STRVAR_1 0, 0, 0}\na move, right? {YESNO 0}
++{STRVAR_1 0, 0, 0} wants to learn the move\n{STRVAR_1 6, 1, 0}...\rBut {STRVAR_1 0, 0, 0} already knows four\nmoves!\rForget a move so that {STRVAR_1 6, 1, 0}\ncan be learned? {YESNO 0}
++{STRVAR_1 6, 2, 0} will be forgotten.\nDo I have that right? {YESNO 0}
++So you want to give up on\n{STRVAR_1 6, 1, 0}, right? {YESNO 0}
++{STRVAR_1 0, 0, 0} gave up on learning\n{STRVAR_1 6, 1, 0}!\r
++1{PAUSE 20}, 2{PAUSE 20}, and{PAUSE 20}... {PAUSE 20}... Poof!
++{STRVAR_1 0, 0, 0} forgot how to\nuse {STRVAR_1 6, 1, 0}.\rAnd...\r
++{STRVAR_1 0, 0, 0} learned how to use\n{STRVAR_1 6, 1, 0}!\r
++Until next time!\nCome back whenever you’ve got\fmoney to spend!
++How in the world do you teach an Egg...
+diff --git a/src/field/move_tutor.c b/src/field/move_tutor.c
+index e7b7ae4a7..a4124ea8b 100644
+--- a/src/field/move_tutor.c
++++ b/src/field/move_tutor.c
+@@ -26,6 +26,7 @@
+ #define MOVE_TUTOR_NPC_FRONTIER_TOP_RIGHT    1
+ #define MOVE_TUTOR_NPC_FRONTIER_BOTTOM_RIGHT 2
+ #define MOVE_TUTOR_NPC_HEADBUTT              3
++#define MOVE_TUTOR_NPC_ALL                   4     // the stat tuner: every tutor's moves (tools/hack/tutor_money.py)
+ 
+ typedef struct TutorMove {
+     u16 move;
+@@ -34,57 +35,57 @@ typedef struct TutorMove {
+ } TutorMove;
+ 
+ TutorMove sTutorMoves[] = {
+-    { MOVE_DIVE, 40, MOVE_TUTOR_NPC_FRONTIER_TOP_LEFT },
+-    { MOVE_MUD_SLAP, 32, MOVE_TUTOR_NPC_FRONTIER_TOP_RIGHT },
+-    { MOVE_FURY_CUTTER, 32, MOVE_TUTOR_NPC_FRONTIER_TOP_LEFT },
+-    { MOVE_ICY_WIND, 48, MOVE_TUTOR_NPC_FRONTIER_TOP_LEFT },
+-    { MOVE_ROLLOUT, 32, MOVE_TUTOR_NPC_FRONTIER_TOP_RIGHT },
+-    { MOVE_THUNDER_PUNCH, 64, MOVE_TUTOR_NPC_FRONTIER_TOP_LEFT },
+-    { MOVE_FIRE_PUNCH, 64, MOVE_TUTOR_NPC_FRONTIER_TOP_LEFT },
+-    { MOVE_SUPERPOWER, 48, MOVE_TUTOR_NPC_FRONTIER_TOP_RIGHT },
+-    { MOVE_ICE_PUNCH, 64, MOVE_TUTOR_NPC_FRONTIER_TOP_LEFT },
+-    { MOVE_IRON_HEAD, 40, MOVE_TUTOR_NPC_FRONTIER_TOP_RIGHT },
+-    { MOVE_AQUA_TAIL, 40, MOVE_TUTOR_NPC_FRONTIER_TOP_RIGHT },
+-    { MOVE_OMINOUS_WIND, 48, MOVE_TUTOR_NPC_FRONTIER_TOP_LEFT },
+-    { MOVE_GASTRO_ACID, 32, MOVE_TUTOR_NPC_FRONTIER_TOP_RIGHT },
+-    { MOVE_SNORE, 32, MOVE_TUTOR_NPC_FRONTIER_BOTTOM_RIGHT },
+-    { MOVE_SPITE, 40, MOVE_TUTOR_NPC_FRONTIER_BOTTOM_RIGHT },
+-    { MOVE_AIR_CUTTER, 48, MOVE_TUTOR_NPC_FRONTIER_TOP_LEFT },
+-    { MOVE_HELPING_HAND, 40, MOVE_TUTOR_NPC_FRONTIER_BOTTOM_RIGHT },
+-    { MOVE_ENDEAVOR, 64, MOVE_TUTOR_NPC_FRONTIER_TOP_RIGHT },
+-    { MOVE_OUTRAGE, 48, MOVE_TUTOR_NPC_FRONTIER_TOP_RIGHT },
+-    { MOVE_ANCIENT_POWER, 40, MOVE_TUTOR_NPC_FRONTIER_TOP_RIGHT },
+-    { MOVE_SYNTHESIS, 40, MOVE_TUTOR_NPC_FRONTIER_BOTTOM_RIGHT },
+-    { MOVE_SIGNAL_BEAM, 40, MOVE_TUTOR_NPC_FRONTIER_TOP_RIGHT },
+-    { MOVE_ZEN_HEADBUTT, 64, MOVE_TUTOR_NPC_FRONTIER_TOP_LEFT },
+-    { MOVE_VACUUM_WAVE, 48, MOVE_TUTOR_NPC_FRONTIER_TOP_LEFT },
+-    { MOVE_EARTH_POWER, 40, MOVE_TUTOR_NPC_FRONTIER_TOP_RIGHT },
+-    { MOVE_GUNK_SHOT, 32, MOVE_TUTOR_NPC_FRONTIER_TOP_RIGHT },
+-    { MOVE_TWISTER, 40, MOVE_TUTOR_NPC_FRONTIER_TOP_RIGHT },
+-    { MOVE_SEED_BOMB, 40, MOVE_TUTOR_NPC_FRONTIER_TOP_RIGHT },
+-    { MOVE_IRON_DEFENSE, 40, MOVE_TUTOR_NPC_FRONTIER_TOP_RIGHT },
+-    { MOVE_MAGNET_RISE, 40, MOVE_TUTOR_NPC_FRONTIER_BOTTOM_RIGHT },
+-    { MOVE_LAST_RESORT, 48, MOVE_TUTOR_NPC_FRONTIER_BOTTOM_RIGHT },
+-    { MOVE_BOUNCE, 32, MOVE_TUTOR_NPC_FRONTIER_TOP_RIGHT },
+-    { MOVE_TRICK, 48, MOVE_TUTOR_NPC_FRONTIER_TOP_LEFT },
+-    { MOVE_HEAT_WAVE, 48, MOVE_TUTOR_NPC_FRONTIER_TOP_RIGHT },
+-    { MOVE_KNOCK_OFF, 40, MOVE_TUTOR_NPC_FRONTIER_TOP_LEFT },
+-    { MOVE_SUCKER_PUNCH, 40, MOVE_TUTOR_NPC_FRONTIER_TOP_LEFT },
+-    { MOVE_SWIFT, 40, MOVE_TUTOR_NPC_FRONTIER_BOTTOM_RIGHT },
+-    { MOVE_UPROAR, 48, MOVE_TUTOR_NPC_FRONTIER_BOTTOM_RIGHT },
+-    { MOVE_SUPER_FANG, 40, MOVE_TUTOR_NPC_FRONTIER_TOP_RIGHT },
+-    { MOVE_PAIN_SPLIT, 64, MOVE_TUTOR_NPC_FRONTIER_TOP_RIGHT },
+-    { MOVE_STRING_SHOT, 32, MOVE_TUTOR_NPC_FRONTIER_BOTTOM_RIGHT },
+-    { MOVE_TAILWIND, 48, MOVE_TUTOR_NPC_FRONTIER_BOTTOM_RIGHT },
+-    { MOVE_GRAVITY, 32, MOVE_TUTOR_NPC_FRONTIER_BOTTOM_RIGHT },
+-    { MOVE_WORRY_SEED, 32, MOVE_TUTOR_NPC_FRONTIER_BOTTOM_RIGHT },
+-    { MOVE_MAGIC_COAT, 32, MOVE_TUTOR_NPC_FRONTIER_BOTTOM_RIGHT },
+-    { MOVE_ROLE_PLAY, 48, MOVE_TUTOR_NPC_FRONTIER_BOTTOM_RIGHT },
+-    { MOVE_HEAL_BELL, 48, MOVE_TUTOR_NPC_FRONTIER_BOTTOM_RIGHT },
+-    { MOVE_LOW_KICK, 32, MOVE_TUTOR_NPC_FRONTIER_TOP_RIGHT },
+-    { MOVE_SKY_ATTACK, 64, MOVE_TUTOR_NPC_FRONTIER_TOP_RIGHT },
+-    { MOVE_BLOCK, 32, MOVE_TUTOR_NPC_FRONTIER_BOTTOM_RIGHT },
+-    { MOVE_BUG_BITE, 32, MOVE_TUTOR_NPC_FRONTIER_TOP_LEFT },
++    { MOVE_DIVE, 10, MOVE_TUTOR_NPC_FRONTIER_TOP_LEFT },
++    { MOVE_MUD_SLAP, 8, MOVE_TUTOR_NPC_FRONTIER_TOP_RIGHT },
++    { MOVE_FURY_CUTTER, 8, MOVE_TUTOR_NPC_FRONTIER_TOP_LEFT },
++    { MOVE_ICY_WIND, 12, MOVE_TUTOR_NPC_FRONTIER_TOP_LEFT },
++    { MOVE_ROLLOUT, 8, MOVE_TUTOR_NPC_FRONTIER_TOP_RIGHT },
++    { MOVE_THUNDER_PUNCH, 16, MOVE_TUTOR_NPC_FRONTIER_TOP_LEFT },
++    { MOVE_FIRE_PUNCH, 16, MOVE_TUTOR_NPC_FRONTIER_TOP_LEFT },
++    { MOVE_SUPERPOWER, 12, MOVE_TUTOR_NPC_FRONTIER_TOP_RIGHT },
++    { MOVE_ICE_PUNCH, 16, MOVE_TUTOR_NPC_FRONTIER_TOP_LEFT },
++    { MOVE_IRON_HEAD, 10, MOVE_TUTOR_NPC_FRONTIER_TOP_RIGHT },
++    { MOVE_AQUA_TAIL, 10, MOVE_TUTOR_NPC_FRONTIER_TOP_RIGHT },
++    { MOVE_OMINOUS_WIND, 12, MOVE_TUTOR_NPC_FRONTIER_TOP_LEFT },
++    { MOVE_GASTRO_ACID, 8, MOVE_TUTOR_NPC_FRONTIER_TOP_RIGHT },
++    { MOVE_SNORE, 8, MOVE_TUTOR_NPC_FRONTIER_BOTTOM_RIGHT },
++    { MOVE_SPITE, 10, MOVE_TUTOR_NPC_FRONTIER_BOTTOM_RIGHT },
++    { MOVE_AIR_CUTTER, 12, MOVE_TUTOR_NPC_FRONTIER_TOP_LEFT },
++    { MOVE_HELPING_HAND, 10, MOVE_TUTOR_NPC_FRONTIER_BOTTOM_RIGHT },
++    { MOVE_ENDEAVOR, 16, MOVE_TUTOR_NPC_FRONTIER_TOP_RIGHT },
++    { MOVE_OUTRAGE, 12, MOVE_TUTOR_NPC_FRONTIER_TOP_RIGHT },
++    { MOVE_ANCIENT_POWER, 10, MOVE_TUTOR_NPC_FRONTIER_TOP_RIGHT },
++    { MOVE_SYNTHESIS, 10, MOVE_TUTOR_NPC_FRONTIER_BOTTOM_RIGHT },
++    { MOVE_SIGNAL_BEAM, 10, MOVE_TUTOR_NPC_FRONTIER_TOP_RIGHT },
++    { MOVE_ZEN_HEADBUTT, 16, MOVE_TUTOR_NPC_FRONTIER_TOP_LEFT },
++    { MOVE_VACUUM_WAVE, 12, MOVE_TUTOR_NPC_FRONTIER_TOP_LEFT },
++    { MOVE_EARTH_POWER, 10, MOVE_TUTOR_NPC_FRONTIER_TOP_RIGHT },
++    { MOVE_GUNK_SHOT, 8, MOVE_TUTOR_NPC_FRONTIER_TOP_RIGHT },
++    { MOVE_TWISTER, 10, MOVE_TUTOR_NPC_FRONTIER_TOP_RIGHT },
++    { MOVE_SEED_BOMB, 10, MOVE_TUTOR_NPC_FRONTIER_TOP_RIGHT },
++    { MOVE_IRON_DEFENSE, 10, MOVE_TUTOR_NPC_FRONTIER_TOP_RIGHT },
++    { MOVE_MAGNET_RISE, 10, MOVE_TUTOR_NPC_FRONTIER_BOTTOM_RIGHT },
++    { MOVE_LAST_RESORT, 12, MOVE_TUTOR_NPC_FRONTIER_BOTTOM_RIGHT },
++    { MOVE_BOUNCE, 8, MOVE_TUTOR_NPC_FRONTIER_TOP_RIGHT },
++    { MOVE_TRICK, 12, MOVE_TUTOR_NPC_FRONTIER_TOP_LEFT },
++    { MOVE_HEAT_WAVE, 12, MOVE_TUTOR_NPC_FRONTIER_TOP_RIGHT },
++    { MOVE_KNOCK_OFF, 10, MOVE_TUTOR_NPC_FRONTIER_TOP_LEFT },
++    { MOVE_SUCKER_PUNCH, 10, MOVE_TUTOR_NPC_FRONTIER_TOP_LEFT },
++    { MOVE_SWIFT, 10, MOVE_TUTOR_NPC_FRONTIER_BOTTOM_RIGHT },
++    { MOVE_UPROAR, 12, MOVE_TUTOR_NPC_FRONTIER_BOTTOM_RIGHT },
++    { MOVE_SUPER_FANG, 10, MOVE_TUTOR_NPC_FRONTIER_TOP_RIGHT },
++    { MOVE_PAIN_SPLIT, 16, MOVE_TUTOR_NPC_FRONTIER_TOP_RIGHT },
++    { MOVE_STRING_SHOT, 8, MOVE_TUTOR_NPC_FRONTIER_BOTTOM_RIGHT },
++    { MOVE_TAILWIND, 12, MOVE_TUTOR_NPC_FRONTIER_BOTTOM_RIGHT },
++    { MOVE_GRAVITY, 8, MOVE_TUTOR_NPC_FRONTIER_BOTTOM_RIGHT },
++    { MOVE_WORRY_SEED, 8, MOVE_TUTOR_NPC_FRONTIER_BOTTOM_RIGHT },
++    { MOVE_MAGIC_COAT, 8, MOVE_TUTOR_NPC_FRONTIER_BOTTOM_RIGHT },
++    { MOVE_ROLE_PLAY, 12, MOVE_TUTOR_NPC_FRONTIER_BOTTOM_RIGHT },
++    { MOVE_HEAL_BELL, 12, MOVE_TUTOR_NPC_FRONTIER_BOTTOM_RIGHT },
++    { MOVE_LOW_KICK, 8, MOVE_TUTOR_NPC_FRONTIER_TOP_RIGHT },
++    { MOVE_SKY_ATTACK, 16, MOVE_TUTOR_NPC_FRONTIER_TOP_RIGHT },
++    { MOVE_BLOCK, 8, MOVE_TUTOR_NPC_FRONTIER_BOTTOM_RIGHT },
++    { MOVE_BUG_BITE, 8, MOVE_TUTOR_NPC_FRONTIER_TOP_LEFT },
+     { MOVE_HEADBUTT, 0, MOVE_TUTOR_NPC_HEADBUTT },
+ };
+ 
+@@ -105,7 +106,7 @@ u16 LONG_CALL GetLearnableTutorMoves(struct PartyPokemon *mon, u32 moveTutorNpc,
+     u16 numLearnableMoves = 0;
+     for (u32 j = 0; j < NELEMS(sTutorMoves); j++) {
+         BOOL canLearnMove = (tutorLearnset[j / 32] >> (j % 32)) & 1;
+-        if (canLearnMove && moveTutorNpc == sTutorMoves[j].tutorNpc) {
++        if (canLearnMove && (moveTutorNpc == MOVE_TUTOR_NPC_ALL || moveTutorNpc == sTutorMoves[j].tutorNpc)) {
+             for (i = 0; i < MAX_MON_MOVES; i++) {
+                 if (currentMoves[i] == sTutorMoves[j].move) {
+                     break;
+diff --git a/tools/hack/tutor_money.py b/tools/hack/tutor_money.py
+new file mode 100644
+index 000000000..d18660fbc
+--- /dev/null
++++ b/tools/hack/tutor_money.py
+@@ -0,0 +1,189 @@
++#!/usr/bin/env python3
++"""The move tutors take money, and the stat tuner teaches every tutor move.
++
++HeartGold's 52 tutor moves (Knock Off, Sucker Punch, Iron Head, the elemental punches, Earth Power and the rest) are
++taught by three tutors in the Battle Frontier for BP, and the Frontier opens only after the Champion. This:
++
++- prices each move in money, a quarter of its BP cost in thousands (32 BP is P8,000; 40 is P10,000; 48 is
++  P12,000; 64 is P16,000), and the three Frontier tutors take money in place of BP;
++- turns the stat tuner's Remember moves (tuner_moves.py) into Moves, which offers Remember moves and Teach moves:
++  in every Pokemon Center, from the start, every tutor move the Pokemon can learn, at those prices. The tutor list for it is the new tutor number 4, all four tutors' moves
++  (src/field/move_tutor.c).
++
++The tutor script is the game's shared one (script file 2, std scripts 10440-10442); the tuner's is a fourth entry in
++it, std script 10443. It needs the vanilla dump (make dump_scripts), and runs after tuner_moves.py, in the tree:
++    python3 tools/hack/tutor_money.py /path/to/dumped/hg-engine
++"""
++import os
++import re
++import sys
++
++TUTOR_C = "src/field/move_tutor.c"
++TUTOR_SCRIPT = "data/scr_seq/scr_seq_0002.s"
++TUTOR_TEXT = "data/text/custom/748.txt"
++COMMON = "data/scr_seq/scr_seq_00003_commonscript.s"
++TUNER_TEXT = "data/text/040.txt"
++ALL_TUTORS = 4
++TUNER_STD = 10443
++
++# the move list's price column, and the lines about BP
++TUTOR_LINES = {
++    0: r"{STRVAR_1 6, 0, 0}{CURSOR_X 112}${STRVAR_1 51, 1, 0}000",
++    1: r"{STRVAR_1 6, 0, 0}\n          ${STRVAR_1 51, 1, 0}000",
++    4: r"If you’ve become a bit of a fanatic\nabout battles, I’m the guy who can\fteach your Pokémon all kinds of "
++       r"moves.\rMay I teach your Pokémon\nmoves in exchange for money? {YESNO 0}",
++    6: r"Oh, what an unhappy thing!\nYou don’t have enough money!\r",
++    16: r"If you’ve poured your whole life into\nPokémon battles, I’m the guy who can\fteach your Pokémon all kinds "
++        r"of moves.\rMay I teach your Pokémon\nmoves in exchange for money? {YESNO 0}",
++    18: r"Oh no!\nYou don’t have enough money!\r",
++    28: r"If you’ve poured your heart and soul\ninto Pokémon battles, I’m the guy who\fcan teach your Pokémon all "
++        r"kinds\fof moves.\rMay I teach your Pokémon\nmoves in exchange for money? {YESNO 0}",
++    30: r"How sad...\nYou don’t have enough money!\r",
++    39: r"Until next time!\nCome back whenever you’ve got\fmoney to spend!",
++}
++TUTOR_OLD = {4: "in exchange for BP?", 6: "enough BP!", 16: "in exchange for BP?", 18: "enough BP!",
++             28: "in exchange for BP?", 30: "enough BP!", 39: "Battle Points to spend!", 0: " BP", 1: " BP"}
++
++INTRO_OLD = r"stats, set its IVs, ability and\nnature, and make it remember moves.\r"
++INTRO_NEW = r"stats, set its IVs, ability and\nnature, and teach it moves.\r"
++
++
++def replace(text, old, new, count=1):
++    if text.count(old) != count:
++        sys.exit("not as expected: %r" % old[:80])
++    return text.replace(old, new)
++
++
++def read_lines(text):
++    lines = text.split("\r\n")
++    if lines[-1] == "":
++        lines.pop()
++    return lines
++
++
++def main():
++    dump = sys.argv[1]
++    read = lambda path: open(os.path.join(dump, path), encoding="utf-8", newline="").read()
++    common = open(COMMON, encoding="utf-8", newline="").read()
++    if "_tn_teach:" in common:
++        sys.exit("the tuner already teaches tutor moves")
++    if "_tn_moves:" not in common:
++        sys.exit("run tuner_moves.py first")
++
++    # the prices, in thousands; and tutor number 4, every tutor's moves
++    c = open(TUTOR_C, encoding="utf-8").read()
++    costs = {}
++
++    def price(m):
++        bp = int(m.group(2))
++        if bp % 4:
++            sys.exit("a BP cost not in fours: %s" % m.group(0))
++        costs[m.group(1)] = bp // 4
++        return "{ %s, %d, %s }" % (m.group(1), bp // 4, m.group(3))
++    c, n = re.subn(r"\{ (MOVE_\w+), (\d+), (MOVE_TUTOR_NPC_\w+) \}", price, c)
++    if n != 52:
++        sys.exit("expected 52 tutor moves, found %d" % n)
++    c = replace(c, "#define MOVE_TUTOR_NPC_HEADBUTT              3\n",
++                "#define MOVE_TUTOR_NPC_HEADBUTT              3\n"
++                "#define MOVE_TUTOR_NPC_ALL                   4     // the stat tuner: every tutor's moves "
++                "(tools/hack/tutor_money.py)\n")
++    c = replace(c, "if (canLearnMove && moveTutorNpc == sTutorMoves[j].tutorNpc) {",
++                "if (canLearnMove && (moveTutorNpc == MOVE_TUTOR_NPC_ALL || moveTutorNpc == sTutorMoves[j].tutorNpc)) {")
++    open(TUTOR_C, "w", encoding="utf-8").write(c)
++
++    # the tutor script: money in place of BP (the BP window, its check and its payment), and the tuner's entry
++    s = read(TUTOR_SCRIPT)
++    s = replace(s, "\tscrcmd_116 1, 21, 1\n", "\tshow_money_box 21, 1\n", 3)
++    s = replace(s, "\tscrcmd_117\n", "\thide_money_box\n", 4)
++    s = replace(s, "\tscrcmd_118 1\n", "\tupdate_money_box\n")
++    s = replace(s, "\ttutor_move_get_price VAR_SPECIAL_x8003, VAR_SPECIAL_x8005\n"
++                   "\tcheck_battle_points VAR_SPECIAL_x8005, VAR_SPECIAL_RESULT\n",
++                "\ttutor_move_get_price VAR_SPECIAL_x8003, VAR_TEMP_x4001\n"
++                "\tsetvar VAR_SPECIAL_x8005, 0\n"
++                "_money_price:\n"          # the price is in thousands
++                "\tcompare VAR_TEMP_x4001, 0\n"
++                "\tgoto_if_eq _money_check\n"
++                "\taddvar VAR_SPECIAL_x8005, 1000\n"
++                "\tsubvar VAR_TEMP_x4001, 1\n"
++                "\tgoto _money_price\n"
++                "_money_check:\n"
++                "\thasenoughmoneyvar VAR_SPECIAL_RESULT, VAR_SPECIAL_x8005\n")
++    s = replace(s, "\tscrcmd_556 VAR_SPECIAL_x8005\n", "\tsubmoneyvar VAR_SPECIAL_x8005\n")
++    # the tuner's entry: the Pokemon he is tuning is in 0x8001; no greeting and no goodbye, back to his menu after
++    s = replace(s, "scrdef_end", "scrdef scr_seq_0002_003\nscrdef_end")
++    s = replace(s, "_0352:\n", "_0352:\n\tcompare VAR_SPECIAL_x8000, %d\n\tgoto_if_eq _tuner_end\n" % ALL_TUTORS)
++    s = s.rstrip("\n") + "\n" + "\n".join([
++        "", "// the stat tuner's Teach moves (tools/hack/tutor_money.py): every tutor move, for money",
++        "scr_seq_0002_003:",
++        "\tsetvar VAR_SPECIAL_x8000, %d" % ALL_TUTORS,
++        "\tsetvar VAR_TEMP_x400F, 0",
++        "\tsetvar VAR_SPECIAL_x8007, 0",
++        "\tscript_overlay_cmd 3, 0",
++        "\tshow_money_box 21, 1",
++        "\tscrcmd_652 VAR_SPECIAL_x8001, VAR_SPECIAL_x8000, VAR_SPECIAL_x8002",
++        "\tcompare VAR_SPECIAL_x8002, 0",
++        "\tgoto_if_ne _0125",
++        "\tnpc_msg 5",
++        "_tuner_end:",
++        "\tclosemsg",
++        "\ttouchscreen_menu_show",
++        "\thide_money_box",
++        "\tscript_overlay_cmd 3, 1",
++        "\tendstd",
++        "\tend",
++        "\t.balign 4", ""])
++    os.makedirs(os.path.dirname(TUTOR_SCRIPT), exist_ok=True)
++    open(TUTOR_SCRIPT, "w", encoding="utf-8", newline="").write(s)
++
++    text = read_lines(read(TUTOR_TEXT))
++    for i, line in TUTOR_LINES.items():
++        if TUTOR_OLD[i] not in text[i]:
++            sys.exit("tutor line %d isn't as expected" % i)
++        text[i] = line
++    os.makedirs(os.path.dirname(TUTOR_TEXT), exist_ok=True)
++    open(TUTOR_TEXT, "w", encoding="utf-8", newline="").write("\r\n".join(text) + "\r\n")
++
++    # the tuner: his Remember moves button becomes Moves, which opens Remember moves, Teach moves, Back (his main
++    # menu has eight buttons, the most a menu holds)
++    lines = read_lines(open(TUNER_TEXT, encoding="utf-8", newline="").read())
++    intro = [i for i, line in enumerate(lines) if INTRO_OLD in line]
++    if len(intro) != 1:
++        sys.exit("the tuner's greeting isn't as expected")
++    lines[intro[0]] = lines[intro[0]].replace(INTRO_OLD, INTRO_NEW)
++    remember = [i for i, line in enumerate(lines) if line == "Remember moves"]
++    if len(remember) != 1:
++        sys.exit("the tuner's Remember moves isn't as expected")
++    lines[remember[0]] = "Moves"
++    first = len(lines)
++    lines += ["Remember moves", "Teach moves", "Back"]
++    open(TUNER_TEXT, "w", encoding="utf-8", newline="").write("\r\n".join(lines) + "\r\n")
++    common = replace(common, "\tmenu_item_add %d, 255, 7\n\tmenu_item_add" % remember[0],
++                     "\tmenu_item_add %d, 255, 7\n\tmenu_item_add" % remember[0])
++    common = replace(common, "\tcompare VAR_SPECIAL_x8004, 7\n\tgoto_if_eq _tn_moves\n",
++                     "\tcompare VAR_SPECIAL_x8004, 7\n\tgoto_if_eq _tn_moves_menu\n")
++    common = common.rstrip("\n") + "\n" + "\n".join([
++        "", "// the tuner's Moves: remember them, or learn tutor moves for money (tools/hack/tutor_money.py)",
++        "_tn_moves_menu:",
++        "\ttouchscreen_menu_hide",
++        "\tmenu_init 1, 1, 0, 1, VAR_SPECIAL_x8004",
++        "\tmenu_item_add %d, 255, 0" % first,
++        "\tmenu_item_add %d, 255, 1" % (first + 1),
++        "\tmenu_item_add %d, 255, 2" % (first + 2),
++        "\tmenu_exec",
++        "\ttouchscreen_menu_show",
++        "\tcompare VAR_SPECIAL_x8004, 0",
++        "\tgoto_if_eq _tn_moves",
++        "\tcompare VAR_SPECIAL_x8004, 1",
++        "\tgoto_if_eq _tn_teach",
++        "\tgoto _tn_main",
++        "_tn_teach:",
++        "\tcopyvar VAR_SPECIAL_x8001, VAR_SPECIAL_x8005",
++        "\tcallstd %d" % TUNER_STD,
++        "\tcopyvar VAR_SPECIAL_x8005, VAR_SPECIAL_x8001",
++        "\tgoto _tn_main", ""])
++    open(COMMON, "w", encoding="utf-8", newline="").write(common)
++    print("tutors: money, %d moves; the tuner teaches them" % len(costs))
++
++
++if __name__ == "__main__":
++    main()
+-- 
+2.43.0
+

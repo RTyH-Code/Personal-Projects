@@ -1,0 +1,597 @@
+From 20f0b27c34e1dd394100104cd2ab2f59160831f2 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 4 Dec 2026 02:47:52 +0000
+Subject: [PATCH] Tuner extras: abilities and Hidden Power's type, and TM10 in
+ the Violet City Mart
+
+The stat tuner in every Pokemon Center also changes a Pokemon's ability to any
+its species has (hidden ones too), and says and sets the type of its Hidden
+Power, changing the fewest IVs by one point each. TM10 Hidden Power is sold in
+the Violet City Mart, before Falkner.
+---
+ data/scr_seq/scr_seq_00003_commonscript.s |  91 +++++++
+ data/text/040.txt                         |  27 ++
+ src/field/mart.c                          |   4 +-
+ src/script_new_cmds.c                     | 102 ++++++++
+ tools/hack/tuner_extras.py                | 286 ++++++++++++++++++++++
+ 5 files changed, 509 insertions(+), 1 deletion(-)
+ create mode 100644 tools/hack/tuner_extras.py
+
+diff --git a/data/scr_seq/scr_seq_00003_commonscript.s b/data/scr_seq/scr_seq_00003_commonscript.s
+index 0b882b396..bf0d08aed 100644
+--- a/data/scr_seq/scr_seq_00003_commonscript.s
++++ b/data/scr_seq/scr_seq_00003_commonscript.s
+@@ -1783,6 +1783,8 @@ _tn_main:
+ 	menu_init 1, 1, 0, 1, VAR_SPECIAL_x8004
+ 	menu_item_add 125, 255, 0
+ 	menu_item_add 126, 255, 1
++	menu_item_add 164, 255, 4
++	menu_item_add 165, 255, 5
+ 	menu_item_add 127, 255, 2
+ 	menu_item_add 128, 255, 3
+ 	menu_exec
+@@ -1791,6 +1793,10 @@ _tn_main:
+ 	goto_if_eq _tn_ev
+ 	compare VAR_SPECIAL_x8004, 1
+ 	goto_if_eq _tn_iv
++	compare VAR_SPECIAL_x8004, 4
++	goto_if_eq _tn_ability
++	compare VAR_SPECIAL_x8004, 5
++	goto_if_eq _tn_hp
+ 	compare VAR_SPECIAL_x8004, 2
+ 	goto_if_eq _tn_pick
+ 	goto _tn_bye
+@@ -1941,3 +1947,88 @@ _tn_bye_now:
+ 	closemsg
+ 	releaseall
+ 	end
++
++// the tuner's ability and Hidden Power choices (tools/hack/tuner_extras.py)
++_tn_ability:
++	bufferpartymonnick 0, VAR_SPECIAL_x8005
++	tune_stats 7, VAR_SPECIAL_x8005, 0, 1, 0, VAR_SPECIAL_x8003
++	tune_stats 6, VAR_SPECIAL_x8005, 0, 2, 0, VAR_SPECIAL_x8003
++	tune_stats 6, VAR_SPECIAL_x8005, 1, 3, 0, VAR_SPECIAL_x8006
++	tune_stats 6, VAR_SPECIAL_x8005, 2, 4, 0, VAR_SPECIAL_x8007
++	npc_msg 166
++	touchscreen_menu_hide
++	menu_init 1, 1, 0, 1, VAR_SPECIAL_x8004
++	menu_item_add 167, 255, 0
++	compare VAR_SPECIAL_x8006, 0
++	goto_if_eq _tn_ab_no1
++	menu_item_add 168, 255, 1
++_tn_ab_no1:
++	compare VAR_SPECIAL_x8007, 0
++	goto_if_eq _tn_ab_no2
++	menu_item_add 169, 255, 2
++_tn_ab_no2:
++	menu_item_add 174, 255, 3
++	menu_exec
++	touchscreen_menu_show
++	compare VAR_SPECIAL_x8004, 3
++	goto_if_ge _tn_main
++	tune_stats 8, VAR_SPECIAL_x8005, VAR_SPECIAL_x8004, 1, 0, VAR_SPECIAL_x8003
++	play_se SEQ_SE_DP_SELECT
++	npc_msg 170
++	goto _tn_main
++
++_tn_hp:
++	bufferpartymonnick 0, VAR_SPECIAL_x8005
++	tune_stats 9, VAR_SPECIAL_x8005, 0, 0, 0, VAR_SPECIAL_x8003
++	buffer_type_name 1, VAR_SPECIAL_x8003
++	npc_msg 171
++	touchscreen_menu_hide
++	menu_init 1, 1, 0, 1, VAR_SPECIAL_x8004
++	menu_item_add 175, 255, 1
++	menu_item_add 176, 255, 2
++	menu_item_add 177, 255, 3
++	menu_item_add 178, 255, 4
++	menu_item_add 179, 255, 5
++	menu_item_add 180, 255, 6
++	menu_item_add 172, 255, 100
++	menu_item_add 174, 255, 101
++	menu_exec
++	touchscreen_menu_show
++	compare VAR_SPECIAL_x8004, 101
++	goto_if_eq _tn_main
++	compare VAR_SPECIAL_x8004, 100
++	goto_if_ne _tn_hp_set
++	touchscreen_menu_hide
++	menu_init 1, 1, 0, 1, VAR_SPECIAL_x8004
++	menu_item_add 181, 255, 7
++	menu_item_add 182, 255, 8
++	menu_item_add 183, 255, 10
++	menu_item_add 184, 255, 11
++	menu_item_add 185, 255, 12
++	menu_item_add 186, 255, 13
++	menu_item_add 172, 255, 100
++	menu_item_add 174, 255, 101
++	menu_exec
++	touchscreen_menu_show
++	compare VAR_SPECIAL_x8004, 101
++	goto_if_eq _tn_hp
++	compare VAR_SPECIAL_x8004, 100
++	goto_if_ne _tn_hp_set
++	touchscreen_menu_hide
++	menu_init 1, 1, 0, 1, VAR_SPECIAL_x8004
++	menu_item_add 187, 255, 14
++	menu_item_add 188, 255, 15
++	menu_item_add 189, 255, 16
++	menu_item_add 190, 255, 17
++	menu_item_add 174, 255, 101
++	menu_exec
++	touchscreen_menu_show
++	compare VAR_SPECIAL_x8004, 101
++	goto_if_eq _tn_hp
++_tn_hp_set:
++	tune_stats 10, VAR_SPECIAL_x8005, VAR_SPECIAL_x8004, 0, 0, VAR_SPECIAL_x8003
++	tune_stats 9, VAR_SPECIAL_x8005, 0, 0, 0, VAR_SPECIAL_x8003
++	buffer_type_name 1, VAR_SPECIAL_x8003
++	play_se SEQ_SE_DP_SELECT
++	npc_msg 173
++	goto _tn_main
+diff --git a/data/text/040.txt b/data/text/040.txt
+index eb15156c2..87779a974 100644
+--- a/data/text/040.txt
++++ b/data/text/040.txt
+@@ -162,3 +162,30 @@ Up 5
+ Down 5
+ No EVs can move that way.\nPick another stat.\r
+ Come back any time!
++Ability
++Hidden Power
++{STRVAR_1 1, 0, 0}’s ability is\n{STRVAR_1 5, 1, 0}. Which should it have?
++{STRVAR_1 5, 2, 0}
++{STRVAR_1 5, 3, 0}
++{STRVAR_1 5, 4, 0} (hidden)
++There! {STRVAR_1 1, 0, 0}’s ability\nis {STRVAR_1 5, 1, 0} now.\r
++{STRVAR_1 1, 0, 0}’s Hidden Power\nis {STRVAR_1 15, 1, 0}-type. Change it?
++More types
++There! {STRVAR_1 1, 0, 0}’s Hidden Power\nis {STRVAR_1 15, 1, 0}-type now.\r
++Back
++Fighting
++Flying
++Poison
++Ground
++Rock
++Bug
++Ghost
++Steel
++Fire
++Water
++Grass
++Electric
++Psychic
++Ice
++Dragon
++Dark
+diff --git a/src/field/mart.c b/src/field/mart.c
+index 5889f1d9b..a694dc067 100644
+--- a/src/field/mart.c
++++ b/src/field/mart.c
+@@ -51,7 +51,9 @@ u16 sCherrygroveCityMart[] = {
+ u16 sVioletCityMart[] = {
+     ITEM_TUNNEL_MAIL, ITEM_HEAL_BALL, ITEM_NET_BALL,
+     // X items before Falkner (tools/hack/boss_tools.py)
+-    ITEM_X_ATTACK, ITEM_X_DEFENSE, ITEM_X_SP_ATK, ITEM_X_SPEED, 0xFFFF
++    ITEM_X_ATTACK, ITEM_X_DEFENSE, ITEM_X_SP_ATK, ITEM_X_SPEED,
++    // Hidden Power before Falkner, its type set by the stat tuner (tools/hack/tuner_extras.py)
++    ITEM_TM010, 0xFFFF
+ };
+ 
+ u16 sAzaleaCityMart[] = {
+diff --git a/src/script_new_cmds.c b/src/script_new_cmds.c
+index 83e27e9eb..6f9630ce3 100644
+--- a/src/script_new_cmds.c
++++ b/src/script_new_cmds.c
+@@ -6,6 +6,7 @@
+ #include "../include/types.h"
+ #include "../include/pokemon.h"
+ #include "../include/save.h"
++#include "../include/constants/battle_constants.h"
+ 
+ #define SCRIPT_NEW_CMD_REPEL_USE 0
+ #define SCRIPT_NEW_CMD_TUNE_STATS 1   // tools/hack/ev_iv_tuner.py
+@@ -91,6 +92,107 @@ static void ScriptNewCmd_TuneStats(SCRIPTCONTEXT *ctx)
+         }
+         RecalcPartyPokemonStats(mon);
+         break;
++    case 6: // the ability in choice A (0, 1, hidden), its name in buffer B; 0 if none or the same as an earlier one
++    case 7: // the choice it has now
++    case 8: // change to choice A
++        {
++            u32 species = GetMonData(mon, MON_DATA_SPECIES, NULL);
++            u32 form = GetMonData(mon, MON_DATA_FORM, NULL);
++            u32 abilities[3], now, choice;
++            abilities[0] = PokeFormNoPersonalParaGet(species, form, PERSONAL_ABILITY_1);
++            abilities[1] = PokeFormNoPersonalParaGet(species, form, PERSONAL_ABILITY_2);
++            abilities[2] = GetMonHiddenAbility(species, form);
++            if (abilities[1] == abilities[0]) {
++                abilities[1] = 0;
++            }
++            if (abilities[2] == abilities[0] || abilities[2] == abilities[1]) {
++                abilities[2] = 0;
++            }
++            now = GetMonData(mon, MON_DATA_ABILITY, NULL);
++            if (op == 6) {
++                if (a < 3 && abilities[a] != 0) {
++                    *result = abilities[a];
++                    if (b < 8) {
++                        void **fmt = FieldSysGetAttrAddr(ctx->fsys, SCRIPTENV_MSGFMT);
++                        WORDSET_RegisterAbilityName(*fmt, b, abilities[a]);
++                    }
++                }
++                break;
++            }
++            choice = GET_MON_HIDDEN_ABILITY_BIT(mon) && abilities[2] ? 2 : (now == abilities[1] && abilities[1] ? 1 : 0);
++            if (op == 7) {
++                *result = choice;
++                if (b < 8) {
++                    void **fmt = FieldSysGetAttrAddr(ctx->fsys, SCRIPTENV_MSGFMT);
++                    WORDSET_RegisterAbilityName(*fmt, b, now);
++                }
++                break;
++            }
++            if (a >= 3 || abilities[a] == 0) {
++                break;
++            }
++            // the hidden bit picks the hidden ability; else the personality's low bit picks the first or second,
++            // and the swap bit (the Ability Capsule's) turns it round
++            if ((a == 2) != (GET_MON_HIDDEN_ABILITY_BIT(mon) != 0)) {
++                TOGGLE_MON_HIDDEN_ABILITY_BIT(mon)
++            }
++            if (a < 2) {
++                u32 second = GetMonData(mon, MON_DATA_PERSONALITY, NULL) & 1;
++                if ((GET_MON_SWAP_ABILITY_SLOT_BIT(mon) != 0) != (second != a)) {
++                    TOGGLE_MON_SWAP_ABILITY_SLOT_BIT(mon)
++                }
++            }
++            ResetPartyPokemonAbility(mon);
++            *result = GetMonData(mon, MON_DATA_ABILITY, NULL);
++            if (b < 8) {
++                void **fmt = FieldSysGetAttrAddr(ctx->fsys, SCRIPTENV_MSGFMT);
++                WORDSET_RegisterAbilityName(*fmt, b, *result);
++            }
++        }
++        break;
++    case 9: // Hidden Power's type
++    case 10: // set Hidden Power's type to A by the fewest IV changes
++        {
++            u32 ivs[6], bits = 0, t, best = 0, cost, best_cost = 7, k;
++            for (i = 0; i < 6; i++) {
++                ivs[i] = GetMonData(mon, MON_DATA_HP_IV + i, NULL);
++                bits |= (ivs[i] & 1) << i;
++            }
++            if (op == 9) {
++                t = bits * 15 / 63 + 1;
++                *result = t >= TYPE_MYSTERY ? t + 1 : t;
++                break;
++            }
++            for (k = 0; k < 64; k++) {
++                t = k * 15 / 63 + 1;
++                if (t >= TYPE_MYSTERY) {
++                    t++;
++                }
++                if (t != a) {
++                    continue;
++                }
++                cost = 0;
++                for (i = 0; i < 6; i++) {
++                    cost += ((k ^ bits) >> i) & 1;
++                }
++                if (cost < best_cost) {
++                    best_cost = cost;
++                    best = k;
++                }
++            }
++            if (best_cost > 6) {
++                break;
++            }
++            for (i = 0; i < 6; i++) {
++                if (((best ^ bits) >> i) & 1) {
++                    iv = ivs[i] == 31 ? 30 : ivs[i] + 1;
++                    SetMonData(mon, MON_DATA_HP_IV + i, &iv);
++                }
++            }
++            RecalcPartyPokemonStats(mon);
++            *result = best_cost;
++        }
++        break;
+     }
+ }
+ 
+diff --git a/tools/hack/tuner_extras.py b/tools/hack/tuner_extras.py
+new file mode 100644
+index 000000000..fa5ff3ed0
+--- /dev/null
++++ b/tools/hack/tuner_extras.py
+@@ -0,0 +1,286 @@
++#!/usr/bin/env python3
++"""The stat tuner also changes abilities and sets Hidden Power's type, and TM10 Hidden Power is sold before Falkner.
++
++The tuner (ev_iv_tuner.py) gets two more choices on his main menu:
++- Ability: he names the Pokemon's ability and the ones it could have (the species' two abilities and its hidden
++  one), and changes it to any of them, for free, as often as the player likes. The Ability Capsule and Ability
++  Patch still sell in Celadon, but have nothing left to do that he doesn't.
++- Hidden Power: he says what type the Pokemon's Hidden Power is (the summary screen always shows Normal), and sets
++  it to any type, from three pages of types: he changes the fewest IVs he can by one point each (a 31 to 30, anything else up by one), which
++  keeps the move's power where it is (the power comes from the IVs' second bits, and 30 and 31 share theirs).
++TM10 Hidden Power (vanilla: a gift at the Lake of Rage) is sold in the Violet City Mart, before Falkner. TMs are
++reusable in the hack (REUSABLE_TMS), so one teaches the whole box.
++
++New ops of the tuner's script command (tune_stats OP, SLOT, A, B, AMOUNT, RESULT; see ev_iv_tuner.py):
++    6: RESULT = the ability in choice A (0 first, 1 second, 2 hidden) of the Pokemon's species and form, 0 if it
++       has none there or it is the same as an earlier choice's; its name goes in string buffer B
++    7: RESULT = the choice it has now (0, 1 or 2)
++    8: change it to choice A
++    9: RESULT = the type of its Hidden Power (a type number, for buffer_type_name)
++   10: set its Hidden Power's type to type number A, by the fewest IV changes; RESULT = how many IVs changed
++
++Run after ev_iv_tuner.py (and tuner_only.py), in the tree:
++    python3 tools/hack/tuner_extras.py
++"""
++import re
++import sys
++
++COMMON = "data/scr_seq/scr_seq_00003_commonscript.s"
++TEXT = "data/text/040.txt"
++NEW_CMDS = "src/script_new_cmds.c"
++MART = "src/field/mart.c"
++
++# the types Hidden Power can be, in its own order (the type numbers skip 9, the Mystery type)
++HP_TYPES = ["Fighting", "Flying", "Poison", "Ground", "Rock", "Bug", "Ghost", "Steel",
++            "Fire", "Water", "Grass", "Electric", "Psychic", "Ice", "Dragon", "Dark"]
++TYPE_NUMBER = {name: i + 1 if i < 8 else i + 2 for i, name in enumerate(HP_TYPES)}
++
++MESSAGES = [
++    ("m_ab", r"Ability"),
++    ("m_hp", r"Hidden Power"),
++    ("ab_now", r"{STRVAR_1 1, 0, 0}’s ability is\n{STRVAR_1 5, 1, 0}. Which should it have?"),
++    ("ab0", r"{STRVAR_1 5, 2, 0}"),
++    ("ab1", r"{STRVAR_1 5, 3, 0}"),
++    ("ab2", r"{STRVAR_1 5, 4, 0} (hidden)"),
++    ("ab_done", r"There! {STRVAR_1 1, 0, 0}’s ability\nis {STRVAR_1 5, 1, 0} now.\r"),
++    ("hp_now", r"{STRVAR_1 1, 0, 0}’s Hidden Power\nis {STRVAR_1 15, 1, 0}-type. Change it?"),
++    ("hp_more", r"More types"),
++    ("hp_done", r"There! {STRVAR_1 1, 0, 0}’s Hidden Power\nis {STRVAR_1 15, 1, 0}-type now.\r"),
++    ("back2", r"Back"),
++] + [("t_%s" % t, t) for t in HP_TYPES]
++
++C_OPS = '''    case 6: // the ability in choice A (0, 1, hidden), its name in buffer B; 0 if none or the same as an earlier one
++    case 7: // the choice it has now
++    case 8: // change to choice A
++        {
++            u32 species = GetMonData(mon, MON_DATA_SPECIES, NULL);
++            u32 form = GetMonData(mon, MON_DATA_FORM, NULL);
++            u32 abilities[3], now, choice;
++            abilities[0] = PokeFormNoPersonalParaGet(species, form, PERSONAL_ABILITY_1);
++            abilities[1] = PokeFormNoPersonalParaGet(species, form, PERSONAL_ABILITY_2);
++            abilities[2] = GetMonHiddenAbility(species, form);
++            if (abilities[1] == abilities[0]) {
++                abilities[1] = 0;
++            }
++            if (abilities[2] == abilities[0] || abilities[2] == abilities[1]) {
++                abilities[2] = 0;
++            }
++            now = GetMonData(mon, MON_DATA_ABILITY, NULL);
++            if (op == 6) {
++                if (a < 3 && abilities[a] != 0) {
++                    *result = abilities[a];
++                    if (b < 8) {
++                        void **fmt = FieldSysGetAttrAddr(ctx->fsys, SCRIPTENV_MSGFMT);
++                        WORDSET_RegisterAbilityName(*fmt, b, abilities[a]);
++                    }
++                }
++                break;
++            }
++            choice = GET_MON_HIDDEN_ABILITY_BIT(mon) && abilities[2] ? 2 : (now == abilities[1] && abilities[1] ? 1 : 0);
++            if (op == 7) {
++                *result = choice;
++                if (b < 8) {
++                    void **fmt = FieldSysGetAttrAddr(ctx->fsys, SCRIPTENV_MSGFMT);
++                    WORDSET_RegisterAbilityName(*fmt, b, now);
++                }
++                break;
++            }
++            if (a >= 3 || abilities[a] == 0) {
++                break;
++            }
++            // the hidden bit picks the hidden ability; else the personality's low bit picks the first or second,
++            // and the swap bit (the Ability Capsule's) turns it round
++            if ((a == 2) != (GET_MON_HIDDEN_ABILITY_BIT(mon) != 0)) {
++                TOGGLE_MON_HIDDEN_ABILITY_BIT(mon)
++            }
++            if (a < 2) {
++                u32 second = GetMonData(mon, MON_DATA_PERSONALITY, NULL) & 1;
++                if ((GET_MON_SWAP_ABILITY_SLOT_BIT(mon) != 0) != (second != a)) {
++                    TOGGLE_MON_SWAP_ABILITY_SLOT_BIT(mon)
++                }
++            }
++            ResetPartyPokemonAbility(mon);
++            *result = GetMonData(mon, MON_DATA_ABILITY, NULL);
++            if (b < 8) {
++                void **fmt = FieldSysGetAttrAddr(ctx->fsys, SCRIPTENV_MSGFMT);
++                WORDSET_RegisterAbilityName(*fmt, b, *result);
++            }
++        }
++        break;
++    case 9: // Hidden Power's type
++    case 10: // set Hidden Power's type to A by the fewest IV changes
++        {
++            u32 ivs[6], bits = 0, t, best = 0, cost, best_cost = 7, k;
++            for (i = 0; i < 6; i++) {
++                ivs[i] = GetMonData(mon, MON_DATA_HP_IV + i, NULL);
++                bits |= (ivs[i] & 1) << i;
++            }
++            if (op == 9) {
++                t = bits * 15 / 63 + 1;
++                *result = t >= TYPE_MYSTERY ? t + 1 : t;
++                break;
++            }
++            for (k = 0; k < 64; k++) {
++                t = k * 15 / 63 + 1;
++                if (t >= TYPE_MYSTERY) {
++                    t++;
++                }
++                if (t != a) {
++                    continue;
++                }
++                cost = 0;
++                for (i = 0; i < 6; i++) {
++                    cost += ((k ^ bits) >> i) & 1;
++                }
++                if (cost < best_cost) {
++                    best_cost = cost;
++                    best = k;
++                }
++            }
++            if (best_cost > 6) {
++                break;
++            }
++            for (i = 0; i < 6; i++) {
++                if (((best ^ bits) >> i) & 1) {
++                    iv = ivs[i] == 31 ? 30 : ivs[i] + 1;
++                    SetMonData(mon, MON_DATA_HP_IV + i, &iv);
++                }
++            }
++            RecalcPartyPokemonStats(mon);
++            *result = best_cost;
++        }
++        break;
++'''
++
++
++def read_lines(text):
++    lines = text.split("\r\n")
++    if lines[-1] == "":
++        lines.pop()
++    return lines
++
++
++def edit(path, old, new):
++    text = open(path, encoding="utf-8", newline="").read()
++    if text.count(old) != 1:
++        sys.exit("expected one of this in %s: %r" % (path, old[:70]))
++    open(path, "w", encoding="utf-8", newline="").write(text.replace(old, new))
++
++
++def menu(var, items):
++    out = ["\ttouchscreen_menu_hide", "\tmenu_init 1, 1, 0, 1, %s" % var]
++    out += ["\tmenu_item_add %d, 255, %d" % (k, v) for k, v in items]
++    out += ["\tmenu_exec", "\ttouchscreen_menu_show"]
++    return "\n".join(out)
++
++
++def main():
++    common = open(COMMON, encoding="utf-8", newline="").read()
++    if "_tn_ability:" in common:
++        sys.exit("the tuner extras are already in")
++    m = re.search(r"_tn_main:\n\tbufferpartymonnick 0, VAR_SPECIAL_x8005\n\tnpc_msg \d+\n\ttouchscreen_menu_hide\n"
++                  r"\tmenu_init 1, 1, 0, 1, VAR_SPECIAL_x8004\n((?:\tmenu_item_add \d+, 255, \d\n){4})", common)
++    if not m:
++        sys.exit("the tuner's main menu isn't as expected")
++    items = re.findall(r"\tmenu_item_add (\d+), 255, (\d)\n", m.group(1))
++    if [v for _, v in items] != ["0", "1", "2", "3"]:
++        sys.exit("the tuner's main menu isn't as expected")
++
++    # the messages, after the tuner's own
++    text = read_lines(open(TEXT, encoding="utf-8", newline="").read())
++    first = len(text)
++    text += [msg for _, msg in MESSAGES]
++    open(TEXT, "w", encoding="utf-8", newline="").write("\r\n".join(text) + "\r\n")
++    n = {k: first + i for i, (k, _) in enumerate(MESSAGES)}
++
++    # the main menu: EVs, IVs, Ability, Hidden Power, another Pokemon, done (the old values stay for the old items)
++    new_items = "".join("\tmenu_item_add %s, 255, %s\n" % (k, v) for k, v in items[:2]) \
++        + "\tmenu_item_add %d, 255, 4\n\tmenu_item_add %d, 255, 5\n" % (n["m_ab"], n["m_hp"]) \
++        + "".join("\tmenu_item_add %s, 255, %s\n" % (k, v) for k, v in items[2:])
++    common = common.replace(m.group(0), m.group(0).replace(m.group(1), new_items))
++    old = "\tcompare VAR_SPECIAL_x8004, 2\n\tgoto_if_eq _tn_pick\n\tgoto _tn_bye\n"
++    if common.count(old) != 1:
++        sys.exit("the tuner's main menu choices aren't as expected")
++    common = common.replace(old, "\tcompare VAR_SPECIAL_x8004, 4\n\tgoto_if_eq _tn_ability\n"
++                                 "\tcompare VAR_SPECIAL_x8004, 5\n\tgoto_if_eq _tn_hp\n" + old)
++
++    # the touch-screen menus hold eight buttons at most: three pages of types
++    page1 = [(n["t_" + t], TYPE_NUMBER[t]) for t in HP_TYPES[:6]] + [(n["hp_more"], 100), (n["back2"], 101)]
++    page2 = [(n["t_" + t], TYPE_NUMBER[t]) for t in HP_TYPES[6:12]] + [(n["hp_more"], 100), (n["back2"], 101)]
++    page3 = [(n["t_" + t], TYPE_NUMBER[t]) for t in HP_TYPES[12:]] + [(n["back2"], 101)]
++    script = """
++// the tuner's ability and Hidden Power choices (tools/hack/tuner_extras.py)
++_tn_ability:
++\tbufferpartymonnick 0, VAR_SPECIAL_x8005
++\ttune_stats 7, VAR_SPECIAL_x8005, 0, 1, 0, VAR_SPECIAL_x8003
++\ttune_stats 6, VAR_SPECIAL_x8005, 0, 2, 0, VAR_SPECIAL_x8003
++\ttune_stats 6, VAR_SPECIAL_x8005, 1, 3, 0, VAR_SPECIAL_x8006
++\ttune_stats 6, VAR_SPECIAL_x8005, 2, 4, 0, VAR_SPECIAL_x8007
++\tnpc_msg {ab_now}
++\ttouchscreen_menu_hide
++\tmenu_init 1, 1, 0, 1, VAR_SPECIAL_x8004
++\tmenu_item_add {ab0}, 255, 0
++\tcompare VAR_SPECIAL_x8006, 0
++\tgoto_if_eq _tn_ab_no1
++\tmenu_item_add {ab1}, 255, 1
++_tn_ab_no1:
++\tcompare VAR_SPECIAL_x8007, 0
++\tgoto_if_eq _tn_ab_no2
++\tmenu_item_add {ab2}, 255, 2
++_tn_ab_no2:
++\tmenu_item_add {back2}, 255, 3
++\tmenu_exec
++\ttouchscreen_menu_show
++\tcompare VAR_SPECIAL_x8004, 3
++\tgoto_if_ge _tn_main
++\ttune_stats 8, VAR_SPECIAL_x8005, VAR_SPECIAL_x8004, 1, 0, VAR_SPECIAL_x8003
++\tplay_se SEQ_SE_DP_SELECT
++\tnpc_msg {ab_done}
++\tgoto _tn_main
++
++_tn_hp:
++\tbufferpartymonnick 0, VAR_SPECIAL_x8005
++\ttune_stats 9, VAR_SPECIAL_x8005, 0, 0, 0, VAR_SPECIAL_x8003
++\tbuffer_type_name 1, VAR_SPECIAL_x8003
++\tnpc_msg {hp_now}
++PAGE1
++\tcompare VAR_SPECIAL_x8004, 101
++\tgoto_if_eq _tn_main
++\tcompare VAR_SPECIAL_x8004, 100
++\tgoto_if_ne _tn_hp_set
++PAGE2
++\tcompare VAR_SPECIAL_x8004, 101
++\tgoto_if_eq _tn_hp
++\tcompare VAR_SPECIAL_x8004, 100
++\tgoto_if_ne _tn_hp_set
++PAGE3
++\tcompare VAR_SPECIAL_x8004, 101
++\tgoto_if_eq _tn_hp
++_tn_hp_set:
++\ttune_stats 10, VAR_SPECIAL_x8005, VAR_SPECIAL_x8004, 0, 0, VAR_SPECIAL_x8003
++\ttune_stats 9, VAR_SPECIAL_x8005, 0, 0, 0, VAR_SPECIAL_x8003
++\tbuffer_type_name 1, VAR_SPECIAL_x8003
++\tplay_se SEQ_SE_DP_SELECT
++\tnpc_msg {hp_done}
++\tgoto _tn_main
++""".format(**n)
++    script = script.replace("PAGE1", menu("VAR_SPECIAL_x8004", page1)).replace("PAGE2", menu("VAR_SPECIAL_x8004", page2))
++    script = script.replace("PAGE3", menu("VAR_SPECIAL_x8004", page3))
++    open(COMMON, "w", encoding="utf-8", newline="").write(common.rstrip("\n") + "\n" + script)
++
++    # the new ops of tune_stats
++    edit(NEW_CMDS, "        RecalcPartyPokemonStats(mon);\n        break;\n    }\n}\n",
++         "        RecalcPartyPokemonStats(mon);\n        break;\n" + C_OPS + "    }\n}\n")
++    edit(NEW_CMDS, '#include "../include/save.h"\n',
++         '#include "../include/save.h"\n#include "../include/constants/battle_constants.h"\n')
++
++    # TM10 in the Violet City Mart
++    edit(MART, "ITEM_X_ATTACK, ITEM_X_DEFENSE, ITEM_X_SP_ATK, ITEM_X_SPEED, 0xFFFF",
++         "ITEM_X_ATTACK, ITEM_X_DEFENSE, ITEM_X_SP_ATK, ITEM_X_SPEED,\n"
++         "    // Hidden Power before Falkner, its type set by the stat tuner (tools/hack/tuner_extras.py)\n"
++         "    ITEM_TM010, 0xFFFF")
++    print("tuner: ability and Hidden Power choices; Violet City Mart: TM10")
++
++
++if __name__ == "__main__":
++    main()
+-- 
+2.43.0
+

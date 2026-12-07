@@ -11,6 +11,9 @@ the real game in an emulator on a test build of the hack.
 - `story_bot.py` plays the story from the bedroom on. So far it gets as far
   as Falkner's badge. See [The story bot](#the-story-bot).
 
+Lessons from building these bots, written as a handoff for testing bots in
+other ROM hacks: [BOT_LESSONS.md](BOT_LESSONS.md).
+
 # The battle tester
 
 It tests what a battle needs: that the trainer's team loads, that the fight
@@ -508,6 +511,27 @@ again. `--no-gifts` and `--no-items` add hardcore rules; the module's docstring 
 SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy python3 playtest/nuzlocke.py /path/to/hack/hg-engine /path/to/original/hg-engine --fight /path/to/test.nds out --seeds 20
 ```
 
+`careful_test.py` checks the careful player's choices on hand-made positions, without the emulator: Leftovers and
+the other end-of-turn HP in the damage race, a Choice item's lock, two-turn moves and the Power Herb, accuracy and the
+lenses, screens and Light Clay, weather and its rocks, Shell Smash with a White Herb, and a burn Guts wants kept.
+`gaps_test.py` checks the rest of the newer tools: the encounters after the Champion (Super Rod, swarms, the radio,
+night fishing, slot by slot as the game sets them), Shedinja, and which Pokémon gets which held item (`--held`).
+Both print PASS or FAIL for each check and exit with the number of failures.
+
+```bash
+python3 playtest/careful_test.py /path/to/hack/hg-engine
+python3 playtest/gaps_test.py /path/to/hack/hg-engine /path/to/original/hg-engine
+```
+
+`power_gap.py` is the power-gap audit, to run before every balance run: it reads the hack's own data (its tools,
+the shops, the TMs on sale, the tutor moves, the evolutions, the encounter kinds) and lists everything a player can
+use that the Nuzlocke bot doesn't, each either a new gap or one noted in the script with its reason. It ends with
+the questions that can't be read from the data. The exit status is the number of new gaps.
+
+```bash
+python3 playtest/power_gap.py /path/to/hack/hg-engine /path/to/original/hg-engine
+```
+
 `shop_test.py` shows what the Goldenrod Department Store's 4F clerk sells at
 each badge count (by default 2, 4, 6 and 7, the evolution items' tiers): it
 puts the player at the counter with that many badges, opens Buy and saves
@@ -552,14 +576,24 @@ SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy python3 playtest/champion_test.py /p
 ```
 
 `qol_test.py` plays the free Move Reminders (Cherrygrove's and Blackthorn's, with no Heart Scale), the hyper
-trainer on Goldenrod 5F (a Bottle Cap on Speed, Speed again once it is 31, a Gold Bottle Cap on every stat), an
-Adamant Mint used from the bag, a King's Rock evolving a Slowpoke, a Rare Candy
+trainer on Goldenrod 5F (a Bottle Cap on Speed, Speed again once it is 31, a Gold Bottle Cap on every stat; up to
+patch 0056 only, since patch 0057 takes him and the caps out), an Adamant Mint used from the bag, a King's Rock evolving a Slowpoke, a Rare Candy
 evolving a Lv. 36 Kadabra, Voltorb among 60 wild Pokemon on Route 38, and Scyther and Pinsir among 120 in
 the National Park. Names after `out` (such as
 `hyper_all mint`) run only those.
 
 ```bash
 SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy python3 playtest/qol_test.py /path/to/test.nds /path/to/hack/hg-engine /path/to/original/hg-engine out
+```
+
+`tuner_test.py` plays the stat tuner (patch 0055) in Goldenrod's Pokemon Center: 32 EVs moved from Attack to
+Sp. Def (the stats follow), a move into a stat at 252 that changes nothing, all of Speed's EVs into Defense
+(stopping at 252), and IVs set (Speed to 0, every stat to 31, HP down 5). Then it talks to him in each of the 24
+centers. Names after `out` (such as `ev_all centers`) run only those. A save state made in its own process can
+crash the emulator when loaded; if it does, make one in the same process that loads it.
+
+```bash
+SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy python3 playtest/tuner_test.py /path/to/test.nds /path/to/hack/hg-engine /path/to/original/hg-engine out
 ```
 
 `breed_test.py` leaves a Ditto and a Magikarp at the Route 34 Day Care, walks inside it until the game makes

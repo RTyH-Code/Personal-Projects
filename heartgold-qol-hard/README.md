@@ -4,7 +4,7 @@ A quality-of-life, modernization and difficulty hack for Pokémon HeartGold,
 following the same recipe as [FireRed QoL + Hard](../firered-qol-hard/README.md).
 It is built on [hg-engine](https://github.com/BluRosie/hg-engine).
 
-**Status: v1.16.** Everything described below is in the
+**Status: v1.17.** Everything described below is in the
 patch. The battles, maps, legendaries, wild Pokémon and shops have been
 checked by automated playtesters, and a story bot has played from the bedroom
 to Red (see [playtest/BALANCE.md](playtest/BALANCE.md)), but no person has
@@ -16,16 +16,16 @@ You need your own US Pokémon HeartGold ROM (game code `IPKE`, SHA-1
 `4fcded0e2713dc03929845de631d0932ea2b5a37`). The ROM is not in this
 repository and never will be.
 
-1. Download `HeartGold-QoL-Hard-v1.16.xdelta`.
+1. Download `HeartGold-QoL-Hard-v1.17.xdelta`.
 2. Apply it to the ROM with an xdelta patcher such as Delta Patcher or
    xdelta UI, or on a command line:
 
    ```bash
-   xdelta3 -d -s heartgold-usa.nds HeartGold-QoL-Hard-v1.16.xdelta HeartGold-QoL-Hard.nds
+   xdelta3 -d -s heartgold-usa.nds HeartGold-QoL-Hard-v1.17.xdelta HeartGold-QoL-Hard.nds
    ```
 
 3. The patched ROM is 256 MB, twice the original's size, and its SHA-1 is
-   `4cc41901ae2de19e90f6b2673439db8ea8a64f44`. It has been run in DeSmuME;
+   `ed2ebf3855eae067914843026a28b6b00d91ad74`. It has been run in DeSmuME;
    other emulators and flashcarts are untried.
 
 Start a new game: saves from the original game or from other hacks will not
@@ -166,7 +166,8 @@ that its credits are reproduced: see [CREDITS-hg-engine.md](CREDITS-hg-engine.md
 - **Held items for money:** the Celadon Department Store 4F counter also
   sells seventeen held items from the original games. Leftovers, the three
   Choice items, Life Orb and Focus Sash cost ₽25,000 and the rest ₽10,000.
-  Celadon is past the Champion, so this is a post-game shop.
+  Fifteen of them are also on Goldenrod 4F before the Champion, by badges
+  (patch 0058, below).
 - **Berries and PP restorers:** the Goldenrod Department Store 3F counter
   also sells Oran and the status berries from the start; Sitrus, Lum and
   Ether at 4 badges; the type-resist berries and Elixir at 6; Max Ether, Max
@@ -187,16 +188,74 @@ that its credits are reproduced: see [CREDITS-hg-engine.md](CREDITS-hg-engine.md
     ₽5,000; PP Up from four badges (₽9,800) and PP Max from eight
     (₽24,800) (patch 0046, `tools/hack/pp_shop.py`);
   - 5F: the 21 nature mints from four badges, ₽5,000 (the Pokémon's stats
-    follow the mint's nature; hg-engine already supports them), and from
-    eight badges the Bottle Cap (₽20,000) and Gold Bottle Cap (₽60,000).
-- **Hyper training** (patch 0045, `tools/hack/hyper_training.py`): a man
-  by the 5F counter takes a Bottle Cap to make the IV you pick 31 (HP,
-  Attack, Defense, Sp. Atk, Sp. Def or Speed), or a Gold Bottle Cap for all
-  six, at no cost if they are 31 already, and with no level requirement.
+    follow the mint's nature; hg-engine already supports them).
+- **Stat tuner** (patch 0055, `tools/hack/ev_iv_tuner.py`): a man by the
+  counter of every Pokémon Center, free from the first one on. Choose a
+  Pokémon, then:
+  - **Move EVs**: its six EVs are shown; take from one stat and give to
+    another, 1, 4, 10 or 32 at a time or all at once. Its total never
+    changes and no stat passes 252, so EVs earned anywhere can be put where
+    they're wanted, point by point.
+  - **Set IVs**: one stat or all six to 31 or 0, or up or down by 1 or 5.
+
+  EVs are still earned in battle (and faster with the Power items); the
+  tuner only takes away the grind of earning them in the right stats. It
+  takes the place of the hyper trainer on Goldenrod 5F and the Bottle Caps
+  (patch 0045), which are gone (patch 0057, `tools/hack/tuner_only.py`).
+  Boss Pokémon have perfect IVs and, from Chuck on, full EV spreads; the
+  tuner lets yours match them. He also (patches 0059 and 0060,
+  `tools/hack/tuner_extras.py`, `tools/hack/tuner_natures.py`):
+  - **Ability**: names its ability and the ones its species could have,
+    hidden ones included, and changes it to any of them.
+  - **Hidden Power**: says its type (the summary screen always shows
+    Normal) and sets it to any type, by changing the fewest IVs by one
+    point each, which keeps the move's power. TM10 Hidden Power is sold in
+    the Violet City Mart, before Falkner.
+  - **Nature**: says its nature and what it does, and sets any nature by
+    asking which stat goes up (or none) and which goes down. It uses the
+    mints' override, so gender, shininess and the ability stay put.
+  - **Moves** (patches 0062 and 0063, `tools/hack/tuner_moves.py`,
+    `tools/hack/tutor_money.py`): **Remember moves** opens the Move
+    Reminder's screen, level-up and egg moves, so a reminder is in every
+    Pokémon Center. **Teach moves** sells every tutor move the Pokémon can
+    learn, the 52 the Battle Frontier's tutors taught for BP, for a quarter
+    of the BP price in thousands (₽8,000 to ₽16,000), from the start. The
+    Frontier's own three tutors take money too.
+
+  All free and as often as you like. The Ability Capsule, Ability Patch and
+  mints are still sold, but he does what they do.
+- **Boss tools** (patch 0058, `tools/hack/boss_tools.py`): something to
+  answer each boss, found or bought on the way.
+  - Item balls hold a berry that halves one hit of the boss's type (or
+    another answer) in place of a Potion, a status heal or a repel:
+
+    | Boss | Where | Was | Now |
+    |---|---|---|---|
+    | Falkner | Route 30, Sprout Tower 3F | Potion | Coba Berry |
+    | Falkner (Noctowl's Confusion) | Route 31 | Potion | Persim Berry |
+    | Bugsy | Union Cave 1F | Potion | Tanga Berry |
+    | Whitney (Miltank's Attract) | Goldenrod Dept. Store Basement | Burn Heal | Mental Herb |
+    | Morty | Burned Tower 1F | Antidote | Kasib Berry |
+    | Chuck | Olivine Lighthouse 3F | Ether | Chople Berry |
+    | Jasmine | Olivine Lighthouse 5F | Super Repel | Babiri Berry |
+    | Jasmine (Steelix's Earthquake) | Olivine Lighthouse Light Room | Super Potion | Shuca Berry |
+    | Pryce | Route 43, Mt. Mortar 1F Entrance | Max Ether, Ether | Yache Berry |
+    | Clair | Ice Path B2F, Route 44 | Full Heal, Ultra Ball | Haban Berry |
+    | Bruno | Victory Road 1F | Full Heal | TM29 Psychic |
+
+  - The Violet City Mart sells X Attack, X Defense, X Sp. Atk and X Speed.
+  - Goldenrod 4F sells held items that were Celadon-only: Muscle Band and
+    Wise Glasses from three badges; Scope Lens, Shell Bell, Light Clay,
+    Black Sludge, White Herb and Power Herb from four; Leftovers and Focus
+    Sash from five; Expert Belt from six; Life Orb and the Choice Band,
+    Specs and Scarf from eight. Prices are as in Celadon.
 - **Free Move Reminders** (patch 0041, `tools/hack/move_reminder.py`):
   Blackthorn City's Move Maniac no longer asks for a Heart Scale, and a
   second reminder, a woman in Cherrygrove City's Pokémon Center, does the
-  same from the first town on.
+  same from the first town on. Both also teach egg moves (patch 0061,
+  `tools/hack/egg_relearner.py`): after the level-up moves they list every
+  move the Pokémon could have known from an Egg, its own and its line's
+  first stage's, so a team can be built without breeding.
 - **Poké Marts stock up a badge sooner:** Great Ball, Revive and Super
   Repel at 2 badges; Hyper Potion, Ultra Ball, Full Heal and Max Repel at 4;
   Max Potion at 6. Full Restore stays at 8.
@@ -224,9 +283,11 @@ the check and gets no before the Champion and yes after (the test registers
 the Radio Card in the save in memory). Baoba's calls use the same check but
 haven't been tried in play. In play, a King's Rock used on a Slowpoke evolved it into
 Slowking and a Rare Candy took a Lv. 36 Kadabra to 37 and Alakazam
-(`playtest/qol_test.py`, which also tries both reminders, a mint, and the
-hyper trainer with a Bottle Cap on Speed, again on Speed once it is 31,
-and a Gold Bottle Cap on every stat). The shop's stock list and badge check are in the built
+(`playtest/qol_test.py`, which also tries both reminders and a mint). The
+stat tuner was played in the emulator (`playtest/tuner_test.py`): EVs moved,
+the 252 cap, IVs set, an ability changed, Hidden Power set to a type and
+read back, natures set (Modest, Jolly, then none) with the stats checked
+against the formula, and talking to him in all 24 centers. The shop's stock list and badge check are in the built
 ROM, and the overworld playtester has since bought every item on the shop's
 list with no badges and with all of them.
 
@@ -296,8 +357,8 @@ The levels, IVs, AI and every boss team are in.
   | Clair | Kingdra 47 | Dragonair, Altaria, Gabite, Gyarados, Flygon |
   | Will | Xatu 51 | Farigiraf, Wobbuffet, Slowking, Exeggutor, Espeon |
   | Koga | Crobat 52 | Ariados, Qwilfish, Forretress, Weezing, Muk |
-  | Bruno | Machamp 53 | Hitmontop, Hitmonlee, Hitmonchan, Steelix, Poliwrath |
-  | Karen | Houndoom 55 | Honchkrow, Weavile, Spiritomb, Umbreon, Absol |
+  | Bruno | Machamp 53 | Hitmontop, Hitmonlee, Hitmonchan, Steelix, Annihilape |
+  | Karen | Houndoom 55 | Honchkrow, Weavile, Gengar, Umbreon, Tyranitar |
   | Lance | Dragonite 58 | Gyarados, Aerodactyl, Charizard, Kingdra, Dragonite |
 - **Your rival** uses only Johto Pokémon: Sneasel, the Zubat line, the
   Mareep line, Misdreavus, the Larvitar line (from the Goldenrod Tunnel
@@ -435,7 +496,10 @@ Contest, are in the National Park's own grass at any time since patch 0047 (`too
     six badges, ₽2,000;
   - Goldenrod 2F: Dive, Luxury, Repeat and Timer Balls from two badges,
     ₽1,000;
-  - Celadon 4F: the Damp, Heat, Icy and Smooth Rocks, ₽10,000.
+  - Celadon 4F: the Damp, Heat, Icy and Smooth Rocks, ₽10,000;
+  - every Pokémon Center: the Frontier's 52 tutor moves, from the stat
+    tuner's Teach moves since patch 0063 (`tools/hack/tutor_money.py`),
+    ₽8,000 to ₽16,000.
 
   The Pokéwalker's course table was read from the game (overlay 112), the
   Frontier's prizes from its exchange script, and each item checked against
@@ -548,10 +612,12 @@ The FireRed recipe, and where each part comes from here:
 | Evolution item shop | Done |
 | Field HMs without teaching them | Done |
 | Held-item shop, berry and consumables stand, earlier mart stock | Done: `tools/hack/shops.py` |
-| Training items: mints, EV-lowering berries, Power items, Bottle Caps | Done: `tools/hack/training_items.py`, `tools/hack/hyper_training.py` |
+| Training items: mints, EV-lowering berries, Power items | Done: `tools/hack/training_items.py` |
+| Stat tuner (EVs, IVs, abilities, Hidden Power, natures) in every Pokémon Center | Done: `tools/hack/ev_iv_tuner.py`, `tools/hack/tuner_only.py`, `tools/hack/tuner_extras.py`, `tools/hack/tuner_natures.py` |
+| A found or bought answer before each boss | Done: `tools/hack/boss_tools.py` |
 | Faster breeding | Done: `tools/hack/faster_breeding.py` |
 | Raikou and Entei don't roam | Done: `tools/hack/beasts_stay.py` |
-| Safari Zone, Pokéathlon, Bug-Catching Contest, Game Corners, Pokéwalker and Battle Frontier not needed for anything | Done: their Pokémon and goods are elsewhere; `tools/hack/pp_shop.py`, `tools/hack/park_bugs.py`, `tools/hack/gap_items.py`, `tools/hack/corner_items.py` |
+| Safari Zone, Pokéathlon, Bug-Catching Contest, Game Corners, Pokéwalker and Battle Frontier not needed for anything | Done: their Pokémon and goods are elsewhere; `tools/hack/pp_shop.py`, `tools/hack/park_bugs.py`, `tools/hack/gap_items.py`, `tools/hack/corner_items.py`, `tools/hack/tutor_money.py` |
 | Party-wide Exp. Share as a player option | Done: `tools/hack/party_exp_share.py` |
 | Free Move Reminders, one from the first town | Done: `tools/hack/move_reminder.py` |
 | Spoiler guide generated from the data | Done: `tools/spoiler_guide.py` writes [guide/](guide/README.md), and `tools/boss_guide.py` its boss teams page |
@@ -581,7 +647,7 @@ The first build takes several minutes. It clones hg-engine into `build/`,
 applies the patches and writes `build/hg-engine/test.nds`.
 
 The release patch is made from such a build, in a fresh work directory, with
-`tools/make_patch.sh`. v1.16 was built this way from all fifty-four patches.
+`tools/make_patch.sh`. v1.17 was built this way from all sixty-three patches.
 
 To confirm the result boots, without opening an emulator window:
 

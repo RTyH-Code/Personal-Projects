@@ -13,7 +13,7 @@ All boss Pokémon have perfect IVs. From Chuck onward they also have a nature an
 |---|---|---|---|---|
 | Natu | 11 | Oran Berry | Aerial Ace, Silver Wind, Stored Power, Peck | — |
 | Murkrow | 12 | Oran Berry | Aerial Ace, Astonish, Gust, Peck | — |
-| Noctowl | 14 | Oran Berry | Confusion, Peck, Growl, Tackle | — |
+| Noctowl | 14 | Sitrus Berry | Confusion, Peck, Roost, Reflect | — |
 
 *Noctowl Lv. 14 is below its evolution level 20.*
 
@@ -72,7 +72,7 @@ All boss Pokémon have perfect IVs. From Chuck onward they also have a nature an
 | Sneasel | 40 | Razor Claw | Knock Off, Ice Punch, Poison Jab, Swords Dance | Jolly |
 | Jynx | 40 | Wise Glasses | Ice Beam, Psychic, Energy Ball, Fake Out | Timid |
 | Dewgong | 40 | Leftovers | Surf, Ice Beam, Iron Tail, Toxic | Thick Fat, Modest |
-| Lapras | 41 | Sitrus Berry | Surf, Ice Beam, Body Slam, Mist | Modest |
+| Lapras | 41 | Sitrus Berry | Surf, Ice Beam, Thunderbolt, Sing | Modest |
 | Mamoswine | 42 | Never Melt Ice | Ice Fang, Earthquake, Iron Head, Curse | Adamant |
 ### Clair
 
@@ -114,17 +114,17 @@ All boss Pokémon have perfect IVs. From Chuck onward they also have a nature an
 | Hitmonlee | 51 | Focus Sash | High Jump Kick, Earthquake, Swords Dance, Poison Jab | Adamant |
 | Hitmonchan | 51 | Expert Belt | Drain Punch, Ice Punch, Thunder Punch, Mach Punch | Iron Fist, Adamant |
 | Steelix | 52 | Leftovers | Iron Head, Earthquake, Head Smash, Rock Polish | Adamant |
-| Poliwrath | 52 | Leftovers | Waterfall, Brick Break, Earthquake, Hypnosis | Adamant |
+| Annihilape | 52 | Spell Tag | Cross Chop, Shadow Claw, Earthquake, Bulk Up | Jolly |
 | Machamp | 53 | Black Belt | Cross Chop, Earthquake, Bulk Up, Poison Jab | No Guard, Adamant |
 ### Karen
 
 | Pokémon | Lv. | Item | Moves | Ability, nature |
 |---|---|---|---|---|
 | Honchkrow | 53 | Sharp Beak | Night Slash, Brave Bird, Sucker Punch, Roost | Adamant |
-| Weavile | 53 | Razor Claw | Knock Off, Ice Punch, Poison Jab, Quick Attack | Jolly |
-| Spiritomb | 53 | Leftovers | Shadow Ball, Dark Pulse, Psychic, Confuse Ray | Modest |
+| Weavile | 53 | Razor Claw | Knock Off, Ice Punch, Poison Jab, Swords Dance | Jolly |
+| Gengar | 53 | Wise Glasses | Shadow Ball, Sludge Bomb, Energy Ball, Hypnosis | Timid |
 | Umbreon | 54 | Leftovers | Payback, Toxic, Moonlight, Confuse Ray | Careful |
-| Absol | 55 | Scope Lens | Night Slash, Megahorn, Stone Edge, Sucker Punch | Super Luck, Adamant |
+| Tyranitar | 55 | Chople Berry | Stone Edge, Crunch, Earthquake, Ice Punch | Adamant |
 | Houndoom | 55 | Charcoal | Dark Pulse, Fire Blast, Sludge Bomb, Nasty Plot | Flash Fire, Timid |
 ### Lance
 

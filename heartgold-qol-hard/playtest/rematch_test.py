@@ -54,6 +54,10 @@ def fight(bot, state, trainer):
     bot.swap_team(bot.rematch_set, bot.rematch_level)
     if story_bot.SMART and bot.find_bag():
         bot.restock_field()
+    # the challenge rules (tools/hack/challenge_rules.py) as the woman in New Bark would set them: CHALLENGE_RULES
+    # is the variable's value (1 the level cap, 2 no items in trainer battles, for both sides)
+    if os.environ.get("CHALLENGE_RULES"):
+        g.set_var(0x416F, int(os.environ["CHALLENGE_RULES"]))
     # then the battle, with no Pokemon given: the party is the set
     for i in range(6):
         g.set_var(0x4000 + i, 0)

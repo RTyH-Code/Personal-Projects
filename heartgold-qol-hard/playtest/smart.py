@@ -18,7 +18,15 @@ The rules, in order:
   effectively, and someone on the bench takes the foe's types for half or less (at most three switches a battle,
   never two turns running)
 - otherwise fight
+
+STORY_SMART_PLAYER=1 plays more as a player who has read the boss's team would: the foe's threat is the types
+of the damaging moves it has (read from the battle), not its own types; a switch goes to someone those moves
+hit no more than neutrally, with over half its HP, and up to five switches a battle; and who comes in, by
+switch or after a faint, is weighed against those moves too.
 """
+import os
+
+PLAYER = os.environ.get("STORY_SMART_PLAYER") == "1"
 
 TYPES = ["NORMAL", "FIGHTING", "FLYING", "POISON", "GROUND", "ROCK", "BUG", "GHOST", "STEEL", "FAIRY", "FIRE",
          "WATER", "GRASS", "ELECTRIC", "PSYCHIC", "ICE", "DRAGON", "DARK"]
@@ -47,7 +55,7 @@ _CHART = {
     "DARK": {"FIGHTING": .5, "GHOST": 2, "FAIRY": .5, "PSYCHIC": 2, "DARK": .5},
 }
 HEAL_AT = 0.40
-MAX_HEALS_EACH, MAX_SWITCHES = 2, 3
+MAX_HEALS_EACH, MAX_SWITCHES = 2, (5 if PLAYER else 3)
 
 
 def hit(attack, defender):
@@ -61,6 +69,11 @@ def hit(attack, defender):
 def threat(foe_types, defender):
     """The worst the foe's own types (its likely attacks) do to the defender."""
     return max(hit(t, defender) for t in foe_types)
+
+
+def attacks(foe):
+    """The types the foe is taken to attack with: its damaging moves' (STORY_SMART_PLAYER), else its own."""
+    return (foe.get("moves") or foe["types"]) if PLAYER else foe["types"]
 
 
 def choose(me, foe, bench, state):
@@ -77,9 +90,12 @@ def choose(me, foe, bench, state):
         cures[me["key"]] = cures.get(me["key"], 0) + 1
         state["last"] = "cure"
         return "cure"
-    danger = threat(foe["types"], me["types"]) >= 2
+    danger = threat(attacks(foe), me["types"]) >= 2
     answer = any(hit(t, foe["types"]) >= 2 for t in me["moves"])
-    safe = [b for b in bench if b["hp"] > 0 and threat(foe["types"], b["types"]) <= 0.5]
+    if PLAYER:
+        safe = [b for b in bench if b["hp"] > 0.5 * b["max_hp"] and threat(attacks(foe), b["types"]) <= 1]
+    else:
+        safe = [b for b in bench if b["hp"] > 0 and threat(foe["types"], b["types"]) <= 0.5]
     if danger and not answer and safe and state.get("switches", 0) < MAX_SWITCHES and state.get("last") != "switch":
         state["switches"] = state.get("switches", 0) + 1
         state["last"] = "switch"
@@ -94,7 +110,7 @@ def pick(foe, bench):
     if not bench:
         return None
     def score(b):
-        return (threat(foe["types"], b["types"]), -max([hit(t, foe["types"]) for t in b.get("moves", [])] or [1]),
+        return (threat(attacks(foe), b["types"]), -max([hit(t, foe["types"]) for t in b.get("moves", [])] or [1]),
                 -b["hp"] / max(b["max_hp"], 1))
     return min(range(len(bench)), key=lambda i: score(bench[i]))
 

@@ -1,0 +1,763 @@
+From 7c1ee94f223d8253fd7602851e6c27521c83e48d Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 5 Dec 2026 06:06:29 +0000
+Subject: [PATCH] Move Reminders teach egg moves too, for free
+
+Both Move Reminders now list the moves a Pokemon could know from an Egg
+(its own egg moves and its line's first stage's) after its level-up
+moves, so a team can be built without breeding. GetEligibleLevelUpMoves
+is replaced through a hook (src/egg_relearner.c, written by
+tools/hack/egg_relearner.py) and the reminders' lines mention Eggs.
+---
+ data/text/custom/552.txt    |   2 +-
+ data/text/custom/635.txt    |   2 +-
+ hooks                       |   2 +
+ src/egg_relearner.c         | 551 ++++++++++++++++++++++++++++++++++++
+ tools/hack/egg_relearner.py | 141 +++++++++
+ 5 files changed, 696 insertions(+), 2 deletions(-)
+ create mode 100644 src/egg_relearner.c
+ create mode 100644 tools/hack/egg_relearner.py
+
+diff --git a/data/text/custom/552.txt b/data/text/custom/552.txt
+index 144f27626..11d04ad33 100644
+--- a/data/text/custom/552.txt
++++ b/data/text/custom/552.txt
+@@ -4,7 +4,7 @@ The Communication Center upstairs\nwas just built.\rBut they’re still finishin
+ The Communication Center upstairs\nwas just built.\rI traded Pokémon there already!
+ Welcome to the Pokémon Wireless\nClub Union Room.\r...Oh, I was just trying to learn that\nline by heart.\rIt’ll take a little longer before\nwe open the Union Room.
+ Welcome to the Pokémon\nCommunication Club Colosseum.\r...Oh, I was just trying to learn that\nline by heart.\rIt’ll take a little longer before\nwe open the Colosseum.
+-I make Pokémon remember moves they\ncould have learned as they leveled up.\rIt’s free, as often as you like!\rWhich Pokémon needs tutoring?\r
++I make Pokémon remember moves they\ncould have learned by leveling up,\for known from an Egg.\rIt’s free, as often as you like!\rWhich Pokémon needs tutoring?\r
+ Which move should I make it remember?\r
+ There! Come back whenever another\nmove needs remembering.
+ Come back if one of your Pokémon\nneeds to remember a move.
+diff --git a/data/text/custom/635.txt b/data/text/custom/635.txt
+index 608e795a0..6287dfb74 100644
+--- a/data/text/custom/635.txt
++++ b/data/text/custom/635.txt
+@@ -7,7 +7,7 @@ What? That’s an Egg.\nNo Egg should know any moves.\r
+ OK, then.\nWhich move should be forgotten?\r
+ Hm! The move {STRVAR_1 6, 0, 0}?\nShould that move be forgotten? {YESNO 0}
+ It worked perfectly!\rYour Pokémon has forgotten the move\n{STRVAR_1 6, 0, 0} completely.
+-Me?\nI’m the Pokémon Move Maniac.\rI know every move that Pokémon learn\nwhile they’re leveling up, and I can\fmake Pokémon remember those moves.\rAnd I’ll do it for free, as often\nas you like!\r
++Me?\nI’m the Pokémon Move Maniac.\rI know every move that Pokémon learn\nwhile they’re leveling up, and every\fmove they could know from an Egg.\rI can make Pokémon remember them all.\rAnd I’ll do it for free, as often\nas you like!\r
+ Want me to make one of your Pokémon\nremember a move?\r
+ If any of your Pokémon needs to\nremember a move, come back any time.
+ Which Pokémon needs tutoring?\r
+diff --git a/hooks b/hooks
+index 3e97ffbf4..da8e9372c 100644
+--- a/hooks
++++ b/hooks
+@@ -672,3 +672,5 @@ arm9 ScrCmd_CreateRoamer 02045264 1
+ 0012 PlayerTrainerVictoryBGM_hook 0224DA9E 3
+ 
+ arm9 FieldSystem_RestoreMapObjectsFromSave 0203B9F4 1
++# the Move Reminders teach egg moves too (tools/hack/egg_relearner.py)
++arm9 GetEligibleLevelUpMoves 0209176C 3
+diff --git a/src/egg_relearner.c b/src/egg_relearner.c
+new file mode 100644
+index 000000000..937e1410f
+--- /dev/null
++++ b/src/egg_relearner.c
+@@ -0,0 +1,551 @@
++// The Move Reminders' list: level-up moves, then egg moves (tools/hack/egg_relearner.py)
++#include "../include/types.h"
++#include "../include/pokemon.h"
++#include "../include/constants/file.h"
++#include "../include/constants/species.h"
++#include "../include/constants/generated/learnsets.h"
++
++#define RELEARN_MAX (MAX_LEVELUP_MOVES + 2 * MAX_EGG_MOVES + 1)
++
++// the first stage of each Pokemon's line, where it isn't the Pokemon itself (0 where it is)
++const u16 sEggMoveFirstStage[MAX_SPECIES_INCLUDING_FORMS + 1] = {
++    [SPECIES_ABOMASNOW] = SPECIES_SNOVER,
++    [SPECIES_ACCELGOR] = SPECIES_SHELMET,
++    [SPECIES_AEGISLASH] = SPECIES_HONEDGE,
++    [SPECIES_AGGRON] = SPECIES_ARON,
++    [SPECIES_ALAKAZAM] = SPECIES_ABRA,
++    [SPECIES_ALCREMIE] = SPECIES_MILCERY,
++    [SPECIES_ALTARIA] = SPECIES_SWABLU,
++    [SPECIES_AMBIPOM] = SPECIES_AIPOM,
++    [SPECIES_AMOONGUSS] = SPECIES_FOONGUS,
++    [SPECIES_AMPHAROS] = SPECIES_MAREEP,
++    [SPECIES_ANNIHILAPE] = SPECIES_MANKEY,
++    [SPECIES_APPLETUN] = SPECIES_APPLIN,
++    [SPECIES_ARAQUANID] = SPECIES_DEWPIDER,
++    [SPECIES_ARBOK] = SPECIES_EKANS,
++    [SPECIES_ARBOLIVA] = SPECIES_SMOLIV,
++    [SPECIES_ARCANINE] = SPECIES_GROWLITHE,
++    [SPECIES_ARCHALUDON] = SPECIES_DURALUDON,
++    [SPECIES_ARCHEOPS] = SPECIES_ARCHEN,
++    [SPECIES_ARCTIBAX] = SPECIES_FRIGIBAX,
++    [SPECIES_ARIADOS] = SPECIES_SPINARAK,
++    [SPECIES_ARMALDO] = SPECIES_ANORITH,
++    [SPECIES_ARMAROUGE] = SPECIES_CHARCADET,
++    [SPECIES_AROMATISSE] = SPECIES_SPRITZEE,
++    [SPECIES_AURORUS] = SPECIES_AMAURA,
++    [SPECIES_AVALUGG] = SPECIES_BERGMITE,
++    [SPECIES_AZUMARILL] = SPECIES_AZURILL,
++    [SPECIES_BANETTE] = SPECIES_SHUPPET,
++    [SPECIES_BARBARACLE] = SPECIES_BINACLE,
++    [SPECIES_BARRASKEWDA] = SPECIES_ARROKUDA,
++    [SPECIES_BASCULEGION] = SPECIES_BASCULIN_WHITE_STRIPED,
++    [SPECIES_BASTIODON] = SPECIES_SHIELDON,
++    [SPECIES_BAXCALIBUR] = SPECIES_FRIGIBAX,
++    [SPECIES_BAYLEEF] = SPECIES_CHIKORITA,
++    [SPECIES_BEARTIC] = SPECIES_CUBCHOO,
++    [SPECIES_BEAUTIFLY] = SPECIES_WURMPLE,
++    [SPECIES_BEEDRILL] = SPECIES_WEEDLE,
++    [SPECIES_BEHEEYEM] = SPECIES_ELGYEM,
++    [SPECIES_BELLIBOLT] = SPECIES_TADBULB,
++    [SPECIES_BELLOSSOM] = SPECIES_ODDISH,
++    [SPECIES_BEWEAR] = SPECIES_STUFFUL,
++    [SPECIES_BIBAREL] = SPECIES_BIDOOF,
++    [SPECIES_BISHARP] = SPECIES_PAWNIARD,
++    [SPECIES_BLASTOISE] = SPECIES_SQUIRTLE,
++    [SPECIES_BLAZIKEN] = SPECIES_TORCHIC,
++    [SPECIES_BLISSEY] = SPECIES_HAPPINY,
++    [SPECIES_BOLDORE] = SPECIES_ROGGENROLA,
++    [SPECIES_BOLTUND] = SPECIES_YAMPER,
++    [SPECIES_BRAIXEN] = SPECIES_FENNEKIN,
++    [SPECIES_BRAMBLEGHAST] = SPECIES_BRAMBLIN,
++    [SPECIES_BRAVIARY] = SPECIES_RUFFLET,
++    [SPECIES_BRELOOM] = SPECIES_SHROOMISH,
++    [SPECIES_BRIONNE] = SPECIES_POPPLIO,
++    [SPECIES_BRONZONG] = SPECIES_BRONZOR,
++    [SPECIES_BUTTERFREE] = SPECIES_CATERPIE,
++    [SPECIES_CACTURNE] = SPECIES_CACNEA,
++    [SPECIES_CAMERUPT] = SPECIES_NUMEL,
++    [SPECIES_CARKOL] = SPECIES_ROLYCOLY,
++    [SPECIES_CARRACOSTA] = SPECIES_TIRTOUGA,
++    [SPECIES_CASCOON] = SPECIES_WURMPLE,
++    [SPECIES_CENTISKORCH] = SPECIES_SIZZLIPEDE,
++    [SPECIES_CERULEDGE] = SPECIES_CHARCADET,
++    [SPECIES_CETITAN] = SPECIES_CETODDLE,
++    [SPECIES_CHANDELURE] = SPECIES_LITWICK,
++    [SPECIES_CHANSEY] = SPECIES_HAPPINY,
++    [SPECIES_CHARIZARD] = SPECIES_CHARMANDER,
++    [SPECIES_CHARJABUG] = SPECIES_GRUBBIN,
++    [SPECIES_CHARMELEON] = SPECIES_CHARMANDER,
++    [SPECIES_CHERRIM] = SPECIES_CHERUBI,
++    [SPECIES_CHESNAUGHT] = SPECIES_CHESPIN,
++    [SPECIES_CHIMECHO] = SPECIES_CHINGLING,
++    [SPECIES_CINCCINO] = SPECIES_MINCCINO,
++    [SPECIES_CINDERACE] = SPECIES_SCORBUNNY,
++    [SPECIES_CLAWITZER] = SPECIES_CLAUNCHER,
++    [SPECIES_CLAYDOL] = SPECIES_BALTOY,
++    [SPECIES_CLEFABLE] = SPECIES_CLEFFA,
++    [SPECIES_CLEFAIRY] = SPECIES_CLEFFA,
++    [SPECIES_CLODSIRE] = SPECIES_WOOPER_PALDEAN,
++    [SPECIES_CLOYSTER] = SPECIES_SHELLDER,
++    [SPECIES_COALOSSAL] = SPECIES_ROLYCOLY,
++    [SPECIES_COFAGRIGUS] = SPECIES_YAMASK,
++    [SPECIES_COMBUSKEN] = SPECIES_TORCHIC,
++    [SPECIES_CONKELDURR] = SPECIES_TIMBURR,
++    [SPECIES_COPPERAJAH] = SPECIES_CUFANT,
++    [SPECIES_CORVIKNIGHT] = SPECIES_ROOKIDEE,
++    [SPECIES_CORVISQUIRE] = SPECIES_ROOKIDEE,
++    [SPECIES_COSMOEM] = SPECIES_COSMOG,
++    [SPECIES_CRABOMINABLE] = SPECIES_CRABRAWLER,
++    [SPECIES_CRADILY] = SPECIES_LILEEP,
++    [SPECIES_CRAWDAUNT] = SPECIES_CORPHISH,
++    [SPECIES_CROBAT] = SPECIES_ZUBAT,
++    [SPECIES_CROCALOR] = SPECIES_FUECOCO,
++    [SPECIES_CROCONAW] = SPECIES_TOTODILE,
++    [SPECIES_CRUSTLE] = SPECIES_DWEBBLE,
++    [SPECIES_CURSOLA] = SPECIES_CORSOLA_GALARIAN,
++    [SPECIES_DACHSBUN] = SPECIES_FIDOUGH,
++    [SPECIES_DARMANITAN] = SPECIES_DARUMAKA,
++    [SPECIES_DARTRIX] = SPECIES_ROWLET,
++    [SPECIES_DECIDUEYE] = SPECIES_ROWLET,
++    [SPECIES_DELCATTY] = SPECIES_SKITTY,
++    [SPECIES_DELPHOX] = SPECIES_FENNEKIN,
++    [SPECIES_DEWGONG] = SPECIES_SEEL,
++    [SPECIES_DEWOTT] = SPECIES_OSHAWOTT,
++    [SPECIES_DIGGERSBY] = SPECIES_BUNNELBY,
++    [SPECIES_DIPPLIN] = SPECIES_APPLIN,
++    [SPECIES_DODRIO] = SPECIES_DODUO,
++    [SPECIES_DOLLIV] = SPECIES_SMOLIV,
++    [SPECIES_DONPHAN] = SPECIES_PHANPY,
++    [SPECIES_DOTTLER] = SPECIES_BLIPBUG,
++    [SPECIES_DOUBLADE] = SPECIES_HONEDGE,
++    [SPECIES_DRAGALGE] = SPECIES_SKRELP,
++    [SPECIES_DRAGAPULT] = SPECIES_DREEPY,
++    [SPECIES_DRAGONAIR] = SPECIES_DRATINI,
++    [SPECIES_DRAGONITE] = SPECIES_DRATINI,
++    [SPECIES_DRAKLOAK] = SPECIES_DREEPY,
++    [SPECIES_DRAPION] = SPECIES_SKORUPI,
++    [SPECIES_DREDNAW] = SPECIES_CHEWTLE,
++    [SPECIES_DRIFBLIM] = SPECIES_DRIFLOON,
++    [SPECIES_DRIZZILE] = SPECIES_SOBBLE,
++    [SPECIES_DUBWOOL] = SPECIES_WOOLOO,
++    [SPECIES_DUDUNSPARCE] = SPECIES_DUNSPARCE,
++    [SPECIES_DUGTRIO] = SPECIES_DIGLETT,
++    [SPECIES_DUOSION] = SPECIES_SOLOSIS,
++    [SPECIES_DUSCLOPS] = SPECIES_DUSKULL,
++    [SPECIES_DUSKNOIR] = SPECIES_DUSKULL,
++    [SPECIES_DUSTOX] = SPECIES_WURMPLE,
++    [SPECIES_EELEKTRIK] = SPECIES_TYNAMO,
++    [SPECIES_EELEKTROSS] = SPECIES_TYNAMO,
++    [SPECIES_ELDEGOSS] = SPECIES_GOSSIFLEUR,
++    [SPECIES_ELECTABUZZ] = SPECIES_ELEKID,
++    [SPECIES_ELECTIVIRE] = SPECIES_ELEKID,
++    [SPECIES_ELECTRODE] = SPECIES_VOLTORB,
++    [SPECIES_EMBOAR] = SPECIES_TEPIG,
++    [SPECIES_EMPOLEON] = SPECIES_PIPLUP,
++    [SPECIES_ESCAVALIER] = SPECIES_KARRABLAST,
++    [SPECIES_ESPATHRA] = SPECIES_FLITTLE,
++    [SPECIES_ESPEON] = SPECIES_EEVEE,
++    [SPECIES_EXCADRILL] = SPECIES_DRILBUR,
++    [SPECIES_EXEGGUTOR] = SPECIES_EXEGGCUTE,
++    [SPECIES_EXPLOUD] = SPECIES_WHISMUR,
++    [SPECIES_FARIGIRAF] = SPECIES_GIRAFARIG,
++    [SPECIES_FEAROW] = SPECIES_SPEAROW,
++    [SPECIES_FERALIGATR] = SPECIES_TOTODILE,
++    [SPECIES_FERROTHORN] = SPECIES_FERROSEED,
++    [SPECIES_FLAAFFY] = SPECIES_MAREEP,
++    [SPECIES_FLAPPLE] = SPECIES_APPLIN,
++    [SPECIES_FLAREON] = SPECIES_EEVEE,
++    [SPECIES_FLETCHINDER] = SPECIES_FLETCHLING,
++    [SPECIES_FLOATZEL] = SPECIES_BUIZEL,
++    [SPECIES_FLOETTE] = SPECIES_FLABEBE,
++    [SPECIES_FLORAGATO] = SPECIES_SPRIGATITO,
++    [SPECIES_FLORGES] = SPECIES_FLABEBE,
++    [SPECIES_FLYGON] = SPECIES_TRAPINCH,
++    [SPECIES_FORRETRESS] = SPECIES_PINECO,
++    [SPECIES_FRAXURE] = SPECIES_AXEW,
++    [SPECIES_FROGADIER] = SPECIES_FROAKIE,
++    [SPECIES_FROSLASS] = SPECIES_SNORUNT,
++    [SPECIES_FROSMOTH] = SPECIES_SNOM,
++    [SPECIES_FURRET] = SPECIES_SENTRET,
++    [SPECIES_GABITE] = SPECIES_GIBLE,
++    [SPECIES_GALLADE] = SPECIES_RALTS,
++    [SPECIES_GALVANTULA] = SPECIES_JOLTIK,
++    [SPECIES_GARBODOR] = SPECIES_TRUBBISH,
++    [SPECIES_GARCHOMP] = SPECIES_GIBLE,
++    [SPECIES_GARDEVOIR] = SPECIES_RALTS,
++    [SPECIES_GARGANACL] = SPECIES_NACLI,
++    [SPECIES_GASTRODON] = SPECIES_SHELLOS,
++    [SPECIES_GENGAR] = SPECIES_GASTLY,
++    [SPECIES_GHOLDENGO] = SPECIES_GIMMIGHOUL,
++    [SPECIES_GIGALITH] = SPECIES_ROGGENROLA,
++    [SPECIES_GLACEON] = SPECIES_EEVEE,
++    [SPECIES_GLALIE] = SPECIES_SNORUNT,
++    [SPECIES_GLIMMORA] = SPECIES_GLIMMET,
++    [SPECIES_GLISCOR] = SPECIES_GLIGAR,
++    [SPECIES_GLOOM] = SPECIES_ODDISH,
++    [SPECIES_GOGOAT] = SPECIES_SKIDDO,
++    [SPECIES_GOLBAT] = SPECIES_ZUBAT,
++    [SPECIES_GOLDUCK] = SPECIES_PSYDUCK,
++    [SPECIES_GOLEM] = SPECIES_GEODUDE,
++    [SPECIES_GOLISOPOD] = SPECIES_WIMPOD,
++    [SPECIES_GOLURK] = SPECIES_GOLETT,
++    [SPECIES_GOODRA] = SPECIES_GOOMY,
++    [SPECIES_GOREBYSS] = SPECIES_CLAMPERL,
++    [SPECIES_GOTHITELLE] = SPECIES_GOTHITA,
++    [SPECIES_GOTHORITA] = SPECIES_GOTHITA,
++    [SPECIES_GOURGEIST] = SPECIES_PUMPKABOO,
++    [SPECIES_GRAFAIAI] = SPECIES_SHROODLE,
++    [SPECIES_GRANBULL] = SPECIES_SNUBBULL,
++    [SPECIES_GRAPPLOCT] = SPECIES_CLOBBOPUS,
++    [SPECIES_GRAVELER] = SPECIES_GEODUDE,
++    [SPECIES_GREEDENT] = SPECIES_SKWOVET,
++    [SPECIES_GRENINJA] = SPECIES_FROAKIE,
++    [SPECIES_GRIMMSNARL] = SPECIES_IMPIDIMP,
++    [SPECIES_GROTLE] = SPECIES_TURTWIG,
++    [SPECIES_GROVYLE] = SPECIES_TREECKO,
++    [SPECIES_GRUMPIG] = SPECIES_SPOINK,
++    [SPECIES_GUMSHOOS] = SPECIES_YUNGOOS,
++    [SPECIES_GURDURR] = SPECIES_TIMBURR,
++    [SPECIES_GYARADOS] = SPECIES_MAGIKARP,
++    [SPECIES_HAKAMO_O] = SPECIES_JANGMO_O,
++    [SPECIES_HARIYAMA] = SPECIES_MAKUHITA,
++    [SPECIES_HATTERENE] = SPECIES_HATENNA,
++    [SPECIES_HATTREM] = SPECIES_HATENNA,
++    [SPECIES_HAUNTER] = SPECIES_GASTLY,
++    [SPECIES_HAXORUS] = SPECIES_AXEW,
++    [SPECIES_HELIOLISK] = SPECIES_HELIOPTILE,
++    [SPECIES_HERDIER] = SPECIES_LILLIPUP,
++    [SPECIES_HIPPOWDON] = SPECIES_HIPPOPOTAS,
++    [SPECIES_HITMONCHAN] = SPECIES_TYROGUE,
++    [SPECIES_HITMONLEE] = SPECIES_TYROGUE,
++    [SPECIES_HITMONTOP] = SPECIES_TYROGUE,
++    [SPECIES_HONCHKROW] = SPECIES_MURKROW,
++    [SPECIES_HOUNDOOM] = SPECIES_HOUNDOUR,
++    [SPECIES_HOUNDSTONE] = SPECIES_GREAVARD,
++    [SPECIES_HUNTAIL] = SPECIES_CLAMPERL,
++    [SPECIES_HYDRAPPLE] = SPECIES_APPLIN,
++    [SPECIES_HYDREIGON] = SPECIES_DEINO,
++    [SPECIES_HYPNO] = SPECIES_DROWZEE,
++    [SPECIES_INCINEROAR] = SPECIES_LITTEN,
++    [SPECIES_INFERNAPE] = SPECIES_CHIMCHAR,
++    [SPECIES_INTELEON] = SPECIES_SOBBLE,
++    [SPECIES_IVYSAUR] = SPECIES_BULBASAUR,
++    [SPECIES_JELLICENT] = SPECIES_FRILLISH,
++    [SPECIES_JIGGLYPUFF] = SPECIES_IGGLYBUFF,
++    [SPECIES_JOLTEON] = SPECIES_EEVEE,
++    [SPECIES_JUMPLUFF] = SPECIES_HOPPIP,
++    [SPECIES_JYNX] = SPECIES_SMOOCHUM,
++    [SPECIES_KABUTOPS] = SPECIES_KABUTO,
++    [SPECIES_KADABRA] = SPECIES_ABRA,
++    [SPECIES_KAKUNA] = SPECIES_WEEDLE,
++    [SPECIES_KILOWATTREL] = SPECIES_WATTREL,
++    [SPECIES_KINGAMBIT] = SPECIES_PAWNIARD,
++    [SPECIES_KINGDRA] = SPECIES_HORSEA,
++    [SPECIES_KINGLER] = SPECIES_KRABBY,
++    [SPECIES_KIRLIA] = SPECIES_RALTS,
++    [SPECIES_KLANG] = SPECIES_KLINK,
++    [SPECIES_KLEAVOR] = SPECIES_SCYTHER,
++    [SPECIES_KLINKLANG] = SPECIES_KLINK,
++    [SPECIES_KOMMO_O] = SPECIES_JANGMO_O,
++    [SPECIES_KRICKETUNE] = SPECIES_KRICKETOT,
++    [SPECIES_KROKOROK] = SPECIES_SANDILE,
++    [SPECIES_KROOKODILE] = SPECIES_SANDILE,
++    [SPECIES_LAIRON] = SPECIES_ARON,
++    [SPECIES_LAMPENT] = SPECIES_LITWICK,
++    [SPECIES_LANTURN] = SPECIES_CHINCHOU,
++    [SPECIES_LEAFEON] = SPECIES_EEVEE,
++    [SPECIES_LEAVANNY] = SPECIES_SEWADDLE,
++    [SPECIES_LEDIAN] = SPECIES_LEDYBA,
++    [SPECIES_LICKILICKY] = SPECIES_LICKITUNG,
++    [SPECIES_LIEPARD] = SPECIES_PURRLOIN,
++    [SPECIES_LILLIGANT] = SPECIES_PETILIL,
++    [SPECIES_LINOONE] = SPECIES_ZIGZAGOON,
++    [SPECIES_LOKIX] = SPECIES_NYMBLE,
++    [SPECIES_LOMBRE] = SPECIES_LOTAD,
++    [SPECIES_LOPUNNY] = SPECIES_BUNEARY,
++    [SPECIES_LOUDRED] = SPECIES_WHISMUR,
++    [SPECIES_LUCARIO] = SPECIES_RIOLU,
++    [SPECIES_LUDICOLO] = SPECIES_LOTAD,
++    [SPECIES_LUMINEON] = SPECIES_FINNEON,
++    [SPECIES_LUNALA] = SPECIES_COSMOG,
++    [SPECIES_LURANTIS] = SPECIES_FOMANTIS,
++    [SPECIES_LUXIO] = SPECIES_SHINX,
++    [SPECIES_LUXRAY] = SPECIES_SHINX,
++    [SPECIES_LYCANROC] = SPECIES_ROCKRUFF,
++    [SPECIES_MABOSSTIFF] = SPECIES_MASCHIFF,
++    [SPECIES_MACHAMP] = SPECIES_MACHOP,
++    [SPECIES_MACHOKE] = SPECIES_MACHOP,
++    [SPECIES_MAGCARGO] = SPECIES_SLUGMA,
++    [SPECIES_MAGMAR] = SPECIES_MAGBY,
++    [SPECIES_MAGMORTAR] = SPECIES_MAGBY,
++    [SPECIES_MAGNETON] = SPECIES_MAGNEMITE,
++    [SPECIES_MAGNEZONE] = SPECIES_MAGNEMITE,
++    [SPECIES_MALAMAR] = SPECIES_INKAY,
++    [SPECIES_MAMOSWINE] = SPECIES_SWINUB,
++    [SPECIES_MANDIBUZZ] = SPECIES_VULLABY,
++    [SPECIES_MANECTRIC] = SPECIES_ELECTRIKE,
++    [SPECIES_MANTINE] = SPECIES_MANTYKE,
++    [SPECIES_MARILL] = SPECIES_AZURILL,
++    [SPECIES_MAROWAK] = SPECIES_CUBONE,
++    [SPECIES_MARSHTOMP] = SPECIES_MUDKIP,
++    [SPECIES_MASQUERAIN] = SPECIES_SURSKIT,
++    [SPECIES_MAUSHOLD] = SPECIES_TANDEMAUS,
++    [SPECIES_MEDICHAM] = SPECIES_MEDITITE,
++    [SPECIES_MEGANIUM] = SPECIES_CHIKORITA,
++    [SPECIES_MEOWSCARADA] = SPECIES_SPRIGATITO,
++    [SPECIES_MEOWSTIC] = SPECIES_ESPURR,
++    [SPECIES_METAGROSS] = SPECIES_BELDUM,
++    [SPECIES_METANG] = SPECIES_BELDUM,
++    [SPECIES_METAPOD] = SPECIES_CATERPIE,
++    [SPECIES_MIENSHAO] = SPECIES_MIENFOO,
++    [SPECIES_MIGHTYENA] = SPECIES_POOCHYENA,
++    [SPECIES_MILOTIC] = SPECIES_FEEBAS,
++    [SPECIES_MISMAGIUS] = SPECIES_MISDREAVUS,
++    [SPECIES_MONFERNO] = SPECIES_CHIMCHAR,
++    [SPECIES_MORGREM] = SPECIES_IMPIDIMP,
++    [SPECIES_MOTHIM] = SPECIES_BURMY,
++    [SPECIES_MR_MIME] = SPECIES_MIME_JR,
++    [SPECIES_MR_RIME] = SPECIES_MR_MIME_GALARIAN,
++    [SPECIES_MUDSDALE] = SPECIES_MUDBRAY,
++    [SPECIES_MUK] = SPECIES_GRIMER,
++    [SPECIES_MUSHARNA] = SPECIES_MUNNA,
++    [SPECIES_NACLSTACK] = SPECIES_NACLI,
++    [SPECIES_NAGANADEL] = SPECIES_POIPOLE,
++    [SPECIES_NIDOKING] = SPECIES_NIDORAN_M,
++    [SPECIES_NIDOQUEEN] = SPECIES_NIDORAN_F,
++    [SPECIES_NIDORINA] = SPECIES_NIDORAN_F,
++    [SPECIES_NIDORINO] = SPECIES_NIDORAN_M,
++    [SPECIES_NINETALES] = SPECIES_VULPIX,
++    [SPECIES_NINJASK] = SPECIES_NINCADA,
++    [SPECIES_NOCTOWL] = SPECIES_HOOTHOOT,
++    [SPECIES_NOIVERN] = SPECIES_NOIBAT,
++    [SPECIES_NUZLEAF] = SPECIES_SEEDOT,
++    [SPECIES_OBSTAGOON] = SPECIES_LINOONE_GALARIAN,
++    [SPECIES_OCTILLERY] = SPECIES_REMORAID,
++    [SPECIES_OINKOLOGNE] = SPECIES_LECHONK,
++    [SPECIES_OMASTAR] = SPECIES_OMANYTE,
++    [SPECIES_ORBEETLE] = SPECIES_BLIPBUG,
++    [SPECIES_OVERQWIL] = SPECIES_QWILFISH_HISUIAN,
++    [SPECIES_PALAFIN] = SPECIES_FINIZEN,
++    [SPECIES_PALOSSAND] = SPECIES_SANDYGAST,
++    [SPECIES_PALPITOAD] = SPECIES_TYMPOLE,
++    [SPECIES_PANGORO] = SPECIES_PANCHAM,
++    [SPECIES_PARASECT] = SPECIES_PARAS,
++    [SPECIES_PAWMO] = SPECIES_PAWMI,
++    [SPECIES_PAWMOT] = SPECIES_PAWMI,
++    [SPECIES_PELIPPER] = SPECIES_WINGULL,
++    [SPECIES_PERRSERKER] = SPECIES_MEOWTH_GALARIAN,
++    [SPECIES_PERSIAN] = SPECIES_MEOWTH,
++    [SPECIES_PIDGEOT] = SPECIES_PIDGEY,
++    [SPECIES_PIDGEOTTO] = SPECIES_PIDGEY,
++    [SPECIES_PIGNITE] = SPECIES_TEPIG,
++    [SPECIES_PIKACHU] = SPECIES_PICHU,
++    [SPECIES_PILOSWINE] = SPECIES_SWINUB,
++    [SPECIES_POLITOED] = SPECIES_POLIWAG,
++    [SPECIES_POLIWHIRL] = SPECIES_POLIWAG,
++    [SPECIES_POLIWRATH] = SPECIES_POLIWAG,
++    [SPECIES_POLTEAGEIST] = SPECIES_SINISTEA,
++    [SPECIES_PORYGON2] = SPECIES_PORYGON,
++    [SPECIES_PORYGON_Z] = SPECIES_PORYGON,
++    [SPECIES_PRIMARINA] = SPECIES_POPPLIO,
++    [SPECIES_PRIMEAPE] = SPECIES_MANKEY,
++    [SPECIES_PRINPLUP] = SPECIES_PIPLUP,
++    [SPECIES_PROBOPASS] = SPECIES_NOSEPASS,
++    [SPECIES_PUPITAR] = SPECIES_LARVITAR,
++    [SPECIES_PURUGLY] = SPECIES_GLAMEOW,
++    [SPECIES_PYROAR] = SPECIES_LITLEO,
++    [SPECIES_QUAGSIRE] = SPECIES_WOOPER,
++    [SPECIES_QUAQUAVAL] = SPECIES_QUAXLY,
++    [SPECIES_QUAXWELL] = SPECIES_QUAXLY,
++    [SPECIES_QUILAVA] = SPECIES_CYNDAQUIL,
++    [SPECIES_QUILLADIN] = SPECIES_CHESPIN,
++    [SPECIES_RABOOT] = SPECIES_SCORBUNNY,
++    [SPECIES_RABSCA] = SPECIES_RELLOR,
++    [SPECIES_RAICHU] = SPECIES_PICHU,
++    [SPECIES_RAMPARDOS] = SPECIES_CRANIDOS,
++    [SPECIES_RAPIDASH] = SPECIES_PONYTA,
++    [SPECIES_RATICATE] = SPECIES_RATTATA,
++    [SPECIES_REUNICLUS] = SPECIES_SOLOSIS,
++    [SPECIES_REVAVROOM] = SPECIES_VAROOM,
++    [SPECIES_RHYDON] = SPECIES_RHYHORN,
++    [SPECIES_RHYPERIOR] = SPECIES_RHYHORN,
++    [SPECIES_RIBOMBEE] = SPECIES_CUTIEFLY,
++    [SPECIES_RILLABOOM] = SPECIES_GROOKEY,
++    [SPECIES_ROSELIA] = SPECIES_BUDEW,
++    [SPECIES_ROSERADE] = SPECIES_BUDEW,
++    [SPECIES_RUNERIGUS] = SPECIES_YAMASK_GALARIAN,
++    [SPECIES_SALAMENCE] = SPECIES_BAGON,
++    [SPECIES_SALAZZLE] = SPECIES_SALANDIT,
++    [SPECIES_SAMUROTT] = SPECIES_OSHAWOTT,
++    [SPECIES_SANDACONDA] = SPECIES_SILICOBRA,
++    [SPECIES_SANDSLASH] = SPECIES_SANDSHREW,
++    [SPECIES_SAWSBUCK] = SPECIES_DEERLING,
++    [SPECIES_SCEPTILE] = SPECIES_TREECKO,
++    [SPECIES_SCIZOR] = SPECIES_SCYTHER,
++    [SPECIES_SCOLIPEDE] = SPECIES_VENIPEDE,
++    [SPECIES_SCOVILLAIN] = SPECIES_CAPSAKID,
++    [SPECIES_SCRAFTY] = SPECIES_SCRAGGY,
++    [SPECIES_SEADRA] = SPECIES_HORSEA,
++    [SPECIES_SEAKING] = SPECIES_GOLDEEN,
++    [SPECIES_SEALEO] = SPECIES_SPHEAL,
++    [SPECIES_SEISMITOAD] = SPECIES_TYMPOLE,
++    [SPECIES_SERPERIOR] = SPECIES_SNIVY,
++    [SPECIES_SERVINE] = SPECIES_SNIVY,
++    [SPECIES_SHARPEDO] = SPECIES_CARVANHA,
++    [SPECIES_SHEDINJA] = SPECIES_NINCADA,
++    [SPECIES_SHELGON] = SPECIES_BAGON,
++    [SPECIES_SHIFTRY] = SPECIES_SEEDOT,
++    [SPECIES_SHIINOTIC] = SPECIES_MORELULL,
++    [SPECIES_SILCOON] = SPECIES_WURMPLE,
++    [SPECIES_SILVALLY] = SPECIES_TYPE_NULL,
++    [SPECIES_SIMIPOUR] = SPECIES_PANPOUR,
++    [SPECIES_SIMISAGE] = SPECIES_PANSAGE,
++    [SPECIES_SIMISEAR] = SPECIES_PANSEAR,
++    [SPECIES_SINISTCHA] = SPECIES_POLTCHAGEIST,
++    [SPECIES_SIRFETCHD] = SPECIES_FARFETCHD_GALARIAN,
++    [SPECIES_SKELEDIRGE] = SPECIES_FUECOCO,
++    [SPECIES_SKIPLOOM] = SPECIES_HOPPIP,
++    [SPECIES_SKUNTANK] = SPECIES_STUNKY,
++    [SPECIES_SLAKING] = SPECIES_SLAKOTH,
++    [SPECIES_SLIGGOO] = SPECIES_GOOMY,
++    [SPECIES_SLOWBRO] = SPECIES_SLOWPOKE,
++    [SPECIES_SLOWKING] = SPECIES_SLOWPOKE,
++    [SPECIES_SLURPUFF] = SPECIES_SWIRLIX,
++    [SPECIES_SNEASLER] = SPECIES_SNEASEL_HISUIAN,
++    [SPECIES_SNORLAX] = SPECIES_MUNCHLAX,
++    [SPECIES_SOLGALEO] = SPECIES_COSMOG,
++    [SPECIES_SPEWPA] = SPECIES_SCATTERBUG,
++    [SPECIES_SPIDOPS] = SPECIES_TAROUNTULA,
++    [SPECIES_STARAPTOR] = SPECIES_STARLY,
++    [SPECIES_STARAVIA] = SPECIES_STARLY,
++    [SPECIES_STARMIE] = SPECIES_STARYU,
++    [SPECIES_STEELIX] = SPECIES_ONIX,
++    [SPECIES_STEENEE] = SPECIES_BOUNSWEET,
++    [SPECIES_STOUTLAND] = SPECIES_LILLIPUP,
++    [SPECIES_SUDOWOODO] = SPECIES_BONSLY,
++    [SPECIES_SUNFLORA] = SPECIES_SUNKERN,
++    [SPECIES_SWADLOON] = SPECIES_SEWADDLE,
++    [SPECIES_SWALOT] = SPECIES_GULPIN,
++    [SPECIES_SWAMPERT] = SPECIES_MUDKIP,
++    [SPECIES_SWANNA] = SPECIES_DUCKLETT,
++    [SPECIES_SWELLOW] = SPECIES_TAILLOW,
++    [SPECIES_SWOOBAT] = SPECIES_WOOBAT,
++    [SPECIES_SYLVEON] = SPECIES_EEVEE,
++    [SPECIES_TALONFLAME] = SPECIES_FLETCHLING,
++    [SPECIES_TANGROWTH] = SPECIES_TANGELA,
++    [SPECIES_TENTACRUEL] = SPECIES_TENTACOOL,
++    [SPECIES_THIEVUL] = SPECIES_NICKIT,
++    [SPECIES_THWACKEY] = SPECIES_GROOKEY,
++    [SPECIES_TINKATON] = SPECIES_TINKATINK,
++    [SPECIES_TINKATUFF] = SPECIES_TINKATINK,
++    [SPECIES_TOEDSCRUEL] = SPECIES_TOEDSCOOL,
++    [SPECIES_TOGEKISS] = SPECIES_TOGEPI,
++    [SPECIES_TOGETIC] = SPECIES_TOGEPI,
++    [SPECIES_TORRACAT] = SPECIES_LITTEN,
++    [SPECIES_TORTERRA] = SPECIES_TURTWIG,
++    [SPECIES_TOUCANNON] = SPECIES_PIKIPEK,
++    [SPECIES_TOXAPEX] = SPECIES_MAREANIE,
++    [SPECIES_TOXICROAK] = SPECIES_CROAGUNK,
++    [SPECIES_TOXTRICITY] = SPECIES_TOXEL,
++    [SPECIES_TRANQUILL] = SPECIES_PIDOVE,
++    [SPECIES_TREVENANT] = SPECIES_PHANTUMP,
++    [SPECIES_TRUMBEAK] = SPECIES_PIKIPEK,
++    [SPECIES_TSAREENA] = SPECIES_BOUNSWEET,
++    [SPECIES_TYPHLOSION] = SPECIES_CYNDAQUIL,
++    [SPECIES_TYRANITAR] = SPECIES_LARVITAR,
++    [SPECIES_TYRANTRUM] = SPECIES_TYRUNT,
++    [SPECIES_UMBREON] = SPECIES_EEVEE,
++    [SPECIES_UNFEZANT] = SPECIES_PIDOVE,
++    [SPECIES_URSALUNA] = SPECIES_TEDDIURSA,
++    [SPECIES_URSARING] = SPECIES_TEDDIURSA,
++    [SPECIES_URSHIFU] = SPECIES_KUBFU,
++    [SPECIES_VANILLISH] = SPECIES_VANILLITE,
++    [SPECIES_VANILLUXE] = SPECIES_VANILLITE,
++    [SPECIES_VAPOREON] = SPECIES_EEVEE,
++    [SPECIES_VENOMOTH] = SPECIES_VENONAT,
++    [SPECIES_VENUSAUR] = SPECIES_BULBASAUR,
++    [SPECIES_VESPIQUEN] = SPECIES_COMBEE,
++    [SPECIES_VIBRAVA] = SPECIES_TRAPINCH,
++    [SPECIES_VICTREEBEL] = SPECIES_BELLSPROUT,
++    [SPECIES_VIGOROTH] = SPECIES_SLAKOTH,
++    [SPECIES_VIKAVOLT] = SPECIES_GRUBBIN,
++    [SPECIES_VILEPLUME] = SPECIES_ODDISH,
++    [SPECIES_VIVILLON] = SPECIES_SCATTERBUG,
++    [SPECIES_VOLCARONA] = SPECIES_LARVESTA,
++    [SPECIES_WAILORD] = SPECIES_WAILMER,
++    [SPECIES_WALREIN] = SPECIES_SPHEAL,
++    [SPECIES_WARTORTLE] = SPECIES_SQUIRTLE,
++    [SPECIES_WATCHOG] = SPECIES_PATRAT,
++    [SPECIES_WEAVILE] = SPECIES_SNEASEL,
++    [SPECIES_WEEPINBELL] = SPECIES_BELLSPROUT,
++    [SPECIES_WEEZING] = SPECIES_KOFFING,
++    [SPECIES_WHIMSICOTT] = SPECIES_COTTONEE,
++    [SPECIES_WHIRLIPEDE] = SPECIES_VENIPEDE,
++    [SPECIES_WHISCASH] = SPECIES_BARBOACH,
++    [SPECIES_WIGGLYTUFF] = SPECIES_IGGLYBUFF,
++    [SPECIES_WOBBUFFET] = SPECIES_WYNAUT,
++    [SPECIES_WORMADAM] = SPECIES_BURMY,
++    [SPECIES_WUGTRIO] = SPECIES_WIGLETT,
++    [SPECIES_WYRDEER] = SPECIES_STANTLER,
++    [SPECIES_XATU] = SPECIES_NATU,
++    [SPECIES_YANMEGA] = SPECIES_YANMA,
++    [SPECIES_ZEBSTRIKA] = SPECIES_BLITZLE,
++    [SPECIES_ZOROARK] = SPECIES_ZORUA,
++    [SPECIES_ZWEILOUS] = SPECIES_DEINO,
++};
++
++static int RelearnAdd(u16 *out, int n, u16 move, u16 *known)
++{
++    int i;
++    if (move == 0 || move == 0xFFFF || n >= RELEARN_MAX - 1)
++        return n;
++    for (i = 0; i < 4; i++)
++        if (known[i] == move)
++            return n;
++    for (i = 0; i < n; i++)
++        if (out[i] == move)
++            return n;
++    out[n] = move;
++    return n + 1;
++}
++
++u16 *LONG_CALL GetEligibleLevelUpMoves(struct PartyPokemon *mon, u32 heapId)
++{
++    u16 species = GetMonData(mon, MON_DATA_SPECIES, NULL);
++    u32 form = GetMonData(mon, MON_DATA_FORM, NULL);
++    u32 level = GetMonData(mon, MON_DATA_LEVEL, NULL);
++    u16 known[4];
++    u16 sources[2];
++    int i, k, n = 0;
++    u32 *learnset = sys_AllocMemory(heapId, MAX_LEVELUP_MOVES * 4);
++    u16 *eggs = sys_AllocMemory(heapId, MAX_EGG_MOVES * 2);
++    u16 *out = sys_AllocMemory(heapId, RELEARN_MAX * 2);
++
++    for (i = 0; i < 4; i++)
++        known[i] = GetMonData(mon, MON_DATA_MOVE1 + i, NULL);
++
++    // the level-up moves up to its level, as the game lists them
++    LoadLevelUpLearnset_HandleAlternateForm(species, form, learnset);
++    for (i = 0; i < MAX_LEVELUP_MOVES; i++) {
++        if (learnset[i] == 0xFFFF)
++            break;
++        if (((learnset[i] >> 16) & 0xFF) <= level)
++            n = RelearnAdd(out, n, learnset[i] & 0xFFFF, known);
++    }
++
++    // the egg moves: its own (by form) and its line's first stage's
++    sources[0] = PokeOtherFormMonsNoGet(species, form);
++    sources[1] = (species <= MAX_SPECIES_INCLUDING_FORMS && sEggMoveFirstStage[species]) ? sEggMoveFirstStage[species] : species;
++    for (k = 0; k < 2; k++) {
++        if (k == 1 && sources[1] == sources[0])
++            break;
++        ReadFromNarcMemberByIdPair(eggs, ARC_EGG_MOVES, 0, sources[k] * MAX_EGG_MOVES * 2, MAX_EGG_MOVES * 2);
++        for (i = 0; i < MAX_EGG_MOVES && eggs[i] != 0xFFFF; i++)
++            n = RelearnAdd(out, n, eggs[i], known);
++    }
++
++    out[n] = 0xFFFF;
++    sys_FreeMemoryEz(learnset);
++    sys_FreeMemoryEz(eggs);
++    return out;
++}
+diff --git a/tools/hack/egg_relearner.py b/tools/hack/egg_relearner.py
+new file mode 100644
+index 000000000..9b9a32061
+--- /dev/null
++++ b/tools/hack/egg_relearner.py
+@@ -0,0 +1,141 @@
++#!/usr/bin/env python3
++"""The Move Reminders also teach egg moves, for free.
++
++Both reminders (Blackthorn City's Move Maniac and the woman in Cherrygrove City's Pokemon Center, move_reminder.py)
++list the moves a Pokemon could have learned by level. This adds the moves it could have had from an Egg: its own
++species' egg moves and those of the first stage of its line (where the egg moves are kept), so a team can be built
++without breeding, as the stat tuner lets the stats be.
++
++The list comes from the game's GetEligibleLevelUpMoves (arm9 0x0209176C), which both reminders' screens and the
++"no move to remember" check use. It is replaced by src/egg_relearner.c, hooked there: the level-up moves up to the
++Pokemon's level as before, then the egg moves, leaving out the moves it knows and any listed twice. The first stage
++of each line is a table written here from data/Evolutions.c.
++
++Run in the tree, after move_reminder.py:
++    python3 tools/hack/egg_relearner.py
++"""
++import re
++import sys
++
++EVOS = "data/Evolutions.c"
++OUT_C = "src/egg_relearner.c"
++HOOKS = "hooks"
++HOOK = "arm9 GetEligibleLevelUpMoves 0209176C 3\n"
++TEXTS = [
++    ("data/text/custom/552.txt",
++     r"I make Pokémon remember moves they\ncould have learned as they leveled up.\r",
++     r"I make Pokémon remember moves they\ncould have learned by leveling up,\for known from an Egg.\r"),
++    ("data/text/custom/635.txt",
++     r"I know every move that Pokémon learn\nwhile they’re leveling up, and I can\f"
++     r"make Pokémon remember those moves.\r",
++     r"I know every move that Pokémon learn\nwhile they’re leveling up, and every\f"
++     r"move they could know from an Egg.\rI can make Pokémon remember them all.\r"),
++]
++
++C_HEAD = r'''// The Move Reminders' list: level-up moves, then egg moves (tools/hack/egg_relearner.py)
++#include "../include/types.h"
++#include "../include/pokemon.h"
++#include "../include/constants/file.h"
++#include "../include/constants/species.h"
++#include "../include/constants/generated/learnsets.h"
++
++#define RELEARN_MAX (MAX_LEVELUP_MOVES + 2 * MAX_EGG_MOVES + 1)
++
++// the first stage of each Pokemon's line, where it isn't the Pokemon itself (0 where it is)
++const u16 sEggMoveFirstStage[MAX_SPECIES_INCLUDING_FORMS + 1] = {
++'''
++
++C_TAIL = r'''};
++
++static int RelearnAdd(u16 *out, int n, u16 move, u16 *known)
++{
++    int i;
++    if (move == 0 || move == 0xFFFF || n >= RELEARN_MAX - 1)
++        return n;
++    for (i = 0; i < 4; i++)
++        if (known[i] == move)
++            return n;
++    for (i = 0; i < n; i++)
++        if (out[i] == move)
++            return n;
++    out[n] = move;
++    return n + 1;
++}
++
++u16 *LONG_CALL GetEligibleLevelUpMoves(struct PartyPokemon *mon, u32 heapId)
++{
++    u16 species = GetMonData(mon, MON_DATA_SPECIES, NULL);
++    u32 form = GetMonData(mon, MON_DATA_FORM, NULL);
++    u32 level = GetMonData(mon, MON_DATA_LEVEL, NULL);
++    u16 known[4];
++    u16 sources[2];
++    int i, k, n = 0;
++    u32 *learnset = sys_AllocMemory(heapId, MAX_LEVELUP_MOVES * 4);
++    u16 *eggs = sys_AllocMemory(heapId, MAX_EGG_MOVES * 2);
++    u16 *out = sys_AllocMemory(heapId, RELEARN_MAX * 2);
++
++    for (i = 0; i < 4; i++)
++        known[i] = GetMonData(mon, MON_DATA_MOVE1 + i, NULL);
++
++    // the level-up moves up to its level, as the game lists them
++    LoadLevelUpLearnset_HandleAlternateForm(species, form, learnset);
++    for (i = 0; i < MAX_LEVELUP_MOVES; i++) {
++        if (learnset[i] == 0xFFFF)
++            break;
++        if (((learnset[i] >> 16) & 0xFF) <= level)
++            n = RelearnAdd(out, n, learnset[i] & 0xFFFF, known);
++    }
++
++    // the egg moves: its own (by form) and its line's first stage's
++    sources[0] = PokeOtherFormMonsNoGet(species, form);
++    sources[1] = (species <= MAX_SPECIES_INCLUDING_FORMS && sEggMoveFirstStage[species]) ? sEggMoveFirstStage[species] : species;
++    for (k = 0; k < 2; k++) {
++        if (k == 1 && sources[1] == sources[0])
++            break;
++        ReadFromNarcMemberByIdPair(eggs, ARC_EGG_MOVES, 0, sources[k] * MAX_EGG_MOVES * 2, MAX_EGG_MOVES * 2);
++        for (i = 0; i < MAX_EGG_MOVES && eggs[i] != 0xFFFF; i++)
++            n = RelearnAdd(out, n, eggs[i], known);
++    }
++
++    out[n] = 0xFFFF;
++    sys_FreeMemoryEz(learnset);
++    sys_FreeMemoryEz(eggs);
++    return out;
++}
++'''
++
++
++def main():
++    hooks = open(HOOKS, encoding="utf-8").read()
++    if "GetEligibleLevelUpMoves" in hooks:
++        sys.exit("the egg moves are already in the reminders")
++    parent = {}
++    text = open(EVOS, encoding="utf-8").read()
++    for m in re.finditer(r"^    \[SPECIES_(\w+)\] = \{(.*?)^    \},", text, re.S | re.M):
++        for method, target in re.findall(r"\{ (EVO_\w+), [^,]+, SPECIES_(\w+) \}", m.group(2)):
++            if method != "EVO_NONE" and target != m.group(1):
++                parent.setdefault(target, m.group(1))
++    lines = []
++    for child in sorted(parent):
++        root = child
++        seen = set()
++        while root in parent and root not in seen:
++            seen.add(root)
++            root = parent[root]
++        lines.append("    [SPECIES_%s] = SPECIES_%s,\n" % (child, root))
++    open(OUT_C, "w", encoding="utf-8").write(C_HEAD + "".join(lines) + C_TAIL)
++
++    if not hooks.endswith("\n"):
++        hooks += "\n"
++    open(HOOKS, "w", encoding="utf-8").write(hooks + "# the Move Reminders teach egg moves too (tools/hack/egg_relearner.py)\n" + HOOK)
++
++    for path, old, new in TEXTS:
++        t = open(path, encoding="utf-8", newline="").read()
++        if t.count(old) != 1:
++            sys.exit("expected the reminder's line in " + path)
++        open(path, "w", encoding="utf-8", newline="").write(t.replace(old, new))
++    print("egg moves at the reminders: %d Pokemon with a first stage of their own" % len(lines))
++
++
++if __name__ == "__main__":
++    main()
+-- 
+2.43.0
+

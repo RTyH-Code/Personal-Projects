@@ -1,5 +1,85 @@
 # Changelog
 
+## v1.17
+
+- The stat tuner (patch 0055): a man by the counter of every Pokémon Center
+  moves a Pokémon's earned EVs between its stats (1, 4, 10, 32 or all at a
+  time; the total stays the same and no stat passes 252) and sets its IVs
+  (one stat or all six: 31, 0, or up or down by 1 or 5). Free, from the
+  first Pokémon Center on. Checked in the emulator by `playtest/tuner_test.py`:
+  moving EVs, the 252 cap, setting IVs, and talking to him in all 24 centers.
+- The tuner takes the hyper trainer's place (patch 0057): the man on
+  Goldenrod Department Store 5F and the Bottle Cap and Gold Bottle Cap sold
+  there from eight badges are gone, since the tuner sets any IV for free.
+- Boss teams back to full strength (patch 0056). The softenings of v1.13 to
+  v1.15 are undone: Falkner's Noctowl has Confusion, Roost, Reflect and its
+  Sitrus Berry again; Pryce's Lapras has Thunderbolt and Sing; Bruno has
+  Annihilape again, and Karen Gengar, Tyranitar and a Weavile with Swords
+  Dance. The playtests showed the gap was the player's stats and planning,
+  not the bosses: with boxes at the bosses' IVs and EVs and a player that
+  races damage, wins went up at every gym tried and deaths roughly halved
+  (`playtest/BALANCE.md`). The tuner closes that gap for free.
+- A tool before each boss (patch 0058). Item balls on the way to each boss
+  hold an answer to it in place of a Potion, a status heal or a repel: Coba
+  Berries on Route 30 and Sprout Tower 3F and a Persim Berry on Route 31 for
+  Falkner; a Tanga Berry in Union Cave for Bugsy; a Mental Herb in the
+  Goldenrod Department Store Basement for Miltank's Attract; Kasib (Burned
+  Tower), Chople, Babiri and Shuca (Olivine Lighthouse), Yache (Route 43,
+  Mt. Mortar), Haban (Ice Path, Route 44) and TM29 Psychic on Victory Road
+  for Bruno. The Violet City Mart sells X Attack, X Defense, X Sp. Atk and
+  X Speed. Goldenrod Department Store 4F sells the held items Celadon sold
+  only after the Champion, by badges: Muscle Band and Wise Glasses from
+  three; Scope Lens, Shell Bell, Light Clay, Black Sludge, White Herb and
+  Power Herb from four; Leftovers and Focus Sash from five; Expert Belt from
+  six; Life Orb and the Choice items from eight.
+- The stat tuner changes abilities and Hidden Power's type (patch 0059).
+  He names a Pokémon's ability and changes it to any its species has, the
+  hidden one too; and he says what type its Hidden Power is (the summary
+  screen always shows Normal) and sets it to any type, changing the fewest
+  IVs by one point each so its power stays the same. TM10 Hidden Power is
+  sold in the Violet City Mart, before Falkner. Free, as often as you like.
+- The stat tuner sets natures (patch 0060). He says a Pokémon's nature and
+  what it does, then asks which stat should go up (or none) and which
+  should go down. He uses the same override as the mints, so gender,
+  shininess and the ability stay as they are; stats change at once and the
+  summary screen shows the new nature. The mints stay on sale.
+
+All three were played in the emulator (`playtest/tuner_test.py`: ability,
+Hidden Power and nature checks pass, the stats match the formula). In 80
+automated Nuzlocke runs under the hardest rules (no items in trainer
+battles, Set mode), a bot that uses the tuner became Champion 31 times; the
+same bot without the tuner's choices did 4 times (`playtest/BALANCE.md`).
+
+- The Move Reminders teach egg moves too (patch 0061). Both the woman in
+  Cherrygrove City's Pokémon Center and Blackthorn City's Move Maniac list,
+  after the moves a Pokémon could have learned by level, every move it could
+  have known from an Egg (its own egg moves and its line's first stage's),
+  for free, as often as you like. Teams can be built without breeding, as
+  the tuner builds stats. Checked in the emulator (`playtest/qol_test.py`):
+  a Lv. 1 Bayleef that knows its four Lv. 1 moves remembers Vine Whip, and
+  both reminders still teach level-up moves.
+- A Move Reminder in every Pokémon Center (patch 0062). The stat tuner's
+  menu has a Remember moves choice that opens the same screen, level-up and
+  egg moves, free. Checked in the emulator (`playtest/tuner_test.py`): a
+  Pokémon that knows only Tackle remembers a move from his menu, and his
+  other choices still work.
+- Tutor moves for money, in every Pokémon Center (patch 0063). The 52 moves
+  the Battle Frontier's tutors taught for BP (Knock Off, Sucker Punch, Iron
+  Head, Zen Headbutt, the elemental punches, Earth Power, Gunk Shot,
+  Superpower, Outrage, Heat Wave and more) now cost money: a quarter of the
+  BP price in thousands, ₽8,000 to ₽16,000. The stat tuner's Remember moves
+  is now **Moves**, with Remember moves and **Teach moves**: every tutor
+  move the Pokémon can learn, from the start. The Frontier, which opens after
+  the Champion, is unchanged except that its three tutors take money too.
+  Checked in the emulator (`playtest/tuner_test.py`): from the tuner and
+  from a Frontier tutor, a Pokémon learns a move and the money goes down by
+  its price.
+
+This release changes the trainers, items, shops and Pokémon Center NPCs; the
+wild encounters are as in v1.16. A save made in v1.16 on Route 29 loaded in
+v1.17, won two wild battles, and the game saved again
+(`playtest/save_carry.py`).
+
 ## v1.16
 
 - More to catch between Jasmine and Pryce (patch 0054). Mt. Mortar's

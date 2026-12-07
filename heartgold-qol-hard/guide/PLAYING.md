@@ -28,7 +28,8 @@ A short guide for a first run. It has no story spoilers beyond what bosses you w
 - **Every Pokémon family can be caught in Johto before the Elite Four**, with nothing needing a trade, the
   Day Care or the Safari Zone. Trade evolutions use an item (King's Rock, Metal Coat and the like) or
   happen at Lv. 37. The Safari Zone, the Pokéathlon, the Bug-Catching Contest, the Game Corners, the Battle
-  Frontier's BP and the Pokéwalker have nothing you can't get elsewhere.
+  Frontier's BP and the Pokéwalker have nothing you can't get elsewhere (the Frontier's tutor moves are sold
+  by the stat tuner, below).
 - **Raikou and Entei don't roam:** once the Burned Tower scene wakes them, each waits in the Burned Tower's
   basement where it slept (Lv. 46). Beat or run from one and it is back after your next Hall of Fame.
 - **HMs work without being taught**, as long as the HM is in your bag and you have the badge. HM moves can
@@ -37,7 +38,8 @@ A short guide for a first run. It has no story spoilers beyond what bosses you w
 - **Breeding is quicker:** eggs hatch in half the steps, and two Pokémon that can breed always have an egg
   waiting when the Day Care checks, every 256 steps.
 - **Moves can be remembered for free:** a woman in Cherrygrove City's Pokémon Center, and the Move Maniac in
-  Blackthorn City, make a Pokémon remember any move it could have learned by level, as often as you like.
+  Blackthorn City, make a Pokémon remember any move it could have learned by level, as often as you like. They
+  also teach its **egg moves**, the moves it could have known from an Egg, so there's no need to breed for them.
 
 ## Shops
 
@@ -59,15 +61,31 @@ A short guide for a first run. It has no story spoilers beyond what bosses you w
   | 7 | Peat Block, Protector, Electirizer, Magmarizer, Dubious Disc, Reaper Cloth, Razor Claw, Razor Fang | ₽5,000 |
 
 - **Goldenrod Department Store, training items:** the EV-lowering berries on 3F from the start (₽500); the
-  Power items on 4F from four badges (₽5,000); on 5F the nature mints from four badges (₽5,000), and the Bottle
-  Cap (₽20,000) and Gold Bottle Cap (₽60,000) from eight. The man by the 5F counter takes a Bottle Cap to make
-  the IV you pick 31, or a Gold Bottle Cap for all six.
+  Power items on 4F from four badges (₽5,000); on 5F the nature mints from four badges (₽5,000).
+- **Stat tuner:** a man by the counter of every Pokémon Center, free from the first one. He moves a Pokémon's
+  earned EVs between its stats (the total stays the same, no stat passes 252) and sets its IVs: one stat or all
+  six to 31 or 0, or up or down by 1 or 5. He also changes its **ability** to any its species has (hidden ones
+  too), tells you its **Hidden Power** type and sets it to any type, and sets its **nature** (pick the stat to
+  raise and the one to lower). Under **Moves** he makes it **remember moves**, level-up and egg moves, like the
+  Move Reminders, all free, as often as you like; and he **teaches tutor moves** for money (Knock Off, Sucker
+  Punch, Iron Head, the elemental punches, Earth Power and many more, ₽8,000 to ₽16,000 each), from the start.
+  Boss Pokémon have perfect IVs, and from Chuck on
+  full EV spreads and natures, so a visit before each boss is worth it: in the playtests, a Hidden Power of the
+  right type on an early catch was the answer to Falkner, and Fire Hidden Power to Pryce.
+- **Violet City Mart:** X Attack, X Defense, X Sp. Atk and X Speed, and TM10 Hidden Power, before Falkner.
+- **Answers on the way:** item balls on the road to most bosses now hold a berry that halves one hit of that
+  boss's type (Coba before Falkner, Tanga before Bugsy, Kasib before Morty and so on), a Persim Berry for
+  Noctowl's confusion, a Mental Herb for Miltank's Attract, and TM29 Psychic on Victory Road. The spoiler
+  guide's [items page](ITEMS.md) says where.
+- **Goldenrod Department Store 4F, held items:** Muscle Band and Wise Glasses from three badges; Scope Lens,
+  Shell Bell, Light Clay, Black Sludge, White Herb and Power Herb from four; Leftovers and Focus Sash from five;
+  Expert Belt from six; Life Orb and the Choice items from eight (₽10,000-25,000).
 - **Goldenrod Department Store 5F, TMs:** Toxic, Thunder Wave, Will-O-Wisp, Brick Break, Bulk Up, Calm Mind,
   Swords Dance, Double Team, Endure and Substitute from four badges; Energy Ball, X-Scissor, Stone Edge, Gyro
   Ball, Thunderbolt, Flamethrower and Ice Beam from six; Giga Impact from eight (₽10,000-30,000). On 4F, the
   Silk Scarf, Wide Lens, Zoom Lens and Metronome from four badges (₽10,000).
-- **Celadon Department Store 4F** (after the Elite Four): Leftovers, the Choice items, Life Orb and Focus
-  Sash (₽25,000), other held items and the weather rocks (₽10,000), Rare Candies (₽3,000), the Ability Capsule
+- **Celadon Department Store 4F** (after the Elite Four): the same held items as Goldenrod 4F and a few more
+  (₽10,000-25,000) and the weather rocks (₽10,000), Rare Candies (₽3,000), the Ability Capsule
   and Ability Patch.
 
 ## Levels to aim for

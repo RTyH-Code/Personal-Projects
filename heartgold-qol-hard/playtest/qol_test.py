@@ -10,6 +10,8 @@ TEST_ROM, TREE and DUMP are as for walk_test.py (a build with the test harness).
 - reminder: the woman in Cherrygrove City's Pokemon Center makes a Pokemon that knows only Tackle remember a
   move, with no Heart Scale in the bag;
 - maniac: Blackthorn City's Move Maniac does the same, on first meeting him, with no Heart Scale;
+- egg moves: the woman in Cherrygrove makes a Lv. 1 Bayleef that knows its four Lv. 1 moves remember one of its
+  line's egg moves (egg_relearner.py), the only moves left for her to list;
 - hyper speed: the hyper trainer on Goldenrod 5F (hyper_training.py), for a Bottle Cap, makes the lead's Speed IV
   31 and leaves the others;
 - hyper maxed: asked again for Speed, now 31, he changes nothing;
@@ -110,10 +112,10 @@ class Tester:
 
     # ------------------------------------------------------------------ the checks
 
-    def relearn(self, name, tile, facing, turn, label):
-        if self.start(name, tile, facing=facing, lead_moves=[self.tackle, 0, 0, 0]) is None:
+    def relearn(self, name, tile, facing, turn, label, before=None, **start):
+        before = before or [self.tackle, 0, 0, 0]          # what the harness gives the lead
+        if self.start(name, tile, facing=facing, lead_moves=before, **start) is None:
             return False, "the harness did not put the player in %s" % name
-        before = [self.tackle, 0, 0, 0]          # what the harness gave the lead
         self.g.key(turn, hold=2, after=20)
         after = None
         for _ in range(30):
@@ -135,6 +137,17 @@ class Tester:
 
     def check_maniac(self):
         return self.relearn("T30R0601", (3, 5), 0, "up", "maniac")
+
+    def check_egg_moves(self):
+        bt = self.data["boss_teams"]
+        ids = bt.MOVE_IDS
+        lv1 = [ids[e["Move"][5:]] for e in bt.LEARNSETS["SPECIES_BAYLEEF"]["LevelMoves"] if e["Level"] <= 1]
+        eggs = {ids[m[5:]] for s in ("BAYLEEF", "CHIKORITA") for m in bt.LEARNSETS["SPECIES_" + s].get("EggMoves", [])}
+        ok, note = self.relearn("T21PC0101", (2, 10), 2, "left", "egg_moves", before=lv1[:4],
+                                party=["BAYLEEF"], level=1)
+        _, mons = grind_test.party(self.g)
+        got = set(moves(mons[0])) - set(lv1) if mons else set()
+        return ok and bool(got) and got <= eggs, note + "; egg moves %s" % sorted(eggs)
 
     def hyper_train(self, button, items):
         """Ask the hyper trainer on Goldenrod 5F to train the lead: talk, the lead, then a button of the stat menu.
@@ -287,7 +300,7 @@ class Tester:
         return all(count.values()), "of %d: %d Scyther, %d Pinsir %s" % (len(met), count["SCYTHER"], count["PINSIR"], note)
 
 
-CHECKS = ["reminder", "maniac", "hyper_speed", "hyper_maxed", "hyper_all", "mint", "kings_rock", "level_37", "voltorb", "park_bugs"]
+CHECKS = ["reminder", "maniac", "egg_moves", "hyper_speed", "hyper_maxed", "hyper_all", "mint", "kings_rock", "level_37", "voltorb", "park_bugs"]
 
 
 def main():

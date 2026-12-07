@@ -1,0 +1,5521 @@
+From 581c4d22efa2ba06ca7253e007aa7734839d56b8 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 3 Dec 2026 03:18:46 +0000
+Subject: [PATCH 55/57] The stat tuner: move earned EVs between stats and set
+ IVs, in every Pokemon Center
+
+A man by the counter of each of the 24 Pokemon Centers, free and from the
+first one on: choose a Pokemon, then move its EVs from one stat to another
+(1, 4, 10, 32 or all at a time; the total never changes and no stat passes
+252), or set its IVs (one stat or all six: 31, 0, or up or down by 1 or 5).
+One common script (2074) and hg-engine's new-command hook (208, number 1).
+Made by tools/hack/ev_iv_tuner.py.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01JQmLEYSk2h6k1E1jWo3cHd
+---
+ asm/include/scriptmacros.inc                 |  13 +
+ asm/include/std_scripts.inc                  |   2 +
+ data/eventdata/zone_event/066_T21PC0101.json |  17 +
+ data/eventdata/zone_event/078_T27PC0101.json | 192 +++++++++
+ data/eventdata/zone_event/153_T22PC0101.json | 219 ++++++++++
+ data/eventdata/zone_event/160_T23PC0101.json | 168 ++++++++
+ data/eventdata/zone_event/163_R32PC0101.json | 168 ++++++++
+ data/eventdata/zone_event/178_T25PC0101.json | 168 ++++++++
+ data/eventdata/zone_event/212_T26PC0101.json | 185 +++++++++
+ data/eventdata/zone_event/222_T24PC0101.json | 168 ++++++++
+ data/eventdata/zone_event/232_T28PC0101.json | 168 ++++++++
+ data/eventdata/zone_event/264_T30PC0101.json | 168 ++++++++
+ data/eventdata/zone_event/315_T06PC0101.json | 168 ++++++++
+ data/eventdata/zone_event/350_T07PC0101.json | 168 ++++++++
+ data/eventdata/zone_event/363_T11PC0101.json | 168 ++++++++
+ data/eventdata/zone_event/383_T04PC0101.json | 151 +++++++
+ data/eventdata/zone_event/389_T05PC0101.json | 168 ++++++++
+ data/eventdata/zone_event/420_R10PC0101.json | 168 ++++++++
+ data/eventdata/zone_event/428_T03PC0101.json | 185 +++++++++
+ data/eventdata/zone_event/435_T08PC0101.json | 168 ++++++++
+ data/eventdata/zone_event/453_T02PC0101.json | 168 ++++++++
+ data/eventdata/zone_event/460_T09PC0101.json | 151 +++++++
+ data/eventdata/zone_event/463_R03PC0101.json | 151 +++++++
+ data/eventdata/zone_event/466_T31PC0101.json | 117 ++++++
+ data/eventdata/zone_event/480_D32PC0101.json | 168 ++++++++
+ data/eventdata/zone_event/486_D47PC0101.json | 151 +++++++
+ data/scr_seq/include/event_D32PC0101.inc     |  19 +
+ data/scr_seq/include/event_D47PC0101.inc     |  16 +
+ data/scr_seq/include/event_R03PC0101.inc     |  16 +
+ data/scr_seq/include/event_R10PC0101.inc     |  18 +
+ data/scr_seq/include/event_R32PC0101.inc     |  18 +
+ data/scr_seq/include/event_T02PC0101.inc     |  18 +
+ data/scr_seq/include/event_T03PC0101.inc     |  20 +
+ data/scr_seq/include/event_T04PC0101.inc     |  16 +
+ data/scr_seq/include/event_T05PC0101.inc     |  18 +
+ data/scr_seq/include/event_T06PC0101.inc     |  18 +
+ data/scr_seq/include/event_T07PC0101.inc     |  18 +
+ data/scr_seq/include/event_T08PC0101.inc     |  18 +
+ data/scr_seq/include/event_T09PC0101.inc     |  16 +
+ data/scr_seq/include/event_T11PC0101.inc     |  18 +
+ data/scr_seq/include/event_T21PC0101.inc     |   1 +
+ data/scr_seq/include/event_T22PC0101.inc     |  23 ++
+ data/scr_seq/include/event_T23PC0101.inc     |  18 +
+ data/scr_seq/include/event_T24PC0101.inc     |  18 +
+ data/scr_seq/include/event_T25PC0101.inc     |  18 +
+ data/scr_seq/include/event_T26PC0101.inc     |  20 +
+ data/scr_seq/include/event_T27PC0101.inc     |  20 +
+ data/scr_seq/include/event_T28PC0101.inc     |  18 +
+ data/scr_seq/include/event_T30PC0101.inc     |  18 +
+ data/scr_seq/include/event_T31PC0101.inc     |  13 +
+ data/scr_seq/scr_seq_00003_commonscript.s    | 188 +++++++++
+ data/text/040.txt                            |  43 ++
+ src/script_new_cmds.c                        |  89 ++++
+ tools/hack/ev_iv_tuner.py                    | 408 +++++++++++++++++++
+ 54 files changed, 5028 insertions(+)
+ create mode 100644 data/eventdata/zone_event/078_T27PC0101.json
+ create mode 100644 data/eventdata/zone_event/153_T22PC0101.json
+ create mode 100644 data/eventdata/zone_event/160_T23PC0101.json
+ create mode 100644 data/eventdata/zone_event/163_R32PC0101.json
+ create mode 100644 data/eventdata/zone_event/178_T25PC0101.json
+ create mode 100644 data/eventdata/zone_event/212_T26PC0101.json
+ create mode 100644 data/eventdata/zone_event/222_T24PC0101.json
+ create mode 100644 data/eventdata/zone_event/232_T28PC0101.json
+ create mode 100644 data/eventdata/zone_event/264_T30PC0101.json
+ create mode 100644 data/eventdata/zone_event/315_T06PC0101.json
+ create mode 100644 data/eventdata/zone_event/350_T07PC0101.json
+ create mode 100644 data/eventdata/zone_event/363_T11PC0101.json
+ create mode 100644 data/eventdata/zone_event/383_T04PC0101.json
+ create mode 100644 data/eventdata/zone_event/389_T05PC0101.json
+ create mode 100644 data/eventdata/zone_event/420_R10PC0101.json
+ create mode 100644 data/eventdata/zone_event/428_T03PC0101.json
+ create mode 100644 data/eventdata/zone_event/435_T08PC0101.json
+ create mode 100644 data/eventdata/zone_event/453_T02PC0101.json
+ create mode 100644 data/eventdata/zone_event/460_T09PC0101.json
+ create mode 100644 data/eventdata/zone_event/463_R03PC0101.json
+ create mode 100644 data/eventdata/zone_event/466_T31PC0101.json
+ create mode 100644 data/eventdata/zone_event/480_D32PC0101.json
+ create mode 100644 data/eventdata/zone_event/486_D47PC0101.json
+ create mode 100644 data/scr_seq/include/event_D32PC0101.inc
+ create mode 100644 data/scr_seq/include/event_D47PC0101.inc
+ create mode 100644 data/scr_seq/include/event_R03PC0101.inc
+ create mode 100644 data/scr_seq/include/event_R10PC0101.inc
+ create mode 100644 data/scr_seq/include/event_R32PC0101.inc
+ create mode 100644 data/scr_seq/include/event_T02PC0101.inc
+ create mode 100644 data/scr_seq/include/event_T03PC0101.inc
+ create mode 100644 data/scr_seq/include/event_T04PC0101.inc
+ create mode 100644 data/scr_seq/include/event_T05PC0101.inc
+ create mode 100644 data/scr_seq/include/event_T06PC0101.inc
+ create mode 100644 data/scr_seq/include/event_T07PC0101.inc
+ create mode 100644 data/scr_seq/include/event_T08PC0101.inc
+ create mode 100644 data/scr_seq/include/event_T09PC0101.inc
+ create mode 100644 data/scr_seq/include/event_T11PC0101.inc
+ create mode 100644 data/scr_seq/include/event_T22PC0101.inc
+ create mode 100644 data/scr_seq/include/event_T23PC0101.inc
+ create mode 100644 data/scr_seq/include/event_T24PC0101.inc
+ create mode 100644 data/scr_seq/include/event_T25PC0101.inc
+ create mode 100644 data/scr_seq/include/event_T26PC0101.inc
+ create mode 100644 data/scr_seq/include/event_T27PC0101.inc
+ create mode 100644 data/scr_seq/include/event_T28PC0101.inc
+ create mode 100644 data/scr_seq/include/event_T30PC0101.inc
+ create mode 100644 data/scr_seq/include/event_T31PC0101.inc
+ create mode 100644 tools/hack/ev_iv_tuner.py
+
+diff --git a/asm/include/scriptmacros.inc b/asm/include/scriptmacros.inc
+index 3f2b36874..3465b4373 100644
+--- a/asm/include/scriptmacros.inc
++++ b/asm/include/scriptmacros.inc
+@@ -6779,6 +6779,19 @@ DummyTextTrap \slot, \unk
+ RunNewCommand NEW_COMMAND_QUEUE_NEW_REPEL, 0x800C
+ .endm
+ 
++// the stat tuner (tools/hack/ev_iv_tuner.py): see ScriptNewCmd_TuneStats in src/script_new_cmds.c
++.equ NEW_COMMAND_TUNE_STATS, 1
++
++.macro tune_stats,op,slot,a,b,amount,result
++RunNewCommand NEW_COMMAND_TUNE_STATS, 0
++.hword \op
++.hword \slot
++.hword \a
++.hword \b
++.hword \amount
++.hword \result
++.endm
++
+ // Dummy
+ .macro DummyTextTreasure,slot,unk
+ .hword 209
+diff --git a/asm/include/std_scripts.inc b/asm/include/std_scripts.inc
+index b537caf3f..b1ee0c775 100644
+--- a/asm/include/std_scripts.inc
++++ b/asm/include/std_scripts.inc
+@@ -11,6 +11,8 @@
+ .equ std_pkmn_merchandise, 2507
+ .equ std_town_map, 2508
+ 
++.equ std_ev_iv_tuner, 2074   // tools/hack/ev_iv_tuner.py
++
+ .equ std_apricorn_tree, 2800
+ 
+ .equ std_itemball_r29_potion, 7000
+diff --git a/data/eventdata/zone_event/066_T21PC0101.json b/data/eventdata/zone_event/066_T21PC0101.json
+index 825bc53d7..b31f7ad73 100644
+--- a/data/eventdata/zone_event/066_T21PC0101.json
++++ b/data/eventdata/zone_event/066_T21PC0101.json
+@@ -198,6 +198,23 @@
+       "x": 1,
+       "z": 10,
+       "y": 0
++    },
++    {
++      "id": "obj_T21PC0101_tuner",
++      "graphics_id": "SPRITE_DOCTOR",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "std_ev_iv_tuner",
++      "initial_dir": 2,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 15,
++      "z": 11,
++      "y": 0
+     }
+   ],
+   "warp_events": [
+diff --git a/data/eventdata/zone_event/078_T27PC0101.json b/data/eventdata/zone_event/078_T27PC0101.json
+new file mode 100644
+index 000000000..77e17fd0a
+--- /dev/null
++++ b/data/eventdata/zone_event/078_T27PC0101.json
+@@ -0,0 +1,192 @@
++{
++  "header": "data/scr_seq/include/event_T27PC0101.inc",
++  "eventId": "078",
++  "bg_events": [
++    {
++      "script": 0,
++      "type": 0,
++      "x": 4,
++      "z": 8,
++      "y": 0,
++      "player_facing_dir": 3
++    }
++  ],
++  "object_events": [
++    {
++      "id": "obj_T27PC0101_pcwoman1",
++      "graphics_id": "SPRITE_PCWOMAN1",
++      "movement_type": 0,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "_EV_scr_seq_T27PC0101_000 + 1",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 2,
++      "movement_range_z": 0,
++      "x": 8,
++      "z": 11,
++      "y": 0
++    },
++    {
++      "id": "obj_T27PC0101_pcwoman2",
++      "graphics_id": "SPRITE_PCWOMAN2",
++      "movement_type": 0,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "std_union_room",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 2,
++      "movement_range_z": 0,
++      "x": 6,
++      "z": 4,
++      "y": 0
++    },
++    {
++      "id": "obj_T27PC0101_pcwoman2_2",
++      "graphics_id": "SPRITE_PCWOMAN2",
++      "movement_type": 0,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "std_wireless_colosseum",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 2,
++      "movement_range_z": 0,
++      "x": 11,
++      "z": 4,
++      "y": 0
++    },
++    {
++      "id": "obj_T27PC0101_pcwoman2_3",
++      "graphics_id": "SPRITE_PCWOMAN2",
++      "movement_type": 0,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "std_trainer_card_explain",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 2,
++      "movement_range_z": 0,
++      "x": 2,
++      "z": 4,
++      "y": 0
++    },
++    {
++      "id": "obj_T27PC0101_masaki",
++      "graphics_id": "SPRITE_MASAKI",
++      "movement_type": 0,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_UNK_1C5",
++      "script": 0,
++      "initial_dir": 0,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 2,
++      "z": 11,
++      "y": 0
++    },
++    {
++      "id": "obj_T27PC0101_gsassistantm",
++      "graphics_id": "SPRITE_GSASSISTANTM",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "_EV_scr_seq_T27PC0101_004 + 1",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 15,
++      "z": 11,
++      "y": 0
++    },
++    {
++      "id": "obj_T27PC0101_gswoman3",
++      "graphics_id": "SPRITE_GSWOMAN3",
++      "movement_type": 2,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "_EV_scr_seq_T27PC0101_003 + 1",
++      "initial_dir": 3,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 4,
++      "z": 18,
++      "y": 0
++    },
++    {
++      "id": "obj_T27PC0101_gsmiddleman1",
++      "graphics_id": "SPRITE_GSMIDDLEMAN1",
++      "movement_type": 2,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "_EV_scr_seq_T27PC0101_002 + 1",
++      "initial_dir": 2,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 12,
++      "z": 15,
++      "y": 0
++    },
++    {
++      "id": "obj_T27PC0101_tuner",
++      "graphics_id": "SPRITE_DOCTOR",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "std_ev_iv_tuner",
++      "initial_dir": 3,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 1,
++      "z": 10,
++      "y": 0
++    }
++  ],
++  "warp_events": [
++    {
++      "x": 8,
++      "z": 19,
++      "dest_header_id": "MAP_T27",
++      "dest_warp_id": 5,
++      "y": 0
++    },
++    {
++      "x": 7,
++      "z": 2,
++      "dest_header_id": "MAP_UNION",
++      "dest_warp_id": 0,
++      "y": 0
++    },
++    {
++      "x": 14,
++      "z": 17,
++      "dest_header_id": "MAP_T27PC0105",
++      "dest_warp_id": 0,
++      "y": 0
++    }
++  ]
++}
+diff --git a/data/eventdata/zone_event/153_T22PC0101.json b/data/eventdata/zone_event/153_T22PC0101.json
+new file mode 100644
+index 000000000..6a3c8a837
+--- /dev/null
++++ b/data/eventdata/zone_event/153_T22PC0101.json
+@@ -0,0 +1,219 @@
++{
++  "header": "data/scr_seq/include/event_T22PC0101.inc",
++  "eventId": "153",
++  "bg_events": [
++    {
++      "script": 0,
++      "type": 0,
++      "x": 4,
++      "z": 8,
++      "y": 0,
++      "player_facing_dir": 3
++    }
++  ],
++  "object_events": [
++    {
++      "id": "obj_T22PC0101_gsman1",
++      "graphics_id": "SPRITE_GSMAN1",
++      "movement_type": 5,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "_EV_scr_seq_T22PC0101_001 + 1",
++      "initial_dir": 2,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 1,
++      "movement_range_z": 0,
++      "x": 14,
++      "z": 13,
++      "y": 0
++    },
++    {
++      "id": "obj_T22PC0101_gsgentleman",
++      "graphics_id": "SPRITE_GSGENTLEMAN",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "_EV_scr_seq_T22PC0101_002 + 1",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 6,
++      "z": 14,
++      "y": 0
++    },
++    {
++      "id": "obj_T22PC0101_gsboy1",
++      "graphics_id": "SPRITE_GSBOY1",
++      "movement_type": 3,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "_EV_scr_seq_T22PC0101_003 + 1",
++      "initial_dir": 3,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 1,
++      "movement_range_z": 1,
++      "x": 3,
++      "z": 17,
++      "y": 0
++    },
++    {
++      "id": "obj_T22PC0101_pcwoman1",
++      "graphics_id": "SPRITE_PCWOMAN1",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "_EV_scr_seq_T22PC0101_000 + 1",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 8,
++      "z": 11,
++      "y": 0
++    },
++    {
++      "id": "obj_T22PC0101_pcwoman2",
++      "graphics_id": "SPRITE_PCWOMAN2",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "std_trainer_card_explain",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 2,
++      "z": 4,
++      "y": 0
++    },
++    {
++      "id": "obj_T22PC0101_pcwoman2_2",
++      "graphics_id": "SPRITE_PCWOMAN2",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "std_union_room",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 6,
++      "z": 4,
++      "y": 0
++    },
++    {
++      "id": "obj_T22PC0101_pcwoman2_3",
++      "graphics_id": "SPRITE_PCWOMAN2",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "std_wireless_colosseum",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 11,
++      "z": 4,
++      "y": 0
++    },
++    {
++      "id": "obj_T22PC0101_pcwoman1_2",
++      "graphics_id": "SPRITE_PCWOMAN1",
++      "movement_type": 0,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_HIDE_WIFI_CLUB_CLOSED_LADY",
++      "script": "std_wifi_club_closed",
++      "initial_dir": 2,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 13,
++      "z": 17,
++      "y": 0
++    },
++    {
++      "id": "obj_T22PC0101_instructor",
++      "graphics_id": "SPRITE_INSTRUCTOR",
++      "movement_type": 2,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "_EV_scr_seq_T22PC0101_004 + 1",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 1,
++      "movement_range_z": 0,
++      "x": 12,
++      "z": 11,
++      "y": 0
++    },
++    {
++      "id": "obj_T22PC0101_gsman3",
++      "graphics_id": "SPRITE_GSMAN3",
++      "movement_type": 2,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "_EV_scr_seq_T22PC0101_005 + 1",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 1,
++      "movement_range_z": 0,
++      "x": 1,
++      "z": 10,
++      "y": 0
++    },
++    {
++      "id": "obj_T22PC0101_tuner",
++      "graphics_id": "SPRITE_DOCTOR",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "std_ev_iv_tuner",
++      "initial_dir": 2,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 15,
++      "z": 11,
++      "y": 0
++    }
++  ],
++  "warp_events": [
++    {
++      "x": 8,
++      "z": 19,
++      "dest_header_id": "MAP_T22",
++      "dest_warp_id": 7,
++      "y": 0
++    },
++    {
++      "x": 14,
++      "z": 17,
++      "dest_header_id": "MAP_T22PC0102",
++      "dest_warp_id": 0,
++      "y": 0
++    }
++  ]
++}
+diff --git a/data/eventdata/zone_event/160_T23PC0101.json b/data/eventdata/zone_event/160_T23PC0101.json
+new file mode 100644
+index 000000000..6bc466d26
+--- /dev/null
++++ b/data/eventdata/zone_event/160_T23PC0101.json
+@@ -0,0 +1,168 @@
++{
++  "header": "data/scr_seq/include/event_T23PC0101.inc",
++  "eventId": "160",
++  "bg_events": [
++    {
++      "script": 0,
++      "type": 0,
++      "x": 4,
++      "z": 8,
++      "y": 0,
++      "player_facing_dir": 3
++    }
++  ],
++  "object_events": [
++    {
++      "id": "obj_T23PC0101_middlewoman1_2",
++      "graphics_id": "SPRITE_MIDDLEWOMAN1_2",
++      "movement_type": 3,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "_EV_scr_seq_T23PC0101_001 + 1",
++      "initial_dir": 3,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 1,
++      "movement_range_z": 1,
++      "x": 5,
++      "z": 16,
++      "y": 0
++    },
++    {
++      "id": "obj_T23PC0101_fishing_2",
++      "graphics_id": "SPRITE_FISHING_2",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "_EV_scr_seq_T23PC0101_002 + 1",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 12,
++      "z": 12,
++      "y": 0
++    },
++    {
++      "id": "obj_T23PC0101_gsgentleman",
++      "graphics_id": "SPRITE_GSGENTLEMAN",
++      "movement_type": 2,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "_EV_scr_seq_T23PC0101_003 + 1",
++      "initial_dir": 0,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 10,
++      "z": 15,
++      "y": 0
++    },
++    {
++      "id": "obj_T23PC0101_pcwoman2",
++      "graphics_id": "SPRITE_PCWOMAN2",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "std_trainer_card_explain",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 2,
++      "z": 4,
++      "y": 0
++    },
++    {
++      "id": "obj_T23PC0101_pcwoman2_2",
++      "graphics_id": "SPRITE_PCWOMAN2",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "std_union_room",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 6,
++      "z": 4,
++      "y": 0
++    },
++    {
++      "id": "obj_T23PC0101_pcwoman2_3",
++      "graphics_id": "SPRITE_PCWOMAN2",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "std_wireless_colosseum",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 11,
++      "z": 4,
++      "y": 0
++    },
++    {
++      "id": "obj_T23PC0101_pcwoman1",
++      "graphics_id": "SPRITE_PCWOMAN1",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "_EV_scr_seq_T23PC0101_000 + 1",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 8,
++      "z": 11,
++      "y": 0
++    },
++    {
++      "id": "obj_T23PC0101_tuner",
++      "graphics_id": "SPRITE_DOCTOR",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "std_ev_iv_tuner",
++      "initial_dir": 3,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 1,
++      "z": 10,
++      "y": 0
++    }
++  ],
++  "warp_events": [
++    {
++      "x": 8,
++      "z": 19,
++      "dest_header_id": "MAP_T23",
++      "dest_warp_id": 3,
++      "y": 0
++    },
++    {
++      "x": 14,
++      "z": 17,
++      "dest_header_id": "MAP_T23PC0102",
++      "dest_warp_id": 0,
++      "y": 0
++    }
++  ]
++}
+diff --git a/data/eventdata/zone_event/163_R32PC0101.json b/data/eventdata/zone_event/163_R32PC0101.json
+new file mode 100644
+index 000000000..3105c1952
+--- /dev/null
++++ b/data/eventdata/zone_event/163_R32PC0101.json
+@@ -0,0 +1,168 @@
++{
++  "header": "data/scr_seq/include/event_R32PC0101.inc",
++  "eventId": "163",
++  "bg_events": [
++    {
++      "script": 0,
++      "type": 0,
++      "x": 4,
++      "z": 8,
++      "y": 0,
++      "player_facing_dir": 3
++    }
++  ],
++  "object_events": [
++    {
++      "id": "obj_R32PC0101_pcwoman2",
++      "graphics_id": "SPRITE_PCWOMAN2",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "std_trainer_card_explain",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 2,
++      "z": 4,
++      "y": 0
++    },
++    {
++      "id": "obj_R32PC0101_pcwoman2_2",
++      "graphics_id": "SPRITE_PCWOMAN2",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "std_union_room",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 6,
++      "z": 4,
++      "y": 0
++    },
++    {
++      "id": "obj_R32PC0101_pcwoman2_3",
++      "graphics_id": "SPRITE_PCWOMAN2",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "std_wireless_colosseum",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 11,
++      "z": 4,
++      "y": 0
++    },
++    {
++      "id": "obj_R32PC0101_pcwoman1",
++      "graphics_id": "SPRITE_PCWOMAN1",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "_EV_scr_seq_R32PC0101_000 + 1",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 8,
++      "z": 11,
++      "y": 0
++    },
++    {
++      "id": "obj_R32PC0101_fishing_2",
++      "graphics_id": "SPRITE_FISHING_2",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "_EV_scr_seq_R32PC0101_001 + 1",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 4,
++      "z": 15,
++      "y": 0
++    },
++    {
++      "id": "obj_R32PC0101_gswoman3",
++      "graphics_id": "SPRITE_GSWOMAN3",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "_EV_scr_seq_R32PC0101_003 + 1",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 12,
++      "z": 12,
++      "y": 0
++    },
++    {
++      "id": "obj_R32PC0101_gsmiddleman1",
++      "graphics_id": "SPRITE_GSMIDDLEMAN1",
++      "movement_type": 0,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "_EV_scr_seq_R32PC0101_002 + 1",
++      "initial_dir": 3,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 1,
++      "z": 18,
++      "y": 0
++    },
++    {
++      "id": "obj_R32PC0101_tuner",
++      "graphics_id": "SPRITE_DOCTOR",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "std_ev_iv_tuner",
++      "initial_dir": 3,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 1,
++      "z": 10,
++      "y": 0
++    }
++  ],
++  "warp_events": [
++    {
++      "x": 8,
++      "z": 19,
++      "dest_header_id": "MAP_R32",
++      "dest_warp_id": 3,
++      "y": 0
++    },
++    {
++      "x": 14,
++      "z": 17,
++      "dest_header_id": "MAP_R32PC0102",
++      "dest_warp_id": 0,
++      "y": 0
++    }
++  ]
++}
+diff --git a/data/eventdata/zone_event/178_T25PC0101.json b/data/eventdata/zone_event/178_T25PC0101.json
+new file mode 100644
+index 000000000..41220f736
+--- /dev/null
++++ b/data/eventdata/zone_event/178_T25PC0101.json
+@@ -0,0 +1,168 @@
++{
++  "header": "data/scr_seq/include/event_T25PC0101.inc",
++  "eventId": "178",
++  "bg_events": [
++    {
++      "script": 0,
++      "type": 0,
++      "x": 4,
++      "z": 8,
++      "y": 0,
++      "player_facing_dir": 3
++    }
++  ],
++  "object_events": [
++    {
++      "id": "obj_T25PC0101_pcwoman1",
++      "graphics_id": "SPRITE_PCWOMAN1",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "_EV_scr_seq_T25PC0101_000 + 1",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 8,
++      "z": 11,
++      "y": 0
++    },
++    {
++      "id": "obj_T25PC0101_pcwoman2",
++      "graphics_id": "SPRITE_PCWOMAN2",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "std_trainer_card_explain",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 2,
++      "z": 4,
++      "y": 0
++    },
++    {
++      "id": "obj_T25PC0101_pcwoman2_2",
++      "graphics_id": "SPRITE_PCWOMAN2",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "std_union_room",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 6,
++      "z": 4,
++      "y": 0
++    },
++    {
++      "id": "obj_T25PC0101_pcwoman2_3",
++      "graphics_id": "SPRITE_PCWOMAN2",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "std_wireless_colosseum",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 11,
++      "z": 4,
++      "y": 0
++    },
++    {
++      "id": "obj_T25PC0101_gsdsboy",
++      "graphics_id": "SPRITE_GSDSBOY",
++      "movement_type": 0,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "_EV_scr_seq_T25PC0101_001 + 1",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 15,
++      "z": 12,
++      "y": 0
++    },
++    {
++      "id": "obj_T25PC0101_gsbigman",
++      "graphics_id": "SPRITE_GSBIGMAN",
++      "movement_type": 2,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "_EV_scr_seq_T25PC0101_003 + 1",
++      "initial_dir": 2,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 5,
++      "z": 14,
++      "y": 0
++    },
++    {
++      "id": "obj_T25PC0101_gsbabygirl1",
++      "graphics_id": "SPRITE_GSBABYGIRL1",
++      "movement_type": 0,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "_EV_scr_seq_T25PC0101_002 + 1",
++      "initial_dir": 3,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 3,
++      "z": 17,
++      "y": 0
++    },
++    {
++      "id": "obj_T25PC0101_tuner",
++      "graphics_id": "SPRITE_DOCTOR",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "std_ev_iv_tuner",
++      "initial_dir": 3,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 1,
++      "z": 10,
++      "y": 0
++    }
++  ],
++  "warp_events": [
++    {
++      "x": 8,
++      "z": 19,
++      "dest_header_id": "MAP_T25",
++      "dest_warp_id": 5,
++      "y": 0
++    },
++    {
++      "x": 14,
++      "z": 17,
++      "dest_header_id": "MAP_T25PC0102",
++      "dest_warp_id": 0,
++      "y": 0
++    }
++  ]
++}
+diff --git a/data/eventdata/zone_event/212_T26PC0101.json b/data/eventdata/zone_event/212_T26PC0101.json
+new file mode 100644
+index 000000000..9914ae14e
+--- /dev/null
++++ b/data/eventdata/zone_event/212_T26PC0101.json
+@@ -0,0 +1,185 @@
++{
++  "header": "data/scr_seq/include/event_T26PC0101.inc",
++  "eventId": "212",
++  "bg_events": [
++    {
++      "script": 0,
++      "type": 0,
++      "x": 4,
++      "z": 8,
++      "y": 0,
++      "player_facing_dir": 3
++    }
++  ],
++  "object_events": [
++    {
++      "id": "obj_T26PC0101_pcwoman1",
++      "graphics_id": "SPRITE_PCWOMAN1",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "_EV_scr_seq_T26PC0101_000 + 1",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 8,
++      "z": 11,
++      "y": 0
++    },
++    {
++      "id": "obj_T26PC0101_pcwoman2",
++      "graphics_id": "SPRITE_PCWOMAN2",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "std_trainer_card_explain",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 2,
++      "z": 4,
++      "y": 0
++    },
++    {
++      "id": "obj_T26PC0101_pcwoman2_2",
++      "graphics_id": "SPRITE_PCWOMAN2",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "std_union_room",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 6,
++      "z": 4,
++      "y": 0
++    },
++    {
++      "id": "obj_T26PC0101_pcwoman2_3",
++      "graphics_id": "SPRITE_PCWOMAN2",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "std_wireless_colosseum",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 11,
++      "z": 4,
++      "y": 0
++    },
++    {
++      "id": "obj_T26PC0101_gsbigman",
++      "graphics_id": "SPRITE_GSBIGMAN",
++      "movement_type": 0,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "_EV_scr_seq_T26PC0101_002 + 1",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 6,
++      "z": 13,
++      "y": 0
++    },
++    {
++      "id": "obj_T26PC0101_fishing_2",
++      "graphics_id": "SPRITE_FISHING_2",
++      "movement_type": 2,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "_EV_scr_seq_T26PC0101_001 + 1",
++      "initial_dir": 2,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 1,
++      "movement_range_z": 0,
++      "x": 5,
++      "z": 18,
++      "y": 0
++    },
++    {
++      "id": "obj_T26PC0101_gswoman1",
++      "graphics_id": "SPRITE_GSWOMAN1",
++      "movement_type": 46,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "_EV_scr_seq_T26PC0101_003 + 1",
++      "initial_dir": 3,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 2,
++      "movement_range_z": 0,
++      "x": 4,
++      "z": 14,
++      "y": 0
++    },
++    {
++      "id": "obj_T26PC0101_gswoman2",
++      "graphics_id": "SPRITE_GSWOMAN2",
++      "movement_type": 0,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "_EV_scr_seq_T26PC0101_004 + 1",
++      "initial_dir": 0,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 12,
++      "z": 12,
++      "y": 0
++    },
++    {
++      "id": "obj_T26PC0101_tuner",
++      "graphics_id": "SPRITE_DOCTOR",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "std_ev_iv_tuner",
++      "initial_dir": 3,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 1,
++      "z": 10,
++      "y": 0
++    }
++  ],
++  "warp_events": [
++    {
++      "x": 8,
++      "z": 19,
++      "dest_header_id": "MAP_T26",
++      "dest_warp_id": 1,
++      "y": 0
++    },
++    {
++      "x": 14,
++      "z": 17,
++      "dest_header_id": "MAP_T26PC0102",
++      "dest_warp_id": 0,
++      "y": 0
++    }
++  ]
++}
+diff --git a/data/eventdata/zone_event/222_T24PC0101.json b/data/eventdata/zone_event/222_T24PC0101.json
+new file mode 100644
+index 000000000..014414746
+--- /dev/null
++++ b/data/eventdata/zone_event/222_T24PC0101.json
+@@ -0,0 +1,168 @@
++{
++  "header": "data/scr_seq/include/event_T24PC0101.inc",
++  "eventId": "222",
++  "bg_events": [
++    {
++      "script": 0,
++      "type": 0,
++      "x": 4,
++      "z": 8,
++      "y": 0,
++      "player_facing_dir": 3
++    }
++  ],
++  "object_events": [
++    {
++      "id": "obj_T24PC0101_pcwoman2",
++      "graphics_id": "SPRITE_PCWOMAN2",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "std_trainer_card_explain",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 2,
++      "z": 4,
++      "y": 0
++    },
++    {
++      "id": "obj_T24PC0101_pcwoman2_2",
++      "graphics_id": "SPRITE_PCWOMAN2",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "std_union_room",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 6,
++      "z": 4,
++      "y": 0
++    },
++    {
++      "id": "obj_T24PC0101_pcwoman2_3",
++      "graphics_id": "SPRITE_PCWOMAN2",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "std_wireless_colosseum",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 11,
++      "z": 4,
++      "y": 0
++    },
++    {
++      "id": "obj_T24PC0101_pcwoman1",
++      "graphics_id": "SPRITE_PCWOMAN1",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "_EV_scr_seq_T24PC0101_000 + 1",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 8,
++      "z": 11,
++      "y": 0
++    },
++    {
++      "id": "obj_T24PC0101_gsman1",
++      "graphics_id": "SPRITE_GSMAN1",
++      "movement_type": 5,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "_EV_scr_seq_T24PC0101_002 + 1",
++      "initial_dir": 2,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 1,
++      "movement_range_z": 0,
++      "x": 11,
++      "z": 18,
++      "y": 0
++    },
++    {
++      "id": "obj_T24PC0101_gsgirl1",
++      "graphics_id": "SPRITE_GSGIRL1",
++      "movement_type": 0,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "_EV_scr_seq_T24PC0101_001 + 1",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 4,
++      "z": 17,
++      "y": 0
++    },
++    {
++      "id": "obj_T24PC0101_sunglasses",
++      "graphics_id": "SPRITE_SUNGLASSES",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "_EV_scr_seq_T24PC0101_003 + 1",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 10,
++      "z": 13,
++      "y": 0
++    },
++    {
++      "id": "obj_T24PC0101_tuner",
++      "graphics_id": "SPRITE_DOCTOR",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "std_ev_iv_tuner",
++      "initial_dir": 3,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 1,
++      "z": 10,
++      "y": 0
++    }
++  ],
++  "warp_events": [
++    {
++      "x": 8,
++      "z": 19,
++      "dest_header_id": "MAP_T24",
++      "dest_warp_id": 1,
++      "y": 0
++    },
++    {
++      "x": 14,
++      "z": 17,
++      "dest_header_id": "MAP_T24PC0102",
++      "dest_warp_id": 0,
++      "y": 0
++    }
++  ]
++}
+diff --git a/data/eventdata/zone_event/232_T28PC0101.json b/data/eventdata/zone_event/232_T28PC0101.json
+new file mode 100644
+index 000000000..b0a91a0f8
+--- /dev/null
++++ b/data/eventdata/zone_event/232_T28PC0101.json
+@@ -0,0 +1,168 @@
++{
++  "header": "data/scr_seq/include/event_T28PC0101.inc",
++  "eventId": "232",
++  "bg_events": [
++    {
++      "script": 0,
++      "type": 0,
++      "x": 4,
++      "z": 8,
++      "y": 0,
++      "player_facing_dir": 3
++    }
++  ],
++  "object_events": [
++    {
++      "id": "obj_T28PC0101_gsboy1",
++      "graphics_id": "SPRITE_GSBOY1",
++      "movement_type": 17,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "_EV_scr_seq_T28PC0101_002 + 1",
++      "initial_dir": 3,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 5,
++      "z": 13,
++      "y": 0
++    },
++    {
++      "id": "obj_T28PC0101_gswoman3",
++      "graphics_id": "SPRITE_GSWOMAN3",
++      "movement_type": 16,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "_EV_scr_seq_T28PC0101_003 + 1",
++      "initial_dir": 2,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 6,
++      "z": 13,
++      "y": 0
++    },
++    {
++      "id": "obj_T28PC0101_pcwoman1",
++      "graphics_id": "SPRITE_PCWOMAN1",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "_EV_scr_seq_T28PC0101_000 + 1",
++      "initial_dir": 0,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 8,
++      "z": 11,
++      "y": 0
++    },
++    {
++      "id": "obj_T28PC0101_pcwoman2",
++      "graphics_id": "SPRITE_PCWOMAN2",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "std_trainer_card_explain",
++      "initial_dir": 0,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 2,
++      "z": 4,
++      "y": 0
++    },
++    {
++      "id": "obj_T28PC0101_pcwoman2_2",
++      "graphics_id": "SPRITE_PCWOMAN2",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "std_union_room",
++      "initial_dir": 0,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 6,
++      "z": 4,
++      "y": 0
++    },
++    {
++      "id": "obj_T28PC0101_pcwoman2_3",
++      "graphics_id": "SPRITE_PCWOMAN2",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "std_wireless_colosseum",
++      "initial_dir": 0,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 11,
++      "z": 4,
++      "y": 0
++    },
++    {
++      "id": "obj_T28PC0101_gsmiddleman1",
++      "graphics_id": "SPRITE_GSMIDDLEMAN1",
++      "movement_type": 4,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "_EV_scr_seq_T28PC0101_001 + 1",
++      "initial_dir": 0,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 1,
++      "x": 12,
++      "z": 15,
++      "y": 0
++    },
++    {
++      "id": "obj_T28PC0101_tuner",
++      "graphics_id": "SPRITE_DOCTOR",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "std_ev_iv_tuner",
++      "initial_dir": 3,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 1,
++      "z": 10,
++      "y": 0
++    }
++  ],
++  "warp_events": [
++    {
++      "x": 8,
++      "z": 19,
++      "dest_header_id": "MAP_T28",
++      "dest_warp_id": 3,
++      "y": 0
++    },
++    {
++      "x": 14,
++      "z": 17,
++      "dest_header_id": "MAP_T28PC0102",
++      "dest_warp_id": 0,
++      "y": 0
++    }
++  ]
++}
+diff --git a/data/eventdata/zone_event/264_T30PC0101.json b/data/eventdata/zone_event/264_T30PC0101.json
+new file mode 100644
+index 000000000..378a98ff8
+--- /dev/null
++++ b/data/eventdata/zone_event/264_T30PC0101.json
+@@ -0,0 +1,168 @@
++{
++  "header": "data/scr_seq/include/event_T30PC0101.inc",
++  "eventId": "264",
++  "bg_events": [
++    {
++      "script": 0,
++      "type": 0,
++      "x": 4,
++      "z": 8,
++      "y": 0,
++      "player_facing_dir": 3
++    }
++  ],
++  "object_events": [
++    {
++      "id": "obj_T30PC0101_gsgentleman",
++      "graphics_id": "SPRITE_GSGENTLEMAN",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "_EV_scr_seq_T30PC0101_001 + 1",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 6,
++      "z": 13,
++      "y": 0
++    },
++    {
++      "id": "obj_T30PC0101_gsbabygirl1",
++      "graphics_id": "SPRITE_GSBABYGIRL1",
++      "movement_type": 3,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "_EV_scr_seq_T30PC0101_002 + 1",
++      "initial_dir": 3,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 1,
++      "movement_range_z": 1,
++      "x": 4,
++      "z": 17,
++      "y": 0
++    },
++    {
++      "id": "obj_T30PC0101_gsman3",
++      "graphics_id": "SPRITE_GSMAN3",
++      "movement_type": 4,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "_EV_scr_seq_T30PC0101_003 + 1",
++      "initial_dir": 0,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 1,
++      "x": 12,
++      "z": 15,
++      "y": 0
++    },
++    {
++      "id": "obj_T30PC0101_pcwoman1",
++      "graphics_id": "SPRITE_PCWOMAN1",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "_EV_scr_seq_T30PC0101_000 + 1",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 1,
++      "x": 8,
++      "z": 11,
++      "y": 0
++    },
++    {
++      "id": "obj_T30PC0101_pcwoman2",
++      "graphics_id": "SPRITE_PCWOMAN2",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "std_trainer_card_explain",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 1,
++      "x": 2,
++      "z": 4,
++      "y": 0
++    },
++    {
++      "id": "obj_T30PC0101_pcwoman2_2",
++      "graphics_id": "SPRITE_PCWOMAN2",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "std_union_room",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 1,
++      "x": 6,
++      "z": 4,
++      "y": 0
++    },
++    {
++      "id": "obj_T30PC0101_pcwoman2_3",
++      "graphics_id": "SPRITE_PCWOMAN2",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "std_wireless_colosseum",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 1,
++      "x": 11,
++      "z": 4,
++      "y": 0
++    },
++    {
++      "id": "obj_T30PC0101_tuner",
++      "graphics_id": "SPRITE_DOCTOR",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "std_ev_iv_tuner",
++      "initial_dir": 3,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 1,
++      "z": 10,
++      "y": 0
++    }
++  ],
++  "warp_events": [
++    {
++      "x": 8,
++      "z": 19,
++      "dest_header_id": "MAP_T30",
++      "dest_warp_id": 6,
++      "y": 0
++    },
++    {
++      "x": 14,
++      "z": 17,
++      "dest_header_id": "MAP_T30PC0102",
++      "dest_warp_id": 0,
++      "y": 0
++    }
++  ]
++}
+diff --git a/data/eventdata/zone_event/315_T06PC0101.json b/data/eventdata/zone_event/315_T06PC0101.json
+new file mode 100644
+index 000000000..12e7a6c10
+--- /dev/null
++++ b/data/eventdata/zone_event/315_T06PC0101.json
+@@ -0,0 +1,168 @@
++{
++  "header": "data/scr_seq/include/event_T06PC0101.inc",
++  "eventId": "315",
++  "bg_events": [
++    {
++      "script": 0,
++      "type": 0,
++      "x": 4,
++      "z": 8,
++      "y": 0,
++      "player_facing_dir": 3
++    }
++  ],
++  "object_events": [
++    {
++      "id": "obj_T06PC0101_pcwoman1",
++      "graphics_id": "SPRITE_PCWOMAN1",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "_EV_scr_seq_T06PC0101_000 + 1",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 8,
++      "z": 11,
++      "y": 0
++    },
++    {
++      "id": "obj_T06PC0101_pcwoman2",
++      "graphics_id": "SPRITE_PCWOMAN2",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "std_trainer_card_explain",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 2,
++      "z": 4,
++      "y": 0
++    },
++    {
++      "id": "obj_T06PC0101_pcwoman2_2",
++      "graphics_id": "SPRITE_PCWOMAN2",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "std_union_room",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 6,
++      "z": 4,
++      "y": 0
++    },
++    {
++      "id": "obj_T06PC0101_pcwoman2_3",
++      "graphics_id": "SPRITE_PCWOMAN2",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "std_wireless_colosseum",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 11,
++      "z": 4,
++      "y": 0
++    },
++    {
++      "id": "obj_T06PC0101_fishing_2",
++      "graphics_id": "SPRITE_FISHING_2",
++      "movement_type": 2,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "_EV_scr_seq_T06PC0101_001 + 1",
++      "initial_dir": 3,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 4,
++      "z": 17,
++      "y": 0
++    },
++    {
++      "id": "obj_T06PC0101_seaman_2",
++      "graphics_id": "SPRITE_SEAMAN_2",
++      "movement_type": 0,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "_EV_scr_seq_T06PC0101_002 + 1",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 5,
++      "z": 13,
++      "y": 0
++    },
++    {
++      "id": "obj_T06PC0101_gsbabyboy1",
++      "graphics_id": "SPRITE_GSBABYBOY1",
++      "movement_type": 3,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "_EV_scr_seq_T06PC0101_003 + 1",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 1,
++      "x": 15,
++      "z": 12,
++      "y": 0
++    },
++    {
++      "id": "obj_T06PC0101_tuner",
++      "graphics_id": "SPRITE_DOCTOR",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "std_ev_iv_tuner",
++      "initial_dir": 3,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 1,
++      "z": 10,
++      "y": 0
++    }
++  ],
++  "warp_events": [
++    {
++      "x": 8,
++      "z": 19,
++      "dest_header_id": "MAP_T06",
++      "dest_warp_id": 1,
++      "y": 0
++    },
++    {
++      "x": 14,
++      "z": 17,
++      "dest_header_id": "MAP_T06PC0102",
++      "dest_warp_id": 0,
++      "y": 0
++    }
++  ]
++}
+diff --git a/data/eventdata/zone_event/350_T07PC0101.json b/data/eventdata/zone_event/350_T07PC0101.json
+new file mode 100644
+index 000000000..3eb6f5c07
+--- /dev/null
++++ b/data/eventdata/zone_event/350_T07PC0101.json
+@@ -0,0 +1,168 @@
++{
++  "header": "data/scr_seq/include/event_T07PC0101.inc",
++  "eventId": "350",
++  "bg_events": [
++    {
++      "script": 0,
++      "type": 0,
++      "x": 4,
++      "z": 8,
++      "y": 0,
++      "player_facing_dir": 3
++    }
++  ],
++  "object_events": [
++    {
++      "id": "obj_T07PC0101_pcwoman1",
++      "graphics_id": "SPRITE_PCWOMAN1",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "_EV_scr_seq_T07PC0101_000 + 1",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 8,
++      "z": 11,
++      "y": 0
++    },
++    {
++      "id": "obj_T07PC0101_pcwoman2",
++      "graphics_id": "SPRITE_PCWOMAN2",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "std_trainer_card_explain",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 2,
++      "z": 4,
++      "y": 0
++    },
++    {
++      "id": "obj_T07PC0101_pcwoman2_2",
++      "graphics_id": "SPRITE_PCWOMAN2",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "std_union_room",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 6,
++      "z": 4,
++      "y": 0
++    },
++    {
++      "id": "obj_T07PC0101_pcwoman2_3",
++      "graphics_id": "SPRITE_PCWOMAN2",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "std_wireless_colosseum",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 11,
++      "z": 4,
++      "y": 0
++    },
++    {
++      "id": "obj_T07PC0101_gsgentleman",
++      "graphics_id": "SPRITE_GSGENTLEMAN",
++      "movement_type": 5,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "_EV_scr_seq_T07PC0101_001 + 1",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 2,
++      "movement_range_z": 0,
++      "x": 5,
++      "z": 17,
++      "y": 0
++    },
++    {
++      "id": "obj_T07PC0101_sunglasses",
++      "graphics_id": "SPRITE_SUNGLASSES",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "_EV_scr_seq_T07PC0101_003 + 1",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 5,
++      "z": 13,
++      "y": 0
++    },
++    {
++      "id": "obj_T07PC0101_gswoman3",
++      "graphics_id": "SPRITE_GSWOMAN3",
++      "movement_type": 3,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "_EV_scr_seq_T07PC0101_002 + 1",
++      "initial_dir": 2,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 1,
++      "movement_range_z": 1,
++      "x": 12,
++      "z": 15,
++      "y": 0
++    },
++    {
++      "id": "obj_T07PC0101_tuner",
++      "graphics_id": "SPRITE_DOCTOR",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "std_ev_iv_tuner",
++      "initial_dir": 3,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 1,
++      "z": 10,
++      "y": 0
++    }
++  ],
++  "warp_events": [
++    {
++      "x": 8,
++      "z": 19,
++      "dest_header_id": "MAP_T07",
++      "dest_warp_id": 2,
++      "y": 0
++    },
++    {
++      "x": 14,
++      "z": 17,
++      "dest_header_id": "MAP_T07PC0102",
++      "dest_warp_id": 0,
++      "y": 0
++    }
++  ]
++}
+diff --git a/data/eventdata/zone_event/363_T11PC0101.json b/data/eventdata/zone_event/363_T11PC0101.json
+new file mode 100644
+index 000000000..214f7c980
+--- /dev/null
++++ b/data/eventdata/zone_event/363_T11PC0101.json
+@@ -0,0 +1,168 @@
++{
++  "header": "data/scr_seq/include/event_T11PC0101.inc",
++  "eventId": "363",
++  "bg_events": [
++    {
++      "script": 0,
++      "type": 0,
++      "x": 4,
++      "z": 8,
++      "y": 0,
++      "player_facing_dir": 3
++    }
++  ],
++  "object_events": [
++    {
++      "id": "obj_T11PC0101_pcwoman1",
++      "graphics_id": "SPRITE_PCWOMAN1",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "_EV_scr_seq_T11PC0101_000 + 1",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 8,
++      "z": 11,
++      "y": 0
++    },
++    {
++      "id": "obj_T11PC0101_pcwoman2",
++      "graphics_id": "SPRITE_PCWOMAN2",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "std_trainer_card_explain",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 2,
++      "z": 4,
++      "y": 0
++    },
++    {
++      "id": "obj_T11PC0101_pcwoman2_2",
++      "graphics_id": "SPRITE_PCWOMAN2",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "std_union_room",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 6,
++      "z": 4,
++      "y": 0
++    },
++    {
++      "id": "obj_T11PC0101_pcwoman2_3",
++      "graphics_id": "SPRITE_PCWOMAN2",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "std_wireless_colosseum",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 11,
++      "z": 4,
++      "y": 0
++    },
++    {
++      "id": "obj_T11PC0101_gswoman1",
++      "graphics_id": "SPRITE_GSWOMAN1",
++      "movement_type": 5,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "_EV_scr_seq_T11PC0101_001 + 1",
++      "initial_dir": 2,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 1,
++      "movement_range_z": 0,
++      "x": 14,
++      "z": 13,
++      "y": 0
++    },
++    {
++      "id": "obj_T11PC0101_mount_2",
++      "graphics_id": "SPRITE_MOUNT_2",
++      "movement_type": 17,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "_EV_scr_seq_T11PC0101_002 + 1",
++      "initial_dir": 3,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 5,
++      "z": 14,
++      "y": 0
++    },
++    {
++      "id": "obj_T11PC0101_gsboy1",
++      "graphics_id": "SPRITE_GSBOY1",
++      "movement_type": 3,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "_EV_scr_seq_T11PC0101_003 + 1",
++      "initial_dir": 0,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 1,
++      "movement_range_z": 1,
++      "x": 3,
++      "z": 18,
++      "y": 0
++    },
++    {
++      "id": "obj_T11PC0101_tuner",
++      "graphics_id": "SPRITE_DOCTOR",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "std_ev_iv_tuner",
++      "initial_dir": 3,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 1,
++      "z": 10,
++      "y": 0
++    }
++  ],
++  "warp_events": [
++    {
++      "x": 8,
++      "z": 19,
++      "dest_header_id": "MAP_T11",
++      "dest_warp_id": 13,
++      "y": 0
++    },
++    {
++      "x": 14,
++      "z": 17,
++      "dest_header_id": "MAP_T11PC0102",
++      "dest_warp_id": 0,
++      "y": 0
++    }
++  ]
++}
+diff --git a/data/eventdata/zone_event/383_T04PC0101.json b/data/eventdata/zone_event/383_T04PC0101.json
+new file mode 100644
+index 000000000..2f49d2b93
+--- /dev/null
++++ b/data/eventdata/zone_event/383_T04PC0101.json
+@@ -0,0 +1,151 @@
++{
++  "header": "data/scr_seq/include/event_T04PC0101.inc",
++  "eventId": "383",
++  "bg_events": [
++    {
++      "script": 0,
++      "type": 0,
++      "x": 4,
++      "z": 8,
++      "y": 0,
++      "player_facing_dir": 3
++    }
++  ],
++  "object_events": [
++    {
++      "id": "obj_T04PC0101_pcwoman1",
++      "graphics_id": "SPRITE_PCWOMAN1",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "_EV_scr_seq_T04PC0101_000 + 1",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 8,
++      "z": 11,
++      "y": 0
++    },
++    {
++      "id": "obj_T04PC0101_pcwoman2",
++      "graphics_id": "SPRITE_PCWOMAN2",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "std_trainer_card_explain",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 2,
++      "z": 4,
++      "y": 0
++    },
++    {
++      "id": "obj_T04PC0101_pcwoman2_2",
++      "graphics_id": "SPRITE_PCWOMAN2",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "std_union_room",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 6,
++      "z": 4,
++      "y": 0
++    },
++    {
++      "id": "obj_T04PC0101_pcwoman2_3",
++      "graphics_id": "SPRITE_PCWOMAN2",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "std_wireless_colosseum",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 11,
++      "z": 4,
++      "y": 0
++    },
++    {
++      "id": "obj_T04PC0101_gsman1",
++      "graphics_id": "SPRITE_GSMAN1",
++      "movement_type": 5,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "_EV_scr_seq_T04PC0101_001 + 1",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 1,
++      "movement_range_z": 0,
++      "x": 11,
++      "z": 16,
++      "y": 0
++    },
++    {
++      "id": "obj_T04PC0101_gsbigman",
++      "graphics_id": "SPRITE_GSBIGMAN",
++      "movement_type": 3,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "_EV_scr_seq_T04PC0101_002 + 1",
++      "initial_dir": 0,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 1,
++      "movement_range_z": 1,
++      "x": 4,
++      "z": 17,
++      "y": 0
++    },
++    {
++      "id": "obj_T04PC0101_tuner",
++      "graphics_id": "SPRITE_DOCTOR",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "std_ev_iv_tuner",
++      "initial_dir": 3,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 1,
++      "z": 10,
++      "y": 0
++    }
++  ],
++  "warp_events": [
++    {
++      "x": 8,
++      "z": 19,
++      "dest_header_id": "MAP_T04",
++      "dest_warp_id": 3,
++      "y": 0
++    },
++    {
++      "x": 14,
++      "z": 17,
++      "dest_header_id": "MAP_T04PC0102",
++      "dest_warp_id": 0,
++      "y": 0
++    }
++  ]
++}
+diff --git a/data/eventdata/zone_event/389_T05PC0101.json b/data/eventdata/zone_event/389_T05PC0101.json
+new file mode 100644
+index 000000000..c7902a1b4
+--- /dev/null
++++ b/data/eventdata/zone_event/389_T05PC0101.json
+@@ -0,0 +1,168 @@
++{
++  "header": "data/scr_seq/include/event_T05PC0101.inc",
++  "eventId": "389",
++  "bg_events": [
++    {
++      "script": 0,
++      "type": 0,
++      "x": 4,
++      "z": 8,
++      "y": 0,
++      "player_facing_dir": 3
++    }
++  ],
++  "object_events": [
++    {
++      "id": "obj_T05PC0101_pcwoman1",
++      "graphics_id": "SPRITE_PCWOMAN1",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "_EV_scr_seq_T05PC0101_000 + 1",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 8,
++      "z": 11,
++      "y": 0
++    },
++    {
++      "id": "obj_T05PC0101_pcwoman2",
++      "graphics_id": "SPRITE_PCWOMAN2",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "std_trainer_card_explain",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 2,
++      "z": 4,
++      "y": 0
++    },
++    {
++      "id": "obj_T05PC0101_pcwoman2_2",
++      "graphics_id": "SPRITE_PCWOMAN2",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "std_union_room",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 6,
++      "z": 4,
++      "y": 0
++    },
++    {
++      "id": "obj_T05PC0101_pcwoman2_3",
++      "graphics_id": "SPRITE_PCWOMAN2",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "std_wireless_colosseum",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 11,
++      "z": 4,
++      "y": 0
++    },
++    {
++      "id": "obj_T05PC0101_gswoman1",
++      "graphics_id": "SPRITE_GSWOMAN1",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "_EV_scr_seq_T05PC0101_002 + 1",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 12,
++      "z": 11,
++      "y": 0
++    },
++    {
++      "id": "obj_T05PC0101_gsgentleman",
++      "graphics_id": "SPRITE_GSGENTLEMAN",
++      "movement_type": 5,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "_EV_scr_seq_T05PC0101_001 + 1",
++      "initial_dir": 2,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 1,
++      "movement_range_z": 0,
++      "x": 11,
++      "z": 16,
++      "y": 0
++    },
++    {
++      "id": "obj_T05PC0101_gsboy1",
++      "graphics_id": "SPRITE_GSBOY1",
++      "movement_type": 4,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "_EV_scr_seq_T05PC0101_003 + 1",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 1,
++      "x": 4,
++      "z": 17,
++      "y": 0
++    },
++    {
++      "id": "obj_T05PC0101_tuner",
++      "graphics_id": "SPRITE_DOCTOR",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "std_ev_iv_tuner",
++      "initial_dir": 3,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 1,
++      "z": 10,
++      "y": 0
++    }
++  ],
++  "warp_events": [
++    {
++      "x": 8,
++      "z": 19,
++      "dest_header_id": "MAP_T05",
++      "dest_warp_id": 0,
++      "y": 0
++    },
++    {
++      "x": 14,
++      "z": 17,
++      "dest_header_id": "MAP_T05PC0102",
++      "dest_warp_id": 0,
++      "y": 0
++    }
++  ]
++}
+diff --git a/data/eventdata/zone_event/420_R10PC0101.json b/data/eventdata/zone_event/420_R10PC0101.json
+new file mode 100644
+index 000000000..5c8e0bd6b
+--- /dev/null
++++ b/data/eventdata/zone_event/420_R10PC0101.json
+@@ -0,0 +1,168 @@
++{
++  "header": "data/scr_seq/include/event_R10PC0101.inc",
++  "eventId": "420",
++  "bg_events": [
++    {
++      "script": 0,
++      "type": 0,
++      "x": 4,
++      "z": 8,
++      "y": 0,
++      "player_facing_dir": 3
++    }
++  ],
++  "object_events": [
++    {
++      "id": "obj_R10PC0101_pcwoman1",
++      "graphics_id": "SPRITE_PCWOMAN1",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "_EV_scr_seq_R10PC0101_000 + 1",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 8,
++      "z": 11,
++      "y": 0
++    },
++    {
++      "id": "obj_R10PC0101_pcwoman2",
++      "graphics_id": "SPRITE_PCWOMAN2",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "std_trainer_card_explain",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 2,
++      "z": 4,
++      "y": 0
++    },
++    {
++      "id": "obj_R10PC0101_pcwoman2_2",
++      "graphics_id": "SPRITE_PCWOMAN2",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "std_union_room",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 6,
++      "z": 4,
++      "y": 0
++    },
++    {
++      "id": "obj_R10PC0101_pcwoman2_3",
++      "graphics_id": "SPRITE_PCWOMAN2",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "std_wireless_colosseum",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 11,
++      "z": 4,
++      "y": 0
++    },
++    {
++      "id": "obj_R10PC0101_gsgentleman",
++      "graphics_id": "SPRITE_GSGENTLEMAN",
++      "movement_type": 5,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "_EV_scr_seq_R10PC0101_001 + 1",
++      "initial_dir": 3,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 1,
++      "movement_range_z": 0,
++      "x": 4,
++      "z": 18,
++      "y": 0
++    },
++    {
++      "id": "obj_R10PC0101_gswoman3",
++      "graphics_id": "SPRITE_GSWOMAN3",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "_EV_scr_seq_R10PC0101_003 + 1",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 1,
++      "movement_range_z": 0,
++      "x": 6,
++      "z": 13,
++      "y": 0
++    },
++    {
++      "id": "obj_R10PC0101_gsassistantm",
++      "graphics_id": "SPRITE_GSASSISTANTM",
++      "movement_type": 2,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "_EV_scr_seq_R10PC0101_002 + 1",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 12,
++      "z": 14,
++      "y": 0
++    },
++    {
++      "id": "obj_R10PC0101_tuner",
++      "graphics_id": "SPRITE_DOCTOR",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "std_ev_iv_tuner",
++      "initial_dir": 3,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 1,
++      "z": 10,
++      "y": 0
++    }
++  ],
++  "warp_events": [
++    {
++      "x": 8,
++      "z": 19,
++      "dest_header_id": "MAP_R10",
++      "dest_warp_id": 2,
++      "y": 0
++    },
++    {
++      "x": 14,
++      "z": 17,
++      "dest_header_id": "MAP_R10PC0102",
++      "dest_warp_id": 0,
++      "y": 0
++    }
++  ]
++}
+diff --git a/data/eventdata/zone_event/428_T03PC0101.json b/data/eventdata/zone_event/428_T03PC0101.json
+new file mode 100644
+index 000000000..5347304ac
+--- /dev/null
++++ b/data/eventdata/zone_event/428_T03PC0101.json
+@@ -0,0 +1,185 @@
++{
++  "header": "data/scr_seq/include/event_T03PC0101.inc",
++  "eventId": "428",
++  "bg_events": [
++    {
++      "script": 0,
++      "type": 0,
++      "x": 4,
++      "z": 8,
++      "y": 0,
++      "player_facing_dir": 3
++    }
++  ],
++  "object_events": [
++    {
++      "id": "obj_T03PC0101_pcwoman1",
++      "graphics_id": "SPRITE_PCWOMAN1",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "_EV_scr_seq_T03PC0101_000 + 1",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 8,
++      "z": 11,
++      "y": 0
++    },
++    {
++      "id": "obj_T03PC0101_pcwoman2",
++      "graphics_id": "SPRITE_PCWOMAN2",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "std_trainer_card_explain",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 2,
++      "z": 4,
++      "y": 0
++    },
++    {
++      "id": "obj_T03PC0101_pcwoman2_2",
++      "graphics_id": "SPRITE_PCWOMAN2",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "std_union_room",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 6,
++      "z": 4,
++      "y": 0
++    },
++    {
++      "id": "obj_T03PC0101_pcwoman2_3",
++      "graphics_id": "SPRITE_PCWOMAN2",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "std_wireless_colosseum",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 11,
++      "z": 4,
++      "y": 0
++    },
++    {
++      "id": "obj_T03PC0101_gsbabyboy1",
++      "graphics_id": "SPRITE_GSBABYBOY1",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "_EV_scr_seq_T03PC0101_004 + 1",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 6,
++      "z": 13,
++      "y": 0
++    },
++    {
++      "id": "obj_T03PC0101_follower_mon_static_jigglypuff",
++      "graphics_id": "SPRITE_FOLLOWER_MON_STATIC_JIGGLYPUFF",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "_EV_scr_seq_T03PC0101_003 + 1",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 5,
++      "z": 13,
++      "y": 0
++    },
++    {
++      "id": "obj_T03PC0101_gsmiddleman1",
++      "graphics_id": "SPRITE_GSMIDDLEMAN1",
++      "movement_type": 17,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "_EV_scr_seq_T03PC0101_001 + 1",
++      "initial_dir": 3,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 4,
++      "z": 17,
++      "y": 0
++    },
++    {
++      "id": "obj_T03PC0101_gswoman1",
++      "graphics_id": "SPRITE_GSWOMAN1",
++      "movement_type": 5,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "_EV_scr_seq_T03PC0101_002 + 1",
++      "initial_dir": 3,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 1,
++      "movement_range_z": 0,
++      "x": 11,
++      "z": 15,
++      "y": 0
++    },
++    {
++      "id": "obj_T03PC0101_tuner",
++      "graphics_id": "SPRITE_DOCTOR",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "std_ev_iv_tuner",
++      "initial_dir": 3,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 1,
++      "z": 10,
++      "y": 0
++    }
++  ],
++  "warp_events": [
++    {
++      "x": 8,
++      "z": 19,
++      "dest_header_id": "MAP_T03",
++      "dest_warp_id": 4,
++      "y": 0
++    },
++    {
++      "x": 14,
++      "z": 17,
++      "dest_header_id": "MAP_T03PC0102",
++      "dest_warp_id": 0,
++      "y": 0
++    }
++  ]
++}
+diff --git a/data/eventdata/zone_event/435_T08PC0101.json b/data/eventdata/zone_event/435_T08PC0101.json
+new file mode 100644
+index 000000000..a91c7b4e3
+--- /dev/null
++++ b/data/eventdata/zone_event/435_T08PC0101.json
+@@ -0,0 +1,168 @@
++{
++  "header": "data/scr_seq/include/event_T08PC0101.inc",
++  "eventId": "435",
++  "bg_events": [
++    {
++      "script": 0,
++      "type": 0,
++      "x": 4,
++      "z": 8,
++      "y": 0,
++      "player_facing_dir": 3
++    }
++  ],
++  "object_events": [
++    {
++      "id": "obj_T08PC0101_pcwoman1",
++      "graphics_id": "SPRITE_PCWOMAN1",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "_EV_scr_seq_T08PC0101_000 + 1",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 8,
++      "z": 11,
++      "y": 0
++    },
++    {
++      "id": "obj_T08PC0101_pcwoman2",
++      "graphics_id": "SPRITE_PCWOMAN2",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "std_trainer_card_explain",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 2,
++      "z": 4,
++      "y": 0
++    },
++    {
++      "id": "obj_T08PC0101_pcwoman2_2",
++      "graphics_id": "SPRITE_PCWOMAN2",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "std_union_room",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 6,
++      "z": 4,
++      "y": 0
++    },
++    {
++      "id": "obj_T08PC0101_pcwoman2_3",
++      "graphics_id": "SPRITE_PCWOMAN2",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "std_wireless_colosseum",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 11,
++      "z": 4,
++      "y": 0
++    },
++    {
++      "id": "obj_T08PC0101_gsman3",
++      "graphics_id": "SPRITE_GSMAN3",
++      "movement_type": 16,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "_EV_scr_seq_T08PC0101_001 + 1",
++      "initial_dir": 2,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 13,
++      "z": 13,
++      "y": 0
++    },
++    {
++      "id": "obj_T08PC0101_gswoman3",
++      "graphics_id": "SPRITE_GSWOMAN3",
++      "movement_type": 3,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "_EV_scr_seq_T08PC0101_002 + 1",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 4,
++      "z": 17,
++      "y": 0
++    },
++    {
++      "id": "obj_T08PC0101_gsgirl1",
++      "graphics_id": "SPRITE_GSGIRL1",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "_EV_scr_seq_T08PC0101_003 + 1",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 6,
++      "z": 13,
++      "y": 0
++    },
++    {
++      "id": "obj_T08PC0101_tuner",
++      "graphics_id": "SPRITE_DOCTOR",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "std_ev_iv_tuner",
++      "initial_dir": 3,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 1,
++      "z": 10,
++      "y": 0
++    }
++  ],
++  "warp_events": [
++    {
++      "x": 8,
++      "z": 19,
++      "dest_header_id": "MAP_T08",
++      "dest_warp_id": 9,
++      "y": 0
++    },
++    {
++      "x": 14,
++      "z": 17,
++      "dest_header_id": "MAP_T08PC0102",
++      "dest_warp_id": 0,
++      "y": 0
++    }
++  ]
++}
+diff --git a/data/eventdata/zone_event/453_T02PC0101.json b/data/eventdata/zone_event/453_T02PC0101.json
+new file mode 100644
+index 000000000..2fbe02af3
+--- /dev/null
++++ b/data/eventdata/zone_event/453_T02PC0101.json
+@@ -0,0 +1,168 @@
++{
++  "header": "data/scr_seq/include/event_T02PC0101.inc",
++  "eventId": "453",
++  "bg_events": [
++    {
++      "script": 0,
++      "type": 0,
++      "x": 4,
++      "z": 8,
++      "y": 0,
++      "player_facing_dir": 3
++    }
++  ],
++  "object_events": [
++    {
++      "id": "obj_T02PC0101_pcwoman1",
++      "graphics_id": "SPRITE_PCWOMAN1",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "_EV_scr_seq_T02PC0101_000 + 1",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 8,
++      "z": 11,
++      "y": 0
++    },
++    {
++      "id": "obj_T02PC0101_pcwoman2",
++      "graphics_id": "SPRITE_PCWOMAN2",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "std_trainer_card_explain",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 2,
++      "z": 4,
++      "y": 0
++    },
++    {
++      "id": "obj_T02PC0101_pcwoman2_2",
++      "graphics_id": "SPRITE_PCWOMAN2",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "std_union_room",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 6,
++      "z": 4,
++      "y": 0
++    },
++    {
++      "id": "obj_T02PC0101_pcwoman2_3",
++      "graphics_id": "SPRITE_PCWOMAN2",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "std_wireless_colosseum",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 11,
++      "z": 4,
++      "y": 0
++    },
++    {
++      "id": "obj_T02PC0101_gsbabyboy1",
++      "graphics_id": "SPRITE_GSBABYBOY1",
++      "movement_type": 17,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "_EV_scr_seq_T02PC0101_003 + 1",
++      "initial_dir": 3,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 4,
++      "z": 17,
++      "y": 0
++    },
++    {
++      "id": "obj_T02PC0101_gswoman3",
++      "graphics_id": "SPRITE_GSWOMAN3",
++      "movement_type": 14,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "_EV_scr_seq_T02PC0101_002 + 1",
++      "initial_dir": 0,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 6,
++      "z": 13,
++      "y": 0
++    },
++    {
++      "id": "obj_T02PC0101_gsman3",
++      "graphics_id": "SPRITE_GSMAN3",
++      "movement_type": 5,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "_EV_scr_seq_T02PC0101_001 + 1",
++      "initial_dir": 2,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 14,
++      "z": 13,
++      "y": 0
++    },
++    {
++      "id": "obj_T02PC0101_tuner",
++      "graphics_id": "SPRITE_DOCTOR",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "std_ev_iv_tuner",
++      "initial_dir": 3,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 1,
++      "z": 10,
++      "y": 0
++    }
++  ],
++  "warp_events": [
++    {
++      "x": 8,
++      "z": 19,
++      "dest_header_id": "MAP_T02",
++      "dest_warp_id": 4,
++      "y": 0
++    },
++    {
++      "x": 14,
++      "z": 17,
++      "dest_header_id": "MAP_T02PC0102",
++      "dest_warp_id": 0,
++      "y": 0
++    }
++  ]
++}
+diff --git a/data/eventdata/zone_event/460_T09PC0101.json b/data/eventdata/zone_event/460_T09PC0101.json
+new file mode 100644
+index 000000000..d46164791
+--- /dev/null
++++ b/data/eventdata/zone_event/460_T09PC0101.json
+@@ -0,0 +1,151 @@
++{
++  "header": "data/scr_seq/include/event_T09PC0101.inc",
++  "eventId": "460",
++  "bg_events": [
++    {
++      "script": 0,
++      "type": 0,
++      "x": 4,
++      "z": 8,
++      "y": 0,
++      "player_facing_dir": 3
++    }
++  ],
++  "object_events": [
++    {
++      "id": "obj_T09PC0101_pcwoman1",
++      "graphics_id": "SPRITE_PCWOMAN1",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "_EV_scr_seq_T09PC0101_000 + 1",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 8,
++      "z": 11,
++      "y": 0
++    },
++    {
++      "id": "obj_T09PC0101_pcwoman2",
++      "graphics_id": "SPRITE_PCWOMAN2",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "std_trainer_card_explain",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 2,
++      "z": 4,
++      "y": 0
++    },
++    {
++      "id": "obj_T09PC0101_pcwoman2_2",
++      "graphics_id": "SPRITE_PCWOMAN2",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "std_union_room",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 6,
++      "z": 4,
++      "y": 0
++    },
++    {
++      "id": "obj_T09PC0101_pcwoman2_3",
++      "graphics_id": "SPRITE_PCWOMAN2",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "std_wireless_colosseum",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 11,
++      "z": 4,
++      "y": 0
++    },
++    {
++      "id": "obj_T09PC0101_seaman_2",
++      "graphics_id": "SPRITE_SEAMAN_2",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "_EV_scr_seq_T09PC0101_002 + 1",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 6,
++      "z": 15,
++      "y": 0
++    },
++    {
++      "id": "obj_T09PC0101_gswoman3",
++      "graphics_id": "SPRITE_GSWOMAN3",
++      "movement_type": 5,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "_EV_scr_seq_T09PC0101_001 + 1",
++      "initial_dir": 2,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 1,
++      "movement_range_z": 0,
++      "x": 11,
++      "z": 18,
++      "y": 0
++    },
++    {
++      "id": "obj_T09PC0101_tuner",
++      "graphics_id": "SPRITE_DOCTOR",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "std_ev_iv_tuner",
++      "initial_dir": 3,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 1,
++      "z": 10,
++      "y": 0
++    }
++  ],
++  "warp_events": [
++    {
++      "x": 8,
++      "z": 19,
++      "dest_header_id": "MAP_T09",
++      "dest_warp_id": 0,
++      "y": 0
++    },
++    {
++      "x": 14,
++      "z": 17,
++      "dest_header_id": "MAP_T09PC0102",
++      "dest_warp_id": 0,
++      "y": 0
++    }
++  ]
++}
+diff --git a/data/eventdata/zone_event/463_R03PC0101.json b/data/eventdata/zone_event/463_R03PC0101.json
+new file mode 100644
+index 000000000..8724221cb
+--- /dev/null
++++ b/data/eventdata/zone_event/463_R03PC0101.json
+@@ -0,0 +1,151 @@
++{
++  "header": "data/scr_seq/include/event_R03PC0101.inc",
++  "eventId": "463",
++  "bg_events": [
++    {
++      "script": 0,
++      "type": 0,
++      "x": 4,
++      "z": 8,
++      "y": 0,
++      "player_facing_dir": 3
++    }
++  ],
++  "object_events": [
++    {
++      "id": "obj_R03PC0101_pcwoman1",
++      "graphics_id": "SPRITE_PCWOMAN1",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "_EV_scr_seq_R03PC0101_000 + 1",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 8,
++      "z": 11,
++      "y": 0
++    },
++    {
++      "id": "obj_R03PC0101_pcwoman2",
++      "graphics_id": "SPRITE_PCWOMAN2",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "std_trainer_card_explain",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 2,
++      "z": 4,
++      "y": 0
++    },
++    {
++      "id": "obj_R03PC0101_pcwoman2_2",
++      "graphics_id": "SPRITE_PCWOMAN2",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "std_union_room",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 6,
++      "z": 4,
++      "y": 0
++    },
++    {
++      "id": "obj_R03PC0101_pcwoman2_3",
++      "graphics_id": "SPRITE_PCWOMAN2",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "std_wireless_colosseum",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 11,
++      "z": 4,
++      "y": 0
++    },
++    {
++      "id": "obj_R03PC0101_mount_2",
++      "graphics_id": "SPRITE_MOUNT_2",
++      "movement_type": 3,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "_EV_scr_seq_R03PC0101_001 + 1",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 1,
++      "movement_range_z": 1,
++      "x": 5,
++      "z": 16,
++      "y": 0
++    },
++    {
++      "id": "obj_R03PC0101_campboy_2",
++      "graphics_id": "SPRITE_CAMPBOY_2",
++      "movement_type": 2,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "_EV_scr_seq_R03PC0101_002 + 1",
++      "initial_dir": 2,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 12,
++      "z": 14,
++      "y": 0
++    },
++    {
++      "id": "obj_R03PC0101_tuner",
++      "graphics_id": "SPRITE_DOCTOR",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "std_ev_iv_tuner",
++      "initial_dir": 3,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 1,
++      "z": 10,
++      "y": 0
++    }
++  ],
++  "warp_events": [
++    {
++      "x": 8,
++      "z": 19,
++      "dest_header_id": "MAP_R03",
++      "dest_warp_id": 1,
++      "y": 0
++    },
++    {
++      "x": 14,
++      "z": 17,
++      "dest_header_id": "MAP_R03PC0102",
++      "dest_warp_id": 0,
++      "y": 0
++    }
++  ]
++}
+diff --git a/data/eventdata/zone_event/466_T31PC0101.json b/data/eventdata/zone_event/466_T31PC0101.json
+new file mode 100644
+index 000000000..ff51cfd93
+--- /dev/null
++++ b/data/eventdata/zone_event/466_T31PC0101.json
+@@ -0,0 +1,117 @@
++{
++  "header": "data/scr_seq/include/event_T31PC0101.inc",
++  "eventId": "466",
++  "bg_events": [
++    {
++      "script": 0,
++      "type": 0,
++      "x": 4,
++      "z": 8,
++      "y": 0,
++      "player_facing_dir": 3
++    }
++  ],
++  "object_events": [
++    {
++      "id": "obj_T31PC0101_pcwoman1",
++      "graphics_id": "SPRITE_PCWOMAN1",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "_EV_scr_seq_T31PC0101_000 + 1",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 8,
++      "z": 11,
++      "y": 0
++    },
++    {
++      "id": "obj_T31PC0101_pcwoman2",
++      "graphics_id": "SPRITE_PCWOMAN2",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "std_trainer_card_explain",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 2,
++      "z": 4,
++      "y": 0
++    },
++    {
++      "id": "obj_T31PC0101_pcwoman2_2",
++      "graphics_id": "SPRITE_PCWOMAN2",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "std_union_room",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 6,
++      "z": 4,
++      "y": 0
++    },
++    {
++      "id": "obj_T31PC0101_pcwoman2_3",
++      "graphics_id": "SPRITE_PCWOMAN2",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "std_wireless_colosseum",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 11,
++      "z": 4,
++      "y": 0
++    },
++    {
++      "id": "obj_T31PC0101_tuner",
++      "graphics_id": "SPRITE_DOCTOR",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "std_ev_iv_tuner",
++      "initial_dir": 3,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 1,
++      "z": 10,
++      "y": 0
++    }
++  ],
++  "warp_events": [
++    {
++      "x": 8,
++      "z": 19,
++      "dest_header_id": "MAP_T31",
++      "dest_warp_id": 1,
++      "y": 0
++    },
++    {
++      "x": 14,
++      "z": 17,
++      "dest_header_id": "MAP_T31PC0102",
++      "dest_warp_id": 0,
++      "y": 0
++    }
++  ]
++}
+diff --git a/data/eventdata/zone_event/480_D32PC0101.json b/data/eventdata/zone_event/480_D32PC0101.json
+new file mode 100644
+index 000000000..8ff8b0c6e
+--- /dev/null
++++ b/data/eventdata/zone_event/480_D32PC0101.json
+@@ -0,0 +1,168 @@
++{
++  "header": "data/scr_seq/include/event_D32PC0101.inc",
++  "eventId": "480",
++  "bg_events": [
++    {
++      "script": 0,
++      "type": 0,
++      "x": 4,
++      "z": 8,
++      "y": 0,
++      "player_facing_dir": 3
++    }
++  ],
++  "object_events": [
++    {
++      "id": "obj_D32PC0101_pcwoman1",
++      "graphics_id": "SPRITE_PCWOMAN1",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "_EV_scr_seq_D32PC0101_000 + 1",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 8,
++      "z": 11,
++      "y": 0
++    },
++    {
++      "id": "obj_D32PC0101_pcwoman2",
++      "graphics_id": "SPRITE_PCWOMAN2",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "std_trainer_card_explain",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 2,
++      "z": 4,
++      "y": 0
++    },
++    {
++      "id": "obj_D32PC0101_pcwoman2_2",
++      "graphics_id": "SPRITE_PCWOMAN2",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "std_union_room",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 6,
++      "z": 4,
++      "y": 0
++    },
++    {
++      "id": "obj_D32PC0101_pcwoman2_3",
++      "graphics_id": "SPRITE_PCWOMAN2",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "std_wireless_colosseum",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 11,
++      "z": 4,
++      "y": 0
++    },
++    {
++      "id": "obj_D32PC0101_gsfighter",
++      "graphics_id": "SPRITE_GSFIGHTER",
++      "movement_type": 3,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "_EV_scr_seq_D32PC0101_001 + 1",
++      "initial_dir": 3,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 1,
++      "movement_range_z": 1,
++      "x": 4,
++      "z": 17,
++      "y": 0
++    },
++    {
++      "id": "obj_D32PC0101_gsbabygirl1",
++      "graphics_id": "SPRITE_GSBABYGIRL1",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "_EV_scr_seq_D32PC0101_002 + 1",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 6,
++      "z": 13,
++      "y": 0
++    },
++    {
++      "id": "obj_D32PC0101_gsoldwoman1",
++      "graphics_id": "SPRITE_GSOLDWOMAN1",
++      "movement_type": 2,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "_EV_scr_seq_D32PC0101_003 + 1",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 11,
++      "z": 16,
++      "y": 0
++    },
++    {
++      "id": "obj_D32PC0101_tuner",
++      "graphics_id": "SPRITE_DOCTOR",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "std_ev_iv_tuner",
++      "initial_dir": 3,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 1,
++      "z": 10,
++      "y": 0
++    }
++  ],
++  "warp_events": [
++    {
++      "x": 8,
++      "z": 19,
++      "dest_header_id": "MAP_D32R0102",
++      "dest_warp_id": 4,
++      "y": 0
++    },
++    {
++      "x": 14,
++      "z": 17,
++      "dest_header_id": "MAP_D32PC0102",
++      "dest_warp_id": 0,
++      "y": 0
++    }
++  ]
++}
+diff --git a/data/eventdata/zone_event/486_D47PC0101.json b/data/eventdata/zone_event/486_D47PC0101.json
+new file mode 100644
+index 000000000..9ce737ac5
+--- /dev/null
++++ b/data/eventdata/zone_event/486_D47PC0101.json
+@@ -0,0 +1,151 @@
++{
++  "header": "data/scr_seq/include/event_D47PC0101.inc",
++  "eventId": "486",
++  "bg_events": [
++    {
++      "script": 0,
++      "type": 0,
++      "x": 4,
++      "z": 8,
++      "y": 0,
++      "player_facing_dir": 3
++    }
++  ],
++  "object_events": [
++    {
++      "id": "obj_D47PC0101_pcwoman1",
++      "graphics_id": "SPRITE_PCWOMAN1",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "_EV_scr_seq_D47PC0101_000 + 1",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 8,
++      "z": 11,
++      "y": 0
++    },
++    {
++      "id": "obj_D47PC0101_pcwoman2",
++      "graphics_id": "SPRITE_PCWOMAN2",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "std_trainer_card_explain",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 2,
++      "z": 4,
++      "y": 0
++    },
++    {
++      "id": "obj_D47PC0101_pcwoman2_2",
++      "graphics_id": "SPRITE_PCWOMAN2",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "std_union_room",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 6,
++      "z": 4,
++      "y": 0
++    },
++    {
++      "id": "obj_D47PC0101_pcwoman2_3",
++      "graphics_id": "SPRITE_PCWOMAN2",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "std_wireless_colosseum",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 11,
++      "z": 4,
++      "y": 0
++    },
++    {
++      "id": "obj_D47PC0101_gsgirl2",
++      "graphics_id": "SPRITE_GSGIRL2",
++      "movement_type": 9,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "_EV_scr_seq_D47PC0101_001 + 1",
++      "initial_dir": 1,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 6,
++      "z": 13,
++      "y": 0
++    },
++    {
++      "id": "obj_D47PC0101_mount_2",
++      "graphics_id": "SPRITE_MOUNT_2",
++      "movement_type": 5,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "_EV_scr_seq_D47PC0101_002 + 1",
++      "initial_dir": 2,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 1,
++      "movement_range_z": 0,
++      "x": 11,
++      "z": 18,
++      "y": 0
++    },
++    {
++      "id": "obj_D47PC0101_tuner",
++      "graphics_id": "SPRITE_DOCTOR",
++      "movement_type": 15,
++      "trainer_type": 0,
++      "hidden_flag": "FLAG_NOTHING",
++      "script": "std_ev_iv_tuner",
++      "initial_dir": 3,
++      "param0": 0,
++      "param1": 0,
++      "param2": 0,
++      "movement_range_x": 0,
++      "movement_range_z": 0,
++      "x": 1,
++      "z": 10,
++      "y": 0
++    }
++  ],
++  "warp_events": [
++    {
++      "x": 8,
++      "z": 19,
++      "dest_header_id": "MAP_D47",
++      "dest_warp_id": 2,
++      "y": 0
++    },
++    {
++      "x": 14,
++      "z": 17,
++      "dest_header_id": "MAP_D47PC0102",
++      "dest_warp_id": 0,
++      "y": 0
++    }
++  ]
++}
+diff --git a/data/scr_seq/include/event_D32PC0101.inc b/data/scr_seq/include/event_D32PC0101.inc
+new file mode 100644
+index 000000000..81c41f7b9
+--- /dev/null
++++ b/data/scr_seq/include/event_D32PC0101.inc
+@@ -0,0 +1,19 @@
++.ifndef SCR_SEQ_D32PC0101_H_
++.definelabel SCR_SEQ_D32PC0101_H_, 0
++
++.equ _EV_scr_seq_D32PC0101_000, 0
++.equ _EV_scr_seq_D32PC0101_001, 1
++.equ _EV_scr_seq_D32PC0101_002, 2
++.equ _EV_scr_seq_D32PC0101_003, 3
++.equ _EV_scr_seq_D32PC0101_004, 4
++
++.equ obj_D32PC0101_pcwoman1, 0
++.equ obj_D32PC0101_pcwoman2, 1
++.equ obj_D32PC0101_pcwoman2_2, 2
++.equ obj_D32PC0101_pcwoman2_3, 3
++.equ obj_D32PC0101_gsfighter, 4
++.equ obj_D32PC0101_gsbabygirl1, 5
++.equ obj_D32PC0101_gsoldwoman1, 6
++.equ obj_D32PC0101_tuner, 7
++
++.endif //SCR_SEQ_D32PC0101_H_
+diff --git a/data/scr_seq/include/event_D47PC0101.inc b/data/scr_seq/include/event_D47PC0101.inc
+new file mode 100644
+index 000000000..41d504b38
+--- /dev/null
++++ b/data/scr_seq/include/event_D47PC0101.inc
+@@ -0,0 +1,16 @@
++.ifndef SCR_SEQ_D47PC0101_H_
++.definelabel SCR_SEQ_D47PC0101_H_, 0
++
++.equ _EV_scr_seq_D47PC0101_000, 0
++.equ _EV_scr_seq_D47PC0101_001, 1
++.equ _EV_scr_seq_D47PC0101_002, 2
++
++.equ obj_D47PC0101_pcwoman1, 0
++.equ obj_D47PC0101_pcwoman2, 1
++.equ obj_D47PC0101_pcwoman2_2, 2
++.equ obj_D47PC0101_pcwoman2_3, 3
++.equ obj_D47PC0101_gsgirl2, 4
++.equ obj_D47PC0101_mount_2, 5
++.equ obj_D47PC0101_tuner, 6
++
++.endif //SCR_SEQ_D47PC0101_H_
+diff --git a/data/scr_seq/include/event_R03PC0101.inc b/data/scr_seq/include/event_R03PC0101.inc
+new file mode 100644
+index 000000000..1085c3b41
+--- /dev/null
++++ b/data/scr_seq/include/event_R03PC0101.inc
+@@ -0,0 +1,16 @@
++.ifndef SCR_SEQ_R03PC0101_H_
++.definelabel SCR_SEQ_R03PC0101_H_, 0
++
++.equ _EV_scr_seq_R03PC0101_000, 0
++.equ _EV_scr_seq_R03PC0101_001, 1
++.equ _EV_scr_seq_R03PC0101_002, 2
++
++.equ obj_R03PC0101_pcwoman1, 0
++.equ obj_R03PC0101_pcwoman2, 1
++.equ obj_R03PC0101_pcwoman2_2, 2
++.equ obj_R03PC0101_pcwoman2_3, 3
++.equ obj_R03PC0101_mount_2, 4
++.equ obj_R03PC0101_campboy_2, 5
++.equ obj_R03PC0101_tuner, 6
++
++.endif //SCR_SEQ_R03PC0101_H_
+diff --git a/data/scr_seq/include/event_R10PC0101.inc b/data/scr_seq/include/event_R10PC0101.inc
+new file mode 100644
+index 000000000..008d178fd
+--- /dev/null
++++ b/data/scr_seq/include/event_R10PC0101.inc
+@@ -0,0 +1,18 @@
++.ifndef SCR_SEQ_R10PC0101_H_
++.definelabel SCR_SEQ_R10PC0101_H_, 0
++
++.equ _EV_scr_seq_R10PC0101_000, 0
++.equ _EV_scr_seq_R10PC0101_001, 1
++.equ _EV_scr_seq_R10PC0101_002, 2
++.equ _EV_scr_seq_R10PC0101_003, 3
++
++.equ obj_R10PC0101_pcwoman1, 0
++.equ obj_R10PC0101_pcwoman2, 1
++.equ obj_R10PC0101_pcwoman2_2, 2
++.equ obj_R10PC0101_pcwoman2_3, 3
++.equ obj_R10PC0101_gsgentleman, 4
++.equ obj_R10PC0101_gswoman3, 5
++.equ obj_R10PC0101_gsassistantm, 6
++.equ obj_R10PC0101_tuner, 7
++
++.endif //SCR_SEQ_R10PC0101_H_
+diff --git a/data/scr_seq/include/event_R32PC0101.inc b/data/scr_seq/include/event_R32PC0101.inc
+new file mode 100644
+index 000000000..eda82737d
+--- /dev/null
++++ b/data/scr_seq/include/event_R32PC0101.inc
+@@ -0,0 +1,18 @@
++.ifndef SCR_SEQ_R32PC0101_H_
++.definelabel SCR_SEQ_R32PC0101_H_, 0
++
++.equ _EV_scr_seq_R32PC0101_000, 0
++.equ _EV_scr_seq_R32PC0101_001, 1
++.equ _EV_scr_seq_R32PC0101_002, 2
++.equ _EV_scr_seq_R32PC0101_003, 3
++
++.equ obj_R32PC0101_pcwoman2, 0
++.equ obj_R32PC0101_pcwoman2_2, 1
++.equ obj_R32PC0101_pcwoman2_3, 2
++.equ obj_R32PC0101_pcwoman1, 3
++.equ obj_R32PC0101_fishing_2, 4
++.equ obj_R32PC0101_gswoman3, 5
++.equ obj_R32PC0101_gsmiddleman1, 6
++.equ obj_R32PC0101_tuner, 7
++
++.endif //SCR_SEQ_R32PC0101_H_
+diff --git a/data/scr_seq/include/event_T02PC0101.inc b/data/scr_seq/include/event_T02PC0101.inc
+new file mode 100644
+index 000000000..20532b0e3
+--- /dev/null
++++ b/data/scr_seq/include/event_T02PC0101.inc
+@@ -0,0 +1,18 @@
++.ifndef SCR_SEQ_T02PC0101_H_
++.definelabel SCR_SEQ_T02PC0101_H_, 0
++
++.equ _EV_scr_seq_T02PC0101_000, 0
++.equ _EV_scr_seq_T02PC0101_001, 1
++.equ _EV_scr_seq_T02PC0101_002, 2
++.equ _EV_scr_seq_T02PC0101_003, 3
++
++.equ obj_T02PC0101_pcwoman1, 0
++.equ obj_T02PC0101_pcwoman2, 1
++.equ obj_T02PC0101_pcwoman2_2, 2
++.equ obj_T02PC0101_pcwoman2_3, 3
++.equ obj_T02PC0101_gsbabyboy1, 4
++.equ obj_T02PC0101_gswoman3, 5
++.equ obj_T02PC0101_gsman3, 6
++.equ obj_T02PC0101_tuner, 7
++
++.endif //SCR_SEQ_T02PC0101_H_
+diff --git a/data/scr_seq/include/event_T03PC0101.inc b/data/scr_seq/include/event_T03PC0101.inc
+new file mode 100644
+index 000000000..2c759d186
+--- /dev/null
++++ b/data/scr_seq/include/event_T03PC0101.inc
+@@ -0,0 +1,20 @@
++.ifndef SCR_SEQ_T03PC0101_H_
++.definelabel SCR_SEQ_T03PC0101_H_, 0
++
++.equ _EV_scr_seq_T03PC0101_000, 0
++.equ _EV_scr_seq_T03PC0101_001, 1
++.equ _EV_scr_seq_T03PC0101_002, 2
++.equ _EV_scr_seq_T03PC0101_003, 3
++.equ _EV_scr_seq_T03PC0101_004, 4
++
++.equ obj_T03PC0101_pcwoman1, 0
++.equ obj_T03PC0101_pcwoman2, 1
++.equ obj_T03PC0101_pcwoman2_2, 2
++.equ obj_T03PC0101_pcwoman2_3, 3
++.equ obj_T03PC0101_gsbabyboy1, 4
++.equ obj_T03PC0101_follower_mon_static_jigglypuff, 5
++.equ obj_T03PC0101_gsmiddleman1, 6
++.equ obj_T03PC0101_gswoman1, 7
++.equ obj_T03PC0101_tuner, 8
++
++.endif //SCR_SEQ_T03PC0101_H_
+diff --git a/data/scr_seq/include/event_T04PC0101.inc b/data/scr_seq/include/event_T04PC0101.inc
+new file mode 100644
+index 000000000..80ddff0a0
+--- /dev/null
++++ b/data/scr_seq/include/event_T04PC0101.inc
+@@ -0,0 +1,16 @@
++.ifndef SCR_SEQ_T04PC0101_H_
++.definelabel SCR_SEQ_T04PC0101_H_, 0
++
++.equ _EV_scr_seq_T04PC0101_000, 0
++.equ _EV_scr_seq_T04PC0101_001, 1
++.equ _EV_scr_seq_T04PC0101_002, 2
++
++.equ obj_T04PC0101_pcwoman1, 0
++.equ obj_T04PC0101_pcwoman2, 1
++.equ obj_T04PC0101_pcwoman2_2, 2
++.equ obj_T04PC0101_pcwoman2_3, 3
++.equ obj_T04PC0101_gsman1, 4
++.equ obj_T04PC0101_gsbigman, 5
++.equ obj_T04PC0101_tuner, 6
++
++.endif //SCR_SEQ_T04PC0101_H_
+diff --git a/data/scr_seq/include/event_T05PC0101.inc b/data/scr_seq/include/event_T05PC0101.inc
+new file mode 100644
+index 000000000..500cef834
+--- /dev/null
++++ b/data/scr_seq/include/event_T05PC0101.inc
+@@ -0,0 +1,18 @@
++.ifndef SCR_SEQ_T05PC0101_H_
++.definelabel SCR_SEQ_T05PC0101_H_, 0
++
++.equ _EV_scr_seq_T05PC0101_000, 0
++.equ _EV_scr_seq_T05PC0101_001, 1
++.equ _EV_scr_seq_T05PC0101_002, 2
++.equ _EV_scr_seq_T05PC0101_003, 3
++
++.equ obj_T05PC0101_pcwoman1, 0
++.equ obj_T05PC0101_pcwoman2, 1
++.equ obj_T05PC0101_pcwoman2_2, 2
++.equ obj_T05PC0101_pcwoman2_3, 3
++.equ obj_T05PC0101_gswoman1, 4
++.equ obj_T05PC0101_gsgentleman, 5
++.equ obj_T05PC0101_gsboy1, 6
++.equ obj_T05PC0101_tuner, 7
++
++.endif //SCR_SEQ_T05PC0101_H_
+diff --git a/data/scr_seq/include/event_T06PC0101.inc b/data/scr_seq/include/event_T06PC0101.inc
+new file mode 100644
+index 000000000..a3fdf9c37
+--- /dev/null
++++ b/data/scr_seq/include/event_T06PC0101.inc
+@@ -0,0 +1,18 @@
++.ifndef SCR_SEQ_T06PC0101_H_
++.definelabel SCR_SEQ_T06PC0101_H_, 0
++
++.equ _EV_scr_seq_T06PC0101_000, 0
++.equ _EV_scr_seq_T06PC0101_001, 1
++.equ _EV_scr_seq_T06PC0101_002, 2
++.equ _EV_scr_seq_T06PC0101_003, 3
++
++.equ obj_T06PC0101_pcwoman1, 0
++.equ obj_T06PC0101_pcwoman2, 1
++.equ obj_T06PC0101_pcwoman2_2, 2
++.equ obj_T06PC0101_pcwoman2_3, 3
++.equ obj_T06PC0101_fishing_2, 4
++.equ obj_T06PC0101_seaman_2, 5
++.equ obj_T06PC0101_gsbabyboy1, 6
++.equ obj_T06PC0101_tuner, 7
++
++.endif //SCR_SEQ_T06PC0101_H_
+diff --git a/data/scr_seq/include/event_T07PC0101.inc b/data/scr_seq/include/event_T07PC0101.inc
+new file mode 100644
+index 000000000..cc710da14
+--- /dev/null
++++ b/data/scr_seq/include/event_T07PC0101.inc
+@@ -0,0 +1,18 @@
++.ifndef SCR_SEQ_T07PC0101_H_
++.definelabel SCR_SEQ_T07PC0101_H_, 0
++
++.equ _EV_scr_seq_T07PC0101_000, 0
++.equ _EV_scr_seq_T07PC0101_001, 1
++.equ _EV_scr_seq_T07PC0101_002, 2
++.equ _EV_scr_seq_T07PC0101_003, 3
++
++.equ obj_T07PC0101_pcwoman1, 0
++.equ obj_T07PC0101_pcwoman2, 1
++.equ obj_T07PC0101_pcwoman2_2, 2
++.equ obj_T07PC0101_pcwoman2_3, 3
++.equ obj_T07PC0101_gsgentleman, 4
++.equ obj_T07PC0101_sunglasses, 5
++.equ obj_T07PC0101_gswoman3, 6
++.equ obj_T07PC0101_tuner, 7
++
++.endif //SCR_SEQ_T07PC0101_H_
+diff --git a/data/scr_seq/include/event_T08PC0101.inc b/data/scr_seq/include/event_T08PC0101.inc
+new file mode 100644
+index 000000000..0a4b77432
+--- /dev/null
++++ b/data/scr_seq/include/event_T08PC0101.inc
+@@ -0,0 +1,18 @@
++.ifndef SCR_SEQ_T08PC0101_H_
++.definelabel SCR_SEQ_T08PC0101_H_, 0
++
++.equ _EV_scr_seq_T08PC0101_000, 0
++.equ _EV_scr_seq_T08PC0101_001, 1
++.equ _EV_scr_seq_T08PC0101_002, 2
++.equ _EV_scr_seq_T08PC0101_003, 3
++
++.equ obj_T08PC0101_pcwoman1, 0
++.equ obj_T08PC0101_pcwoman2, 1
++.equ obj_T08PC0101_pcwoman2_2, 2
++.equ obj_T08PC0101_pcwoman2_3, 3
++.equ obj_T08PC0101_gsman3, 4
++.equ obj_T08PC0101_gswoman3, 5
++.equ obj_T08PC0101_gsgirl1, 6
++.equ obj_T08PC0101_tuner, 7
++
++.endif //SCR_SEQ_T08PC0101_H_
+diff --git a/data/scr_seq/include/event_T09PC0101.inc b/data/scr_seq/include/event_T09PC0101.inc
+new file mode 100644
+index 000000000..320058ee7
+--- /dev/null
++++ b/data/scr_seq/include/event_T09PC0101.inc
+@@ -0,0 +1,16 @@
++.ifndef SCR_SEQ_T09PC0101_H_
++.definelabel SCR_SEQ_T09PC0101_H_, 0
++
++.equ _EV_scr_seq_T09PC0101_000, 0
++.equ _EV_scr_seq_T09PC0101_001, 1
++.equ _EV_scr_seq_T09PC0101_002, 2
++
++.equ obj_T09PC0101_pcwoman1, 0
++.equ obj_T09PC0101_pcwoman2, 1
++.equ obj_T09PC0101_pcwoman2_2, 2
++.equ obj_T09PC0101_pcwoman2_3, 3
++.equ obj_T09PC0101_seaman_2, 4
++.equ obj_T09PC0101_gswoman3, 5
++.equ obj_T09PC0101_tuner, 6
++
++.endif //SCR_SEQ_T09PC0101_H_
+diff --git a/data/scr_seq/include/event_T11PC0101.inc b/data/scr_seq/include/event_T11PC0101.inc
+new file mode 100644
+index 000000000..6aa2e0d45
+--- /dev/null
++++ b/data/scr_seq/include/event_T11PC0101.inc
+@@ -0,0 +1,18 @@
++.ifndef SCR_SEQ_T11PC0101_H_
++.definelabel SCR_SEQ_T11PC0101_H_, 0
++
++.equ _EV_scr_seq_T11PC0101_000, 0
++.equ _EV_scr_seq_T11PC0101_001, 1
++.equ _EV_scr_seq_T11PC0101_002, 2
++.equ _EV_scr_seq_T11PC0101_003, 3
++
++.equ obj_T11PC0101_pcwoman1, 0
++.equ obj_T11PC0101_pcwoman2, 1
++.equ obj_T11PC0101_pcwoman2_2, 2
++.equ obj_T11PC0101_pcwoman2_3, 3
++.equ obj_T11PC0101_gswoman1, 4
++.equ obj_T11PC0101_mount_2, 5
++.equ obj_T11PC0101_gsboy1, 6
++.equ obj_T11PC0101_tuner, 7
++
++.endif //SCR_SEQ_T11PC0101_H_
+diff --git a/data/scr_seq/include/event_T21PC0101.inc b/data/scr_seq/include/event_T21PC0101.inc
+index a8672ea64..789b00b3a 100644
+--- a/data/scr_seq/include/event_T21PC0101.inc
++++ b/data/scr_seq/include/event_T21PC0101.inc
+@@ -20,5 +20,6 @@
+ .equ obj_T21PC0101_pcwoman2_4, 8
+ .equ obj_T21PC0101_pcwoman2_5, 9
+ .equ obj_T21PC0101_reminder, 10
++.equ obj_T21PC0101_tuner, 11
+ 
+ .endif //SCR_SEQ_T21PC0101_H_
+diff --git a/data/scr_seq/include/event_T22PC0101.inc b/data/scr_seq/include/event_T22PC0101.inc
+new file mode 100644
+index 000000000..11229310d
+--- /dev/null
++++ b/data/scr_seq/include/event_T22PC0101.inc
+@@ -0,0 +1,23 @@
++.ifndef SCR_SEQ_T22PC0101_H_
++.definelabel SCR_SEQ_T22PC0101_H_, 0
++
++.equ _EV_scr_seq_T22PC0101_000, 0
++.equ _EV_scr_seq_T22PC0101_001, 1
++.equ _EV_scr_seq_T22PC0101_002, 2
++.equ _EV_scr_seq_T22PC0101_003, 3
++.equ _EV_scr_seq_T22PC0101_004, 4
++.equ _EV_scr_seq_T22PC0101_005, 5
++
++.equ obj_T22PC0101_gsman1, 0
++.equ obj_T22PC0101_gsgentleman, 1
++.equ obj_T22PC0101_gsboy1, 2
++.equ obj_T22PC0101_pcwoman1, 3
++.equ obj_T22PC0101_pcwoman2, 4
++.equ obj_T22PC0101_pcwoman2_2, 5
++.equ obj_T22PC0101_pcwoman2_3, 6
++.equ obj_T22PC0101_pcwoman1_2, 7
++.equ obj_T22PC0101_instructor, 8
++.equ obj_T22PC0101_gsman3, 9
++.equ obj_T22PC0101_tuner, 10
++
++.endif //SCR_SEQ_T22PC0101_H_
+diff --git a/data/scr_seq/include/event_T23PC0101.inc b/data/scr_seq/include/event_T23PC0101.inc
+new file mode 100644
+index 000000000..3469f6c29
+--- /dev/null
++++ b/data/scr_seq/include/event_T23PC0101.inc
+@@ -0,0 +1,18 @@
++.ifndef SCR_SEQ_T23PC0101_H_
++.definelabel SCR_SEQ_T23PC0101_H_, 0
++
++.equ _EV_scr_seq_T23PC0101_000, 0
++.equ _EV_scr_seq_T23PC0101_001, 1
++.equ _EV_scr_seq_T23PC0101_002, 2
++.equ _EV_scr_seq_T23PC0101_003, 3
++
++.equ obj_T23PC0101_middlewoman1_2, 0
++.equ obj_T23PC0101_fishing_2, 1
++.equ obj_T23PC0101_gsgentleman, 2
++.equ obj_T23PC0101_pcwoman2, 3
++.equ obj_T23PC0101_pcwoman2_2, 4
++.equ obj_T23PC0101_pcwoman2_3, 5
++.equ obj_T23PC0101_pcwoman1, 6
++.equ obj_T23PC0101_tuner, 7
++
++.endif //SCR_SEQ_T23PC0101_H_
+diff --git a/data/scr_seq/include/event_T24PC0101.inc b/data/scr_seq/include/event_T24PC0101.inc
+new file mode 100644
+index 000000000..837f46062
+--- /dev/null
++++ b/data/scr_seq/include/event_T24PC0101.inc
+@@ -0,0 +1,18 @@
++.ifndef SCR_SEQ_T24PC0101_H_
++.definelabel SCR_SEQ_T24PC0101_H_, 0
++
++.equ _EV_scr_seq_T24PC0101_000, 0
++.equ _EV_scr_seq_T24PC0101_001, 1
++.equ _EV_scr_seq_T24PC0101_002, 2
++.equ _EV_scr_seq_T24PC0101_003, 3
++
++.equ obj_T24PC0101_pcwoman2, 0
++.equ obj_T24PC0101_pcwoman2_2, 1
++.equ obj_T24PC0101_pcwoman2_3, 2
++.equ obj_T24PC0101_pcwoman1, 3
++.equ obj_T24PC0101_gsman1, 4
++.equ obj_T24PC0101_gsgirl1, 5
++.equ obj_T24PC0101_sunglasses, 6
++.equ obj_T24PC0101_tuner, 7
++
++.endif //SCR_SEQ_T24PC0101_H_
+diff --git a/data/scr_seq/include/event_T25PC0101.inc b/data/scr_seq/include/event_T25PC0101.inc
+new file mode 100644
+index 000000000..73ba38afb
+--- /dev/null
++++ b/data/scr_seq/include/event_T25PC0101.inc
+@@ -0,0 +1,18 @@
++.ifndef SCR_SEQ_T25PC0101_H_
++.definelabel SCR_SEQ_T25PC0101_H_, 0
++
++.equ _EV_scr_seq_T25PC0101_000, 0
++.equ _EV_scr_seq_T25PC0101_001, 1
++.equ _EV_scr_seq_T25PC0101_002, 2
++.equ _EV_scr_seq_T25PC0101_003, 3
++
++.equ obj_T25PC0101_pcwoman1, 0
++.equ obj_T25PC0101_pcwoman2, 1
++.equ obj_T25PC0101_pcwoman2_2, 2
++.equ obj_T25PC0101_pcwoman2_3, 3
++.equ obj_T25PC0101_gsdsboy, 4
++.equ obj_T25PC0101_gsbigman, 5
++.equ obj_T25PC0101_gsbabygirl1, 6
++.equ obj_T25PC0101_tuner, 7
++
++.endif //SCR_SEQ_T25PC0101_H_
+diff --git a/data/scr_seq/include/event_T26PC0101.inc b/data/scr_seq/include/event_T26PC0101.inc
+new file mode 100644
+index 000000000..2db0c48f8
+--- /dev/null
++++ b/data/scr_seq/include/event_T26PC0101.inc
+@@ -0,0 +1,20 @@
++.ifndef SCR_SEQ_T26PC0101_H_
++.definelabel SCR_SEQ_T26PC0101_H_, 0
++
++.equ _EV_scr_seq_T26PC0101_000, 0
++.equ _EV_scr_seq_T26PC0101_001, 1
++.equ _EV_scr_seq_T26PC0101_002, 2
++.equ _EV_scr_seq_T26PC0101_003, 3
++.equ _EV_scr_seq_T26PC0101_004, 4
++
++.equ obj_T26PC0101_pcwoman1, 0
++.equ obj_T26PC0101_pcwoman2, 1
++.equ obj_T26PC0101_pcwoman2_2, 2
++.equ obj_T26PC0101_pcwoman2_3, 3
++.equ obj_T26PC0101_gsbigman, 4
++.equ obj_T26PC0101_fishing_2, 5
++.equ obj_T26PC0101_gswoman1, 6
++.equ obj_T26PC0101_gswoman2, 7
++.equ obj_T26PC0101_tuner, 8
++
++.endif //SCR_SEQ_T26PC0101_H_
+diff --git a/data/scr_seq/include/event_T27PC0101.inc b/data/scr_seq/include/event_T27PC0101.inc
+new file mode 100644
+index 000000000..2af613ebf
+--- /dev/null
++++ b/data/scr_seq/include/event_T27PC0101.inc
+@@ -0,0 +1,20 @@
++.ifndef SCR_SEQ_T27PC0101_H_
++.definelabel SCR_SEQ_T27PC0101_H_, 0
++
++.equ _EV_scr_seq_T27PC0101_000, 0
++.equ _EV_scr_seq_T27PC0101_001, 1
++.equ _EV_scr_seq_T27PC0101_002, 2
++.equ _EV_scr_seq_T27PC0101_003, 3
++.equ _EV_scr_seq_T27PC0101_004, 4
++
++.equ obj_T27PC0101_pcwoman1, 0
++.equ obj_T27PC0101_pcwoman2, 1
++.equ obj_T27PC0101_pcwoman2_2, 2
++.equ obj_T27PC0101_pcwoman2_3, 3
++.equ obj_T27PC0101_masaki, 4
++.equ obj_T27PC0101_gsassistantm, 5
++.equ obj_T27PC0101_gswoman3, 6
++.equ obj_T27PC0101_gsmiddleman1, 7
++.equ obj_T27PC0101_tuner, 8
++
++.endif //SCR_SEQ_T27PC0101_H_
+diff --git a/data/scr_seq/include/event_T28PC0101.inc b/data/scr_seq/include/event_T28PC0101.inc
+new file mode 100644
+index 000000000..590bc252d
+--- /dev/null
++++ b/data/scr_seq/include/event_T28PC0101.inc
+@@ -0,0 +1,18 @@
++.ifndef SCR_SEQ_T28PC0101_H_
++.definelabel SCR_SEQ_T28PC0101_H_, 0
++
++.equ _EV_scr_seq_T28PC0101_000, 0
++.equ _EV_scr_seq_T28PC0101_001, 1
++.equ _EV_scr_seq_T28PC0101_002, 2
++.equ _EV_scr_seq_T28PC0101_003, 3
++
++.equ obj_T28PC0101_gsboy1, 0
++.equ obj_T28PC0101_gswoman3, 1
++.equ obj_T28PC0101_pcwoman1, 2
++.equ obj_T28PC0101_pcwoman2, 3
++.equ obj_T28PC0101_pcwoman2_2, 4
++.equ obj_T28PC0101_pcwoman2_3, 5
++.equ obj_T28PC0101_gsmiddleman1, 6
++.equ obj_T28PC0101_tuner, 7
++
++.endif //SCR_SEQ_T28PC0101_H_
+diff --git a/data/scr_seq/include/event_T30PC0101.inc b/data/scr_seq/include/event_T30PC0101.inc
+new file mode 100644
+index 000000000..c0f9184a7
+--- /dev/null
++++ b/data/scr_seq/include/event_T30PC0101.inc
+@@ -0,0 +1,18 @@
++.ifndef SCR_SEQ_T30PC0101_H_
++.definelabel SCR_SEQ_T30PC0101_H_, 0
++
++.equ _EV_scr_seq_T30PC0101_000, 0
++.equ _EV_scr_seq_T30PC0101_001, 1
++.equ _EV_scr_seq_T30PC0101_002, 2
++.equ _EV_scr_seq_T30PC0101_003, 3
++
++.equ obj_T30PC0101_gsgentleman, 0
++.equ obj_T30PC0101_gsbabygirl1, 1
++.equ obj_T30PC0101_gsman3, 2
++.equ obj_T30PC0101_pcwoman1, 3
++.equ obj_T30PC0101_pcwoman2, 4
++.equ obj_T30PC0101_pcwoman2_2, 5
++.equ obj_T30PC0101_pcwoman2_3, 6
++.equ obj_T30PC0101_tuner, 7
++
++.endif //SCR_SEQ_T30PC0101_H_
+diff --git a/data/scr_seq/include/event_T31PC0101.inc b/data/scr_seq/include/event_T31PC0101.inc
+new file mode 100644
+index 000000000..064983e98
+--- /dev/null
++++ b/data/scr_seq/include/event_T31PC0101.inc
+@@ -0,0 +1,13 @@
++.ifndef SCR_SEQ_T31PC0101_H_
++.definelabel SCR_SEQ_T31PC0101_H_, 0
++
++.equ _EV_scr_seq_T31PC0101_000, 0
++.equ _EV_scr_seq_T31PC0101_001, 1
++
++.equ obj_T31PC0101_pcwoman1, 0
++.equ obj_T31PC0101_pcwoman2, 1
++.equ obj_T31PC0101_pcwoman2_2, 2
++.equ obj_T31PC0101_pcwoman2_3, 3
++.equ obj_T31PC0101_tuner, 4
++
++.endif //SCR_SEQ_T31PC0101_H_
+diff --git a/data/scr_seq/scr_seq_00003_commonscript.s b/data/scr_seq/scr_seq_00003_commonscript.s
+index 3c8d5f1d7..0b882b396 100644
+--- a/data/scr_seq/scr_seq_00003_commonscript.s
++++ b/data/scr_seq/scr_seq_00003_commonscript.s
+@@ -99,6 +99,7 @@ scrdef scr_seq_0003_070
+ scrdef scr_seq_0003_071
+ scrdef scr_seq_0003_072_repels
+ scrdef scr_seq_0003_073_autobattle_testing
++scrdef scr_seq_0003_074_tuner
+ scrdef_end
+ 
+ scr_seq_0003_002:
+@@ -1753,3 +1754,190 @@ scr_seq_0003_073_autobattle_testing:
+     //WildBattleSp 785 | (1 << 11), 50, 0
+     releaseall
+     end
++
++// the stat tuner (tools/hack/ev_iv_tuner.py): move earned EVs between stats, set IVs
++scr_seq_0003_074_tuner:
++	play_se SEQ_SE_DP_SELECT
++	lockall
++	faceplayer
++	npc_msg 121
++_tn_pick:
++	npc_msg 122
++	closemsg
++	fade_screen 6, 1, 0, RGB_BLACK
++	wait_fade
++	party_select_ui
++	get_party_selection VAR_SPECIAL_x8005
++	restore_overworld
++	fade_screen 6, 1, 1, RGB_BLACK
++	wait_fade
++	compare VAR_SPECIAL_x8005, 255
++	goto_if_eq _tn_bye
++	get_partymon_species VAR_SPECIAL_x8005, VAR_SPECIAL_RESULT
++	compare VAR_SPECIAL_RESULT, 0
++	goto_if_eq _tn_egg
++_tn_main:
++	bufferpartymonnick 0, VAR_SPECIAL_x8005
++	npc_msg 124
++	touchscreen_menu_hide
++	menu_init 1, 1, 0, 1, VAR_SPECIAL_x8004
++	menu_item_add 125, 255, 0
++	menu_item_add 126, 255, 1
++	menu_item_add 127, 255, 2
++	menu_item_add 128, 255, 3
++	menu_exec
++	touchscreen_menu_show
++	compare VAR_SPECIAL_x8004, 0
++	goto_if_eq _tn_ev
++	compare VAR_SPECIAL_x8004, 1
++	goto_if_eq _tn_iv
++	compare VAR_SPECIAL_x8004, 2
++	goto_if_eq _tn_pick
++	goto _tn_bye
++
++_tn_ev:
++	tune_stats 0, VAR_SPECIAL_x8005, 0, 0, 0, VAR_SPECIAL_x8003
++	buffer_int 0, VAR_SPECIAL_x8003
++	tune_stats 0, VAR_SPECIAL_x8005, 1, 0, 0, VAR_SPECIAL_x8003
++	buffer_int 1, VAR_SPECIAL_x8003
++	tune_stats 0, VAR_SPECIAL_x8005, 2, 0, 0, VAR_SPECIAL_x8003
++	buffer_int 2, VAR_SPECIAL_x8003
++	tune_stats 0, VAR_SPECIAL_x8005, 3, 0, 0, VAR_SPECIAL_x8003
++	buffer_int 3, VAR_SPECIAL_x8003
++	tune_stats 0, VAR_SPECIAL_x8005, 4, 0, 0, VAR_SPECIAL_x8003
++	buffer_int 4, VAR_SPECIAL_x8003
++	tune_stats 0, VAR_SPECIAL_x8005, 5, 0, 0, VAR_SPECIAL_x8003
++	buffer_int 5, VAR_SPECIAL_x8003
++	npc_msg 129
++	touchscreen_menu_hide
++	menu_init 1, 1, 0, 1, VAR_SPECIAL_x8006
++	menu_item_add 131, 255, 0
++	menu_item_add 132, 255, 1
++	menu_item_add 133, 255, 2
++	menu_item_add 135, 255, 4
++	menu_item_add 136, 255, 5
++	menu_item_add 134, 255, 3
++	menu_item_add 150, 255, 7
++	menu_exec
++	touchscreen_menu_show
++	compare VAR_SPECIAL_x8006, 6
++	goto_if_ge _tn_main
++	touchscreen_menu_hide
++	menu_init 1, 1, 0, 1, VAR_SPECIAL_x8007
++	menu_item_add 137, 255, 0
++	menu_item_add 138, 255, 1
++	menu_item_add 139, 255, 2
++	menu_item_add 141, 255, 4
++	menu_item_add 142, 255, 5
++	menu_item_add 140, 255, 3
++	menu_item_add 150, 255, 7
++	menu_exec
++	touchscreen_menu_show
++	compare VAR_SPECIAL_x8007, 6
++	goto_if_ge _tn_ev
++	touchscreen_menu_hide
++	menu_init 1, 1, 0, 1, VAR_SPECIAL_x8004
++	menu_item_add 151, 255, 1
++	menu_item_add 152, 255, 4
++	menu_item_add 153, 255, 10
++	menu_item_add 154, 255, 32
++	menu_item_add 155, 255, 999
++	menu_item_add 150, 255, 1000
++	menu_exec
++	touchscreen_menu_show
++	compare VAR_SPECIAL_x8004, 999
++	goto_if_gt _tn_ev
++	tune_stats 2, VAR_SPECIAL_x8005, VAR_SPECIAL_x8006, VAR_SPECIAL_x8007, VAR_SPECIAL_x8004, VAR_SPECIAL_x8003
++	compare VAR_SPECIAL_x8003, 0
++	goto_if_eq _tn_none
++	play_se SEQ_SE_DP_SELECT
++	goto _tn_ev
++
++_tn_none:
++	npc_msg 162
++	goto _tn_ev
++
++_tn_iv:
++	tune_stats 1, VAR_SPECIAL_x8005, 0, 0, 0, VAR_SPECIAL_x8003
++	buffer_int 0, VAR_SPECIAL_x8003
++	tune_stats 1, VAR_SPECIAL_x8005, 1, 0, 0, VAR_SPECIAL_x8003
++	buffer_int 1, VAR_SPECIAL_x8003
++	tune_stats 1, VAR_SPECIAL_x8005, 2, 0, 0, VAR_SPECIAL_x8003
++	buffer_int 2, VAR_SPECIAL_x8003
++	tune_stats 1, VAR_SPECIAL_x8005, 3, 0, 0, VAR_SPECIAL_x8003
++	buffer_int 3, VAR_SPECIAL_x8003
++	tune_stats 1, VAR_SPECIAL_x8005, 4, 0, 0, VAR_SPECIAL_x8003
++	buffer_int 4, VAR_SPECIAL_x8003
++	tune_stats 1, VAR_SPECIAL_x8005, 5, 0, 0, VAR_SPECIAL_x8003
++	buffer_int 5, VAR_SPECIAL_x8003
++	npc_msg 130
++	touchscreen_menu_hide
++	menu_init 1, 1, 0, 1, VAR_SPECIAL_x8006
++	menu_item_add 143, 255, 0
++	menu_item_add 144, 255, 1
++	menu_item_add 145, 255, 2
++	menu_item_add 147, 255, 4
++	menu_item_add 148, 255, 5
++	menu_item_add 146, 255, 3
++	menu_item_add 149, 255, 6
++	menu_item_add 150, 255, 7
++	menu_exec
++	touchscreen_menu_show
++	compare VAR_SPECIAL_x8006, 6
++	goto_if_gt _tn_main
++	touchscreen_menu_hide
++	menu_init 1, 1, 0, 1, VAR_SPECIAL_x8004
++	menu_item_add 156, 255, 0
++	menu_item_add 157, 255, 1
++	menu_item_add 158, 255, 2
++	menu_item_add 159, 255, 3
++	menu_item_add 160, 255, 4
++	menu_item_add 161, 255, 5
++	menu_item_add 150, 255, 6
++	menu_exec
++	touchscreen_menu_show
++	compare VAR_SPECIAL_x8004, 0
++	goto_if_eq _tn_iv31
++	compare VAR_SPECIAL_x8004, 1
++	goto_if_eq _tn_iv0
++	compare VAR_SPECIAL_x8004, 2
++	goto_if_eq _tn_up1
++	compare VAR_SPECIAL_x8004, 3
++	goto_if_eq _tn_down1
++	compare VAR_SPECIAL_x8004, 4
++	goto_if_eq _tn_up5
++	compare VAR_SPECIAL_x8004, 5
++	goto_if_eq _tn_down5
++	goto _tn_iv
++
++_tn_iv31:
++	tune_stats 3, VAR_SPECIAL_x8005, VAR_SPECIAL_x8006, 0, 31, VAR_SPECIAL_x8003
++	goto _tn_iv_done
++_tn_iv0:
++	tune_stats 3, VAR_SPECIAL_x8005, VAR_SPECIAL_x8006, 0, 0, VAR_SPECIAL_x8003
++	goto _tn_iv_done
++_tn_up1:
++	tune_stats 4, VAR_SPECIAL_x8005, VAR_SPECIAL_x8006, 0, 1, VAR_SPECIAL_x8003
++	goto _tn_iv_done
++_tn_down1:
++	tune_stats 5, VAR_SPECIAL_x8005, VAR_SPECIAL_x8006, 0, 1, VAR_SPECIAL_x8003
++	goto _tn_iv_done
++_tn_up5:
++	tune_stats 4, VAR_SPECIAL_x8005, VAR_SPECIAL_x8006, 0, 5, VAR_SPECIAL_x8003
++	goto _tn_iv_done
++_tn_down5:
++	tune_stats 5, VAR_SPECIAL_x8005, VAR_SPECIAL_x8006, 0, 5, VAR_SPECIAL_x8003
++_tn_iv_done:
++	play_se SEQ_SE_DP_SELECT
++	goto _tn_iv
++
++_tn_egg:
++	npc_msg 123
++	goto _tn_bye_now
++_tn_bye:
++	npc_msg 163
++_tn_bye_now:
++	wait_button_or_walk_away
++	closemsg
++	releaseall
++	end
+diff --git a/data/text/040.txt b/data/text/040.txt
+index 0756359bc..eb15156c2 100644
+--- a/data/text/040.txt
++++ b/data/text/040.txt
+@@ -119,3 +119,46 @@ NOT TELLING
+ The repellent’s effect wore off!\nWould you like to use another one?
+ You used the {STRVAR_1 8, 1, 0}.
+ Begin auto-battle.
++I tune Pokémon! I can move the EVs\na Pokémon has earned between its\fstats, and set its IVs as you like.\rIt’s free, so come by before any\nbig battle!\r
++Which Pokémon should I tune?\r
++An Egg? Let it hatch first!\r
++What should I do for\n{STRVAR_1 0, 0, 0}?
++Move EVs
++Set IVs
++Another Pokémon
++That’s all
++EVs HP {STRVAR_1 51, 0, 0} Atk {STRVAR_1 51, 1, 0} Def {STRVAR_1 51, 2, 0}\nSpA {STRVAR_1 51, 4, 0} SpD {STRVAR_1 51, 5, 0} Spe {STRVAR_1 51, 3, 0}
++IVs HP {STRVAR_1 51, 0, 0} Atk {STRVAR_1 51, 1, 0} Def {STRVAR_1 51, 2, 0}\nSpA {STRVAR_1 51, 4, 0} SpD {STRVAR_1 51, 5, 0} Spe {STRVAR_1 51, 3, 0}
++From HP
++From Attack
++From Defense
++From Speed
++From Sp. Atk
++From Sp. Def
++To HP
++To Attack
++To Defense
++To Speed
++To Sp. Atk
++To Sp. Def
++HP
++Attack
++Defense
++Speed
++Sp. Atk
++Sp. Def
++Every stat
++Back
++Move 1
++Move 4
++Move 10
++Move 32
++Move all
++Set to 31
++Set to 0
++Up 1
++Down 1
++Up 5
++Down 5
++No EVs can move that way.\nPick another stat.\r
++Come back any time!
+diff --git a/src/script_new_cmds.c b/src/script_new_cmds.c
+index d4b598331..83e27e9eb 100644
+--- a/src/script_new_cmds.c
++++ b/src/script_new_cmds.c
+@@ -4,11 +4,96 @@
+ #include "../include/roamer.h"
+ #include "../include/script.h"
+ #include "../include/types.h"
++#include "../include/pokemon.h"
++#include "../include/save.h"
+ 
+ #define SCRIPT_NEW_CMD_REPEL_USE 0
++#define SCRIPT_NEW_CMD_TUNE_STATS 1   // tools/hack/ev_iv_tuner.py
+ 
+ #define SCRIPT_NEW_CMD_MAX 256
+ 
++/**
++ *  @brief tune_stats OP, SLOT, A, B, AMOUNT, RESULT (tools/hack/ev_iv_tuner.py), on the party Pokemon in SLOT,
++ *         stats in the game's order (HP, Attack, Defense, Speed, Sp. Atk, Sp. Def):
++ *         0: RESULT = EV A;  1: RESULT = IV A;
++ *         2: move up to AMOUNT EVs from stat A to stat B, never past 252 in B; RESULT = how many moved;
++ *         3: set IV A to AMOUNT;  4: raise IV A by AMOUNT;  5: lower IV A by AMOUNT
++ *            (A 6 = all six; IVs stay within 0-31; RESULT = the last IV set)
++ */
++static void ScriptNewCmd_TuneStats(SCRIPTCONTEXT *ctx)
++{
++    u16 op = ScriptReadHalfword(ctx);
++    u16 slot = ScriptGetVar(ctx);
++    u16 a = ScriptGetVar(ctx);
++    u16 b = ScriptGetVar(ctx);
++    u16 amount = ScriptGetVar(ctx);
++    u16 *result = ScriptGetVarPointer(ctx);
++    struct Party *party = SaveData_GetPlayerPartyPtr(ctx->fsys->savedata);
++    struct PartyPokemon *mon;
++    u32 from, to, n, i, iv;
++
++    *result = 0;
++    if (slot >= party->count) {
++        return;
++    }
++    mon = Party_GetMonByIndex(party, slot);
++    switch (op) {
++    case 0:
++    case 1:
++        if (a < 6) {
++            *result = GetMonData(mon, (op == 0 ? MON_DATA_HP_EV : MON_DATA_HP_IV) + a, NULL);
++        }
++        break;
++    case 2:
++        if (a >= 6 || b >= 6 || a == b) {
++            break;
++        }
++        from = GetMonData(mon, MON_DATA_HP_EV + a, NULL);
++        to = GetMonData(mon, MON_DATA_HP_EV + b, NULL);
++        n = amount;
++        if (n > from) {
++            n = from;
++        }
++        if (to >= 252) {
++            n = 0;
++        } else if (n > 252 - to) {
++            n = 252 - to;
++        }
++        if (n) {
++            from -= n;
++            to += n;
++            SetMonData(mon, MON_DATA_HP_EV + a, &from);
++            SetMonData(mon, MON_DATA_HP_EV + b, &to);
++            RecalcPartyPokemonStats(mon);
++        }
++        *result = n;
++        break;
++    case 3:
++    case 4:
++    case 5:
++        for (i = 0; i < 6; i++) {
++            if (a != 6 && a != i) {
++                continue;
++            }
++            iv = GetMonData(mon, MON_DATA_HP_IV + i, NULL);
++            if (op == 3) {
++                iv = amount;
++            } else if (op == 4) {
++                iv += amount;
++            } else {
++                iv = iv > amount ? iv - amount : 0;
++            }
++            if (iv > 31) {
++                iv = 31;
++            }
++            SetMonData(mon, MON_DATA_HP_IV + i, &iv);
++            *result = iv;
++        }
++        RecalcPartyPokemonStats(mon);
++        break;
++    }
++}
++
+ BOOL Script_RunNewCmd(SCRIPTCONTEXT *ctx)
+ {
+     u8 sw = ScriptReadByte(ctx);
+@@ -23,6 +108,10 @@ BOOL Script_RunNewCmd(SCRIPTCONTEXT *ctx)
+ #endif
+         break;
+ 
++    case SCRIPT_NEW_CMD_TUNE_STATS:
++        ScriptNewCmd_TuneStats(ctx);
++        break;
++
+     default:
+         break;
+     }
+diff --git a/tools/hack/ev_iv_tuner.py b/tools/hack/ev_iv_tuner.py
+new file mode 100644
+index 000000000..b4173d48b
+--- /dev/null
++++ b/tools/hack/ev_iv_tuner.py
+@@ -0,0 +1,408 @@
++#!/usr/bin/env python3
++"""The stat tuner: a man in every Pokemon Center moves a Pokemon's earned EVs between its stats and sets its IVs.
++
++Talk to him, choose a Pokemon, then:
++- Move EVs: the six EVs are shown; pick the stat to take from, the stat to give to, and how many (1, 4, 10, 32
++  or all). The Pokemon's total never changes, so it never passes 510, and no stat passes 252. The menu comes
++  back with the new numbers, so EVs can be moved point by point.
++- Set IVs: the six IVs are shown; pick a stat, or every stat, then 31, 0, up or down by 1, or up or down by 5.
++Free, as often as the player likes, from the first Pokemon Center on. EVs are still earned in battle (and with
++the Power items); this only takes away the grind of earning them in the right stats.
++
++The script is a common script (scr_seq_00003_commonscript.s, script 2074, text archive 040) so every center
++uses the one copy. Its object stands at (1, 10), by the left end of the counter, facing right, or at (15, 11)
++facing left where (1, 10) is taken (Cherrygrove has the Move Reminder there, Violet a man). The new script
++command is hg-engine's command 208 (RunNewCommand) number 1:
++    tune_stats OP, SLOT, A, B, AMOUNT, RESULT
++with OP 0: RESULT = EV of stat A; 1: RESULT = IV of stat A; 2: move up to AMOUNT EVs from stat A to stat B,
++RESULT = how many moved; 3: set IV A to AMOUNT; 4: raise IV A by AMOUNT; 5: lower IV A by AMOUNT (A 6 = every
++stat for 3-5; IVs stay within 0-31). Stats are in the game's order: HP, Attack, Defense, Speed, Sp. Atk, Sp. Def.
++
++It needs the vanilla dump of the Pokemon Centers (make dump_scripts, as for hyper_training.py):
++    python3 tools/hack/ev_iv_tuner.py /path/to/dumped/hg-engine
++"""
++import glob
++import json
++import os
++import sys
++
++COMMON = "data/scr_seq/scr_seq_00003_commonscript.s"
++TEXT = "data/text/040.txt"
++STD = "asm/include/std_scripts.inc"
++MACROS = "asm/include/scriptmacros.inc"
++NEW_CMDS = "src/script_new_cmds.c"
++SCRIPT_ID = 2074                  # common script 74
++SPOTS = [((1, 10), 3, (2, 10)), ((15, 11), 2, (14, 11))]     # (where, facing, where he's talked to from)
++SPRITE = "SPRITE_DOCTOR"
++
++STATS = ["HP", "Attack", "Defense", "Speed", "Sp. Atk", "Sp. Def"]     # the game's order
++ORDER = [0, 1, 2, 4, 5, 3]         # the menus list Sp. Atk and Sp. Def before Speed, as the summary screen does
++
++MESSAGES = [
++    ("intro", r"I tune Pokémon! I can move the EVs\na Pokémon has earned between its\fstats, and set its IVs as you like.\rIt’s free, so come by before any\nbig battle!\r"),
++    ("which", r"Which Pokémon should I tune?\r"),
++    ("egg", r"An Egg? Let it hatch first!\r"),
++    ("what", r"What should I do for\n{STRVAR_1 0, 0, 0}?"),
++    ("m_ev", r"Move EVs"),
++    ("m_iv", r"Set IVs"),
++    ("m_other", r"Another Pokémon"),
++    ("m_done", r"That’s all"),
++    ("evs", r"EVs HP {STRVAR_1 51, 0, 0} Atk {STRVAR_1 51, 1, 0} Def {STRVAR_1 51, 2, 0}\nSpA {STRVAR_1 51, 4, 0} SpD {STRVAR_1 51, 5, 0} Spe {STRVAR_1 51, 3, 0}"),
++    ("ivs", r"IVs HP {STRVAR_1 51, 0, 0} Atk {STRVAR_1 51, 1, 0} Def {STRVAR_1 51, 2, 0}\nSpA {STRVAR_1 51, 4, 0} SpD {STRVAR_1 51, 5, 0} Spe {STRVAR_1 51, 3, 0}"),
++] + [("from%d" % i, "From " + s) for i, s in enumerate(STATS)] \
++  + [("to%d" % i, "To " + s) for i, s in enumerate(STATS)] \
++  + [("iv%d" % i, s) for i, s in enumerate(STATS)] + [
++    ("iv_all", r"Every stat"),
++    ("back", r"Back"),
++    ("n1", r"Move 1"),
++    ("n4", r"Move 4"),
++    ("n10", r"Move 10"),
++    ("n32", r"Move 32"),
++    ("nall", r"Move all"),
++    ("s31", r"Set to 31"),
++    ("s0", r"Set to 0"),
++    ("up1", r"Up 1"),
++    ("down1", r"Down 1"),
++    ("up5", r"Up 5"),
++    ("down5", r"Down 5"),
++    ("none", r"No EVs can move that way.\nPick another stat.\r"),
++    ("bye", r"Come back any time!"),
++]
++
++
++def menu(var, items, x=1):
++    """A menu of (message key, value) pairs into var."""
++    out = ["\ttouchscreen_menu_hide", "\tmenu_init %d, 1, 0, 1, %s" % (x, var)]
++    out += ["\tmenu_item_add {%s}, 255, %d" % (k, v) for k, v in items]
++    out += ["\tmenu_exec", "\ttouchscreen_menu_show"]
++    return "\n".join(out)
++
++
++def show(kind):
++    """Read the six EVs (op 0) or IVs (op 1) of the Pokemon in x8005 into buffers 0-5 and print them."""
++    op = 0 if kind == "evs" else 1
++    out = []
++    for i in range(6):
++        out.append("\ttune_stats %d, VAR_SPECIAL_x8005, %d, 0, 0, VAR_SPECIAL_x8003" % (op, i))
++        out.append("\tbuffer_int %d, VAR_SPECIAL_x8003" % i)
++    out.append("\tnpc_msg {%s}" % kind)
++    return "\n".join(out)
++
++
++BACK = 6
++SCRIPT = """
++// the stat tuner (tools/hack/ev_iv_tuner.py): move earned EVs between stats, set IVs
++scr_seq_0003_074_tuner:
++\tplay_se SEQ_SE_DP_SELECT
++\tlockall
++\tfaceplayer
++\tnpc_msg {intro}
++_tn_pick:
++\tnpc_msg {which}
++\tclosemsg
++\tfade_screen 6, 1, 0, RGB_BLACK
++\twait_fade
++\tparty_select_ui
++\tget_party_selection VAR_SPECIAL_x8005
++\trestore_overworld
++\tfade_screen 6, 1, 1, RGB_BLACK
++\twait_fade
++\tcompare VAR_SPECIAL_x8005, 255
++\tgoto_if_eq _tn_bye
++\tget_partymon_species VAR_SPECIAL_x8005, VAR_SPECIAL_RESULT
++\tcompare VAR_SPECIAL_RESULT, 0
++\tgoto_if_eq _tn_egg
++_tn_main:
++\tbufferpartymonnick 0, VAR_SPECIAL_x8005
++\tnpc_msg {what}
++MAIN_MENU
++\tcompare VAR_SPECIAL_x8004, 0
++\tgoto_if_eq _tn_ev
++\tcompare VAR_SPECIAL_x8004, 1
++\tgoto_if_eq _tn_iv
++\tcompare VAR_SPECIAL_x8004, 2
++\tgoto_if_eq _tn_pick
++\tgoto _tn_bye
++
++_tn_ev:
++SHOW_EVS
++FROM_MENU
++\tcompare VAR_SPECIAL_x8006, 6
++\tgoto_if_ge _tn_main
++TO_MENU
++\tcompare VAR_SPECIAL_x8007, 6
++\tgoto_if_ge _tn_ev
++AMOUNT_MENU
++\tcompare VAR_SPECIAL_x8004, 999
++\tgoto_if_gt _tn_ev
++\ttune_stats 2, VAR_SPECIAL_x8005, VAR_SPECIAL_x8006, VAR_SPECIAL_x8007, VAR_SPECIAL_x8004, VAR_SPECIAL_x8003
++\tcompare VAR_SPECIAL_x8003, 0
++\tgoto_if_eq _tn_none
++\tplay_se SEQ_SE_DP_SELECT
++\tgoto _tn_ev
++
++_tn_none:
++\tnpc_msg {none}
++\tgoto _tn_ev
++
++_tn_iv:
++SHOW_IVS
++IV_MENU
++\tcompare VAR_SPECIAL_x8006, 6
++\tgoto_if_gt _tn_main
++SET_MENU
++\tcompare VAR_SPECIAL_x8004, 0
++\tgoto_if_eq _tn_iv31
++\tcompare VAR_SPECIAL_x8004, 1
++\tgoto_if_eq _tn_iv0
++\tcompare VAR_SPECIAL_x8004, 2
++\tgoto_if_eq _tn_up1
++\tcompare VAR_SPECIAL_x8004, 3
++\tgoto_if_eq _tn_down1
++\tcompare VAR_SPECIAL_x8004, 4
++\tgoto_if_eq _tn_up5
++\tcompare VAR_SPECIAL_x8004, 5
++\tgoto_if_eq _tn_down5
++\tgoto _tn_iv
++
++_tn_iv31:
++\ttune_stats 3, VAR_SPECIAL_x8005, VAR_SPECIAL_x8006, 0, 31, VAR_SPECIAL_x8003
++\tgoto _tn_iv_done
++_tn_iv0:
++\ttune_stats 3, VAR_SPECIAL_x8005, VAR_SPECIAL_x8006, 0, 0, VAR_SPECIAL_x8003
++\tgoto _tn_iv_done
++_tn_up1:
++\ttune_stats 4, VAR_SPECIAL_x8005, VAR_SPECIAL_x8006, 0, 1, VAR_SPECIAL_x8003
++\tgoto _tn_iv_done
++_tn_down1:
++\ttune_stats 5, VAR_SPECIAL_x8005, VAR_SPECIAL_x8006, 0, 1, VAR_SPECIAL_x8003
++\tgoto _tn_iv_done
++_tn_up5:
++\ttune_stats 4, VAR_SPECIAL_x8005, VAR_SPECIAL_x8006, 0, 5, VAR_SPECIAL_x8003
++\tgoto _tn_iv_done
++_tn_down5:
++\ttune_stats 5, VAR_SPECIAL_x8005, VAR_SPECIAL_x8006, 0, 5, VAR_SPECIAL_x8003
++_tn_iv_done:
++\tplay_se SEQ_SE_DP_SELECT
++\tgoto _tn_iv
++
++_tn_egg:
++\tnpc_msg {egg}
++\tgoto _tn_bye_now
++_tn_bye:
++\tnpc_msg {bye}
++_tn_bye_now:
++\twait_button_or_walk_away
++\tclosemsg
++\treleaseall
++\tend
++"""
++
++MACRO = """
++// the stat tuner (tools/hack/ev_iv_tuner.py): see ScriptNewCmd_TuneStats in src/script_new_cmds.c
++.equ NEW_COMMAND_TUNE_STATS, 1
++
++.macro tune_stats,op,slot,a,b,amount,result
++RunNewCommand NEW_COMMAND_TUNE_STATS, 0
++.hword \\op
++.hword \\slot
++.hword \\a
++.hword \\b
++.hword \\amount
++.hword \\result
++.endm
++"""
++
++C_DEFINE = "#define SCRIPT_NEW_CMD_TUNE_STATS 1   // tools/hack/ev_iv_tuner.py\n"
++C_CASE = """    case SCRIPT_NEW_CMD_TUNE_STATS:
++        ScriptNewCmd_TuneStats(ctx);
++        break;
++
++"""
++C_FUNC = '''
++/**
++ *  @brief tune_stats OP, SLOT, A, B, AMOUNT, RESULT (tools/hack/ev_iv_tuner.py), on the party Pokemon in SLOT,
++ *         stats in the game's order (HP, Attack, Defense, Speed, Sp. Atk, Sp. Def):
++ *         0: RESULT = EV A;  1: RESULT = IV A;
++ *         2: move up to AMOUNT EVs from stat A to stat B, never past 252 in B; RESULT = how many moved;
++ *         3: set IV A to AMOUNT;  4: raise IV A by AMOUNT;  5: lower IV A by AMOUNT
++ *            (A 6 = all six; IVs stay within 0-31; RESULT = the last IV set)
++ */
++static void ScriptNewCmd_TuneStats(SCRIPTCONTEXT *ctx)
++{
++    u16 op = ScriptReadHalfword(ctx);
++    u16 slot = ScriptGetVar(ctx);
++    u16 a = ScriptGetVar(ctx);
++    u16 b = ScriptGetVar(ctx);
++    u16 amount = ScriptGetVar(ctx);
++    u16 *result = ScriptGetVarPointer(ctx);
++    struct Party *party = SaveData_GetPlayerPartyPtr(ctx->fsys->savedata);
++    struct PartyPokemon *mon;
++    u32 from, to, n, i, iv;
++
++    *result = 0;
++    if (slot >= party->count) {
++        return;
++    }
++    mon = Party_GetMonByIndex(party, slot);
++    switch (op) {
++    case 0:
++    case 1:
++        if (a < 6) {
++            *result = GetMonData(mon, (op == 0 ? MON_DATA_HP_EV : MON_DATA_HP_IV) + a, NULL);
++        }
++        break;
++    case 2:
++        if (a >= 6 || b >= 6 || a == b) {
++            break;
++        }
++        from = GetMonData(mon, MON_DATA_HP_EV + a, NULL);
++        to = GetMonData(mon, MON_DATA_HP_EV + b, NULL);
++        n = amount;
++        if (n > from) {
++            n = from;
++        }
++        if (to >= 252) {
++            n = 0;
++        } else if (n > 252 - to) {
++            n = 252 - to;
++        }
++        if (n) {
++            from -= n;
++            to += n;
++            SetMonData(mon, MON_DATA_HP_EV + a, &from);
++            SetMonData(mon, MON_DATA_HP_EV + b, &to);
++            RecalcPartyPokemonStats(mon);
++        }
++        *result = n;
++        break;
++    case 3:
++    case 4:
++    case 5:
++        for (i = 0; i < 6; i++) {
++            if (a != 6 && a != i) {
++                continue;
++            }
++            iv = GetMonData(mon, MON_DATA_HP_IV + i, NULL);
++            if (op == 3) {
++                iv = amount;
++            } else if (op == 4) {
++                iv += amount;
++            } else {
++                iv = iv > amount ? iv - amount : 0;
++            }
++            if (iv > 31) {
++                iv = 31;
++            }
++            SetMonData(mon, MON_DATA_HP_IV + i, &iv);
++            *result = iv;
++        }
++        RecalcPartyPokemonStats(mon);
++        break;
++    }
++}
++
++'''
++C_INCLUDES = '#include "../include/pokemon.h"\n#include "../include/save.h"\n'
++
++
++def read_lines(text):
++    lines = text.split("\r\n")
++    if lines[-1] == "":
++        lines.pop()
++    return lines
++
++
++def edit(path, old, new):
++    text = open(path, encoding="utf-8", newline="").read()
++    if text.count(old) != 1:
++        sys.exit("expected one of this in %s: %r" % (path, old[:70]))
++    open(path, "w", encoding="utf-8", newline="").write(text.replace(old, new))
++
++
++def free(events, spot):
++    """Whether spot and the tile he's talked to from are clear of objects and warps."""
++    taken = {(o["x"], o["z"]) for o in events["object_events"]} | {(w["x"], w["z"]) for w in events["warp_events"]}
++    return spot[0] not in taken and spot[2] not in taken
++
++
++def main():
++    dump = sys.argv[1]
++
++    def source(path):
++        """The tree's copy if an earlier patch changed it, else the dump's."""
++        return path if os.path.exists(path) else os.path.join(dump, path)
++
++    # the messages, after the common script's own
++    text = read_lines(open(TEXT, encoding="utf-8", newline="").read())
++    first = len(text)
++    text += [m for _, m in MESSAGES]
++    open(TEXT, "w", encoding="utf-8", newline="").write("\r\n".join(text) + "\r\n")
++    nums = {k: first + i for i, (k, _) in enumerate(MESSAGES)}
++
++    stats = lambda prefix: [("%s%d" % (prefix, j), j) for j in ORDER] + [("back", 7)]
++    body = SCRIPT
++    body = body.replace("MAIN_MENU", menu("VAR_SPECIAL_x8004", [("m_ev", 0), ("m_iv", 1), ("m_other", 2), ("m_done", 3)]))
++    body = body.replace("SHOW_EVS", show("evs")).replace("SHOW_IVS", show("ivs"))
++    body = body.replace("FROM_MENU", menu("VAR_SPECIAL_x8006", stats("from")))
++    body = body.replace("TO_MENU", menu("VAR_SPECIAL_x8007", stats("to")))
++    body = body.replace("AMOUNT_MENU", menu("VAR_SPECIAL_x8004", [("n1", 1), ("n4", 4), ("n10", 10), ("n32", 32),
++                                                                  ("nall", 999), ("back", 1000)]))
++    body = body.replace("IV_MENU", menu("VAR_SPECIAL_x8006", [("iv%d" % j, j) for j in ORDER] + [("iv_all", 6), ("back", 7)]))
++    body = body.replace("SET_MENU", menu("VAR_SPECIAL_x8004", [("s31", 0), ("s0", 1), ("up1", 2), ("down1", 3),
++                                                               ("up5", 4), ("down5", 5), ("back", 6)]))
++    body = body.format(**nums)
++    edit(COMMON, "scrdef scr_seq_0003_073_autobattle_testing\nscrdef_end",
++         "scrdef scr_seq_0003_073_autobattle_testing\nscrdef scr_seq_0003_074_tuner\nscrdef_end")
++    common = open(COMMON, encoding="utf-8", newline="").read()
++    open(COMMON, "w", encoding="utf-8", newline="").write(common.rstrip("\n") + "\n" + body)
++
++    edit(STD, ".equ std_apricorn_tree, 2800\n",
++         ".equ std_ev_iv_tuner, %d   // tools/hack/ev_iv_tuner.py\n\n.equ std_apricorn_tree, 2800\n" % SCRIPT_ID)
++    edit(MACROS, ".macro QueueNewRepel\nRunNewCommand NEW_COMMAND_QUEUE_NEW_REPEL, 0x800C\n.endm\n",
++         ".macro QueueNewRepel\nRunNewCommand NEW_COMMAND_QUEUE_NEW_REPEL, 0x800C\n.endm\n" + MACRO)
++
++    edit(NEW_CMDS, '#include "../include/types.h"\n', '#include "../include/types.h"\n' + C_INCLUDES)
++    edit(NEW_CMDS, "#define SCRIPT_NEW_CMD_REPEL_USE 0\n", "#define SCRIPT_NEW_CMD_REPEL_USE 0\n" + C_DEFINE)
++    edit(NEW_CMDS, "\nBOOL Script_RunNewCmd(SCRIPTCONTEXT *ctx)\n", C_FUNC + "BOOL Script_RunNewCmd(SCRIPTCONTEXT *ctx)\n")
++    edit(NEW_CMDS, "    default:\n        break;\n    }\n\n    return FALSE;", C_CASE + "    default:\n        break;\n    }\n\n    return FALSE;")
++
++    # a tuner in every Pokemon Center
++    centers = sorted(os.path.basename(p) for p in glob.glob(os.path.join(dump, "data/eventdata/zone_event/*PC0101.json")))
++    if len(centers) != 24:
++        sys.exit("expected 24 Pokemon Centers, found %d" % len(centers))
++    for name in centers:
++        path = "data/eventdata/zone_event/" + name
++        events = json.load(open(source(path), encoding="utf-8"))
++        spot = next((s for s in SPOTS if free(events, s)), None)
++        if not spot:
++            sys.exit("no free spot in " + name)
++        zone = name[:-5].split("_", 1)[1]
++        n = len(events["object_events"])
++        events["object_events"].append({
++            "id": "obj_%s_tuner" % zone,
++            "graphics_id": SPRITE,
++            "movement_type": 15,
++            "trainer_type": 0,
++            "hidden_flag": "FLAG_NOTHING",
++            "script": "std_ev_iv_tuner",
++            "initial_dir": spot[1],
++            "param0": 0, "param1": 0, "param2": 0,
++            "movement_range_x": 0, "movement_range_z": 0,
++            "x": spot[0][0], "z": spot[0][1], "y": 0,
++        })
++        os.makedirs(os.path.dirname(path), exist_ok=True)
++        open(path, "w", encoding="utf-8", newline="").write(json.dumps(events, indent=2) + "\n")
++        inc = events["header"]
++        include = open(source(inc), encoding="utf-8", newline="").read()
++        end = "\n\n.endif"
++        if include.count(end) != 1:
++            sys.exit("unexpected include " + inc)
++        include = include.replace(end, "\n.equ obj_%s_tuner, %d%s" % (zone, n, end))
++        open(inc, "w", encoding="utf-8", newline="").write(include)
++        print("%-16s tuner at %s" % (zone, spot[0]))
++    print("edited", COMMON, TEXT, STD, MACROS, NEW_CMDS)
++
++
++if __name__ == "__main__":
++    main()
+-- 
+2.43.0
+
