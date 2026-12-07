@@ -4,7 +4,7 @@
 
 A quality-of-life, modernization and difficulty hack built on the pret/pokefirered decompilation.
 
-## What's new (releases 10–28)
+## What's new (releases 10–29)
 Coming back after a while? Here's the short version. Every detail is in
 [CHANGELOG.md](CHANGELOG.md), and the full feature list follows below.
 
@@ -15,9 +15,10 @@ Coming back after a while? Here's the short version. Every detail is in
   - An optional party-wide Exp. Share (13).
   - Nuzlocke-friendly exhibition battles in the Trainer Tower and against
     the peak trainers (18).
-- **Team tuner (25, 27):** a scientist beside the nurse in every Pokémon
+- **Team tuner (25, 27, 29):** a scientist beside the nurse in every Pokémon
   Center, free from the start: nature, ability, IVs and EVs, Hidden Power's
-  type, moves (level-up and egg moves), and your PC boxes.
+  type, moves (level-up and egg moves), and your PC boxes. Release 29 fixes
+  a crash when picking a hidden ability.
 - **Main game:**
   - The Safari Zone is an ordinary area: free, no step limit, normal
     battles and your own Poké Balls (26).
@@ -691,9 +692,9 @@ There are two patches, one per game revision; both produce the same hacked ROM.
 2. Apply the matching patch with Rom Patcher JS or Floating IPS.
 3. Play the patched ROM in any GBA emulator, such as mGBA.
 
-Patched ROM SHA-1: `8ce9a53ed9f58c51b385b10cc06adffbfcbf2032`
+Patched ROM SHA-1: `9e454879e9bc4655c62a6e725ad8af5b39fa135b`
 
-Current release: **28**. See [CHANGELOG.md](CHANGELOG.md) for what changed in each release.
+Current release: **29**. See [CHANGELOG.md](CHANGELOG.md) for what changed in each release.
 Saves made on release 7 or later carry over to this release. Older saves need a new game.
 
 ## Building from source
@@ -726,7 +727,8 @@ unmodified pret data:
 - `peak_trainers.py`: peak teams, gym rematches and the Elite Four round 3.
 - `spoiler_guide.py <dir>`: regenerates the spoiler guide from the game data.
 - `tower_sets.py <dir>`: the competitive Trainer Tower teams, from Showdown's random-battle set files (read as data).
-- `playtest/`: an automated playtest (a headless mGBA harness plus 36 milestone checks, from the first battles to the post-game rewards).
+- `playtest/`: an automated playtest (a headless mGBA harness plus 37 milestone checks, from the first battles to the post-game rewards).
+- `balance/`: a balance bot. It plays a Nuzlocke-style run through every boss many times (tuned and casual players) and reports win rates and deaths per boss; `validate_damage.py` and `validate_fights.py` check its damage and whole fights against the real game. See `tools/balance/README.md`.
 - `gym_doubles.py`: the gym double battles and their doubles movesets.
 - `learnsets.py`: what each species can learn in this hack (used by the trainer scripts).
 - `vr_rematches.py`: the Victory Road VS Seeker rematch teams and scripts.
