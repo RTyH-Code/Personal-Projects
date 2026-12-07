@@ -31,9 +31,14 @@ before every big run, and again after any ROM change that adds a tool.
   slot is dead. Here 1235 of 1885 utility slots were wasted on screens and Toxic.
 
 **Encounters: every kind**
-- Grass by time of day, surfing, each rod, Headbutt, Rock Smash, swarms and radio-dependent ones.
+- Grass by time of day, surfing, each rod, Headbutt, Rock Smash, swarms and radio-dependent ones. Take the slot
+  rules from the game's code (a decompilation, if there is one), not from a wiki or the data's field names: in
+  HeartGold a land swarm takes two walking slots (40%), a fishing swarm a different set of slots for each rod, the
+  radio four walking slots, night fishing one rod slot. And check which maps can swarm at all: the data has a swarm
+  field on every table, but the game only swarms on 20 maps.
 - Gifts (eggs, NPC Pokémon), static and one-off encounters (Sudowoodo, Snorlax, legendaries, roamers) and
-  in-game trades.
+  in-game trades. And evolutions that give a second Pokémon (Shedinja from Nincada): a Pokémon of its own for the
+  dupes clause and for deaths, but lost if its source died first.
 - When each opens: story flags and HMs, not just geography. Once a region opens up, the player can catch
   everything before the next fight.
 
@@ -47,6 +52,12 @@ before every big run, and again after any ROM change that adds a tool.
   type-resist berries, Focus Sash).
 - Shop stock by badge count. Parse the badge-locked block, not the whole price table (a past bug).
 - Items the hack places before bosses on purpose.
+- A held item is two pieces of work: choosing who holds it, and the battle bot playing it. Each kind needs its own
+  rule. End-of-turn HP (Leftovers, Black Sludge, Shell Bell, Poison Heal, burn and weather chip) belongs in the damage
+  race, between hits. A Choice item locks the move: the bot must remember the lock until it switches, and must still
+  have a move to pick when the locked one can't hurt the foe. Two-turn moves cost two turns unless a Power Herb or
+  the sun says otherwise. Lenses change accuracy. Orbs mean a status the ability wants must not be cured. Screens and
+  weather are set-up moves with a time limit, and their items stretch it.
 
 **Battle play**
 - Setup moves, recovery, priority, switching, weather and sleep or paralysis first.
@@ -64,6 +75,11 @@ with a reason. Choices to leave a tool out (no in-battle items under the hardest
 can't count) are written down there, not remembered. Its first run found a real bug: Gallade and Froslass name
 their Dawn Stone by number in the data, so the bot never evolved Kirlia or Snorunt in Johto.
 
+Close gaps with checks, not runs: each new rule gets a check on a hand-made position (here `careful_test.py` for
+the battle bot, `gaps_test.py` for encounters, evolutions and who holds what), then one real fight in the emulator
+to see it go through the game's menus. A full balance run is only needed when the numbers are wanted. Hide each new
+tool behind a flag so earlier runs can be made again.
+
 ## 2. Harness and bot design
 
 - **Use two layers.** A fast draft model (roll encounters, draft teams, score match-ups from data) for broad
@@ -80,6 +96,10 @@ their Dawn Stone by number in the data, so the bot never evolved Kirlia or Snoru
 - **Use a battle bot that races damage.** Will I KO it before it KOs me? Who moves first? Add careful rules for
   healing, setup and switching. Unit-test those rules on hand-made positions before full runs (Scizor sets up on
   Snorlax; Skarmory doesn't Roost into a 4x hit).
+- **Watch how a safety margin interacts with each new rule.** This bot counts every foe hit as a critical hit, to
+  play safe. Critical hits ignore screens, so under that rule Reflect never helped and the bot never set one; the
+  hand-made check caught it. Behind a screen the bot now counts the top roll without a critical hit, the risk a
+  player who sets screens accepts.
 - **Keep test harness code out of the shipped build**, as uncommitted changes or a separate build.
 
 ## 3. Running long experiments

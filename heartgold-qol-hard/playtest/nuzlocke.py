@@ -80,6 +80,16 @@ And the nature that does most against the boss's team (patch 0060, tools/hack/tu
 --tutors has the stat tuner teach tutor moves for money (patch 0063, tools/hack/tutor_money.py): a lesson (one
 move for one Pokemon) for each two badges over the run, kept with that line, each spent before a boss on the move
 that adds the most damage against it (buy_tutors). Sucker Punch stays out (the bot doesn't play it).
+--held gives the player the rest of the shops' held items (prepare, fit_item: the Choice items, Leftovers and Black
+Sludge, the herbs, the lenses, the pinch berries, Light Clay, and after the Champion the Orbs and the weather rocks)
+and lets the draft pick screens, weather moves and Shell Smash, which the careful player now plays (careful.py;
+careful_test.py checks them on hand-made positions). Off by default, so earlier runs can be made again.
+
+After the Champion (--postgame) the player also meets Pokemon by the Super Rod, swarms and the radio's Hoenn and
+Sinnoh Sound, as the game sets up those slots (POSTGAME_WAYS); --swarms P is the chance a swarm is on when an area is
+first met (1/20 by default: one of the 20 swarm maps a day; 1, a player who waits for each). Night fishing counts from
+the start. A Nincada that reaches the level cap of 20 leaves a Shedinja too (a Pokemon of its own: if the Nincada
+died first, there is none). gaps_test.py checks these.
 
 --postgame goes on past the Champion (POSTGAME): the seven Kanto leaders, Blue, the Elite Four's second round and
 Lance's, and Red, each at its top level. Every Kanto area is met on arriving in Vermilion, before any Kanto fight (a
@@ -155,6 +165,33 @@ TRADES = [("BELLSPROUT", "ONIX", "Falkner"), ("DROWZEE", "MACHOP", "Whitney"), (
           ("BONSLY", "RHYHORN", "Surge"), ("FORRETRESS", "BELDUM", "Surge")]
 HEADBUTT_ODDS = None          # the trees' slots, taken as even
 SMASH_ODDS = [90, 10]
+# the ways that open after the Champion (sets with every evolution item: the Kanto ones): the Super Rod (Route 12's
+# Fishing Guru), swarms (Professor Oak turns them on at Olivine Port as the S.S. Aqua sails: enable_mass_outbreaks)
+# and the Pokegear radio's Hoenn and Sinnoh Sound (a Champion check, national_dex.py). How each changes the slots is
+# the game's own (pokeheartgold src/field/encounter_check.c):
+# - a land swarm takes walking slots 0 and 1 (40%), a surfing swarm slot 0 (60%), a fishing swarm the Old Rod's slot
+#   2, the Good Rod's 0, 2 and 3 and every Super Rod slot; only on the map whose swarm it is that day, one of the 20
+#   in src/swarms.c, each with its kind (grass, surfing or fishing). SWARM_ON is the chance the swarm is on when the
+#   player first meets that area (one map a day: 1/20); --swarms P sets it (1: the player waits for each one);
+# - Hoenn Sound puts its first Pokemon in walking slots 2 and 3 and its second in 4 and 5; Sinnoh Sound the same. The
+#   player has the radio off, on Hoenn Sound or on Sinnoh Sound, at random (RADIO);
+# - at night the Good Rod's slot 3 and the Super Rod's slot 1 are the area's night fish (from the start).
+POSTGAME_WAYS = ("super rod", "swarm", "radio")
+SWARM_ON = 1 / 20.0
+RADIO = (None, "hoenn", "sinnoh")
+
+
+class _FixedPart:
+    """The second stream, with the time of day already chosen (walking takes it from the run's own stream)."""
+
+    def __init__(self, rng, part):
+        self.rng, self.part = rng, part
+
+    def choice(self, seq):
+        return self.part if seq == ["Morning", "Day", "Night"] else self.rng.choice(seq)
+
+    def random(self):
+        return self.rng.random()
 
 
 class Nuzlocke:
@@ -184,6 +221,12 @@ class Nuzlocke:
         for name, trainer, _ in FIGHTS:
             label, built, _ = self.bt.build(trainer)
             self.bosses[name] = built
+        # the 20 swarm maps and each one's kind (src/swarms.c), and the chance a swarm is on (--swarms)
+        swarms = open(os.path.join(tree, "src/swarms.c"), encoding="utf-8").read()
+        kinds = {"SWARM_GRASS": "grass", "SWARM_SURFING": "surfing", "SWARM_FISHING": "fishing"}
+        self.swarm_maps = {m: kinds[k] for m, k in re.findall(r"\{ MAP_(\w+), (SWARM_\w+) \}", swarms)}
+        self.swarm_on = SWARM_ON
+        self.extra_rng = random.Random(0)
         self.areas = self.area_order()
         self.player_moves()
         # the Johto sets get the evolution items the Goldenrod Department Store sells by their badges (the Kanto
@@ -212,10 +255,13 @@ class Nuzlocke:
                       + ["ROOST", "RECOVER", "SLACK_OFF", "SOFT_BOILED", "MILK_DRINK", "SHORE_UP", "HEAL_ORDER",
                          "MOONLIGHT", "SYNTHESIS", "MORNING_SUN"]
                       + ["THUNDER_WAVE", "STUN_SPORE", "GLARE", "NUZZLE"])
+        if self.held:       # the screens, weather and Shell Smash the careful player now plays (--held)
+            bt.UTILITY = bt.UTILITY + ["SHELL_SMASH", "REFLECT", "LIGHT_SCREEN", "SUNNY_DAY", "RAIN_DANCE",
+                                       "SANDSTORM", "HAIL"]
         bt.PHYSICAL_SETUP = set(bt.PHYSICAL_SETUP) | {"SHIFT_GEAR", "COIL"}
         bt.SPECIAL_SETUP = set(bt.SPECIAL_SETUP) | {"QUIVER_DANCE", "TAIL_GLOW"}
         assert all(m in careful.SETUP or m in careful.RECOVER or m in careful.SLEEP_MOVES | careful.PARALYZE_MOVES
-                   for m in bt.UTILITY)
+                   or m in careful.SCREENS or m in careful.WEATHER_MOVES for m in bt.UTILITY)
         # egg moves, from either Move Reminder for free (egg_relearner.py): the species' own and its first stage's
         if not getattr(bt, "_egg_moves", False):
             level_legal = bt.legal_moves
@@ -290,6 +336,8 @@ class Nuzlocke:
             out.append("headbutt")
         if t.get("smash") and "rock smash" in allowed:
             out.append("rock smash")
+        if t.get("super") and "super rod" in allowed:
+            out.append("super rod")
         return out
 
     @staticmethod
@@ -299,7 +347,37 @@ class Nuzlocke:
         ways = tuple(spec["ways"])
         if "Headbutt" in ways and spec["badges"] >= 3:
             ways += ("rock smash",)
+        if spec.get("evo_items") == "all":         # after the Champion
+            ways += POSTGAME_WAYS
         return ways
+
+    def slots(self, t, how, allowed, rng):
+        """The area's slots for one way, as the game sets them up for this encounter: [(low, high, species)] and the
+        odds. rng (the run's second stream) rolls the time of day, the radio and whether a swarm is on."""
+        swarm = self.swarm_maps.get(t.get("code")) if "swarm" in allowed else None
+        swarm_on = swarm is not None and rng.random() < self.swarm_on
+        if how == "walking":
+            part = rng.choice(["Morning", "Day", "Night"])
+            names = list(t["land"][part])
+            music = rng.choice(RADIO) if "radio" in allowed else None
+            if music and t.get(music) and len(t[music]) == 2:
+                names[2:6] = [t[music][0]] * 2 + [t[music][1]] * 2
+            if swarm_on and swarm == "grass" and t.get("land_swarm", "NONE") != "NONE":
+                names[0:2] = [t["land_swarm"]] * 2
+            return [(lv, lv, n) for n, lv in zip(names, t["levels"])], LAND_ODDS
+        slots, odds = {"surfing": (t["surf"], WATER_ODDS), "old rod": (t["old"], ROD_ODDS),
+                       "good rod": (t["good"], ROD_ODDS), "super rod": (t.get("super"), ROD_ODDS),
+                       "rock smash": (t.get("smash"), SMASH_ODDS), "headbutt": (t.get("headbutt"), HEADBUTT_ODDS)}[how]
+        slots = list(slots)
+        swap = lambda idx, name: [(e[0], e[1], name) if i in idx else e for i, e in enumerate(slots)]
+        if how in ("good rod", "super rod") and t.get("night_fish", "NONE") != "NONE" and rng.random() < 1 / 3.0:
+            slots = swap({3} if how == "good rod" else {1}, t["night_fish"])
+        if swarm_on and swarm == "surfing" and how == "surfing" and t.get("surf_swarm", "NONE") != "NONE":
+            slots = swap({0}, t["surf_swarm"])
+        if swarm_on and swarm == "fishing" and how in ("old rod", "good rod", "super rod") \
+                and t.get("fish_swarm", "NONE") != "NONE":
+            slots = swap({"old rod": {2}, "good rod": {0, 2, 3}, "super rod": {0, 1, 2, 3, 4}}[how], t["fish_swarm"])
+        return slots, odds
 
     def meet(self, rng, entries, allowed, anyhow=False):
         """The first Pokemon met in an area: (species, level, how). anyhow: by any way and place the area has
@@ -313,12 +391,13 @@ class Nuzlocke:
         for place, t in entries:
             for how in self.ways(t, allowed):
                 if how == "walking":
+                    # the time of day from the run's own stream, as before the radio and swarms; they use the second
                     part = rng.choice(["Morning", "Day", "Night"])
+                    slots, _ = self.slots(dict(t, land={part: t["land"][part]}), how, allowed,
+                                          _FixedPart(self.extra_rng, part))
                     i = rng.choices(range(len(LAND_ODDS)), LAND_ODDS)[0]
-                    return t["land"][part][i], t["levels"][i], how
-                slots, odds = {"surfing": (t["surf"], WATER_ODDS), "old rod": (t["old"], ROD_ODDS),
-                               "good rod": (t["good"], ROD_ODDS), "rock smash": (t.get("smash"), SMASH_ODDS),
-                               "headbutt": (t.get("headbutt"), HEADBUTT_ODDS)}[how]
+                    return slots[i][2], t["levels"][i], how
+                slots, odds = self.slots(t, how, allowed, self.extra_rng)
                 i = rng.choices(range(len(slots)), odds[:len(slots)] if odds else None)[0]
                 low, high, name = slots[i]
                 return name, rng.randint(low, high), how
@@ -332,14 +411,26 @@ class Nuzlocke:
                 if how == "walking":
                     for part in ("Morning", "Day", "Night"):
                         out.update(n for n in t["land"][part] if n)
+                    if "radio" in allowed:
+                        out.update(n for music in RADIO if music for n in t.get(music, ()) if n != "NONE")
+                    if self.swarm_maps.get(t.get("code")) == "grass" and "swarm" in allowed:
+                        out.add(t["land_swarm"])
                 else:
-                    slots = {"surfing": t["surf"], "old rod": t["old"], "good rod": t["good"],
+                    slots = {"surfing": t["surf"], "old rod": t["old"], "good rod": t["good"], "super rod": t.get("super"),
                              "rock smash": t.get("smash"), "headbutt": t.get("headbutt")}[how]
                     out.update(n for _, _, n in slots if n)
+                    if how in ("good rod", "super rod"):
+                        out.add(t.get("night_fish", "NONE"))
+                    kind = self.swarm_maps.get(t.get("code")) if "swarm" in allowed else None
+                    if kind == "surfing" and how == "surfing" or kind == "fishing" and how.endswith("rod"):
+                        out.add(t.get("surf_swarm" if how == "surfing" else "fish_swarm", "NONE"))
+        out.discard("NONE")
         return out
 
     def base(self, name):
-        return self.data.line(name)[-1][0]
+        # Shedinja is a Pokemon of its own in a run (it comes with Ninjask, not in its place): its own line, for the
+        # dupes clause and for deaths
+        return name if name == "SHEDINJA" else self.data.line(name)[-1][0]
 
     def final_bst(self, name):
         """The best total base stats among the line's last stages from this Pokemon."""
@@ -362,6 +453,7 @@ class Nuzlocke:
     def roll(self, seed, gifts=True, catch_all=False, starter=None, statics=True):
         """One run's box as it grows: [(fight, [caught before it], [log lines])]."""
         rng = random.Random(seed)
+        self.extra_rng = random.Random(seed * 104729 + 3)     # the radio, swarms and night fishing: their own stream
         static_rng = random.Random(seed * 7919 + 1)      # its own, so the areas roll as they did without them
         start = starter or rng.choice(sorted(team_sets.STARTERS))
         box, lines = [start], set(self.base(start) for _ in [0])
@@ -398,6 +490,16 @@ class Nuzlocke:
                     lines.add(self.base(get))
                     self.trades_made.append((fight, mine[0], get))
                     log.append("trade: %s for %s" % (mine[0].title(), get.title()))
+            # Nincada evolving at Lv. 20 leaves a Shedinja too, with a free party slot and a Poke Ball (EVO_LEVEL_SHEDINJA):
+            # at the first fight whose level cap reaches it, with the Nincada (or its Ninjask) in the box. fight_runs
+            # takes it as a trade: no Shedinja if the Nincada died before then
+            shed = self.data.parents.get("SHEDINJA")
+            if shed and "SHEDINJA" not in lines and spec["level"] >= int(shed[2]) \
+                    and any(self.base(n) == shed[0] for n in box):
+                box.append("SHEDINJA")
+                lines.add("SHEDINJA")
+                self.trades_made.append((fight, shed[0], "SHEDINJA"))
+                log.append("Shedinja, from %s's evolution" % shed[0].title())
             for area, entries in areas:
                 met = None
                 possible = self.species_in(entries, self.allowed(spec))
@@ -430,6 +532,8 @@ class Nuzlocke:
             n = frontier.pop()
             kids = []
             for child in self.children.get(n, []):
+                if child == "SHEDINJA":         # not an evolution of the Nincada: a second Pokemon (roll)
+                    continue
                 if n in self.taken and self.taken[n] != child:
                     continue
                 trial = dict(spec, team=[child], moves={}, gifts=[self.base(child)])
@@ -623,6 +727,67 @@ class Nuzlocke:
              "YACHE": (6, 2), "HABAN": (7, 2)}
     tools = False
 
+    held = False        # --held: the rest of the shops' held items (fit_item), and screens, weather and Shell Smash
+    SELF_DROP = {"OVERHEAT", "DRACO_METEOR", "LEAF_STORM", "PSYCHO_BOOST", "CLOSE_COMBAT", "SUPERPOWER", "V_CREATE",
+                 "FLEUR_CANNON", "HAMMER_ARM"}
+
+    def fit_item(self, n, moves, ability, badges, kanto, foes, physical):
+        """With --held, the item that fits what this Pokemon does, if one does (each from the badges Goldenrod 4F
+        and 3F sell it at; the Orbs and the weather rocks from Celadon 4F, after the Champion):
+        - a Toxic Orb for Poison Heal, a Flame Orb for Guts, Quick Feet, Marvel Scale or a physical Facade (a Toxic
+          Orb for a Fire type), and the rock for a weather move of its own (after the Champion);
+        - a Choice item for one with only attacks (eight badges): the Scarf if it is slower than most of the boss's
+          team, else the Band or the Specs;
+        - from four badges: a Power Herb for a two-turn move as its strongest; a White Herb for Shell Smash or a
+          strongest move that lowers its own stats; Light Clay for a screen; a Zoom Lens (slower) or Wide Lens for a
+          strongest move under 90% accuracy; a Scope Lens for Super Luck, Sniper or a high-critical strongest move;
+        - from six badges, for a set-up move: a Salac Berry if slower, else a Liechi or Petaya Berry; a Ganlon or
+          Apicot Berry for a set-up move that raises only its defences;
+        - from five badges, for a recovery move: Leftovers (Black Sludge for a Poison type).
+        None if nothing fits."""
+        import careful
+        mv = self.bt.MOVES
+        types = self.types[n]
+        spe = self.data.species[n]["stats"]["speed"]
+        slower = sum(self.data.species[f["species"]]["stats"]["speed"] > spe for f in foes) * 2 > len(foes)
+        known = [m for m in moves if m and mv.get(m)]
+        hitting = [m for m in known if mv[m]["split"] != "STATUS" and mv[m]["power"] > 1]
+        top = max(hitting, key=lambda m: mv[m]["power"] * (1.5 if mv[m]["type"] in types else 1), default=None)
+        if kanto:
+            if ability == "POISON_HEAL":
+                return "TOXIC_ORB"
+            if ability in ("GUTS", "QUICK_FEET", "MARVEL_SCALE") or "FACADE" in known and physical:
+                if "FIRE" not in types:
+                    return "FLAME_ORB"
+                if not {"POISON", "STEEL"} & set(types):
+                    return "TOXIC_ORB"
+            for m in known:
+                if m in careful.WEATHER_MOVES:
+                    return careful.WEATHER_MOVES[m][1]
+        if badges >= 8 and hitting and len(hitting) == len(known):
+            return "CHOICE_SCARF" if slower else "CHOICE_BAND" if physical else "CHOICE_SPECS"
+        if badges >= 4:
+            if top in careful.TWO_TURN:
+                return "POWER_HERB"
+            if "SHELL_SMASH" in known or top in self.SELF_DROP:
+                return "WHITE_HERB"
+            if set(known) & set(careful.SCREENS):
+                return "LIGHT_CLAY"
+            if top and mv[top]["accuracy"] and mv[top]["accuracy"] < 90:
+                return "ZOOM_LENS" if slower else "WIDE_LENS"
+            if ability in ("SUPER_LUCK", "SNIPER") or top and "HIGH_CRIT" in mv[top].get("effect", ""):
+                return "SCOPE_LENS"
+        if badges >= 6:
+            ups = [careful.SETUP[m] for m in known if careful.SETUP.get(m)]
+            if ups:
+                if any("atk" in u or "spa" in u for u in ups):
+                    return "SALAC_BERRY" if slower else "LIECHI_BERRY" if physical else "PETAYA_BERRY"
+                phys_foes = sum(any(mv.get(m, {}).get("split") == "PHYSICAL" for m in f["moves"]) for f in foes)
+                return "GANLON_BERRY" if phys_foes * 2 >= len(foes) else "APICOT_BERRY"
+        if badges >= 5 and set(known) & careful.RECOVER:
+            return "BLACK_SLUDGE" if "POISON" in types else "LEFTOVERS"
+        return None
+
     def power_item(self, badges, physical, first):
         """The damage item a player buys for one of the two best against the boss (--tools)."""
         if badges >= 8 and first:
@@ -648,8 +813,10 @@ class Nuzlocke:
         - a Silk Scarf for a Normal type whose strongest move is a Normal one (four badges);
         - for the lead from five badges, a Focus Sash;
         - a Sitrus Berry from four badges, an Oran Berry before (from the berry trees on the first routes).
-        Choice items and Leftovers are not given: the battle bot doesn't play a locked move, nor count Leftovers in
-        its damage race.
+        With --held, before the damage item: the item that fits what it does (fit_item: the Choice items, the
+        herbs, the lenses, the pinch berries, Light Clay, the Orbs, the weather rocks, Leftovers for one that
+        recovers), a Shell Bell for a fast second-best at four badges, and from five badges Leftovers (Black Sludge
+        for a Poison type) in place of the Sitrus Berry.
         With --tools (tools/hack/boss_tools.py) the resist berries found on the way count before six badges, as
         many as there are (FOUND), and the two that do best against the boss hold a damage item from Goldenrod 4F
         where none of the above but the Sitrus Berry fits (power_item)."""
@@ -682,6 +849,15 @@ class Nuzlocke:
             top = max(hitting, key=lambda m: self.bt.MOVES[m]["power"] * (1.5 if self.bt.MOVES[m]["type"] in self.types[n] else 1),
                       default=None)
             power = self.power_item(badges, physical, n == overall[0]) if self.tools and n in overall[:2] else None
+            fit = None
+            if self.held:
+                plan = self.plan.get(n)
+                ability = plan[2] if plan and plan[2] else self.data.species[n]["abilities"][0]
+                fit = self.fit_item(n, plan[0] if plan and plan[0] else moves, ability, badges,
+                                    spec.get("evo_items") == "all", foes, physical)
+                if not fit and power is None and badges == 4 and n == overall[1] and \
+                        self.data.species[n]["stats"]["speed"] >= self.data.species[foes[0]["species"]]["stats"]["speed"]:
+                    fit = "SHELL_BELL"            # a fast hitter, before Leftovers are sold
             if worst in self.RESIST and (badges >= 6 or found.get(self.RESIST[worst], 0) > 0):
                 items[n] = self.RESIST[worst] + "_BERRY"
                 if badges < 6:
@@ -692,12 +868,17 @@ class Nuzlocke:
                 items[n] = "LUM_BERRY" if badges >= 4 else "RAWST_BERRY"
             elif badges >= 4 and top and self.bt.MOVES[top]["type"] == "NORMAL" and "NORMAL" in self.types[n]:
                 items[n] = "SILK_SCARF"
+            elif fit:
+                items[n] = fit
             elif power:
                 items[n] = power
             elif badges >= 5 and n == team[0]:
                 # the lead, against the boss's lead: a Focus Sash (Goldenrod 4F from five badges) makes sure it
                 # gets its first hit in (careful.py counts it)
                 items[n] = "FOCUS_SASH"
+            elif self.held and badges >= 5:
+                # Leftovers in place of the Sitrus Berry: a sixteenth back every turn, counted in the race (careful.py)
+                items[n] = "BLACK_SLUDGE" if "POISON" in self.types[n] else "LEFTOVERS"
             else:
                 items[n] = "SITRUS_BERRY" if badges >= 4 else "ORAN_BERRY"
         return team, items
@@ -860,12 +1041,15 @@ def main():
     ap.add_argument("--tutors", action="store_true")
     ap.add_argument("--tuner", action="store_true")
     ap.add_argument("--postgame", action="store_true")
+    ap.add_argument("--swarms", type=float, default=SWARM_ON, metavar="P")
+    ap.add_argument("--held", action="store_true")
     ap.add_argument("--report")
     args = ap.parse_args()
     if args.tuned:              # IVs of 31, as the stat tuner in every Pokemon Center sets them for free
         team_sets.IV = 31
     Nuzlocke.tools = args.tools
     Nuzlocke.tuner = args.tuner
+    Nuzlocke.held = args.held
     if args.report:
         return report(args.report)
     if args.fight:
@@ -880,6 +1064,7 @@ def main():
         if args.shop and not args.no_items:     # X items in the bag (Violet City Mart with --tools, else Goldenrod 3F)
             os.environ.setdefault("STORY_CALC_X", "X_ATTACK,X_SP_ATK,X_SPEED")
     nz = Nuzlocke(args.tree, args.dump)
+    nz.swarm_on = args.swarms
     if args.fight:
         return fight_runs(nz, args)
     sets = dict((f, s) for f, _, s in FIGHTS)

@@ -508,6 +508,18 @@ again. `--no-gifts` and `--no-items` add hardcore rules; the module's docstring 
 SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy python3 playtest/nuzlocke.py /path/to/hack/hg-engine /path/to/original/hg-engine --fight /path/to/test.nds out --seeds 20
 ```
 
+`careful_test.py` checks the careful player's choices on hand-made positions, without the emulator: Leftovers and
+the other end-of-turn HP in the damage race, a Choice item's lock, two-turn moves and the Power Herb, accuracy and the
+lenses, screens and Light Clay, weather and its rocks, Shell Smash with a White Herb, and a burn Guts wants kept.
+`gaps_test.py` checks the rest of the newer tools: the encounters after the Champion (Super Rod, swarms, the radio,
+night fishing, slot by slot as the game sets them), Shedinja, and which Pokémon gets which held item (`--held`).
+Both print PASS or FAIL for each check and exit with the number of failures.
+
+```bash
+python3 playtest/careful_test.py /path/to/hack/hg-engine
+python3 playtest/gaps_test.py /path/to/hack/hg-engine /path/to/original/hg-engine
+```
+
 `power_gap.py` is the power-gap audit, to run before every balance run: it reads the hack's own data (its tools,
 the shops, the TMs on sale, the tutor moves, the evolutions, the encounter kinds) and lists everything a player can
 use that the Nuzlocke bot doesn't, each either a new gap or one noted in the script with its reason. It ends with

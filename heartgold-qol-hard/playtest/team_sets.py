@@ -359,7 +359,7 @@ STARTERS = {"CHIKORITA", "CYNDAQUIL", "TOTODILE"}
 # the set says the player can have it: "all" from 7 badges, when the Goldenrod Department Store 4F sells every one
 LEVEL_EVOS = {"EVO_LEVEL", "EVO_LEVEL_DAY", "EVO_LEVEL_NIGHT", "EVO_LEVEL_MALE", "EVO_LEVEL_FEMALE",
               "EVO_LEVEL_ATK_GT_DEF", "EVO_LEVEL_ATK_EQ_DEF", "EVO_LEVEL_ATK_LT_DEF", "EVO_LEVEL_PID_LO",
-              "EVO_LEVEL_PID_HI", "EVO_LEVEL_NINJASK"}
+              "EVO_LEVEL_PID_HI", "EVO_LEVEL_NINJASK", "EVO_LEVEL_SHEDINJA"}
 FREE_EVOS = {"EVO_FRIENDSHIP", "EVO_FRIENDSHIP_DAY", "EVO_FRIENDSHIP_NIGHT", "EVO_HAS_MOVE"}
 MOVE_EVOS = {"EVO_HAS_MOVE_TYPE"}     # knowing a move of a type (Eevee: a Fairy move, for Sylveon)
 ITEM_EVOS = {"EVO_STONE", "EVO_STONE_MALE", "EVO_STONE_FEMALE", "EVO_ITEM_DAY", "EVO_ITEM_NIGHT"}

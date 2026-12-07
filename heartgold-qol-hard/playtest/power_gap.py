@@ -101,30 +101,12 @@ ITEMS_NOTED = {
         "HONDEW_BERRY", "GREPA_BERRY", "TAMATO_BERRY", "PP_UP", "PP_MAX", "RARE_CANDY")},
     "PECHA_BERRY": "n/a: Lum covers poison from four badges; poison is slow damage",
     "ASPEAR_BERRY": "n/a: freeze is rare",
-    # held items the battle bot can't play yet
-    "LEFTOVERS": "gap: the battle bot doesn't count recovery at the end of a turn",
-    "BLACK_SLUDGE": "gap: as Leftovers",
-    "SHELL_BELL": "gap: as Leftovers",
-    "CHOICE_BAND": "gap: the battle bot doesn't play a locked move",
-    "CHOICE_SPECS": "gap: as the Choice Band",
-    "CHOICE_SCARF": "gap: as the Choice Band",
-    "LIGHT_CLAY": "gap: the bot doesn't use screens",
-    "WHITE_HERB": "gap: no set-up moves that lower its own stats in the bot's play",
-    "POWER_HERB": "gap: no two-turn moves in the bot's play",
-    "FLAME_ORB": "gap: no Guts or Facade play",
-    "TOXIC_ORB": "gap: no Poison Heal or Facade play",
-    "HEAT_ROCK": "gap: weather is the bosses', the bot doesn't set it",
-    "DAMP_ROCK": "gap: as the Heat Rock",
-    "SMOOTH_ROCK": "gap: as the Heat Rock",
-    "ICY_ROCK": "gap: as the Heat Rock",
-    "WIDE_LENS": "gap: accuracy items aren't scored",
-    "ZOOM_LENS": "gap: as the Wide Lens",
-    "SCOPE_LENS": "gap: critical hits aren't scored",
-    "SALAC_BERRY": "gap: pinch berries aren't scored",
-    "GANLON_BERRY": "gap: as the Salac Berry",
-    "PETAYA_BERRY": "gap: as the Salac Berry",
-    "APICOT_BERRY": "gap: as the Salac Berry",
-    "LIECHI_BERRY": "gap: as the Salac Berry",
+    # held items: given by prepare (--held, fit_item) and weighed by the careful player (careful.py, careful_test.py)
+    **{i: "bot: --held (fit_item) and careful.py" for i in (
+        "LEFTOVERS", "BLACK_SLUDGE", "SHELL_BELL", "CHOICE_BAND", "CHOICE_SPECS", "CHOICE_SCARF", "LIGHT_CLAY",
+        "WHITE_HERB", "POWER_HERB", "FLAME_ORB", "TOXIC_ORB", "HEAT_ROCK", "DAMP_ROCK", "SMOOTH_ROCK", "ICY_ROCK",
+        "WIDE_LENS", "ZOOM_LENS", "SCOPE_LENS", "SALAC_BERRY", "GANLON_BERRY", "PETAYA_BERRY", "APICOT_BERRY",
+        "LIECHI_BERRY")},
     "METRONOME": "n/a: the bot doesn't repeat moves on purpose",
     "LUCKY_EGG": "n/a: the bot fights at the level cap",
     "ABILITY_CAPSULE": "bot: --tuner's ability choice",
@@ -135,23 +117,16 @@ POWER = re.compile(r"POWER_(WEIGHT|BRACER|BELT|LENS|BAND|ANKLET)$")
 MAIL = re.compile(r"\w+_MAIL$")
 
 # evolutions the bot doesn't take, and why
-EVOS_NOTED = {
-    "SHEDINJA": "gap: Nincada's second Pokemon at Lv. 20 (a free party slot and a Poke Ball) isn't modelled",
-}
+EVOS_NOTED = {}
 
 # the encounter kinds in the spoiler guide's reading of the tables, and how the bot treats each
-BOT_WAYS = {"walking", "surfing", "old rod", "good rod", "Headbutt", "rock smash"}
-WAYS_NOTED = {
-    "super rod": "gap: the bot fishes with the Old and Good Rods only",
-    "swarm": "gap: swarms (one area a day, by the radio) aren't met",
-    "fishing at night": "gap: the night fishing slot isn't met",
-    "Hoenn Sound": "gap: the radio's Hoenn Sound isn't met",
-    "Sinnoh Sound": "gap: the radio's Sinnoh Sound isn't met",
-}
+BOT_WAYS = {"walking", "surfing", "old rod", "good rod", "Headbutt", "rock smash", "super rod", "swarm",
+            "fishing at night", "Hoenn Sound", "Sinnoh Sound"}   # the last five: nuzlocke.py's slots, gaps_test.py
+WAYS_NOTED = {}
 
 MANUAL = [
     "Battle play: does the bot use set-up, recovery, priority, switching and status where they are safe? Is each "
-    "rule unit-tested on a hand-made position (careful.py)?",
+    "rule checked on a hand-made position (careful_test.py), and do careful_test.py and gaps_test.py pass?",
     "Route choices: where the game lets the player choose an order (the Kanto leaders), does the bot choose "
     "(pick_gym)?",
     "Bot caps: has a cap written for the bosses (move power per level, NEVER_PICK) leaked into the player's picks?",
