@@ -508,6 +508,15 @@ again. `--no-gifts` and `--no-items` add hardcore rules; the module's docstring 
 SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy python3 playtest/nuzlocke.py /path/to/hack/hg-engine /path/to/original/hg-engine --fight /path/to/test.nds out --seeds 20
 ```
 
+`power_gap.py` is the power-gap audit, to run before every balance run: it reads the hack's own data (its tools,
+the shops, the TMs on sale, the tutor moves, the evolutions, the encounter kinds) and lists everything a player can
+use that the Nuzlocke bot doesn't, each either a new gap or one noted in the script with its reason. It ends with
+the questions that can't be read from the data. The exit status is the number of new gaps.
+
+```bash
+python3 playtest/power_gap.py /path/to/hack/hg-engine /path/to/original/hg-engine
+```
+
 `shop_test.py` shows what the Goldenrod Department Store's 4F clerk sells at
 each badge count (by default 2, 4, 6 and 7, the evolution items' tiers): it
 puts the player at the counter with that many badges, opens Buy and saves

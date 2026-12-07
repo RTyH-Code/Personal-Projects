@@ -455,6 +455,9 @@ class Data:
         for m in re.finditer(r"^    \[SPECIES_(\w+)\] = \{(.*?)^    \},", read("data/Evolutions.c"), re.S | re.M):
             for method, param, target in re.findall(r"\{ (EVO_\w+), ([^,]+), SPECIES_(\w+) \}", m.group(2)):
                 if method != "EVO_NONE" and target != m.group(1):
+                    # Gallade and Froslass give the Dawn Stone by its number (109), not its name
+                    if method in ITEM_EVOS and param.strip().isdigit():
+                        param = "ITEM_" + {v: k for k, v in self.item_ids.items()}[int(param)]
                     if target not in self.parents or rank(method) < rank(self.parents[target][1]):
                         self.parents[target] = (m.group(1), method, param.strip())
         self.chars = {}

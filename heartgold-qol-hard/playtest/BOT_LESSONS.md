@@ -57,7 +57,12 @@ before every big run, and again after any ROM change that adds a tool.
   for, as a player would.
 
 How to run it: for each item above, ask "does the bot know about this?" and find the line of code that proves
-it. If there's no line, it's a gap.
+it. If there's no line, it's a gap. Here `playtest/power_gap.py` does the part that can be read from data: every
+hack tool must be in its ledger with what the bot does about it (so a new patch is a gap until someone looks), and
+every shop item, TM shop, tutor move, evolution method and encounter kind must be one the bot uses or one noted
+with a reason. Choices to leave a tool out (no in-battle items under the hardest rules, Leftovers the battle bot
+can't count) are written down there, not remembered. Its first run found a real bug: Gallade and Froslass name
+their Dawn Stone by number in the data, so the bot never evolved Kirlia or Snorunt in Johto.
 
 ## 2. Harness and bot design
 
@@ -107,6 +112,8 @@ it. If there's no line, it's a gap.
 - Trusting the hack's own docs as the audit. "Nothing here you can't get elsewhere" was checked for items and
   TMs, not for tutors. Audit against the data, not the README.
 - Regenerating docs against a stale tree, missing the latest patches.
+- Data that names the same thing two ways: an evolution item given by number (`109`) where every other one is
+  `ITEM_...`. A string match on the name skipped it without an error.
 - Defaults that keep the first match (`setdefault`) and pick an unreachable evolution method.
 - Constants with a wrong name that only fail at runtime (`calc.WEATHER_SUN` vs `calc.SUN`). Run a smoke test
   before launching 80 seeds.
