@@ -1,4 +1,4 @@
-From c64ec378fb97c70c05a5511b74b83be3ea59283a Mon Sep 17 00:00:00 2001
+From 80ad5435c1ac01a165244a02832d5fdd051137a3 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 7 Dec 2026 15:08:40 +0000
 Subject: [PATCH] Boss movesets: rivals, Giovanni, Gym Leaders and Elite Four
@@ -17,15 +17,16 @@ the rival's team matched to the player's starter.
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01JQmLEZftLdDmGYX3wiQ71G
 ---
- HACK_NOTES.md                  |  27 ++-
- include/hack_version.h         |   2 +-
- src/data/trainer_parties.h     | 412 ++++++++++++++++++++++-----------
- src/data/trainers.h            |  40 ++--
- tools/hack/balance/README.md   |  93 ++++----
- tools/hack/balance/nuzlocke.py |  39 +++-
- tools/hack/balance/timeline.py |  14 +-
- tools/hack/boss_movesets.py    | 197 ++++++++++++++++
- 8 files changed, 606 insertions(+), 218 deletions(-)
+ HACK_NOTES.md                   |  27 ++-
+ include/hack_version.h          |   2 +-
+ src/data/trainer_parties.h      | 412 +++++++++++++++++++++-----------
+ src/data/trainers.h             |  40 ++--
+ tools/hack/balance/README.md    |  93 +++----
+ tools/hack/balance/nuzlocke.py  |  39 ++-
+ tools/hack/balance/timeline.py  |  14 +-
+ tools/hack/boss_movesets.py     | 197 +++++++++++++++
+ tools/hack/playtest/playtest.py |   2 +-
+ 9 files changed, 607 insertions(+), 219 deletions(-)
  create mode 100644 tools/hack/boss_movesets.py
 
 diff --git a/HACK_NOTES.md b/HACK_NOTES.md
@@ -2124,6 +2125,19 @@ index 000000000..7fec8ae94
 +
 +if __name__ == "__main__":
 +    main()
+diff --git a/tools/hack/playtest/playtest.py b/tools/hack/playtest/playtest.py
+index bc7ac8c42..b608351ba 100644
+--- a/tools/hack/playtest/playtest.py
++++ b/tools/hack/playtest/playtest.py
+@@ -153,7 +153,7 @@ CHECKS = {
+         body="wait 120\npress U 12\nwait 300\n" + mash(12, 90) + "BATTLE_PEEK\n" + mash(60, 90),
+         expect=[("tower_foes", 2, 1), ("level", 0, 100)]),
+     "misty": dict(
+-        scenario={"party": [["VENUSAUR", 40, ["GIGA_DRAIN"]]] * 2,
++        scenario={"party": [["RAICHU", 45, ["THUNDERBOLT"]]] * 2,
+                   "set": ["FLAG_SYS_POKEDEX_GET", "FLAG_BADGE01_GET", "TRAINER_FLAGS_START + TRAINER_SWIMMER_MALE_LUIS",
+                           "TRAINER_FLAGS_START + TRAINER_PICNICKER_DIANA"],
+                   "warp": ["MAP_CERULEAN_CITY_GYM", 8, 7]},
 -- 
 2.43.0
 
