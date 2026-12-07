@@ -1589,7 +1589,9 @@ Won/reached (Pokémon lost):
 
 - **The early game is no easier.** Falkner to Pryce lost 819 Pokémon against n122's 813, and no gym came near zero.
   The first lesson, at Whitney, was nearly always Superpower (on Geodude, Krabby and the like), and Whitney's losses
-  didn't move (73 and 71). Price is the limit: ₽3,000 at the start and ₽8,000 for the cheapest move.
+  didn't move (73 and 71). The bot's budget (nothing before Whitney) is its own limit, not the game's: a player
+  has trainer prize money and items to sell from the start, and can buy sooner. What the runs show is that one
+  strong move doesn't flatten a gym built with held items, natures and coverage.
 - **The gain is at the end of the Elite Four**: 40 Champions against 33, Karen and Lance both easier. The lessons
   bought for Will (Signal Beam, Outrage, Knock Off) and for Pryce (Superpower, Iron Head) are the Dark, Steel and
   Fighting answers the boxes lacked; Will still ended 13 runs.
@@ -1598,4 +1600,6 @@ Won/reached (Pokémon lost):
   19, Heat Wave 14, Knock Off and Aqua Tail 10.
 - Red is unchanged (20 wins either way); Sabrina ended 7 of 39 runs that reached her.
 
-No badge tiers needed on this evidence: the tutors fill late-game type gaps rather than flattening the early gyms.
+No badge tiers needed on this evidence: the tutors fill late-game type gaps rather than flattening the early gyms. Superpower leads the lessons because it filled the biggest gap (Fighting
+against Normal, Rock, Steel, Ice and Dark bosses), not because it is underpriced; its price stays. A Champion in half
+the runs, and Red beaten in a quarter, is where the difficulty should sit.
