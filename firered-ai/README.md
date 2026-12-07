@@ -49,10 +49,12 @@ first item not yet done that it can do now.
 | Check | It works if |
 |---|---|
 | Level caps and Party Exp. Share switches (Viridian Pokémon Center scientist) | The setting flips. It then flips it back, so the run keeps its rules. |
+| The team tuner beside the Viridian Pokémon Center nurse | Talking to him opens and closes cleanly |
 | The modern move tutor (Viridian Pokémon Center) | Talking to him opens and closes cleanly |
 | Both Mt. Moon fossils | It can take the second one too |
 | Each gym's double battle trainer (Cerulean to Viridian) | Talking to them starts a double battle |
 | Celadon Dept. Store 4F evolution items | The shop opens and closes cleanly |
+| The Celadon Game Corner prize counter (prizes for money, no Coin Case) | The prize menu opens and closes cleanly |
 | HMs from the overworld (Cut, Surf, Rock Smash, Strength) | The tree, rock or boulder goes, or it starts surfing, with just the HM and badge |
 | Koga's Lucky Egg | It's in the bag soon after his badge |
 | The Hall of Fame tickets | The Mystic and Aurora Tickets arrive after the credits |
