@@ -256,13 +256,15 @@ class Explorer:
             if not s.trainer_battle and s.map_id == map_id:
                 self.grass.setdefault(s.map_id, set()).add((s.x, s.y))  # a wild battle: grass (or water, a cave)
             return
-        if s.map_id != map_id:
-            self.mem(map_id).exits[(x, y, d)] = s.map_id
-            self.map_visits[s.map_id] = self.map_visits.get(s.map_id, 0) + 1
+        if s.map_id != map_id or (s.x, s.y) != (x, y):
+            # A step that worked wipes that tile's misses for the direction. A tap that only
+            # turned the player (a short press towards a new direction) counts as a miss, and
+            # those would otherwise add up over many visits until open ground looks walled in.
+            self.mem(map_id).misses.pop((x, y, d), None)
             self.retrying = False
-            return
-        if (s.x, s.y) != (x, y):
-            self.retrying = False
+            if s.map_id != map_id:
+                self.mem(map_id).exits[(x, y, d)] = s.map_id
+                self.map_visits[s.map_id] = self.map_visits.get(s.map_id, 0) + 1
             return
         key = (x, y, d)
         m.misses[key] = m.misses.get(key, 0) + 1
@@ -276,6 +278,7 @@ class Explorer:
                 # nickname screen, a menu). START jumps to OK on the naming screen.
                 for dd in DIRS:
                     m.blocked.discard((x, y, dd))
+                    m.misses.pop((x, y, dd), None)  # or the next turn-only tap blocks it again at once
                 self.queue.extend([tap(("START",), 40, "escape"), tap(("A",), 60, "escape")])
                 self.queue.extend([tap((self._close_button(),), 30, "escape") for _ in range(4)])
             elif key not in m.interacted:

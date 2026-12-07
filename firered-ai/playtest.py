@@ -41,7 +41,7 @@ def main():
     p.add_argument("--new-games", nargs="*", default=None, metavar="RULES",
                    help="new-game start states to make, one per argument, e.g. plain nuzlocke,level_caps "
                         "(default: three rule sets when no --states/--saves are given)")
-    p.add_argument("--session-steps", type=int, default=2500, help="presses per session before a fresh start")
+    p.add_argument("--session-steps", type=int, default=6000, help="presses per session before a fresh start")
     p.add_argument("--out", default=None, help="results folder (default runs/playtest-<date>)")
     p.add_argument("--continue-from", metavar="RUN",
                    help="carry on where an earlier run got to: a run folder, or 'latest' for the newest in "

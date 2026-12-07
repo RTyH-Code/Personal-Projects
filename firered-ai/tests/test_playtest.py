@@ -718,3 +718,28 @@ def test_no_b_right_after_a_level_up():
     assert ex._close_button() == "A"  # B would cancel an evolution
     ex.t += 200
     assert ex._close_button() == "B"
+
+
+def test_turning_in_place_does_not_wall_in_open_ground():
+    """A short tap towards a new direction only turns the player: a miss. Those misses
+    mustn't add up over many visits until open ground looks walled in (it once left the
+    tester turning in place in a Pokemon Center for 4000 presses)."""
+    from types import SimpleNamespace
+    ex = Explorer(random.Random(5), interact_prob=0, menu_prob=0)
+    at = lambda x, y: SimpleNamespace(valid=True, in_battle=False, map_id=(5, 4), x=x, y=y, party=[], hp_fraction=1.0)
+    for _ in range(5):  # visit after visit: turn (a miss), then walk right and come back
+        ex.last_move = ((5, 4), 6, 4, "RIGHT")
+        ex._observe(at(6, 4))
+        ex.last_move = ((5, 4), 6, 4, "RIGHT")
+        ex._observe(at(7, 4))
+        ex.queue.clear()
+    assert (6, 4, "RIGHT") not in ex.maps[(5, 4)].blocked
+    # Walled in on all sides (a menu swallowing the d-pad): unblocked, and the misses go too.
+    for d in ("UP", "DOWN", "LEFT", "RIGHT"):
+        for _ in range(2):
+            ex.last_move = ((5, 4), 6, 4, d)
+            ex._observe(at(6, 4))
+    ex.queue.clear()
+    ex.last_move = ((5, 4), 6, 4, "RIGHT")
+    ex._observe(at(6, 4))  # one more turn-only tap: a retry, not blocked again at once
+    assert (6, 4, "RIGHT") not in ex.maps[(5, 4)].blocked

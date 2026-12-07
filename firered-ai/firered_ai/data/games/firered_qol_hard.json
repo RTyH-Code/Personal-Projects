@@ -1,7 +1,7 @@
 {
  "name": "firered_qol_hard",
  "release": {
-  "release": "R14",
+  "release": "R28",
   "signature": [
    203,
    227,
@@ -6053,7 +6053,7 @@
    "id": "JUGGLER_EDWARD",
    "name": "EDWARD",
    "class": "JUGGLER",
-   "max_level": 55,
+   "max_level": 72,
    "maps": []
   },
   "292": {
@@ -7793,7 +7793,7 @@
    "id": "YOUNGSTER_BEN_4",
    "name": "BEN",
    "class": "YOUNGSTER",
-   "max_level": 55,
+   "max_level": 69,
    "maps": []
   },
   "500": {
@@ -7835,7 +7835,7 @@
    "id": "YOUNGSTER_TIMMY_4",
    "name": "TIMMY",
    "class": "YOUNGSTER",
-   "max_level": 60,
+   "max_level": 75,
    "maps": []
   },
   "506": {
@@ -7863,7 +7863,7 @@
    "id": "YOUNGSTER_CHAD_4",
    "name": "CHAD",
    "class": "YOUNGSTER",
-   "max_level": 55,
+   "max_level": 69,
    "maps": []
   },
   "510": {
@@ -7877,7 +7877,7 @@
    "id": "PKMN_PROF_PROF_OAK",
    "name": "PROF. OAK",
    "class": "PKMN_PROF",
-   "max_level": 49,
+   "max_level": 64,
    "maps": []
   },
   "512": {
@@ -7921,7 +7921,7 @@
    "id": "PSYCHIC_JACLYN",
    "name": "JACLYN",
    "class": "PSYCHIC",
-   "max_level": 56,
+   "max_level": 73,
    "maps": []
   },
   "518": {
@@ -7942,21 +7942,21 @@
    "id": "PKMN_BREEDER_ALIZE",
    "name": "ALIZE",
    "class": "PKMN_BREEDER",
-   "max_level": 55,
+   "max_level": 72,
    "maps": []
   },
   "521": {
    "id": "PKMN_RANGER_NICOLAS",
    "name": "NICOLAS",
    "class": "PKMN_RANGER",
-   "max_level": 59,
+   "max_level": 77,
    "maps": []
   },
   "522": {
    "id": "PKMN_RANGER_MADELINE",
    "name": "MADELINE",
    "class": "PKMN_RANGER",
-   "max_level": 59,
+   "max_level": 77,
    "maps": []
   },
   "523": {
@@ -7970,21 +7970,21 @@
    "id": "RUIN_MANIAC_STANLY",
    "name": "STANLY",
    "class": "RUIN_MANIAC",
-   "max_level": 55,
+   "max_level": 72,
    "maps": []
   },
   "525": {
    "id": "LADY_JACKI",
    "name": "JACKI",
    "class": "LADY",
-   "max_level": 57,
+   "max_level": 74,
    "maps": []
   },
   "526": {
    "id": "PAINTER_DAISY",
    "name": "DAISY",
    "class": "PAINTER",
-   "max_level": 57,
+   "max_level": 74,
    "maps": []
   },
   "527": {
@@ -8091,7 +8091,7 @@
    "id": "TEAM_ROCKET_GRUNT_45",
    "name": "GRUNT",
    "class": "TEAM_ROCKET",
-   "max_level": 44,
+   "max_level": 57,
    "maps": [
     "FourIsland_IcefallCave_Back"
    ]
@@ -8100,7 +8100,7 @@
    "id": "TEAM_ROCKET_GRUNT_46",
    "name": "GRUNT",
    "class": "TEAM_ROCKET",
-   "max_level": 55,
+   "max_level": 72,
    "maps": [
     "SixIsland_OutcastIsland"
    ]
@@ -8109,7 +8109,7 @@
    "id": "TEAM_ROCKET_GRUNT_47",
    "name": "GRUNT",
    "class": "TEAM_ROCKET",
-   "max_level": 55,
+   "max_level": 72,
    "maps": [
     "FiveIsland_RocketWarehouse"
    ]
@@ -8118,7 +8118,7 @@
    "id": "TEAM_ROCKET_GRUNT_48",
    "name": "GRUNT",
    "class": "TEAM_ROCKET",
-   "max_level": 56,
+   "max_level": 73,
    "maps": [
     "FiveIsland_RocketWarehouse"
    ]
@@ -8127,7 +8127,7 @@
    "id": "TEAM_ROCKET_ADMIN",
    "name": "ADMIN",
    "class": "TEAM_ROCKET",
-   "max_level": 62,
+   "max_level": 81,
    "maps": [
     "FiveIsland_RocketWarehouse"
    ]
@@ -8136,7 +8136,7 @@
    "id": "TEAM_ROCKET_ADMIN_2",
    "name": "ADMIN",
    "class": "TEAM_ROCKET",
-   "max_level": 63,
+   "max_level": 82,
    "maps": [
     "FiveIsland_RocketWarehouse"
    ]
@@ -8145,7 +8145,7 @@
    "id": "SCIENTIST_GIDEON",
    "name": "GIDEON",
    "class": "SCIENTIST",
-   "max_level": 53,
+   "max_level": 69,
    "maps": [
     "FiveIsland_RocketWarehouse"
    ]
@@ -8266,42 +8266,42 @@
    "id": "PAINTER_CELINA",
    "name": "CELINA",
    "class": "PAINTER",
-   "max_level": 57,
+   "max_level": 74,
    "maps": []
   },
   "563": {
    "id": "PAINTER_RAYNA",
    "name": "RAYNA",
    "class": "PAINTER",
-   "max_level": 57,
+   "max_level": 74,
    "maps": []
   },
   "564": {
    "id": "LADY_GILLIAN",
    "name": "GILLIAN",
    "class": "LADY",
-   "max_level": 56,
+   "max_level": 73,
    "maps": []
   },
   "565": {
    "id": "YOUNGSTER_DESTIN",
    "name": "DESTIN",
    "class": "YOUNGSTER",
-   "max_level": 55,
+   "max_level": 72,
    "maps": []
   },
   "566": {
    "id": "SWIMMER_MALE_TOBY",
    "name": "TOBY",
    "class": "SWIMMER_M",
-   "max_level": 55,
+   "max_level": 72,
    "maps": []
   },
   "567": {
    "id": "TEAM_ROCKET_GRUNT_49",
    "name": "GRUNT",
    "class": "TEAM_ROCKET",
-   "max_level": 55,
+   "max_level": 72,
    "maps": [
     "FiveIsland_Meadow"
    ]
@@ -8310,7 +8310,7 @@
    "id": "TEAM_ROCKET_GRUNT_50",
    "name": "GRUNT",
    "class": "TEAM_ROCKET",
-   "max_level": 56,
+   "max_level": 73,
    "maps": [
     "FiveIsland_Meadow"
    ]
@@ -8319,7 +8319,7 @@
    "id": "TEAM_ROCKET_GRUNT_51",
    "name": "GRUNT",
    "class": "TEAM_ROCKET",
-   "max_level": 55,
+   "max_level": 72,
    "maps": [
     "FiveIsland_Meadow"
    ]
@@ -8328,154 +8328,154 @@
    "id": "BIRD_KEEPER_MILO",
    "name": "MILO",
    "class": "BIRD_KEEPER",
-   "max_level": 56,
+   "max_level": 73,
    "maps": []
   },
   "571": {
    "id": "BIRD_KEEPER_CHAZ",
    "name": "CHAZ",
    "class": "BIRD_KEEPER",
-   "max_level": 56,
+   "max_level": 73,
    "maps": []
   },
   "572": {
    "id": "BIRD_KEEPER_HAROLD",
    "name": "HAROLD",
    "class": "BIRD_KEEPER",
-   "max_level": 56,
+   "max_level": 73,
    "maps": []
   },
   "573": {
    "id": "FISHERMAN_TYLOR",
    "name": "TYLOR",
    "class": "FISHERMAN",
-   "max_level": 56,
+   "max_level": 73,
    "maps": []
   },
   "574": {
    "id": "SWIMMER_MALE_MYMO",
    "name": "MYMO",
    "class": "SWIMMER_M",
-   "max_level": 56,
+   "max_level": 73,
    "maps": []
   },
   "575": {
    "id": "SWIMMER_FEMALE_NICOLE",
    "name": "NICOLE",
    "class": "SWIMMER_F",
-   "max_level": 57,
+   "max_level": 74,
    "maps": []
   },
   "576": {
    "id": "SIS_AND_BRO_AVA_GEB",
    "name": "AVA & GEB",
    "class": "SIS_AND_BRO",
-   "max_level": 57,
+   "max_level": 74,
    "maps": []
   },
   "577": {
    "id": "AROMA_LADY_ROSE",
    "name": "ROSE",
    "class": "AROMA_LADY",
-   "max_level": 56,
+   "max_level": 73,
    "maps": []
   },
   "578": {
    "id": "SWIMMER_MALE_SAMIR",
    "name": "SAMIR",
    "class": "SWIMMER_M",
-   "max_level": 57,
+   "max_level": 74,
    "maps": []
   },
   "579": {
    "id": "SWIMMER_FEMALE_DENISE",
    "name": "DENISE",
    "class": "SWIMMER_F",
-   "max_level": 56,
+   "max_level": 73,
    "maps": []
   },
   "580": {
    "id": "TWINS_MIU_MIA",
    "name": "MIU & MIA",
    "class": "TWINS",
-   "max_level": 57,
+   "max_level": 74,
    "maps": []
   },
   "581": {
    "id": "HIKER_EARL",
    "name": "EARL",
    "class": "HIKER",
-   "max_level": 56,
+   "max_level": 73,
    "maps": []
   },
   "582": {
    "id": "RUIN_MANIAC_FOSTER",
    "name": "FOSTER",
    "class": "RUIN_MANIAC",
-   "max_level": 57,
+   "max_level": 74,
    "maps": []
   },
   "583": {
    "id": "RUIN_MANIAC_LARRY",
    "name": "LARRY",
    "class": "RUIN_MANIAC",
-   "max_level": 56,
+   "max_level": 73,
    "maps": []
   },
   "584": {
    "id": "HIKER_DARYL",
    "name": "DARYL",
    "class": "HIKER",
-   "max_level": 57,
+   "max_level": 74,
    "maps": []
   },
   "585": {
    "id": "POKEMANIAC_HECTOR",
    "name": "HECTOR",
    "class": "POKEMANIAC",
-   "max_level": 56,
+   "max_level": 73,
    "maps": []
   },
   "586": {
    "id": "PSYCHIC_DARIO",
    "name": "DARIO",
    "class": "PSYCHIC",
-   "max_level": 60,
+   "max_level": 78,
    "maps": []
   },
   "587": {
    "id": "PSYCHIC_RODETTE",
    "name": "RODETTE",
    "class": "PSYCHIC",
-   "max_level": 57,
+   "max_level": 74,
    "maps": []
   },
   "588": {
    "id": "AROMA_LADY_MIAH",
    "name": "MIAH",
    "class": "AROMA_LADY",
-   "max_level": 57,
+   "max_level": 74,
    "maps": []
   },
   "589": {
    "id": "YOUNG_COUPLE_EVE_JON",
    "name": "EVE & JON",
    "class": "YOUNG_COUPLE",
-   "max_level": 57,
+   "max_level": 74,
    "maps": []
   },
   "590": {
    "id": "JUGGLER_MASON",
    "name": "MASON",
    "class": "JUGGLER",
-   "max_level": 54,
+   "max_level": 70,
    "maps": []
   },
   "591": {
    "id": "CRUSH_GIRL_CYNDY",
    "name": "CYNDY",
    "class": "CRUSH_GIRL",
-   "max_level": 55,
+   "max_level": 72,
    "maps": []
   },
   "592": {
@@ -8491,7 +8491,7 @@
    "id": "TAMER_EVAN",
    "name": "EVAN",
    "class": "TAMER",
-   "max_level": 56,
+   "max_level": 73,
    "maps": []
   },
   "594": {
@@ -8514,7 +8514,7 @@
    "id": "PKMN_RANGER_JACKSON",
    "name": "JACKSON",
    "class": "PKMN_RANGER",
-   "max_level": 56,
+   "max_level": 73,
    "maps": []
   },
   "597": {
@@ -8530,63 +8530,63 @@
    "id": "PKMN_RANGER_KATELYN",
    "name": "KATELYN",
    "class": "PKMN_RANGER",
-   "max_level": 60,
+   "max_level": 78,
    "maps": []
   },
   "599": {
    "id": "COOLTRAINER_LEROY",
    "name": "LEROY",
    "class": "COOLTRAINER",
-   "max_level": 57,
+   "max_level": 74,
    "maps": []
   },
   "600": {
    "id": "COOLTRAINER_MICHELLE",
    "name": "MICHELLE",
    "class": "COOLTRAINER",
-   "max_level": 57,
+   "max_level": 74,
    "maps": []
   },
   "601": {
    "id": "COOL_COUPLE_LEX_NYA",
    "name": "LEX & NYA",
    "class": "COOL_COUPLE",
-   "max_level": 60,
+   "max_level": 78,
    "maps": []
   },
   "602": {
    "id": "RUIN_MANIAC_BRANDON",
    "name": "BRANDON",
    "class": "RUIN_MANIAC",
-   "max_level": 57,
+   "max_level": 74,
    "maps": []
   },
   "603": {
    "id": "RUIN_MANIAC_BENJAMIN",
    "name": "BENJAMIN",
    "class": "RUIN_MANIAC",
-   "max_level": 55,
+   "max_level": 72,
    "maps": []
   },
   "604": {
    "id": "PAINTER_EDNA",
    "name": "EDNA",
    "class": "PAINTER",
-   "max_level": 57,
+   "max_level": 74,
    "maps": []
   },
   "605": {
    "id": "GENTLEMAN_CLIFFORD",
    "name": "CLIFFORD",
    "class": "GENTLEMAN",
-   "max_level": 56,
+   "max_level": 73,
    "maps": []
   },
   "606": {
    "id": "LADY_SELPHY",
    "name": "SELPHY",
    "class": "LADY",
-   "max_level": 56,
+   "max_level": 73,
    "maps": [
     "FiveIsland_LostCave_Room10"
    ]
@@ -8595,7 +8595,7 @@
    "id": "RUIN_MANIAC_LAWSON",
    "name": "LAWSON",
    "class": "RUIN_MANIAC",
-   "max_level": 56,
+   "max_level": 73,
    "maps": [
     "FiveIsland_LostCave_Room1"
    ]
@@ -8604,7 +8604,7 @@
    "id": "PSYCHIC_LAURA",
    "name": "LAURA",
    "class": "PSYCHIC",
-   "max_level": 56,
+   "max_level": 73,
    "maps": [
     "FiveIsland_LostCave_Room4"
    ]
@@ -8613,7 +8613,7 @@
    "id": "PKMN_BREEDER_BETHANY",
    "name": "BETHANY",
    "class": "PKMN_BREEDER",
-   "max_level": 57,
+   "max_level": 74,
    "maps": [
     "SixIsland_PatternBush"
    ]
@@ -8622,7 +8622,7 @@
    "id": "PKMN_BREEDER_ALLISON",
    "name": "ALLISON",
    "class": "PKMN_BREEDER",
-   "max_level": 55,
+   "max_level": 72,
    "maps": [
     "SixIsland_PatternBush"
    ]
@@ -8631,7 +8631,7 @@
    "id": "BUG_CATCHER_GARRET",
    "name": "GARRET",
    "class": "BUG_CATCHER",
-   "max_level": 56,
+   "max_level": 73,
    "maps": [
     "SixIsland_PatternBush"
    ]
@@ -8640,7 +8640,7 @@
    "id": "BUG_CATCHER_JONAH",
    "name": "JONAH",
    "class": "BUG_CATCHER",
-   "max_level": 54,
+   "max_level": 70,
    "maps": [
     "SixIsland_PatternBush"
    ]
@@ -8649,7 +8649,7 @@
    "id": "BUG_CATCHER_VANCE",
    "name": "VANCE",
    "class": "BUG_CATCHER",
-   "max_level": 55,
+   "max_level": 72,
    "maps": [
     "SixIsland_PatternBush"
    ]
@@ -8658,7 +8658,7 @@
    "id": "YOUNGSTER_NASH",
    "name": "NASH",
    "class": "YOUNGSTER",
-   "max_level": 56,
+   "max_level": 73,
    "maps": [
     "SixIsland_PatternBush"
    ]
@@ -8667,7 +8667,7 @@
    "id": "YOUNGSTER_CORDELL",
    "name": "CORDELL",
    "class": "YOUNGSTER",
-   "max_level": 55,
+   "max_level": 72,
    "maps": [
     "SixIsland_PatternBush"
    ]
@@ -8676,7 +8676,7 @@
    "id": "LASS_DALIA",
    "name": "DALIA",
    "class": "LASS",
-   "max_level": 55,
+   "max_level": 72,
    "maps": [
     "SixIsland_PatternBush"
    ]
@@ -8685,7 +8685,7 @@
    "id": "LASS_JOANA",
    "name": "JOANA",
    "class": "LASS",
-   "max_level": 56,
+   "max_level": 73,
    "maps": [
     "SixIsland_PatternBush"
    ]
@@ -8694,7 +8694,7 @@
    "id": "CAMPER_RILEY",
    "name": "RILEY",
    "class": "CAMPER",
-   "max_level": 57,
+   "max_level": 74,
    "maps": [
     "SixIsland_PatternBush"
    ]
@@ -8703,7 +8703,7 @@
    "id": "PICNICKER_MARCY",
    "name": "MARCY",
    "class": "PICNICKER",
-   "max_level": 56,
+   "max_level": 73,
    "maps": [
     "SixIsland_PatternBush"
    ]
@@ -8712,7 +8712,7 @@
    "id": "RUIN_MANIAC_LAYTON",
    "name": "LAYTON",
    "class": "RUIN_MANIAC",
-   "max_level": 55,
+   "max_level": 72,
    "maps": [
     "SixIsland_PatternBush"
    ]
@@ -8735,7 +8735,7 @@
    "id": "PICNICKER_KELSEY_4",
    "name": "KELSEY",
    "class": "PICNICKER",
-   "max_level": 56,
+   "max_level": 70,
    "maps": []
   },
   "624": {
@@ -8756,7 +8756,7 @@
    "id": "CAMPER_RICKY_4",
    "name": "RICKY",
    "class": "CAMPER",
-   "max_level": 63,
+   "max_level": 79,
    "maps": []
   },
   "627": {
@@ -8777,7 +8777,7 @@
    "id": "CAMPER_JEFF_4",
    "name": "JEFF",
    "class": "CAMPER",
-   "max_level": 62,
+   "max_level": 78,
    "maps": []
   },
   "630": {
@@ -8798,7 +8798,7 @@
    "id": "PICNICKER_ISABELLE_4",
    "name": "ISABELLE",
    "class": "PICNICKER",
-   "max_level": 57,
+   "max_level": 71,
    "maps": []
   },
   "633": {
@@ -8812,7 +8812,7 @@
    "id": "YOUNGSTER_YASU_3",
    "name": "YASU",
    "class": "YOUNGSTER",
-   "max_level": 54,
+   "max_level": 68,
    "maps": []
   },
   "635": {
@@ -8847,7 +8847,7 @@
    "id": "CAMPER_CHRIS_4",
    "name": "CHRIS",
    "class": "CAMPER",
-   "max_level": 62,
+   "max_level": 78,
    "maps": []
   },
   "640": {
@@ -8868,7 +8868,7 @@
    "id": "PICNICKER_ALICIA_4",
    "name": "ALICIA",
    "class": "PICNICKER",
-   "max_level": 63,
+   "max_level": 79,
    "maps": []
   },
   "643": {
@@ -8882,7 +8882,7 @@
    "id": "POKEMANIAC_MARK_3",
    "name": "MARK",
    "class": "POKEMANIAC",
-   "max_level": 62,
+   "max_level": 78,
    "maps": []
   },
   "645": {
@@ -8896,7 +8896,7 @@
    "id": "POKEMANIAC_HERMAN_3",
    "name": "HERMAN",
    "class": "POKEMANIAC",
-   "max_level": 62,
+   "max_level": 78,
    "maps": []
   },
   "647": {
@@ -8917,7 +8917,7 @@
    "id": "LASS_MEGAN_3",
    "name": "MEGAN",
    "class": "LASS",
-   "max_level": 55,
+   "max_level": 69,
    "maps": []
   },
   "650": {
@@ -8959,7 +8959,7 @@
    "id": "BEAUTY_SHEILA_2",
    "name": "SHEILA",
    "class": "BEAUTY",
-   "max_level": 56,
+   "max_level": 70,
    "maps": []
   },
   "656": {
@@ -8973,7 +8973,7 @@
    "id": "BIRD_KEEPER_ROBERT_3",
    "name": "ROBERT",
    "class": "BIRD_KEEPER",
-   "max_level": 54,
+   "max_level": 68,
    "maps": []
   },
   "658": {
@@ -8987,21 +8987,21 @@
    "id": "PICNICKER_SUSIE_3",
    "name": "SUSIE",
    "class": "PICNICKER",
-   "max_level": 54,
+   "max_level": 68,
    "maps": []
   },
   "660": {
    "id": "PICNICKER_SUSIE_4",
    "name": "SUSIE",
    "class": "PICNICKER",
-   "max_level": 60,
+   "max_level": 75,
    "maps": []
   },
   "661": {
    "id": "BIKER_LUKAS_2",
    "name": "LUKAS",
    "class": "BIKER",
-   "max_level": 54,
+   "max_level": 68,
    "maps": []
   },
   "662": {
@@ -9015,7 +9015,7 @@
    "id": "BIRD_KEEPER_BENNY_3",
    "name": "BENNY",
    "class": "BIRD_KEEPER",
-   "max_level": 56,
+   "max_level": 70,
    "maps": []
   },
   "664": {
@@ -9029,14 +9029,14 @@
    "id": "BIRD_KEEPER_MARLON_3",
    "name": "MARLON",
    "class": "BIRD_KEEPER",
-   "max_level": 55,
+   "max_level": 69,
    "maps": []
   },
   "666": {
    "id": "BEAUTY_GRACE_2",
    "name": "GRACE",
    "class": "BEAUTY",
-   "max_level": 56,
+   "max_level": 70,
    "maps": []
   },
   "667": {
@@ -9050,7 +9050,7 @@
    "id": "BIRD_KEEPER_CHESTER_3",
    "name": "CHESTER",
    "class": "BIRD_KEEPER",
-   "max_level": 55,
+   "max_level": 69,
    "maps": []
   },
   "669": {
@@ -9064,14 +9064,14 @@
    "id": "PICNICKER_BECKY_3",
    "name": "BECKY",
    "class": "PICNICKER",
-   "max_level": 56,
+   "max_level": 70,
    "maps": []
   },
   "671": {
    "id": "PICNICKER_BECKY_4",
    "name": "BECKY",
    "class": "PICNICKER",
-   "max_level": 62,
+   "max_level": 78,
    "maps": []
   },
   "672": {
@@ -9085,49 +9085,49 @@
    "id": "CRUSH_KIN_RON_MYA_3",
    "name": "RON & MYA",
    "class": "CRUSH_KIN",
-   "max_level": 59,
+   "max_level": 74,
    "maps": []
   },
   "674": {
    "id": "CRUSH_KIN_RON_MYA_4",
    "name": "RON & MYA",
    "class": "CRUSH_KIN",
-   "max_level": 64,
+   "max_level": 80,
    "maps": []
   },
   "675": {
    "id": "BIKER_RUBEN_2",
    "name": "RUBEN",
    "class": "BIKER",
-   "max_level": 55,
+   "max_level": 69,
    "maps": []
   },
   "676": {
    "id": "CUE_BALL_CAMRON_2",
    "name": "CAMRON",
    "class": "CUE_BALL",
-   "max_level": 56,
+   "max_level": 70,
    "maps": []
   },
   "677": {
    "id": "BIKER_JAXON_2",
    "name": "JAXON",
    "class": "BIKER",
-   "max_level": 56,
+   "max_level": 70,
    "maps": []
   },
   "678": {
    "id": "CUE_BALL_ISAIAH_2",
    "name": "ISAIAH",
    "class": "CUE_BALL",
-   "max_level": 56,
+   "max_level": 70,
    "maps": []
   },
   "679": {
    "id": "CUE_BALL_COREY_2",
    "name": "COREY",
    "class": "CUE_BALL",
-   "max_level": 56,
+   "max_level": 70,
    "maps": []
   },
   "680": {
@@ -9141,175 +9141,175 @@
    "id": "BIRD_KEEPER_JACOB_3",
    "name": "JACOB",
    "class": "BIRD_KEEPER",
-   "max_level": 54,
+   "max_level": 68,
    "maps": []
   },
   "682": {
    "id": "SWIMMER_FEMALE_ALICE_2",
    "name": "ALICE",
    "class": "SWIMMER_F",
-   "max_level": 56,
+   "max_level": 70,
    "maps": []
   },
   "683": {
    "id": "SWIMMER_MALE_DARRIN_2",
    "name": "DARRIN",
    "class": "SWIMMER_M",
-   "max_level": 60,
+   "max_level": 75,
    "maps": []
   },
   "684": {
    "id": "PICNICKER_MISSY_2",
    "name": "MISSY",
    "class": "PICNICKER",
-   "max_level": 56,
+   "max_level": 70,
    "maps": []
   },
   "685": {
    "id": "PICNICKER_MISSY_3",
    "name": "MISSY",
    "class": "PICNICKER",
-   "max_level": 62,
+   "max_level": 78,
    "maps": []
   },
   "686": {
    "id": "FISHERMAN_WADE_2",
    "name": "WADE",
    "class": "FISHERMAN",
-   "max_level": 54,
+   "max_level": 68,
    "maps": []
   },
   "687": {
    "id": "SWIMMER_MALE_JACK_2",
    "name": "JACK",
    "class": "SWIMMER_M",
-   "max_level": 57,
+   "max_level": 71,
    "maps": []
   },
   "688": {
    "id": "SIS_AND_BRO_LIL_IAN_2",
    "name": "LIL & IAN",
    "class": "SIS_AND_BRO",
-   "max_level": 57,
+   "max_level": 71,
    "maps": []
   },
   "689": {
    "id": "SIS_AND_BRO_LIL_IAN_3",
    "name": "LIL & IAN",
    "class": "SIS_AND_BRO",
-   "max_level": 63,
+   "max_level": 79,
    "maps": []
   },
   "690": {
    "id": "SWIMMER_MALE_FINN_2",
    "name": "FINN",
    "class": "SWIMMER_M",
-   "max_level": 57,
+   "max_level": 71,
    "maps": []
   },
   "691": {
    "id": "CRUSH_GIRL_SHARON_2",
    "name": "SHARON",
    "class": "CRUSH_GIRL",
-   "max_level": 57,
+   "max_level": 71,
    "maps": []
   },
   "692": {
    "id": "CRUSH_GIRL_SHARON_3",
    "name": "SHARON",
    "class": "CRUSH_GIRL",
-   "max_level": 63,
+   "max_level": 79,
    "maps": []
   },
   "693": {
    "id": "CRUSH_GIRL_TANYA_2",
    "name": "TANYA",
    "class": "CRUSH_GIRL",
-   "max_level": 57,
+   "max_level": 71,
    "maps": []
   },
   "694": {
    "id": "CRUSH_GIRL_TANYA_3",
    "name": "TANYA",
    "class": "CRUSH_GIRL",
-   "max_level": 63,
+   "max_level": 79,
    "maps": []
   },
   "695": {
    "id": "BLACK_BELT_SHEA_2",
    "name": "SHEA",
    "class": "BLACK_BELT",
-   "max_level": 57,
+   "max_level": 71,
    "maps": []
   },
   "696": {
    "id": "BLACK_BELT_SHEA_3",
    "name": "SHEA",
    "class": "BLACK_BELT",
-   "max_level": 63,
+   "max_level": 79,
    "maps": []
   },
   "697": {
    "id": "BLACK_BELT_HUGH_2",
    "name": "HUGH",
    "class": "BLACK_BELT",
-   "max_level": 57,
+   "max_level": 71,
    "maps": []
   },
   "698": {
    "id": "BLACK_BELT_HUGH_3",
    "name": "HUGH",
    "class": "BLACK_BELT",
-   "max_level": 63,
+   "max_level": 79,
    "maps": []
   },
   "699": {
    "id": "CRUSH_KIN_MIK_KIA_2",
    "name": "MIK & KIA",
    "class": "CRUSH_KIN",
-   "max_level": 59,
+   "max_level": 74,
    "maps": []
   },
   "700": {
    "id": "CRUSH_KIN_MIK_KIA_3",
    "name": "MIK & KIA",
    "class": "CRUSH_KIN",
-   "max_level": 64,
+   "max_level": 80,
    "maps": []
   },
   "701": {
    "id": "TUBER_AMIRA_2",
    "name": "AMIRA",
    "class": "TUBER",
-   "max_level": 54,
+   "max_level": 68,
    "maps": []
   },
   "702": {
    "id": "TWINS_JOY_MEG_2",
    "name": "JOY & MEG",
    "class": "TWINS",
-   "max_level": 56,
+   "max_level": 70,
    "maps": []
   },
   "703": {
    "id": "PAINTER_RAYNA_2",
    "name": "RAYNA",
    "class": "PAINTER",
-   "max_level": 62,
+   "max_level": 81,
    "maps": []
   },
   "704": {
    "id": "YOUNGSTER_DESTIN_2",
    "name": "DESTIN",
    "class": "YOUNGSTER",
-   "max_level": 61,
+   "max_level": 79,
    "maps": []
   },
   "705": {
    "id": "PKMN_BREEDER_ALIZE_2",
    "name": "ALIZE",
    "class": "PKMN_BREEDER",
-   "max_level": 61,
+   "max_level": 79,
    "maps": []
   },
   "706": {
@@ -9323,154 +9323,154 @@
    "id": "YOUNG_COUPLE_GIA_JES_3",
    "name": "GIA & JES",
    "class": "YOUNG_COUPLE",
-   "max_level": 63,
+   "max_level": 79,
    "maps": []
   },
   "708": {
    "id": "BIRD_KEEPER_MILO_2",
    "name": "MILO",
    "class": "BIRD_KEEPER",
-   "max_level": 63,
+   "max_level": 82,
    "maps": []
   },
   "709": {
    "id": "BIRD_KEEPER_CHAZ_2",
    "name": "CHAZ",
    "class": "BIRD_KEEPER",
-   "max_level": 63,
+   "max_level": 82,
    "maps": []
   },
   "710": {
    "id": "BIRD_KEEPER_HAROLD_2",
    "name": "HAROLD",
    "class": "BIRD_KEEPER",
-   "max_level": 63,
+   "max_level": 82,
    "maps": []
   },
   "711": {
    "id": "SWIMMER_FEMALE_NICOLE_2",
    "name": "NICOLE",
    "class": "SWIMMER_F",
-   "max_level": 62,
+   "max_level": 81,
    "maps": []
   },
   "712": {
    "id": "PSYCHIC_JACLYN_2",
    "name": "JACLYN",
    "class": "PSYCHIC",
-   "max_level": 62,
+   "max_level": 81,
    "maps": []
   },
   "713": {
    "id": "SWIMMER_MALE_SAMIR_2",
    "name": "SAMIR",
    "class": "SWIMMER_M",
-   "max_level": 63,
+   "max_level": 82,
    "maps": []
   },
   "714": {
    "id": "HIKER_EARL_2",
    "name": "EARL",
    "class": "HIKER",
-   "max_level": 62,
+   "max_level": 81,
    "maps": []
   },
   "715": {
    "id": "RUIN_MANIAC_LARRY_2",
    "name": "LARRY",
    "class": "RUIN_MANIAC",
-   "max_level": 62,
+   "max_level": 81,
    "maps": []
   },
   "716": {
    "id": "POKEMANIAC_HECTOR_2",
    "name": "HECTOR",
    "class": "POKEMANIAC",
-   "max_level": 63,
+   "max_level": 82,
    "maps": []
   },
   "717": {
    "id": "PSYCHIC_DARIO_2",
    "name": "DARIO",
    "class": "PSYCHIC",
-   "max_level": 64,
+   "max_level": 83,
    "maps": []
   },
   "718": {
    "id": "PSYCHIC_RODETTE_2",
    "name": "RODETTE",
    "class": "PSYCHIC",
-   "max_level": 61,
+   "max_level": 79,
    "maps": []
   },
   "719": {
    "id": "JUGGLER_MASON_2",
    "name": "MASON",
    "class": "JUGGLER",
-   "max_level": 60,
+   "max_level": 78,
    "maps": []
   },
   "720": {
    "id": "PKMN_RANGER_NICOLAS_2",
    "name": "NICOLAS",
    "class": "PKMN_RANGER",
-   "max_level": 63,
+   "max_level": 82,
    "maps": []
   },
   "721": {
    "id": "PKMN_RANGER_MADELINE_2",
    "name": "MADELINE",
    "class": "PKMN_RANGER",
-   "max_level": 63,
+   "max_level": 82,
    "maps": []
   },
   "722": {
    "id": "CRUSH_GIRL_CYNDY_2",
    "name": "CYNDY",
    "class": "CRUSH_GIRL",
-   "max_level": 62,
+   "max_level": 81,
    "maps": []
   },
   "723": {
    "id": "TAMER_EVAN_2",
    "name": "EVAN",
    "class": "TAMER",
-   "max_level": 63,
+   "max_level": 82,
    "maps": []
   },
   "724": {
    "id": "PKMN_RANGER_JACKSON_2",
    "name": "JACKSON",
    "class": "PKMN_RANGER",
-   "max_level": 63,
+   "max_level": 82,
    "maps": []
   },
   "725": {
    "id": "PKMN_RANGER_KATELYN_2",
    "name": "KATELYN",
    "class": "PKMN_RANGER",
-   "max_level": 64,
+   "max_level": 83,
    "maps": []
   },
   "726": {
    "id": "COOLTRAINER_LEROY_2",
    "name": "LEROY",
    "class": "COOLTRAINER",
-   "max_level": 63,
+   "max_level": 82,
    "maps": []
   },
   "727": {
    "id": "COOLTRAINER_MICHELLE_2",
    "name": "MICHELLE",
    "class": "COOLTRAINER",
-   "max_level": 64,
+   "max_level": 83,
    "maps": []
   },
   "728": {
    "id": "COOL_COUPLE_LEX_NYA_2",
    "name": "LEX & NYA",
    "class": "COOL_COUPLE",
-   "max_level": 66,
+   "max_level": 86,
    "maps": []
   },
   "729": {
@@ -9491,28 +9491,28 @@
    "id": "BUG_CATCHER_COLTON_4",
    "name": "COLTON",
    "class": "BUG_CATCHER",
-   "max_level": 62,
+   "max_level": 78,
    "maps": []
   },
   "732": {
    "id": "SWIMMER_MALE_MATTHEW_2",
    "name": "MATTHEW",
    "class": "SWIMMER_M",
-   "max_level": 56,
+   "max_level": 70,
    "maps": []
   },
   "733": {
    "id": "SWIMMER_MALE_TONY_2",
    "name": "TONY",
    "class": "SWIMMER_M",
-   "max_level": 56,
+   "max_level": 70,
    "maps": []
   },
   "734": {
    "id": "SWIMMER_FEMALE_MELISSA_2",
    "name": "MELISSA",
    "class": "SWIMMER_F",
-   "max_level": 56,
+   "max_level": 70,
    "maps": []
   },
   "735": {
@@ -9784,7 +9784,9 @@
   "HIDE_SAFFRON_CITY_POKECENTER_SABRINA_JOURNALS": 174,
   "0x0AF": 175,
   "0x0B0": 176,
+  "HACK_TRADER_BALL": 176,
   "0x0B1": 177,
+  "HACK_NUZLOCKE_EXHIBITION": 177,
   "0x0B2": 178,
   "0x0B3": 179,
   "0x0B4": 180,

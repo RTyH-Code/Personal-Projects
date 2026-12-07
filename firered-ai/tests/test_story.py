@@ -440,7 +440,7 @@ def test_trains_in_the_last_grass_before_the_next_gym():
     emu.set_var("MAP_SCENE_PALLET_TOWN_OAK", 3)
     emu.set_var("MAP_SCENE_VIRIDIAN_CITY_OLD_MAN", 2)
     ex = Explorer(random.Random(11), interact_prob=0, menu_prob=0, game=g, world=emu.world)
-    ex.checked |= {"level_cap_toggle", "exp_share_toggle", "modern_tutor"}
+    ex.checked |= {"level_cap_toggle", "exp_share_toggle", "team_tuner", "modern_tutor"}
     from firered_ai.ram import DEFAULT_ADDRESSES, read_state
     assert ex._training_map(read_state(emu.read, DEFAULT_ADDRESSES, g.layout)) == "ViridianForest"
     n = run(emu, ex, g, 2000, lambda: emu.where()[0] == "ViridianForest")
@@ -495,7 +495,7 @@ def test_beats_the_gym_trainers_before_the_leader():
     g = Game.load("firered_qol_hard")
     emu = trainer_emulator(g, ("PewterCity_Gym", 6, 13), 60)
     ex = Explorer(random.Random(12), interact_prob=0, menu_prob=0, game=g, world=emu.world)
-    ex.checked |= {"level_cap_toggle", "exp_share_toggle", "modern_tutor"}
+    ex.checked |= {"level_cap_toggle", "exp_share_toggle", "team_tuner", "modern_tutor"}
     run(emu, ex, g, 600, lambda: "LEADER_BROCK" in emu.beaten)
     assert emu.beaten[:2] == ["CAMPER_LIAM", "LEADER_BROCK"]
 
@@ -505,7 +505,7 @@ def test_trains_on_trainers_first_and_saves_the_gym_for_last():
     g = Game.load("firered_qol_hard")
     emu = trainer_emulator(g, ("PewterCity", 15, 17), 12)
     ex = Explorer(random.Random(13), interact_prob=0, menu_prob=0, game=g, world=emu.world)
-    ex.checked |= {"level_cap_toggle", "exp_share_toggle", "modern_tutor"}
+    ex.checked |= {"level_cap_toggle", "exp_share_toggle", "team_tuner", "modern_tutor"}
     import firered_ai.explorer as explorer
     old = explorer.TRAIN_SHARE
     explorer.TRAIN_SHARE = 1.0
