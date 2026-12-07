@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v1.17
 
 - The stat tuner (patch 0055): a man by the counter of every Pokémon Center
   moves a Pokémon's earned EVs between its stats (1, 4, 10, 32 or all at a
@@ -74,6 +74,11 @@ same bot without the tuner's choices did 4 times (`playtest/BALANCE.md`).
   Checked in the emulator (`playtest/tuner_test.py`): from the tuner and
   from a Frontier tutor, a Pokémon learns a move and the money goes down by
   its price.
+
+This release changes the trainers, items, shops and Pokémon Center NPCs; the
+wild encounters are as in v1.16. A save made in v1.16 on Route 29 loaded in
+v1.17, won two wild battles, and the game saved again
+(`playtest/save_carry.py`).
 
 ## v1.16
 
