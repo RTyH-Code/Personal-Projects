@@ -223,7 +223,8 @@ python playtest.py ~/roms/FireRed-QoL-Hard.gba --hours 8 --continue-from latest
 `latest` means the newest earlier run; you can also give a run folder.
 
 Other options: `--workers N`, `--session-steps` (presses before it jumps to
-a new start point, default 2500), `--out DIR`. Stop early with Ctrl+C; the
+a new start point, default 6000: a new game needs about 3000 to get its
+Pokédex and reach the first hack checks in Viridian), `--out DIR`. Stop early with Ctrl+C; the
 report is written either way.
 
 ## Read the report
