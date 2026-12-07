@@ -8,6 +8,36 @@ made it, so you can see exactly what changed.
 previous release keeps working. In short, saves made on **release 7 or later**
 carry over to the current release. Older saves need a new game.
 
+## Release 30 (2026-12-07)
+Pull requests: [#88](https://github.com/RTyH-Code/Personal-Projects/pull/88)
+
+- **Boss movesets:** every rival battle, Giovanni's Team Rocket battles, the
+  Gym Leaders (except Brock), the Elite Four and their rematches have
+  purposeful sets instead of their Gen 3 level-up moves:
+  - Their own type on the right side of the physical/special split.
+  - A move for the Pokémon that counters their team, e.g. Trailblaze and
+    Brick Break on Lt. Surge's Raichu, Ice Beam on Giovanni's Nidoqueen,
+    Thunder Fang on Bruno's Steelix, Dark Pulse and Giga Drain on Agatha's
+    Gengar.
+  - Set-up, status or recovery where it fits.
+  - No more filler such as Bind, Wrap, Peck, Attract or Hyper Beam.
+  - The rival's starter and Giovanni's ace in the Rocket battles now hold a
+    berry. Lt. Surge's Raichu holds a Sitrus Berry instead of a Magnet.
+  - Levels and team members are unchanged. Brock, the Champion's first
+    battle and the peak trainers are unchanged too.
+  - **Hardest new spots:** Misty's Starmie now has Psybeam, and Koga's
+    Venomoth has Quiver Dance. The guide's Trainers page lists every set.
+- **Balance bot (tools):**
+  - Each boss now includes the rival and Team Rocket battles before it, and
+    the rival's team matches your starter.
+  - A per-fight "pressure" report shows how close each fight gets, not just
+    who wins.
+  - The player can use items, status and set-up moves, Hidden Power, static
+    Pokémon and in-game trades.
+  - Results with this release: a player who uses the team tuner becomes
+    Champion in 99 of 100 runs, and a casual player in 64 of 100.
+- **Saves:** release 29 saves carry over.
+
 ## Release 29 (2026-12-07)
 Pull requests: [#87](https://github.com/RTyH-Code/Personal-Projects/pull/87)
 

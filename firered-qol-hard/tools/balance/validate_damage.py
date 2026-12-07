@@ -42,16 +42,26 @@ CASES = {
     "agatha": ("TRAINER_ELITE_FOUR_AGATHA", "ALAKAZAM", "DISARMING_VOICE", None, "Fairy resisted by Poison", 85),
     "lance": ("TRAINER_ELITE_FOUR_LANCE", "SNORLAX", "TACKLE", None, "Intimidate's -1, physical STAB", 90),
     "champion": ("TRAINER_CHAMPION_FIRST_SQUIRTLE", "CLEFAIRY", "DISARMING_VOICE", None, "Fairy STAB, neutral"),
+    "hidden_power": ("TRAINER_LEADER_BROCK", "SQUIRTLE", "HIDDEN_POWER", None, "Hidden Power: IVs of 30 give Fighting, 70"),
+    "badges_phys": ("TRAINER_ELITE_FOUR_BRUNO", "MAROWAK", "BONE_CLUB", None, "all eight badges: Boulder's Attack boost"),
+    "badges_spec": ("TRAINER_ELITE_FOUR_BRUNO", "WARTORTLE", "WATER_GUN", None, "all eight badges: Volcano's Sp. Atk boost"),
 }
+_IVS30 = "{ u8 iv = 30, i; for (i = 0; i < 6; i++) SetMonData(&gPlayerParty[0], MON_DATA_HP_IV + i, &iv); }"
+_BADGES = "{ u16 f; for (f = FLAG_BADGE01_GET; f <= FLAG_BADGE08_GET; f++) FlagSet(f); }"
+# extra scenario code, and what the bot is told about the player's Pokemon (the game doesn't show it in gBattleMons)
+EXTRA = {"hidden_power": ([_IVS30], dict(hp_type="FIGHTING", hp_power=70)),
+         "badges_phys": ([_BADGES], dict(badges=8)), "badges_spec": ([_BADGES], dict(badges=8))}
 SIZE = 0x58
 TYPE_NAMES = calc.TYPES[:9] + ["MYSTERY"] + calc.TYPES[9:]  # the type ids, with ??? (9) between Steel and Fire
 
 
-def _pick_level(d: Data, species: str, move: str, foe: dict, low: int = 5) -> int:
+def _pick_level(d: Data, species: str, move: str, foe: dict, low: int = 5, extra=None) -> int:
     """A level whose best roll is about half the boss lead's HP: no knockout, a clear number."""
+    extra = extra or {}
     for lv in range(low, 101):
         st = calc.stats(d, species, lv, 15)
-        me = dict(species=species, level=lv, stats=st, types=d.species[species]["types"], hp=st["hp"], max_hp=st["hp"])
+        me = dict(species=species, level=lv, stats=st, types=d.species[species]["types"], hp=st["hp"], max_hp=st["hp"],
+                  **extra)
         if max(calc.damage_rolls(d, me, foe, move)) >= foe["max_hp"] // 2:
             return lv
     return 100
@@ -75,8 +85,10 @@ def run_case(d: Data, name: str, workdir: str, outdir: str) -> tuple[str, str]:
     fst = calc.stats(d, lead["species"], lead["lvl"], lead["iv"] * 31 // 255)
     foe = dict(species=lead["species"], level=lead["lvl"], stats=fst, types=d.species[lead["species"]]["types"],
                ability=d.species[lead["species"]]["abilities"][0], hp=fst["hp"], max_hp=fst["hp"])
-    lv = _pick_level(d, "SPECIES_" + species, "MOVE_" + move, foe, *low)
+    extra_code, extra_me = EXTRA.get(name, ([], {}))
+    lv = _pick_level(d, "SPECIES_" + species, "MOVE_" + move, foe, *(low or [5]), extra=extra_me)
     code = [f"{{ u16 it = ITEM_{item}; SetMonData(&gPlayerParty[0], MON_DATA_HELD_ITEM, &it); }}"] if item else []
+    code += extra_code
     scenario = {"party": [[species, lv, [move]]], "warp": pt.VIRIDIAN, "code": code,
                 "patch": [pt.gentleman(f"\ttrainerbattle_no_intro {tid}, ViridianCity_PokemonCenter_1F_Text_FeelFreeToUsePC")]}
     rom = pt.build("dmg_" + name, scenario, workdir)
@@ -98,6 +110,7 @@ def run_case(d: Data, name: str, workdir: str, outdir: str) -> tuple[str, str]:
         hp0, hp1 = f0[0x28] | f0[0x29] << 8, f1[0x28] | f1[0x29] << 8
         if hp1 < hp0 and (f0[0] | f0[1] << 8) == (f1[0] | f1[1] << 8):
             me, them = _battler(d, a0, items), _battler(d, f0, items)
+            me.update(extra_me)
             if me["hp"] == 0:
                 break
             bot = boss_team(d, tid)[0][0].mon  # the bot's own boss lead: nature and ability from the name hash
@@ -108,9 +121,15 @@ def run_case(d: Data, name: str, workdir: str, outdir: str) -> tuple[str, str]:
             normal = calc.damage_rolls(d, me, them, "MOVE_" + move)
             crit = calc.damage_rolls(d, me, them, "MOVE_" + move, crit=True)
             got = hp0 - hp1
+            if extra_me:  # what the same hit would do without the extra: the case only tells if the two differ
+                plain = {k: v for k, v in me.items() if k not in extra_me}
+                wo = calc.damage_rolls(d, plain, them, "MOVE_" + move)
+                what_if = f"; without {'/'.join(extra_me)}: {wo[0]}-{wo[-1]}"
+            else:
+                what_if = ""
             note = (f"{species} Lv{me['level']} {move}{' @' + item if item else ''} -> {them['species'][8:]} "
                     f"Lv{them['level']} ({them['ability'][8:].lower()}, stages {me['stages']['atk']}/"
-                    f"{me['stages']['spa']}): real {got}, bot {normal[0]}-{normal[-1]} (crit {crit[0]}-{crit[-1]})")
+                    f"{me['stages']['spa']}): real {got}, bot {normal[0]}-{normal[-1]} (crit {crit[0]}-{crit[-1]}){what_if}")
             if hp1 == 0 and got <= max(crit):
                 return ("PASS" if got <= max(crit) else "FAIL"), note + " [knocked out: an upper bound only]"
             if got in normal or got in crit:
