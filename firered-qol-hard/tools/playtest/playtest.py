@@ -294,6 +294,16 @@ CHECKS = {
               + "press D 6\nwait 15\n" * 4 + "press A 6\nwait 200\nshot tuner_hp_done\n"   # FIRE
               + "press A 6\nwait 90\npress B 6\nwait 90\n" + mash(3)),
         expect=[("iv", (0, 0), 10), ("iv", (0, 1), 11), ("iv", (0, 2), 10), ("iv", (0, 3), 10), ("iv", (0, 4), 10), ("iv", (0, 5), 11)]),
+    "tuner_hidden_ability": dict(
+        # The tuner's ABILITY: Bulbasaur (Overgrow) is offered Chlorophyll, its hidden
+        # ability. "CHLOROPHYLL (hidden)" used to overrun its 20-byte string buffer, and
+        # expanding the prompt then copied itself over memory (the game went to pieces).
+        scenario={"party": [["BULBASAUR", 5, ["TACKLE"]]], "warp": ["MAP_VIRIDIAN_CITY_POKEMON_CENTER_1F", 8, 4]},
+        body=(TUNER_TALK + "press D 6\nwait 15\npress A 6\nwait 90\n"          # ABILITY
+              + "press A 6\nwait 150\npress A 6\nwait 150\n"                     # which mon, pick it
+              + "shot tuner_ability_offer\npress A 6\nwait 90\npress A 6\nwait 400\n"  # next page, YES
+              + "shot tuner_ability_done\npress A 6\nwait 90\npress B 6\nwait 90\n" + mash(3)),
+        expect=[("ability_slot", 0, 2), ("map", None, "MAP_VIRIDIAN_CITY_POKEMON_CENTER_1F")]),
     "summary_no_edit": dict(
         # Tuner only: START on the ordinary summary's skills page edits nothing.
         scenario={"party": [["BULBASAUR", 5, ["TACKLE"]]], "warp": VIRIDIAN,
@@ -512,6 +522,10 @@ def check(name, spec, workdir, outdir):
         elif kind == "iv":
             _, sub = mon_substructs(r["party"], what[0])
             got = (int.from_bytes(sub["M"][4:8], "little") >> (5 * what[1])) & 31
+        elif kind == "ability_slot":
+            _, sub = mon_substructs(r["party"], what)
+            m = int.from_bytes(sub["M"][4:8], "little")
+            got = 2 if (int.from_bytes(sub["M"][8:12], "little") >> 30) & 1 else (m >> 31) & 1
         elif kind == "alive":
             got = int((r["party"][100 * what + 0x56] | (r["party"][100 * what + 0x57] << 8)) > 0)
         elif kind == "party_count":

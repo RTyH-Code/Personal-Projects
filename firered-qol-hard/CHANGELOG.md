@@ -8,6 +8,19 @@ made it, so you can see exactly what changed.
 previous release keeps working. In short, saves made on **release 7 or later**
 carry over to the current release. Older saves need a new game.
 
+## Release 29 (2026-12-07)
+Pull requests: [#87](https://github.com/RTyH-Code/Personal-Projects/pull/87)
+
+- **Team tuner crash fixed:** switching a Pokémon to its hidden ability
+  could freeze the game. It happened when the ability's name plus
+  " (hidden)" was more than 19 letters, such as Bulbasaur's Chlorophyll.
+  The Indigo Plateau coach had the same bug. Both work now.
+- **Balance bot (tools):** `tools/balance/` plays a Nuzlocke-style run
+  through every boss many times and reports win rates and deaths per boss.
+  It's checked against the real game: 13 out of 13 single hits match, and
+  4 out of 4 whole fights win about as often.
+- **Saves:** release 28 saves carry over.
+
 ## Release 28 (2026-12-05)
 Pull requests: [#84](https://github.com/RTyH-Code/Personal-Projects/pull/84)
 

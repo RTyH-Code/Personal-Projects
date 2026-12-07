@@ -1,0 +1,2018 @@
+From c33d38777d1035d86f5b3a6ae24832d54b078cca Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 7 Dec 2026 09:55:35 +0000
+Subject: [PATCH] Team tuner hidden-ability crash fixed; balance bot (R29)
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01JQmLEZftLdDmGYX3wiQ71G
+---
+ HACK_NOTES.md                                 |  14 +-
+ .../IndigoPlateau_PokemonCenter_1F/text.inc   |   2 +-
+ include/hack_version.h                        |   2 +-
+ src/pokemon.c                                 |  11 +-
+ tools/hack/balance/README.md                  | 130 ++++++
+ tools/hack/balance/battle.py                  | 399 ++++++++++++++++++
+ tools/hack/balance/calc.py                    | 157 +++++++
+ tools/hack/balance/data.py                    | 301 +++++++++++++
+ tools/hack/balance/nuzlocke.py                | 306 ++++++++++++++
+ tools/hack/balance/power_gap.py               |  81 ++++
+ tools/hack/balance/timeline.py                | 166 ++++++++
+ tools/hack/balance/validate_damage.py         | 151 +++++++
+ tools/hack/balance/validate_fights.py         | 112 +++++
+ tools/hack/playtest/playtest.py               |  14 +
+ 14 files changed, 1838 insertions(+), 8 deletions(-)
+ create mode 100644 tools/hack/balance/README.md
+ create mode 100644 tools/hack/balance/battle.py
+ create mode 100644 tools/hack/balance/calc.py
+ create mode 100644 tools/hack/balance/data.py
+ create mode 100644 tools/hack/balance/nuzlocke.py
+ create mode 100644 tools/hack/balance/power_gap.py
+ create mode 100644 tools/hack/balance/timeline.py
+ create mode 100644 tools/hack/balance/validate_damage.py
+ create mode 100644 tools/hack/balance/validate_fights.py
+
+diff --git a/HACK_NOTES.md b/HACK_NOTES.md
+index 22bccd272..83acbfaa0 100644
+--- a/HACK_NOTES.md
++++ b/HACK_NOTES.md
+@@ -650,7 +650,7 @@ Each script runs once against the original pret data:
+   Tower team is fully evolved with no repeated species or item, and no
+   Lv. 50+ trainer Pokémon is left unevolved (level-up or classic
+   stone/item/trade/friendship evolutions; any evolution at Lv. 75+).
+-- `playtest/playtest.py [check ...]`: automated playtest. It runs 36 milestone
++- `playtest/playtest.py [check ...]`: automated playtest. It runs 37 milestone
+   checks in a headless mGBA:
+   - The boot menu.
+   - A wild battle stopping at the level cap.
+@@ -670,8 +670,8 @@ Each script runs once against the original pret data:
+   - Nuzlocke blackouts: an ordinary loss ends the run, a peak trainer loss
+     doesn't, and a field-poison black-out after a Trainer Tower loss does.
+   - Party Exp. Share.
+-  - The team tuner: a nature, an egg move and an IV set, and the ordinary
+-    summary screen no longer editing.
++  - The team tuner: a nature, an egg move, an IV set and a hidden ability,
++    and the ordinary summary screen no longer editing.
+   - The Safari Zone's free entry, and walking back out.
+   - A Hidden Power type set at the tuner, a prize bought with money, the
+     tripled friendship gain, a Day Care egg after 256 steps and an egg
+@@ -696,6 +696,14 @@ Each script runs once against the original pret data:
+   where that leaves a team against each level cap.
+ - `save_check.py REF`: checks whether saves from an older release (a git ref)
+   still load with the current code.
++- `balance/`: a balance model of Nuzlocke runs through the story's bosses,
++  built from this tree's data (see `balance/README.md`). `nuzlocke.py` plays
++  whole runs over many seeds, for a player who uses the tuner, tutors and
++  held items (`--player tuned`) or doesn't (`--player casual`);
++  `power_gap.py` lists what the player can do that the model doesn't.
++  `validate_damage.py` and `validate_fights.py` check it against the real
++  game in the playtest harness: one hit on every boss's lead, and whole
++  fights played many times.
+ - `moves.py <showdown>/data <batch>`: later moves, the modern tutor and its data;
+   `moves_engine_b2.py` and `moves_engine_b3.py` add the battle effects
+   batches 2 and 3 need.
+diff --git a/data/maps/IndigoPlateau_PokemonCenter_1F/text.inc b/data/maps/IndigoPlateau_PokemonCenter_1F/text.inc
+index ed63fa774..cf544ef25 100644
+--- a/data/maps/IndigoPlateau_PokemonCenter_1F/text.inc
++++ b/data/maps/IndigoPlateau_PokemonCenter_1F/text.inc
+@@ -81,7 +81,7 @@ Hack_Text_CoachSameNature::
+ 
+ Hack_Text_CoachSwapAbility::
+     .string "{STR_VAR_1} could have\n"
+-    .string "{STR_VAR_3}.\p"
++    .string "{STR_VAR_3}{STR_VAR_2}.\p"
+     .string "Switch to it?$"
+ 
+ Hack_Text_CoachAbilityDone::
+diff --git a/include/hack_version.h b/include/hack_version.h
+index 430ab863e..5278dfaec 100644
+--- a/include/hack_version.h
++++ b/include/hack_version.h
+@@ -3,6 +3,6 @@
+ 
+ // FireRed QoL+Hard release number, shown in the Options menu. Bump it with
+ // each release (see CHANGELOG.md in the Personal-Projects repository).
+-#define HACK_RELEASE_STRING "R28"
++#define HACK_RELEASE_STRING "R29"
+ 
+ #endif // GUARD_HACK_VERSION_H
+diff --git a/src/pokemon.c b/src/pokemon.c
+index dac96570d..08486f2d4 100644
+--- a/src/pokemon.c
++++ b/src/pokemon.c
+@@ -7209,8 +7209,11 @@ void Hack_SetNature(void)
+ }
+ 
+ // VAR_0x8005 = the last ability slot offered (0xFF to start). Finds the next slot
+-// with a different ability: VAR_RESULT = TRUE, VAR_0x8005 = that slot and
+-// STR_VAR_3 = its name ("(hidden)" added for the hidden slot).
++// with a different ability: VAR_RESULT = TRUE, VAR_0x8005 = that slot,
++// STR_VAR_3 = its name and STR_VAR_2 = " (hidden)" for the hidden slot, else
++// empty. (The suffix can't go in STR_VAR_3: it holds 20 bytes, and a long name
++// plus the suffix ran past it into gStringVar4, which the message is then
++// expanded into, so the expansion copied itself across memory.)
+ static const u8 sText_HackHiddenSuffix[] = _(" (hidden)");
+ 
+ void Hack_FindNextAbility(void)
+@@ -7232,7 +7235,9 @@ void Hack_FindNextAbility(void)
+         gSpecialVar_Result = TRUE;
+         StringCopy(gStringVar3, gAbilityNames[ability]);
+         if (slot == 2)
+-            StringAppend(gStringVar3, sText_HackHiddenSuffix);
++            StringCopy(gStringVar2, sText_HackHiddenSuffix);
++        else
++            gStringVar2[0] = EOS;
+         return;
+     }
+     gSpecialVar_Result = FALSE;
+diff --git a/tools/hack/balance/README.md b/tools/hack/balance/README.md
+new file mode 100644
+index 000000000..e5e143f04
+--- /dev/null
++++ b/tools/hack/balance/README.md
+@@ -0,0 +1,130 @@
++# Balance bot (first version)
++
++A model of a careful Nuzlocke player going through FireRed QoL + Hard's
++bosses, built from the hack's own source data, following the lessons from
++the HeartGold hack's testing bots (`playtest/BOT_LESSONS.md` there).
++
++| File | What it is |
++|---|---|
++| `data.py` | The hack's data, read from this source tree: species, moves, learnsets, evolutions, encounters, trainers, items, level caps |
++| `timeline.py` | What's reachable before each boss: map sections (so wild tables, item balls, gifts and shops), rods and Surf, badges, the level cap, TMs and items |
++| `calc.py` | Stats and damage as the hack computes them (Gen 3 formula, modern move data, Fairy) |
++| `battle.py` | A damage-race battle with careful switching, and the bosses' status, setup and healing moves |
++| `nuzlocke.py` | Whole Nuzlocke runs over many seeds: encounters, gifts, evolutions, a tuned core six, every boss in order |
++| `power_gap.py` | The power-gap ledger: every player tool and whether the bot uses it; exit code = open gaps |
++| `validate_damage.py` | One real hit per boss in the emulator, checked against the bot's 16 damage rolls |
++| `validate_fights.py` | Whole fights in the emulator (one Pokémon, one move, many tries) against the bot's win rate |
++
++```bash
++python3 tools/hack/balance/nuzlocke.py --seeds 200
++```
++
++```bash
++python3 tools/hack/balance/nuzlocke.py --seeds 200 --player casual
++```
++
++```bash
++python3 tools/hack/balance/power_gap.py
++```
++
++```bash
++python3 tools/hack/balance/validate_damage.py
++```
++
++```bash
++python3 tools/hack/balance/validate_fights.py
++```
++
++The two `validate_` scripts need what `tools/hack/playtest/playtest.py` needs
++(a built tree and the harness).
++
++## What a run assumes
++
++- **Encounters:** the first Pokémon met in each area open by then, with the
++  dupes clause, caught with the game's catch formula (a Great Ball at 1 HP).
++  Gifts as the story gives them.
++- **Team:** a core six. Losses are replaced from the box, and one Pokémon may
++  be swapped if it's clearly better for the next boss. The League's five
++  fights use one team, healed between fights.
++- **The player** (`--player`):
++  - `tuned` (the default) uses what the hack offers: the team tuner's 31 IVs,
++    nature and any of the species' abilities; level-up, egg, TM and tutor
++    moves (the original tutors once their maps are open, the modern tutor by
++    its badge tiers); one of each held item reachable by then (Leftovers,
++    Sitrus Berry, the type boosters from the Game Corner); every Pokémon at
++    the level cap.
++  - `casual` uses none of that: average IVs, a neutral nature, half the EVs,
++    the first ability, level-up and TM moves only, no held items, two levels
++    under the cap.
++- **Battles:** the player attacks with the move most likely to knock out,
++  switches when the boss sends in something it matches badly against, and
++  switches out of a knockout. The bosses use their status and setup moves,
++  Recover, their bag's healing items, Leftovers and Sitrus Berries, and
++  switch by Gen 3's own rules (to an absorbing ability, or to a Pokémon that
++  is immune to or resists the last move and hits back super effectively),
++  sending in their most suitable Pokémon after a faint. Intimidate works on
++  both sides.
++
++## Checked against the real game
++
++- **Damage:** `validate_damage.py` lands one hit on each of the 13 bosses'
++  leads in the emulator and reads the HP lost from `gBattleMons`. All 13
++  match the bot's damage rolls, computed from the battle's own stats, and
++  every lead's stats and ability match the bot's own copy of it (bosses'
++  natures and abilities come from a hash of the trainer's and species'
++  names, which `data.trainer_personalities()` repeats):
++  physical and special moves (the split, Dark as physical), STAB, 4×, 2× and
++  resisted hits, Charcoal and Thick Club, Thick Fat, Intimidate's −1 and
++  Fairy.
++- **Whole fights:** `validate_fights.py` plays the same one-Pokémon fight
++  12 times in the emulator (a different frame each time, so different random
++  numbers) and 400 times in the bot, 20 tries each:
++
++  | Fight | Game | Bot |
++  |---|---|---|
++  | Lv. 14 Charmander (Ember) vs Brock | 0 of 20 | 0% |
++  | Lv. 18 Bulbasaur (Vine Whip) vs Brock | 12 of 20 (60%) | 46% |
++  | Lv. 22 Bulbasaur (Vine Whip) vs Brock | 20 of 20 | 100% |
++  | Lv. 34 Pikachu (Thunder Shock) vs Misty | 9 of 20 (45%) | 42% |
++
++  All four are within the emulator's sampling error. The Misty fight found a
++  real gap first (game 25%, bot 74%): the bosses' natures. Her Starmie's
++  +Speed nature lets it move first, and the bot had every boss neutral.
++
++## Results
++
++100 runs each (R29):
++
++| Boss | Tuned: win % | Tuned: deaths | Casual: reached | Casual: win % | Casual: deaths |
++|---|---|---|---|---|---|
++| Brock | 99% | 0.20 | 100 | 50% | 2.73 |
++| Misty | 100% | 0.01 | 50 | 96% | 0.58 |
++| Lt. Surge | 100% | 0.00 | 48 | 100% | 0.00 |
++| Erika | 100% | 0.05 | 48 | 100% | 0.17 |
++| Koga | 100% | 0.11 | 48 | 100% | 0.52 |
++| Sabrina | 100% | 0.24 | 48 | 98% | 0.98 |
++| Blaine | 100% | 0.07 | 47 | 94% | 1.74 |
++| Giovanni | 100% | 0.01 | 44 | 100% | 1.11 |
++| League | 99% | 1.37 | 44 | 45% | 4.66 |
++| **Champion** | **98 of 100** | | | **20 of 100** | |
++
++What it says:
++
++- **A player who uses the hack's tools almost never loses a run** (98 of
++  100 became Champion). The League takes one or two Pokémon, Brock and
++  Sabrina sometimes one. The tuner,
++  the tutors and held items are most of the difference: the same model
++  without them wins 20 runs in 100.
++- **Brock is the wall for a player who doesn't use them,** and it depends on
++  the starter: a casual Squirtle beats him almost always, a casual
++  Charmander almost never (the emulator agrees: 0 wins in 20 for a Lv. 14
++  Charmander alone). The tuner fixes it at once (egg moves, Dragon Pulse for
++  Charmander), but only if the player knows to use it before Brock.
++- **After Brock, the League** is where casual runs end (24 of the 44 that
++  get there), then Blaine.
++
++The model still leans the player's way in places (perfect damage knowledge,
++every Pokémon at the right level, no misplays) and the boss's way in others
++(the player never uses items, status or setup moves, and has no Hidden Power,
++static Pokémon or trades). `power_gap.py` lists 6 open gaps; weather,
++screens and entry hazards aren't modelled for either side.
+diff --git a/tools/hack/balance/battle.py b/tools/hack/balance/battle.py
+new file mode 100644
+index 000000000..ab7714457
+--- /dev/null
++++ b/tools/hack/balance/battle.py
+@@ -0,0 +1,399 @@
++"""A damage-race battle between the player's team and a boss, played as a careful player would.
++
++Each turn both sides pick a move, the faster (priority first) hits first,
++damage is a random roll with Gen 3 critical hits (1 in 16) and accuracy.
++
++The player (Set style, as the hack's challenge rule and default):
++- attacks with the move most likely to knock the foe out, else the one doing
++  the most damage on average;
++- when the boss sends in a Pokemon, switches to a clearly better match if it
++  can take the hit it switches into;
++- mid-fight, switches out a Pokemon that would be knocked out this turn
++  without knocking the foe out first, if another can take the hit and do
++  better.
++The boss's AI picks its strongest move most of the time, uses its bag's
++healing items when a Pokemon is low, switches by Gen 3's rules (to an
++absorbing ability, or to a Pokemon that's immune to or resists the player's
++last move and hits back super effectively), and sends in its most suitable
++Pokemon after a faint. Leftovers and Sitrus Berries work for
++both sides.
++
++    won, fainted = fight(data, team, foes, boss_items, rng)
++fainted lists, for each of the player's Pokemon, whether it fainted.
++"""
++from __future__ import annotations
++
++import calc
++
++# Status and setup moves the bosses use (by effect).
++SLEEP = {"EFFECT_SLEEP", "EFFECT_YAWN"}
++PARA = {"EFFECT_PARALYZE"}
++TOXIC = {"EFFECT_TOXIC", "EFFECT_POISON"}
++BURN = {"EFFECT_WILL_O_WISP"}
++CONFUSE = {"EFFECT_CONFUSE"}
++RECOVER = {"EFFECT_RESTORE_HP", "EFFECT_SOFTBOILED", "EFFECT_MORNING_SUN", "EFFECT_SYNTHESIS", "EFFECT_MOONLIGHT"}
++SETUP = {"EFFECT_CALM_MIND": {"spa": 1, "spd": 1}, "EFFECT_SPECIAL_ATTACK_UP_2": {"spa": 2},
++         "EFFECT_DRAGON_DANCE": {"atk": 1, "spe": 1}, "EFFECT_BULK_UP": {"atk": 1, "defn": 1},
++         "EFFECT_ATTACK_UP_2": {"atk": 2}, "EFFECT_SPEED_UP_2": {"spe": 2},
++         "EFFECT_SPECIAL_DEFENSE_UP_2": {"spd": 2}, "EFFECT_DEFENSE_UP_2": {"defn": 2},
++         "EFFECT_DEFENSE_UP": {"defn": 1}, "EFFECT_DEFENSE_CURL": {"defn": 1},
++         "EFFECT_HACK_STAT_SET": {"atk": 2, "spa": 2, "spe": 2, "defn": -1, "spd": -1}}  # Shell Smash
++LOWER = {"EFFECT_DEFENSE_DOWN_2": {"defn": -2}, "EFFECT_DEFENSE_DOWN": {"defn": -1},
++         "EFFECT_SPEED_DOWN_2": {"spe": -2}}
++
++HEALS = {"ITEM_FULL_RESTORE": 9999, "ITEM_MAX_POTION": 9999, "ITEM_HYPER_POTION": 200, "ITEM_SUPER_POTION": 50,
++         "ITEM_POTION": 20}
++
++
++class Battler:
++    def __init__(self, data, mon: dict, moves):
++        self.d = data
++        self.mon = dict(mon)
++        self.moves = [m for m in moves if m in data.moves] or ["MOVE_STRUGGLE"]
++        self.max_hp = mon["max_hp"]
++        self.hp = mon.get("hp", self.max_hp)
++        self.reset()
++
++    def reset(self):
++        """Between battles: stages and volatile states go, status stays (healed at a center)."""
++        self.stages = {}
++        self.status, self.sleep, self.toxic, self.confused = "", 0, 0, 0
++        self.disabled, self.disable_turns, self.last_move, self.flinched = None, 0, None, False
++
++    def view(self) -> dict:
++        v = dict(self.mon)
++        v["hp"], v["max_hp"], v["stages"], v["status"] = self.hp, self.max_hp, self.stages, self.status
++        return v
++
++    def speed(self) -> int:
++        s = calc._stage(self.mon["stats"]["spe"], self.stages.get("spe", 0))
++        return s // 4 if self.status == "par" else s
++
++    def boost(self, changes: dict):
++        for k, v in changes.items():
++            self.stages[k] = max(-6, min(6, self.stages.get(k, 0) + v))
++
++    @property
++    def name(self):
++        return self.mon["species"][8:]
++
++
++EXPECTED_HITS = {"EFFECT_MULTI_HIT": 3.0, "EFFECT_DOUBLE_HIT": 2.0, "EFFECT_TWINEEDLE": 2.0}
++
++
++def _usable(a: Battler) -> list:
++    return [m for m in a.moves if m != a.disabled] or ["MOVE_STRUGGLE"]
++
++
++def _best_move(d, a: Battler, f: Battler) -> str:
++    best, key = _usable(a)[0], (-1, -1.0)
++    for m in _usable(a):
++        rolls = calc.damage_rolls(d, a.view(), f.view(), m)
++        acc = (d.moves[m]["acc"] or 100) / 100
++        ko = acc if rolls[0] >= f.hp else 0.0
++        k = (ko, calc.mean_damage(d, a.view(), f.view(), m) * EXPECTED_HITS.get(d.moves[m]["effect"], 1))
++        if k > key:
++            best, key = m, k
++    return best
++
++
++def _foe_move(d, f: Battler, a: Battler, rng) -> str:
++    """The boss AI: heal when low, put the target to sleep or status it, set up when safe, else attack."""
++    eff = {m: d.moves[m]["effect"] for m in _usable(f)}
++    threat = _max_hit(d, a, f) / max(1, f.hp)
++    for m, e in eff.items():
++        if e in RECOVER and f.hp * 2 < f.max_hp and rng.random() < 0.6:
++            return m
++    if not a.status:
++        for m, e in eff.items():
++            if e in SLEEP and rng.random() < 0.6:
++                return m
++        for m, e in eff.items():
++            if (e in PARA or e in TOXIC or e in BURN) and rng.random() < 0.4:
++                return m
++    for m, e in eff.items():
++        if e in CONFUSE and not a.confused and rng.random() < 0.25:
++            return m
++        if e == "EFFECT_DISABLE" and a.last_move and not a.disabled and rng.random() < 0.3:
++            return m
++    for m, e in eff.items():
++        if e in SETUP and threat < 0.4 and max(f.stages.get(k, 0) for k in SETUP[e]) < 2 and rng.random() < 0.6:
++            return m
++    dmg = [(calc.mean_damage(d, f.view(), a.view(), m) * EXPECTED_HITS.get(d.moves[m]["effect"], 1), m) for m in eff]
++    dmg.sort(reverse=True)
++    if dmg[0][0] <= 0 or rng.random() < 0.8:
++        return dmg[0][1]
++    return rng.choice(list(eff))
++
++
++def _can_act(a: Battler, rng) -> bool:
++    if a.flinched:
++        a.flinched = False
++        return False
++    if a.status == "frz":
++        if rng.random() < 0.2:
++            a.status = ""
++        else:
++            return False
++    if a.status == "slp":
++        a.sleep -= 1
++        if a.sleep > 0:
++            return False
++        a.status = ""
++    if a.status == "par" and rng.random() < 0.25:
++        return False
++    if a.confused:
++        a.confused -= 1
++        if rng.random() < 0.5:  # hits itself (40-power typeless physical)
++            a.hp = max(0, a.hp - max(1, (2 * a.mon["level"] // 5 + 2) * 40 * a.mon["stats"]["atk"]
++                                     // max(1, a.mon["stats"]["defn"]) // 50 + 2))
++            return False
++    return True
++
++
++SECONDARY = {"EFFECT_PARALYZE_HIT": "par", "EFFECT_BURN_HIT": "brn", "EFFECT_FREEZE_HIT": "frz",
++             "EFFECT_POISON_HIT": "psn", "EFFECT_CONFUSE_HIT": "confuse", "EFFECT_FLINCH_HIT": "flinch",
++             "EFFECT_FLINCH_MINIMIZE_HIT": "flinch", "EFFECT_SPEED_DOWN_HIT": {"spe": -1},
++             "EFFECT_SPECIAL_DEFENSE_DOWN_HIT": {"spd": -1}, "EFFECT_SPECIAL_ATTACK_DOWN_HIT": {"spa": -1},
++             "EFFECT_DEFENSE_DOWN_HIT": {"defn": -1}, "EFFECT_ATTACK_DOWN_HIT": {"atk": -1}}
++IMMUNE_STATUS = {"par": ("ELECTRIC",), "brn": ("FIRE",), "frz": ("ICE",), "psn": ("POISON", "STEEL")}
++
++
++def _status(f: Battler, st: str) -> None:
++    if not f.status and not any(t in f.mon["types"] for t in IMMUNE_STATUS.get(st, ())):
++        f.status = st
++
++
++def hits(effect: str, rng) -> int:
++    """Multi-hit moves: Gen 3 gives 2 or 3 hits 3/8 of the time each, 4 or 5 1/8 each."""
++    if effect == "EFFECT_MULTI_HIT":
++        return rng.choice((2, 2, 2, 3, 3, 3, 4, 5))
++    if effect in ("EFFECT_DOUBLE_HIT", "EFFECT_TWINEEDLE"):
++        return 2
++    return 1
++
++
++def _hit(d, a: Battler, f: Battler, move: str, rng, first: bool = False) -> None:
++    mv = d.moves[move]
++    if not _can_act(a, rng):
++        return
++    a.last_move = move
++    if mv["acc"] and rng.random() * 100 >= mv["acc"]:
++        return
++    e = mv["effect"]
++    types = f.mon["types"]
++    if e in SLEEP and not f.status:
++        f.status, f.sleep = "slp", rng.randint(2, 5)
++    elif e in PARA and not f.status and not (mv["type"] == "ELECTRIC" and "GROUND" in types):
++        _status(f, "par")
++    elif e in TOXIC and not f.status and "POISON" not in types and "STEEL" not in types:
++        f.status, f.toxic = "tox", 1
++    elif e in BURN and not f.status and "FIRE" not in types:
++        f.status = "brn"
++    elif e in CONFUSE and not f.confused:
++        f.confused = rng.randint(2, 5)
++    elif e in RECOVER:
++        a.hp = min(a.max_hp, a.hp + a.max_hp // 2)
++    elif e in SETUP:
++        a.boost(SETUP[e])
++    elif e in LOWER:
++        f.boost(LOWER[e])
++    elif e == "EFFECT_DISABLE":
++        if f.last_move and not f.disabled:
++            f.disabled, f.disable_turns = f.last_move, rng.randint(2, 5)
++    else:
++        rolls = calc.damage_rolls(d, a.view(), f.view(), move)
++        if not any(rolls):
++            return
++        for _ in range(hits(e, rng)):
++            crit = rng.random() < 1 / 16
++            f.hp = max(0, f.hp - rng.choice(calc.damage_rolls(d, a.view(), f.view(), move, crit)))
++            _berry(f)
++            if f.hp == 0:
++                return
++        sec = SECONDARY.get(e)
++        if sec and rng.random() * 100 < (mv["chance"] or 0):
++            if sec == "confuse":
++                f.confused = f.confused or rng.randint(2, 5)
++            elif sec == "flinch":
++                f.flinched = first  # only works on a target that hasn't moved yet this turn
++            elif isinstance(sec, dict):
++                f.boost(sec)
++            else:
++                _status(f, sec)
++
++
++def _berry(b: Battler):
++    """Sitrus Berry (Gen 3: 30 HP once, at half HP or less)."""
++    if b.hp and b.mon.get("item") == "ITEM_SITRUS_BERRY" and b.hp * 2 <= b.max_hp:
++        b.hp = min(b.max_hp, b.hp + 30)
++        b.mon["item"] = None
++
++
++def _end_of_turn(b: Battler):
++    if b.hp == 0:
++        return
++    if b.status == "brn":
++        b.hp = max(0, b.hp - max(1, b.max_hp // 8))
++    elif b.status == "tox":
++        b.hp = max(0, b.hp - max(1, b.max_hp * b.toxic // 16))
++        b.toxic += 1
++    elif b.status == "psn":
++        b.hp = max(0, b.hp - max(1, b.max_hp // 8))
++    b.flinched = False
++    if b.disabled:
++        b.disable_turns -= 1
++        if b.disable_turns <= 0:
++            b.disabled = None
++    if b.hp and b.mon.get("item") == "ITEM_LEFTOVERS":
++        b.hp = min(b.max_hp, b.hp + max(1, b.max_hp // 16))
++    _berry(b)
++
++
++def _max_hit(d, a: Battler, f: Battler) -> int:
++    return max(max(calc.damage_rolls(d, a.view(), f.view(), m)) for m in a.moves)
++
++
++def _matchup(d, b: Battler, f: Battler) -> float:
++    dealt = max(calc.mean_damage(d, b.view(), f.view(), m) for m in b.moves) / max(1, f.hp)
++    taken = max(calc.mean_damage(d, f.view(), b.view(), m) for m in f.moves) / max(1, b.hp)
++    return min(dealt, 2) * (1.25 if b.speed() > f.speed() else 1) - min(taken, 2)
++
++
++def _enter(b: Battler, other: Battler) -> Battler:
++    """A Pokemon comes in: its stages start fresh, and Intimidate lowers the other side's Attack."""
++    b.stages, b.confused, b.disabled, b.flinched = {}, 0, None, False
++    if b.mon.get("ability") == "ABILITY_INTIMIDATE" and other.hp:
++        other.boost({"atk": -1})
++    return b
++
++
++ABSORB = {"FIRE": "ABILITY_FLASH_FIRE", "WATER": "ABILITY_WATER_ABSORB", "ELECTRIC": "ABILITY_VOLT_ABSORB"}
++
++
++def _has_se(d, f: Battler, a: Battler) -> bool:
++    return any(d.moves[m]["power"] > 1 and calc.effectiveness(d.moves[m]["type"], a.mon["types"], a.mon.get("ability", ""))
++               > 1 for m in f.moves)
++
++
++def _foe_switch(d, foe: Battler, bench, me: Battler, last, rng):
++    """Gen 3's ShouldSwitch (battle_ai_switch_items.c), for one boss Pokemon after the player's
++    last landed move `last`: to an absorbing ability, or to a Pokemon the move can't touch (1 in 2)
++    or that resists it (1 in 3) and hits back super effectively. None: it stays in."""
++    if not bench or not last or d.moves[last]["power"] <= 1:
++        return None
++    mtype = d.moves[last]["type"]
++    se = _has_se(d, foe, me)
++    absorb = ABSORB.get(mtype)
++    if absorb and not (se and rng.random() < 2 / 3) and foe.mon.get("ability") != absorb:
++        for b in bench:
++            if b.mon.get("ability") == absorb and rng.random() < 0.5:
++                return b
++    if se or any(v > 0 for v in foe.stages.values()):
++        return None
++    for want, odds in ((0.0, 2), (0.5, 3)):
++        for b in bench:
++            eff = calc.effectiveness(mtype, b.mon["types"], b.mon.get("ability", ""))
++            if (eff == 0 if want == 0 else 0 < eff < 1) and _has_se(d, b, me) and rng.randrange(odds) == 0:
++                return b
++    return None
++
++
++def _replacement(d, bench, me: Battler) -> Battler:
++    """Gen 3's GetMostSuitableMonToSwitchInto: the best types against the player's Pokemon that
++    also has a super-effective move; failing that, the one that does the most damage."""
++    def type_score(b):
++        m = 1.0
++        for t in dict.fromkeys(b.mon["types"]):
++            m *= calc.effectiveness(t, me.mon["types"])
++        return m
++    for b in sorted(bench, key=type_score, reverse=True):
++        if _has_se(d, b, me):
++            return b
++    return max(bench, key=lambda b: max(calc.mean_damage(d, b.view(), me.view(), m) for m in b.moves))
++
++
++def fight(d, team, foes, items, rng, max_turns=300):
++    items = list(items)
++    foe = foes[0]
++    last = None  # the player's last move to land on the boss's current Pokemon
++    me = max((b for b in team), key=lambda b: _matchup(d, b, foe))
++    _enter(me, foe)
++    _enter(foe, me)
++    turns = 0
++    new_foe = True
++    while turns < max_turns:
++        turns += 1
++        alive = [b for b in team if b.hp > 0]
++        if not alive:
++            return False, [b.hp == 0 for b in team]
++        # switching
++        switched = False
++        if new_foe or me.hp == 0:
++            best = max(alive, key=lambda b: _matchup(d, b, foe))
++            if me.hp == 0:
++                me = _enter(best, foe)  # a fainted Pokemon's replacement comes in for free
++            elif best is not me and _matchup(d, best, foe) > _matchup(d, me, foe) + 0.5 \
++                    and _max_hit(d, foe, best) < best.hp * 0.6:
++                me, switched = _enter(best, foe), True
++            new_foe = False
++        elif not switched:
++            danger = _max_hit(d, foe, me) >= me.hp
++            my = _best_move(d, me, foe)
++            ko_first = me.speed() > foe.speed() and min(calc.damage_rolls(d, me.view(), foe.view(), my)) >= foe.hp
++            if danger and not ko_first:
++                others = [b for b in alive if b is not me and _max_hit(d, foe, b) < b.hp * 0.6]
++                if others:
++                    best = max(others, key=lambda b: _matchup(d, b, foe))
++                    if _matchup(d, best, foe) > _matchup(d, me, foe):
++                        me, switched = _enter(best, foe), True
++        # the boss's turn: switch (Gen 3's rules), heal when low, else attack
++        bench = [f for f in foes if f.hp > 0 and f is not foe]
++        incoming = None if switched else _foe_switch(d, foe, bench, me, last, rng)
++        if incoming is not None:
++            foe, last = _enter(incoming, me), None
++            new_foe = True
++            my_move = _best_move(d, me, foe)
++            _hit(d, me, foe, my_move, rng)  # the switch takes the boss's turn: the player hits the new one
++            last = my_move
++            _end_of_turn(me)
++            _end_of_turn(foe)
++            if foe.hp == 0:
++                bench = [f for f in foes if f.hp > 0]
++                if not bench:
++                    return True, [b.hp == 0 for b in team]
++                foe, last = _enter(_replacement(d, bench, me), me), None
++            continue
++        heal = None
++        if foe.hp * 4 < foe.max_hp and items and rng.random() < 0.5:
++            heal = items.pop(0)
++        foe_move = _foe_move(d, foe, me, rng)
++        if switched:
++            if heal:
++                foe.hp = min(foe.max_hp, foe.hp + HEALS.get(heal, 20))
++            else:
++                _hit(d, foe, me, foe_move, rng)
++            continue
++        my_move = _best_move(d, me, foe)
++        order = [(me, foe, my_move), (foe, me, foe_move)]
++        pm, pf = d.moves[my_move]["priority"], d.moves[foe_move]["priority"]
++        if (pf, foe.speed(), rng.random()) > (pm, me.speed(), rng.random()):
++            order.reverse()
++        for k, (a, t, m) in enumerate(order):
++            if a.hp == 0 or t.hp == 0:
++                continue
++            if a is foe and heal:
++                foe.hp = min(foe.max_hp, foe.hp + HEALS.get(heal, 20))
++                continue
++            _hit(d, a, t, m, rng, first=k == 0)
++            if a is me:
++                last = m
++        _end_of_turn(me)
++        _end_of_turn(foe)
++        if foe.hp == 0:
++            bench = [f for f in foes if f.hp > 0]
++            if not bench:
++                return True, [b.hp == 0 for b in team]
++            foe, last = _enter(_replacement(d, bench, me), me), None
++            new_foe = True
++    return False, [b.hp == 0 for b in team]
+diff --git a/tools/hack/balance/calc.py b/tools/hack/balance/calc.py
+new file mode 100644
+index 000000000..db11d7fad
+--- /dev/null
++++ b/tools/hack/balance/calc.py
+@@ -0,0 +1,157 @@
++"""Stats and damage as this hack computes them (Gen 3 formula, modern move data).
++
++The hack keeps the Gen 3 damage formula (src/pokemon.c CalculateBaseDamage
++and the battle script's modifiers) with the physical/special split by move,
++the Fairy type and modern move power. This module gives the bot those
++numbers:
++
++    stats(data, species, level, ivs, evs, nature)  -> dict(hp, atk, defn, spe, spa, spd)
++    damage_rolls(data, attacker, defender, move)   -> [16 rolls], low to high
++
++attacker and defender are dicts: species, level, stats, types, ability, item,
++status ("" or "brn"/"par"/...), stages (atk, defn, spa, spd, spe), hp, max_hp.
++
++What it covers: base damage, stat stages, burn, critical hits (x2 in Gen 3),
++STAB, the type chart (Fairy included), the random roll, Huge/Pure Power,
++Guts, Hustle, Thick Fat, the type-immunity abilities (Levitate, Water and
++Volt Absorb, Flash Fire, Lightning Rod), Wonder Guard, type-boosting held
++items (x1.1), Choice Band, Light Ball and Thick Club, and the pinch abilities
++(Blaze, Torrent, Overgrow, Swarm). What it leaves out: weather, screens,
++doubles, and the rarer abilities and items. Close fights are for the emulator.
++"""
++from __future__ import annotations
++
++TYPES = ["NORMAL", "FIGHTING", "FLYING", "POISON", "GROUND", "ROCK", "BUG", "GHOST", "STEEL", "FIRE", "WATER",
++         "GRASS", "ELECTRIC", "PSYCHIC", "ICE", "DRAGON", "DARK", "FAIRY"]
++
++CHART = {
++    "NORMAL": {"ROCK": .5, "GHOST": 0, "STEEL": .5},
++    "FIGHTING": {"NORMAL": 2, "FLYING": .5, "POISON": .5, "ROCK": 2, "BUG": .5, "GHOST": 0, "STEEL": 2,
++                 "PSYCHIC": .5, "ICE": 2, "DARK": 2, "FAIRY": .5},
++    "FLYING": {"FIGHTING": 2, "ROCK": .5, "BUG": 2, "STEEL": .5, "GRASS": 2, "ELECTRIC": .5},
++    "POISON": {"POISON": .5, "GROUND": .5, "ROCK": .5, "GHOST": .5, "STEEL": 0, "GRASS": 2, "FAIRY": 2},
++    "GROUND": {"FLYING": 0, "POISON": 2, "ROCK": 2, "BUG": .5, "STEEL": 2, "FIRE": 2, "GRASS": .5, "ELECTRIC": 2},
++    "ROCK": {"FIGHTING": .5, "FLYING": 2, "GROUND": .5, "BUG": 2, "STEEL": .5, "FIRE": 2, "ICE": 2},
++    "BUG": {"FIGHTING": .5, "FLYING": .5, "POISON": .5, "GHOST": .5, "STEEL": .5, "FIRE": .5, "GRASS": 2,
++            "PSYCHIC": 2, "DARK": 2, "FAIRY": .5},
++    "GHOST": {"NORMAL": 0, "GHOST": 2, "PSYCHIC": 2, "DARK": .5},
++    "STEEL": {"ROCK": 2, "STEEL": .5, "FIRE": .5, "WATER": .5, "ELECTRIC": .5, "ICE": 2, "FAIRY": 2},
++    "FIRE": {"ROCK": .5, "BUG": 2, "STEEL": 2, "FIRE": .5, "WATER": .5, "GRASS": 2, "ICE": 2, "DRAGON": .5},
++    "WATER": {"GROUND": 2, "ROCK": 2, "FIRE": 2, "WATER": .5, "GRASS": .5, "DRAGON": .5},
++    "GRASS": {"FLYING": .5, "POISON": .5, "GROUND": 2, "ROCK": 2, "BUG": .5, "STEEL": .5, "FIRE": .5, "WATER": 2,
++              "GRASS": .5, "DRAGON": .5},
++    "ELECTRIC": {"FLYING": 2, "GROUND": 0, "WATER": 2, "GRASS": .5, "ELECTRIC": .5, "DRAGON": .5},
++    "PSYCHIC": {"FIGHTING": 2, "POISON": 2, "STEEL": .5, "PSYCHIC": .5, "DARK": 0},
++    "ICE": {"FLYING": 2, "GROUND": 2, "STEEL": .5, "FIRE": .5, "WATER": .5, "GRASS": 2, "ICE": .5, "DRAGON": 2},
++    "DRAGON": {"STEEL": .5, "DRAGON": 2, "FAIRY": 0},
++    "DARK": {"FIGHTING": .5, "GHOST": 2, "PSYCHIC": 2, "DARK": .5, "FAIRY": .5},
++    "FAIRY": {"FIGHTING": 2, "POISON": .5, "STEEL": .5, "FIRE": .5, "DRAGON": 2, "DARK": 2},
++}
++IMMUNE = {"ABILITY_LEVITATE": "GROUND", "ABILITY_WATER_ABSORB": "WATER", "ABILITY_VOLT_ABSORB": "ELECTRIC",
++          "ABILITY_FLASH_FIRE": "FIRE", "ABILITY_LIGHTNING_ROD": "ELECTRIC"}
++PINCH = {"ABILITY_BLAZE": "FIRE", "ABILITY_TORRENT": "WATER", "ABILITY_OVERGROW": "GRASS", "ABILITY_SWARM": "BUG"}
++TYPE_ITEMS = {"ITEM_SILK_SCARF": "NORMAL", "ITEM_BLACK_BELT": "FIGHTING", "ITEM_SHARP_BEAK": "FLYING",
++              "ITEM_POISON_BARB": "POISON", "ITEM_SOFT_SAND": "GROUND", "ITEM_HARD_STONE": "ROCK",
++              "ITEM_SILVER_POWDER": "BUG", "ITEM_SPELL_TAG": "GHOST", "ITEM_METAL_COAT": "STEEL",
++              "ITEM_CHARCOAL": "FIRE", "ITEM_MYSTIC_WATER": "WATER", "ITEM_MIRACLE_SEED": "GRASS",
++              "ITEM_MAGNET": "ELECTRIC", "ITEM_TWISTED_SPOON": "PSYCHIC", "ITEM_NEVER_MELT_ICE": "ICE",
++              "ITEM_DRAGON_FANG": "DRAGON", "ITEM_BLACK_GLASSES": "DARK"}
++STAGE = {-6: (2, 8), -5: (2, 7), -4: (2, 6), -3: (2, 5), -2: (2, 4), -1: (2, 3), 0: (1, 1),
++         1: (3, 2), 2: (4, 2), 3: (5, 2), 4: (6, 2), 5: (7, 2), 6: (8, 2)}
++NATURE_UP = {"atk": "ADAMANT", "spa": "MODEST", "spe": "JOLLY"}  # what the tuner gives, by the stat that matters
++
++
++NATURE_STATS = ("atk", "defn", "spe", "spa", "spd")
++
++
++def nature_stats(nature: int) -> tuple:
++    """A nature number (personality % 25) -> (the stat it raises, the one it lowers), or ("", "")."""
++    up, down = NATURE_STATS[nature // 5], NATURE_STATS[nature % 5]
++    return ("", "") if up == down else (up, down)
++
++
++def effectiveness(move_type: str, types, ability: str = "") -> float:
++    if IMMUNE.get(ability) == move_type:
++        return 0.0
++    m = 1.0
++    for t in dict.fromkeys(types):
++        m *= CHART.get(move_type, {}).get(t, 1)
++    if ability == "ABILITY_WONDER_GUARD" and m <= 1:
++        return 0.0
++    return m
++
++
++def stats(data, species: str, level: int, ivs=31, evs=None, plus: str = "", minus: str = "") -> dict:
++    """Gen 3 stats. ivs: one value for all six; evs: dict per stat; plus/minus: the nature's stats."""
++    base = data.species[species]["stats"]
++    evs = evs or {}
++    out = {}
++    for k in ("hp", "atk", "defn", "spe", "spa", "spd"):
++        core = (2 * base[k] + ivs + evs.get(k, 0) // 4) * level // 100
++        if k == "hp":
++            out[k] = 1 if species == "SPECIES_SHEDINJA" else core + level + 10
++        else:
++            v = core + 5
++            out[k] = v * 11 // 10 if k == plus else v * 9 // 10 if k == minus else v
++    return out
++
++
++def _stage(v: int, s: int) -> int:
++    n, d = STAGE[max(-6, min(6, s))]
++    return v * n // d
++
++
++def damage_rolls(data, a: dict, d: dict, move: str, crit: bool = False) -> list:
++    """The 16 damage rolls (85..100%), low to high. 0s for a move that does nothing."""
++    mv = data.moves[move]
++    power, mtype, split = mv["power"], mv["type"], mv["split"]
++    if power <= 1 or split == "STATUS":
++        return [0] * 16
++    eff = effectiveness(mtype, d["types"], d.get("ability", ""))
++    if eff == 0:
++        return [0] * 16
++    phys = split == "PHYSICAL"
++    ak, dk = ("atk", "defn") if phys else ("spa", "spd")
++    atk, dfn = a["stats"][ak], d["stats"][dk]
++    sa, sd = a.get("stages", {}).get(ak, 0), d.get("stages", {}).get(dk, 0)
++    if crit:
++        sa, sd = max(sa, 0), min(sd, 0)
++    atk, dfn = _stage(atk, sa), _stage(dfn, sd)
++    abil, item = a.get("ability", ""), a.get("item")
++    if phys and abil in ("ABILITY_HUGE_POWER", "ABILITY_PURE_POWER"):
++        atk *= 2
++    if phys and abil == "ABILITY_HUSTLE":
++        atk = atk * 3 // 2
++    if phys and abil == "ABILITY_GUTS" and a.get("status"):
++        atk = atk * 3 // 2
++    if phys and item == "ITEM_CHOICE_BAND":
++        atk = atk * 3 // 2
++    if item == "ITEM_LIGHT_BALL" and a["species"] == "SPECIES_PIKACHU" and not phys:
++        atk *= 2
++    if item == "ITEM_THICK_CLUB" and a["species"] in ("SPECIES_CUBONE", "SPECIES_MAROWAK") and phys:
++        atk *= 2
++    if d.get("ability") == "ABILITY_THICK_FAT" and mtype in ("FIRE", "ICE"):
++        atk //= 2
++    if TYPE_ITEMS.get(item) == mtype:
++        power = power * 11 // 10
++    if PINCH.get(abil) == mtype and a.get("hp", 1) * 3 <= a.get("max_hp", 1):
++        power = power * 3 // 2
++    base = (2 * a["level"] // 5 + 2) * power * atk // max(1, dfn) // 50
++    if phys and a.get("status") == "brn" and abil != "ABILITY_GUTS":
++        base //= 2
++    base += 2
++    if crit:
++        base *= 2
++    if mtype in a["types"]:
++        base = base * 3 // 2
++    base = int(base * eff)
++    return [max(1, base * r // 100) for r in range(85, 101)]
++
++
++def mean_damage(data, a, d, move) -> float:
++    """Expected damage of one use: the mean roll times accuracy, with Gen 3's 1/16 critical hits."""
++    mv = data.moves[move]
++    acc = (mv["acc"] or 100) / 100
++    normal = sum(damage_rolls(data, a, d, move)) / 16
++    crit = sum(damage_rolls(data, a, d, move, crit=True)) / 16
++    return acc * (normal * 15 / 16 + crit / 16)
+diff --git a/tools/hack/balance/data.py b/tools/hack/balance/data.py
+new file mode 100644
+index 000000000..a47241523
+--- /dev/null
++++ b/tools/hack/balance/data.py
+@@ -0,0 +1,301 @@
++"""The hack's own data, read from this source tree, for the balance bot.
++
++Everything the draft model and the battle simulation need, parsed from the
++files the game is built from (never from memory of the original game):
++
++    species      base stats, types, abilities (three slots), growth, catch rate
++    moves        power, type, accuracy, PP, split, priority, effect, flags
++    learnsets    level-up moves, TM/HM compatibility, tutor moves, egg moves
++    evolutions   every method (level, items, friendship, move, held items...)
++    encounters   every wild table (FireRed), with rates and levels
++    trainers     every party (species, level, moves, held items, IVs)
++    items        names, prices, hold effects
++    level caps   the eight Gym Leaders' and the League's
++
++    d = Data("/path/to/pokefirered")      # the hack's source tree
++"""
++from __future__ import annotations
++
++import json
++import os
++import re
++from functools import cached_property
++
++STATS = ("hp", "atk", "def", "spe", "spa", "spd")
++LAND_RATES = [20, 20, 10, 10, 10, 10, 5, 5, 4, 4, 1, 1]
++WATER_RATES = [60, 30, 5, 4, 1]
++FISH_RATES = {"OLD_ROD": (0, 2, [70, 30]), "GOOD_ROD": (2, 5, [60, 20, 20]), "SUPER_ROD": (5, 10, [40, 40, 15, 4, 1])}
++
++LEADERS = ["BROCK", "MISTY", "LT_SURGE", "ERIKA", "KOGA", "SABRINA", "BLAINE", "GIOVANNI"]
++
++
++class Data:
++    def __init__(self, tree: str):
++        self.tree = tree
++
++    def read(self, path: str) -> str:
++        with open(os.path.join(self.tree, path), encoding="utf-8") as f:
++            return f.read()
++
++    # ------------------------------------------------------------------ species
++    @cached_property
++    def species(self) -> dict:
++        """SPECIES_X -> dict(stats, types, abilities, growth, catch, exp, gender, friendship)."""
++        out = {}
++        text = self.read("src/data/pokemon/species_info.h")
++        parts = re.split(r"^    \[(SPECIES_\w+)\]\s*=", text, flags=re.M)
++        for sp, body in zip(parts[1::2], parts[2::2]):
++            b = {k: int(v) for k, v in re.findall(r"\.base(\w+) = (\d+)", body)}
++            if not b:
++                continue
++            types = re.search(r"\.types = \{TYPE_(\w+), TYPE_(\w+)\}", body)
++            abil = re.search(r"\.abilities = \{([^}]*)\}", body)
++            growth = re.search(r"\.growthRate = (\w+)", body)
++            catch = re.search(r"\.catchRate = (\d+)", body)
++            exp = re.search(r"\.expYield = (\d+)", body)
++            out[sp] = dict(
++                stats=dict(hp=b.get("HP", 0), atk=b.get("Attack", 0), defn=b.get("Defense", 0),
++                           spe=b.get("Speed", 0), spa=b.get("SpAttack", 0), spd=b.get("SpDefense", 0)),
++                types=list(dict.fromkeys(types.groups())) if types else ["NORMAL"],
++                abilities=[a for a in (abil.group(1).replace(" ", "").split(",") if abil else []) if a and a != "ABILITY_NONE"],
++                growth=growth.group(1) if growth else "GROWTH_MEDIUM_FAST",
++                catch=int(catch.group(1)) if catch else 45,
++                exp=int(exp.group(1)) if exp else 50,
++            )
++        return out
++
++    def bst(self, sp: str) -> int:
++        return sum(self.species[sp]["stats"].values())
++
++    # ------------------------------------------------------------------ moves
++    @cached_property
++    def moves(self) -> dict:
++        """MOVE_X -> dict(power, type, acc, pp, split, priority, effect, chance, target, flags)."""
++        out = {}
++        text = self.read("src/data/battle_moves.h")
++        for m, body in re.findall(r"\[(MOVE_\w+)\]\s*=\s*\{(.*?)\n    \}", text, re.S):
++            g = lambda k, d="0": (re.search(r"\.%s = ([^,\n]+)" % k, body).group(1).strip()
++                                  if re.search(r"\.%s = " % k, body) else d)
++            out[m] = dict(power=int(g("power")), type=g("type", "TYPE_NORMAL")[5:], acc=int(g("accuracy")),
++                          pp=int(g("pp")), split=g("split", "SPLIT_STATUS")[6:], priority=int(g("priority")),
++                          effect=g("effect", "EFFECT_HIT"), chance=int(g("secondaryEffectChance")),
++                          target=g("target", "MOVE_TARGET_SELECTED"), flags=g("flags", "0"))
++        return out
++
++    # ------------------------------------------------------------------ learnsets
++    @cached_property
++    def level_up(self) -> dict:
++        """SPECIES_X -> [(level, MOVE_Y), ...]."""
++        lists = {}
++        for name, body in re.findall(r"static const u16 (s\w+LevelUpLearnset)\[\] = \{(.*?)\};",
++                                     self.read("src/data/pokemon/level_up_learnsets.h"), re.S):
++            lists[name] = [(int(l), m) for l, m in re.findall(r"LEVEL_UP_MOVE\(\s*(\d+),\s*(MOVE_\w+)\)", body)]
++        out = {}
++        for sp, name in re.findall(r"\[(SPECIES_\w+)\]\s*=\s*(s\w+LevelUpLearnset)",
++                                   self.read("src/data/pokemon/level_up_learnset_pointers.h")):
++            out[sp] = lists.get(name, [])
++        return out
++
++    @cached_property
++    def tmhm(self) -> dict:
++        """SPECIES_X -> set of TM/HM item names it can learn (ITEM_TM01...)."""
++        out = {}
++        text = self.read("src/data/pokemon/tmhm_learnsets.h")
++        parts = re.split(r"^    \[(SPECIES_\w+)\]\s*=", text, flags=re.M)
++        for sp, body in zip(parts[1::2], parts[2::2]):
++            out[sp] = {"ITEM_" + t[:4] for t in re.findall(r"TMHM\((\w+)\)", body)}  # ITEM_TM06
++        return out
++
++    @cached_property
++    def tm_moves(self) -> dict:
++        """ITEM_TM01 -> MOVE_X (from the item descriptions' move table)."""
++        m = re.search(r"sTMHMMoves\[\] =\s*\{(.*?)\};", self.read("src/data/party_menu.h"), re.S)
++        moves = re.findall(r"MOVE_\w+", m.group(1)) if m else []
++        names = re.findall(r"#define (ITEM_(?:TM|HM)\d\d\w*)\s", self.read("include/constants/items.h"))
++        return dict(zip(names, moves))
++
++    @cached_property
++    def move_ids(self) -> dict:
++        """Move number -> MOVE_X (include/constants/moves.h)."""
++        out = {}
++        for name, num in re.findall(r"#define (MOVE_\w+) (\d+)\n", self.read("include/constants/moves.h")):
++            out.setdefault(int(num), name)
++        return out
++
++    @cached_property
++    def tutor_moves(self) -> dict:
++        """The original move tutors: SPECIES_X -> set of MOVE_Y it can be taught."""
++        out = {}
++        text = self.read("src/data/pokemon/tutor_learnsets.h")
++        parts = re.split(r"^    \[(SPECIES_\w+)\]\s*=", text, flags=re.M)
++        for sp, body in zip(parts[1::2], parts[2::2]):
++            out[sp] = set(re.findall(r"TUTOR\((MOVE_\w+)\)", body))
++        return out
++
++    @cached_property
++    def modern_tutor(self) -> dict:
++        """The hack's modern tutor (Viridian): SPECIES_X -> {MOVE_Y: badges needed}."""
++        text = self.read("src/data/pokemon/hack_tutor_learnsets.h")
++        first = int(re.search(r"#define (MOVE_FAIRY_WIND) (\d+)", self.read("include/constants/moves.h")).group(2))
++        tiers = [int(x) for x in re.search(r"sHackTutorTier\[\] = \{([^}]*)\}", text).group(1).split(",")]
++        need = {0: 0, 1: 3, 2: 5}
++        out = {}
++        for sp, body in re.findall(r"\[(SPECIES_\w+)\] = \{([^}]*)\}", text):
++            bits = [int(x, 16) for x in body.split(",")]
++            out[sp] = {self.move_ids[first + i]: need[tiers[i]] for i in range(len(tiers))
++                       if bits[i // 8] & (1 << (i % 8)) and first + i in self.move_ids}
++        return out
++
++    @cached_property
++    def egg_moves(self) -> dict:
++        """SPECIES_X (family base) -> [MOVE_Y, ...]."""
++        out = {}
++        for sp, body in re.findall(r"egg_moves\((\w+),(.*?)\)", self.read("src/data/pokemon/egg_moves.h"), re.S):
++            out["SPECIES_" + sp] = re.findall(r"MOVE_\w+", body)
++        return out
++
++    # ------------------------------------------------------------------ evolutions
++    @cached_property
++    def evolutions(self) -> dict:
++        """SPECIES_X -> [(method, param, SPECIES_Y), ...] with method without the EVO_ prefix."""
++        out = {}
++        text = self.read("src/data/pokemon/evolution.h")
++        for sp, body in re.findall(r"\[(SPECIES_\w+)\]\s*=\s*\{(.*?)\}\},", text, re.S):
++            out[sp] = [(m[4:], p.strip(), t) for m, p, t in re.findall(r"\{(EVO_\w+), ([^,]+), (SPECIES_\w+)", body)]
++        return out
++
++    @cached_property
++    def pre_evolution(self) -> dict:
++        out = {}
++        for sp, evos in self.evolutions.items():
++            for _m, _p, t in evos:
++                out.setdefault(t, sp)
++        return out
++
++    def family_base(self, sp: str) -> str:
++        while sp in self.pre_evolution:
++            sp = self.pre_evolution[sp]
++        return sp
++
++    def family(self, sp: str) -> set:
++        base, out, todo = self.family_base(sp), set(), [self.family_base(sp)]
++        while todo:
++            s = todo.pop()
++            if s not in out:
++                out.add(s)
++                todo += [t for _m, _p, t in self.evolutions.get(s, [])]
++        return out
++
++    # ------------------------------------------------------------------ encounters
++    @cached_property
++    def map_sections(self) -> dict:
++        out = {}
++        import glob
++        for f in glob.glob(os.path.join(self.tree, "data/maps/*/map.json")):
++            m = json.load(open(f, encoding="utf-8"))
++            out[m["id"]] = m.get("region_map_section", "")
++        return out
++
++    @cached_property
++    def encounters(self) -> dict:
++        """MAP_X -> {method: [(SPECIES_Y, min, max, percent), ...]} (FireRed tables; fishing split by rod)."""
++        d = json.loads(self.read("src/data/wild_encounters.json"))
++        out = {}
++        for g in d["wild_encounter_groups"]:
++            for e in g["encounters"]:
++                if "FireRed" not in e.get("base_label", ""):
++                    continue
++                t = out.setdefault(e["map"], {})
++                for key, rates in (("land_mons", LAND_RATES), ("water_mons", WATER_RATES),
++                                   ("rock_smash_mons", WATER_RATES)):
++                    if key in e:
++                        t[key[:-5]] = [(m["species"], m["min_level"], m["max_level"], r)
++                                       for m, r in zip(e[key]["mons"], rates)]
++                if "fishing_mons" in e:
++                    mons = e["fishing_mons"]["mons"]
++                    for rod, (a, b, rates) in FISH_RATES.items():
++                        t[rod.lower()] = [(m["species"], m["min_level"], m["max_level"], r)
++                                          for m, r in zip(mons[a:b], rates)]
++        return out
++
++    # ------------------------------------------------------------------ trainers
++    @cached_property
++    def trainers(self) -> dict:
++        """TRAINER_X -> dict(cls, name, party=[dict(species, lvl, moves, item, iv)], double, items)."""
++        parties = {}
++        for name, body in re.findall(r"static const struct \w+ (sParty_\w+)\[\] = \{(.*?)\n\};",
++                                     self.read("src/data/trainer_parties.h"), re.S):
++            mons = []
++            for mon in re.findall(r"\{(.*?)\n    \}", body, re.S):
++                sp = re.search(r"\.species = (SPECIES_\w+)", mon)
++                if not sp:
++                    continue
++                mv = re.search(r"\.moves = \{([^}]*)\}", mon)
++                it = re.search(r"\.heldItem = (ITEM_\w+)", mon)
++                iv = re.search(r"\.iv = (\d+)", mon)
++                mons.append(dict(species=sp.group(1), lvl=int(re.search(r"\.lvl = (\d+)", mon).group(1)),
++                                 moves=[x for x in re.findall(r"MOVE_\w+", mv.group(1)) if x != "MOVE_NONE"] if mv else None,
++                                 item=it.group(1) if it and it.group(1) != "ITEM_NONE" else None,
++                                 iv=int(iv.group(1)) if iv else 0))
++            parties[name] = mons
++        out = {}
++        text = self.read("src/data/trainers.h")
++        for tid, body in re.findall(r"\[(TRAINER_\w+)\] = \{(.*?)\n    \},", text, re.S):
++            p = re.search(r"\.party = \w+\((sParty_\w+)\)", body)
++            if not p or p.group(1) not in parties:
++                continue
++            cls = re.search(r"\.trainerClass = TRAINER_CLASS_(\w+)", body)
++            nm = re.search(r'\.trainerName = _\("([^"]*)"\)', body)
++            items = re.search(r"\.items = \{([^}]*)\}", body)
++            out[tid] = dict(cls=cls.group(1) if cls else "", name=nm.group(1) if nm else tid,
++                            party=parties[p.group(1)], peak="PEAK_PARTY" in body,
++                            double="doubleBattle = TRUE" in body, female="F_TRAINER_FEMALE" in body,
++                            items=[x for x in re.findall(r"ITEM_\w+", items.group(1)) if x != "ITEM_NONE"] if items else [])
++        return out
++
++    @cached_property
++    def charmap(self) -> dict:
++        """One character -> its byte in the game's text encoding (charmap.txt)."""
++        return {c: int(h, 16) for c, h in re.findall(r"^'(.)'\s*=\s*([0-9A-F]{2})\s*$", self.read("charmap.txt"), re.M)}
++
++    def encode(self, text: str) -> list:
++        return [self.charmap[c] for c in text]
++
++    @cached_property
++    def species_names(self) -> dict:
++        return dict(re.findall(r'\[(SPECIES_\w+)\] = _\("([^"]*)"\)', self.read("src/data/text/species_names.h")))
++
++    def trainer_personalities(self, tid: str) -> list:
++        """The personality value of each of a trainer's Pokemon, as CreateNPCTrainerParty
++        (battle_main.c) makes it: a base by gender, plus a name hash that is never reset
++        between Pokemon (each one adds the trainer's name and its own species' name again)."""
++        t = self.trainers[tid]
++        base = 0x80 if t["double"] else 0x78 if t["female"] else 0x88
++        h, out = 0, []
++        for p in t["party"]:
++            h += sum(self.encode(t["name"])) + sum(self.encode(self.species_names[p["species"]]))
++            out.append((base + (h << 8)) & 0xFFFFFFFF)
++        return out
++
++    # ------------------------------------------------------------------ items
++    @cached_property
++    def items(self) -> dict:
++        d = json.loads(self.read("src/data/items.json"))
++        return {it["itemId"]: dict(name=it.get("english", it["itemId"]), price=it.get("price", 0),
++                                   hold=it.get("holdEffect", "HOLD_EFFECT_NONE"), param=it.get("holdEffectParam", 0))
++                for it in d["items"]}
++
++    # ------------------------------------------------------------------ level caps
++    @cached_property
++    def level_caps(self) -> dict:
++        """Each leader's cap (their strongest Pokemon), keyed by leader name, and LEAGUE."""
++        caps = {}
++        for name in LEADERS:
++            t = self.trainers.get("TRAINER_LEADER_" + name)
++            if t:
++                caps[name] = max(m["lvl"] for m in t["party"])
++        league = ["TRAINER_ELITE_FOUR_LORELEI", "TRAINER_ELITE_FOUR_BRUNO", "TRAINER_ELITE_FOUR_AGATHA",
++                  "TRAINER_ELITE_FOUR_LANCE", "TRAINER_CHAMPION_FIRST_SQUIRTLE", "TRAINER_CHAMPION_FIRST_BULBASAUR",
++                  "TRAINER_CHAMPION_FIRST_CHARMANDER"]
++        caps["LEAGUE"] = max(m["lvl"] for t in league if t in self.trainers for m in self.trainers[t]["party"])
++        return caps
+diff --git a/tools/hack/balance/nuzlocke.py b/tools/hack/balance/nuzlocke.py
+new file mode 100644
+index 000000000..a59aeb4f9
+--- /dev/null
++++ b/tools/hack/balance/nuzlocke.py
+@@ -0,0 +1,306 @@
++"""Nuzlocke balance runs: a careful player's team against each boss, over many seeds.
++
++One run plays the whole story's bosses in order (the eight Gym Leaders, then
++the Elite Four and Champion back to back), the way a careful Nuzlocke player
++would, from the hack's own data:
++
++- Encounters: the first Pokemon met in each area by the time of each boss
++  (timeline.py), with the dupes clause, caught with the game's catch formula
++  (Great Balls at low HP). Gifts come when the story gives them.
++- Builds: the free team tuner gives every Pokemon 31 IVs and the nature that
++  suits it; its moves are any level-up move up to its level, its egg moves,
++  and the TMs reachable by then. EVs grow with level (all of them, by the
++  cap, moved into its attacking stat and Speed with the tuner).
++- Evolutions: by level, by any stone or item that can be had by then, by
++  friendship (assumed once a Pokemon has been with the team for one boss).
++- Levels: every Pokemon at the boss's level cap (the rematches and the Lucky
++  Egg get a team there).
++- The team: a core six that the player trains. Before each boss, Pokemon
++  lost since the last one are replaced by the best of the box for that boss,
++  and one more may be swapped in if it's clearly better. The League's five
++  fights use one team, healed between fights.
++- Battles: a damage race (battle.py), with the bosses' status and setup
++  moves. A Pokemon that faints is gone for good; a run ends when a whole
++  team faints.
++
++    python3 nuzlocke.py [--seeds N] [--tree PATH]
++prints, per boss, how often runs reach it, win it and how many Pokemon die.
++"""
++from __future__ import annotations
++
++import argparse
++import math
++import os
++import random
++import sys
++from collections import Counter, defaultdict
++
++sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
++import calc  # noqa: E402
++from battle import Battler, fight  # noqa: E402
++from data import Data  # noqa: E402
++from timeline import ORDER, Timeline  # noqa: E402
++
++STARTERS = ["SPECIES_BULBASAUR", "SPECIES_CHARMANDER", "SPECIES_SQUIRTLE"]
++# Gifts and prizes, first available before this boss (one each).
++GIFTS = {
++    "MISTY": ["SPECIES_MAGIKARP"],
++    "ERIKA": ["SPECIES_EEVEE", "SPECIES_ABRA", "SPECIES_CLEFAIRY", "SPECIES_DRATINI"],
++    "KOGA": ["SPECIES_SCYTHER", "SPECIES_PORYGON"],
++    "SABRINA": ["SPECIES_LAPRAS", "SPECIES_HITMONLEE"],
++    "BLAINE": ["SPECIES_OMANYTE", "SPECIES_AERODACTYL"],
++}
++
++
++def catch_chance(catch_rate: int, ball: float = 1.5) -> float:
++    """Gen 3: a Pokemon at 1 HP, no status, in a Great Ball."""
++    a = min(255, int(catch_rate * ball))
++    if a >= 255:
++        return 1.0
++    b = 1048560 / math.sqrt(math.sqrt(16711680 / a))
++    return (b / 65536) ** 4
++
++
++class Mon:
++    def __init__(self, species, since):
++        self.species = species
++        self.since = since  # boss index it joined before
++        self.alive = True
++
++
++def evolve(d: Data, mon: Mon, level: int, stop, held_for: int) -> str:
++    sp = mon.species
++    for _ in range(3):
++        nxt = None
++        for method, param, target in d.evolutions.get(sp, []):
++            if method.startswith("LEVEL") and method != "LEVEL_SHEDINJA" and param.isdigit() and int(param) <= level:
++                nxt = target
++            elif method.startswith("ITEM") and param in stop.items:
++                nxt = target  # stones and items (and the male/female-only ones, close enough)
++            elif method == "MOVE" and param in learnable(d, sp, level, stop):
++                nxt = target  # Piloswine, Lickitung, Tangela...: the tuner teaches the move
++            elif method == "MOVE_TYPE" and any(d.moves[m]["type"] == param.replace("TYPE_", "")
++                                               for m in learnable(d, sp, level, stop)):
++                nxt = target
++            elif method.startswith("FRIENDSHIP") and held_for >= 1:
++                nxt = target
++            elif method == "TRADE" or (method == "TRADE_ITEM" and param in stop.items):
++                nxt = target
++            if nxt:
++                break
++        if not nxt:
++            break
++        sp = nxt
++    return sp
++
++
++# The player being modelled. "tuned" (the default) uses everything the hack offers; "casual"
++# is a player who doesn't use the tuner, tutors or held items and trails the cap by two levels.
++PROFILE = {"tuned": dict(ivs=31, nature=True, ev_rate=8, extras=True, under_cap=0),
++           "casual": dict(ivs=15, nature=False, ev_rate=4, extras=False, under_cap=2)}
++P = dict(PROFILE["tuned"])
++
++
++def learnable(d: Data, sp: str, level: int, stop) -> set:
++    moves = {m for lv, m in d.level_up.get(sp, []) if lv <= level}
++    for tm in stop.tms:
++        if tm in d.tmhm.get(sp, set()) and tm in d.tm_moves:
++            moves.add(d.tm_moves[tm])
++    if not P["extras"]:
++        return moves
++    for pre in d.family(sp):
++        if d.family_base(pre) == pre:
++            moves |= set(d.egg_moves.get(pre, []))
++    moves |= d.tutor_moves.get(sp, set()) & stop.tutors
++    moves |= {m for m, need in d.modern_tutor.get(sp, {}).items() if stop.badges >= need}
++    return moves
++
++
++# Held items a player would give out, one of each (the bag holds more Leftovers late, but one is the usual).
++HOLD = ["ITEM_LEFTOVERS", "ITEM_CHOICE_BAND", "ITEM_SITRUS_BERRY"] + sorted(calc.TYPE_ITEMS)
++
++
++def build(d: Data, sp: str, level: int, stop, foes) -> Battler:
++    """A tuned Pokemon: the ability (any of its species' slots) and the four moves that do the most
++    against this boss's team."""
++    base = d.species[sp]["stats"]
++    phys = base["atk"] >= base["spa"]
++    plus, minus = (("atk", "spa") if phys else ("spa", "atk")) if P["nature"] else ("", "")
++    evs = min(510, level * P["ev_rate"])
++    ev = {("atk" if phys else "spa"): min(252, evs), "spe": min(252, max(0, evs - 252))}
++    st = calc.stats(d, sp, level, P["ivs"], ev, plus, minus)
++    pool = [m for m in learnable(d, sp, level, stop) if d.moves[m]["power"] > 1 and d.moves[m]["split"] != "STATUS"
++            and d.moves[m]["effect"] not in ("EFFECT_EXPLOSION", "EFFECT_RECHARGE", "EFFECT_TWO_TURNS_ATTACK",
++                                             "EFFECT_SOLAR_BEAM", "EFFECT_SEMI_INVULNERABLE", "EFFECT_OHKO",
++                                             "EFFECT_FUTURE_SIGHT", "EFFECT_DREAM_EATER", "EFFECT_FOCUS_PUNCH")]
++    best_b, best_s = None, None
++    abilities = d.species[sp]["abilities"] or [""]
++    for ability in dict.fromkeys(abilities if P["extras"] else abilities[:1]):
++        me = dict(species=sp, level=level, stats=st, types=d.species[sp]["types"], ability=ability,
++                  hp=st["hp"], max_hp=st["hp"])
++        chosen = []
++        for _ in range(4):
++            best, sc = None, -1
++            for m in pool:
++                if m in chosen:
++                    continue
++                v = sum(max([calc.mean_damage(d, me, f.view(), x) for x in chosen + [m]]) / f.max_hp for f in foes)
++                if v > sc:
++                    best, sc = m, v
++            if best is None:
++                break
++            chosen.append(best)
++        b = Battler(d, me, chosen or ["MOVE_STRUGGLE"])
++        v = score(d, b, foes)
++        if best_s is None or v > best_s:
++            best_b, best_s = b, v
++    return best_b
++
++
++def equip(d: Data, builds: list, stop, foes) -> None:
++    """Hand out the held items reachable by now, one of each, where each does the most good."""
++    have = [i for i in HOLD if i in stop.items] if P["extras"] else []
++    base = [score(d, b, foes) for b in builds]
++    gains = []
++    for n, b in enumerate(builds):
++        for item in have:
++            b.mon["item"] = item
++            gains.append((score(d, b, foes) + _item_bonus(item) - base[n], n, item))
++        b.mon["item"] = None
++    taken, given = set(), set()
++    for g, n, item in sorted(gains, reverse=True):
++        if g > 0 and n not in given and item not in taken:
++            builds[n].mon["item"] = item
++            given.add(n)
++            taken.add(item)
++
++
++def _item_bonus(item: str) -> float:
++    """What score() can't see: Leftovers' and Sitrus Berry's healing, as a share of HP over a fight."""
++    return {"ITEM_LEFTOVERS": 0.5, "ITEM_SITRUS_BERRY": 0.15}.get(item, 0.0)
++
++
++def boss_team(d: Data, tid: str):
++    t = d.trainers[tid]
++    out = []
++    for p, pers in zip(t["party"], d.trainer_personalities(tid)):
++        iv = p["iv"] * 31 // 255
++        st = calc.stats(d, p["species"], p["lvl"], iv, None, *calc.nature_stats(pers % 25))
++        abil = d.species[p["species"]]["abilities"]
++        me = dict(species=p["species"], level=p["lvl"], stats=st, types=d.species[p["species"]]["types"],
++                  ability=(abil[pers & 1] if len(abil) > 1 else abil[0]) if abil else "",
++                  item=p["item"], hp=st["hp"], max_hp=st["hp"])
++        moves = p["moves"] or [m for _lv, m in d.level_up.get(p["species"], []) if _lv <= p["lvl"]][-4:]
++        out.append(Battler(d, me, moves))
++    return out, list(t["items"])
++
++
++def score(d, b: Battler, foes) -> float:
++    """How well one of ours does against the boss's team: damage dealt per turn minus taken, as shares of HP."""
++    s = 0.0
++    for f in foes:
++        dealt = max((calc.mean_damage(d, b.view(), f.view(), m) for m in b.moves), default=0) / f.max_hp
++        taken = max((calc.mean_damage(d, f.view(), b.view(), m) for m in f.moves), default=0) / b.max_hp
++        fast = b.speed() >= f.speed()
++        s += min(dealt, 1.5) * (1.2 if fast else 1.0) - min(taken, 1.5)
++    return s
++
++
++def run(d: Data, tl: Timeline, rng: random.Random, verbose=False):
++    box = [Mon(rng.choice(STARTERS), 0)]
++    core = []
++    used_sections, families = set(), {d.family_base(box[0].species)}
++    results = []
++    for i, boss in enumerate(ORDER):
++        stop = tl.stops[i]
++        # new encounters: the first Pokemon in each newly opened area
++        for sec, mons in sorted(tl.encounter_areas(stop).items()):
++            if sec in used_sections:
++                continue
++            land = [m for m in mons if m[4] == "land"] or mons
++            for _try in range(10):  # dupes clause: re-roll until a new family
++                r = rng.uniform(0, sum(m[3] for m in land))
++                for sp, _lo, _hi, pct, _meth in land:
++                    r -= pct
++                    if r <= 0:
++                        break
++                if d.family_base(sp) not in families or _try == 9:
++                    break
++            used_sections.add(sec)
++            if d.family_base(sp) in families:
++                continue
++            if rng.random() < catch_chance(d.species[sp]["catch"]):
++                box.append(Mon(sp, i))
++                families.add(d.family_base(sp))
++        for sp in GIFTS.get(boss, []):
++            if d.family_base(sp) not in families:
++                box.append(Mon(sp, i))
++                families.add(d.family_base(sp))
++        # the bosses at this stop, one after another (the League is five in a row)
++        alive_before = sum(m.alive for m in box)
++        level = stop.cap - P["under_cap"]
++        lost = False
++        for m in box:
++            if m.alive:
++                m.species = evolve(d, m, level, stop, i - m.since)
++        # the team for this stop: the core six, refilled after losses, plus one swap if clearly better
++        first, _ = boss_team(d, stop.trainers[0])
++        allfoes = [f for tid in stop.trainers for f in boss_team(d, tid)[0]]
++        built = {id(m): build(d, m.species, level, stop, allfoes) for m in box if m.alive}
++        sc = {k: score(d, b, allfoes) for k, b in built.items()}
++        core = [m for m in core if m.alive]
++        bench = sorted((m for m in box if m.alive and m not in core), key=lambda m: -sc[id(m)])
++        while len(core) < 6 and bench:
++            core.append(bench.pop(0))
++        if bench and core:
++            worst = min(core, key=lambda m: sc[id(m)])
++            if sc[id(bench[0])] > sc[id(worst)] + 1.0:
++                core[core.index(worst)] = bench.pop(0)
++        for tid in stop.trainers:
++            foes, items = boss_team(d, tid)
++            team = [(m, build(d, m.species, level, stop, foes)) for m in core if m.alive]
++            equip(d, [b for _m, b in team], stop, foes)
++            won, fainted = fight(d, [b for _m, b in team], foes, items, rng)
++            for (m, _b), dead in zip(team, fainted):
++                if dead:
++                    m.alive = False
++            if not won:
++                lost = True
++                break
++        deaths = alive_before - sum(m.alive for m in box)
++        results.append(dict(boss=boss, won=not lost, deaths=deaths, team=len([m for m in box if m.alive])))
++        if verbose:
++            print(boss, "won" if not lost else "LOST", "deaths", deaths, [m.species[8:] for m in box if m.alive])
++        if lost or not any(m.alive for m in box):
++            break
++    return results
++
++
++def main():
++    ap = argparse.ArgumentParser()
++    ap.add_argument("--seeds", type=int, default=200)
++    ap.add_argument("--tree", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".."))
++    ap.add_argument("--verbose", action="store_true")
++    ap.add_argument("--player", choices=sorted(PROFILE), default="tuned")
++    a = ap.parse_args()
++    P.update(PROFILE[a.player])
++    d = Data(os.path.abspath(a.tree))
++    tl = Timeline(d)
++    reached, won, deaths = Counter(), Counter(), defaultdict(list)
++    for seed in range(a.seeds):
++        for r in run(d, tl, random.Random(seed), a.verbose):
++            reached[r["boss"]] += 1
++            won[r["boss"]] += r["won"]
++            deaths[r["boss"]].append(r["deaths"])
++    print(f"{a.seeds} Nuzlocke runs ({a.player} player: {PROFILE[a.player]})\n")
++    print(f"{'Boss':<10}{'reached':>8}{'won':>7}{'win %':>7}{'deaths (mean)':>15}{'ends runs':>11}")
++    for boss in ORDER:
++        if reached[boss]:
++            ends = reached[boss] - won[boss]
++            print(f"{boss:<10}{reached[boss]:>8}{won[boss]:>7}{100 * won[boss] / reached[boss]:>6.0f}%"
++                  f"{sum(deaths[boss]) / len(deaths[boss]):>15.2f}{ends:>11}")
++    print(f"\nChampion in {won['LEAGUE']} of {a.seeds} runs ({100 * won['LEAGUE'] / a.seeds:.0f}%).")
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/tools/hack/balance/power_gap.py b/tools/hack/balance/power_gap.py
+new file mode 100644
+index 000000000..561fa58c5
+--- /dev/null
++++ b/tools/hack/balance/power_gap.py
+@@ -0,0 +1,81 @@
++"""The power-gap audit: what can the player use that the balance bot doesn't?
++
++Every tool the hack gives the player is in LEDGER with what the bot does
++about it. A gap makes the game look harder than it is (or, for the bosses'
++tools, easier). The script also checks the data: every evolution method and
++encounter method in the hack must be one the bot handles or one listed with
++a reason. Its exit code is the number of open gaps.
++
++    python3 power_gap.py
++"""
++from __future__ import annotations
++
++import os
++import sys
++from collections import Counter
++
++sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
++from data import Data  # noqa: E402
++
++# tool: (status, what the bot does / why not). status: "used", "partial", "gap", "n/a"
++LEDGER = {
++    "Level-up moves up to the level (tuner relearner)": ("used", "learnable() in nuzlocke.py"),
++    "Egg moves (tuner relearner)": ("used", "learnable(): the family's egg moves"),
++    "TMs from shops, item balls and gifts, by the time of each boss": ("used", "timeline.py: Stop.tms"),
++    "HMs": ("used", "they're TMs in the data, so learnable() offers them"),
++    "Modern move tutor (Viridian, badge-gated)": ("used", "learnable(): data.modern_tutor, by its badge tiers"),
++    "Original move tutors (Mega Punch, Rock Slide, Double-Edge...)": ("used", "learnable(): Stop.tutors, by where they are"),
++    "Starter ultimates (Two Island, after the League)": ("n/a", "post-game"),
++    "Nature (tuner)": ("used", "build(): +the attacking stat, -the other"),
++    "IVs (tuner)": ("used", "build(): 31 in every stat"),
++    "EVs (earned, moved by the tuner)": ("partial", "build(): 8 per level, attacking stat then Speed; a guess"),
++    "Ability (tuner: any of its species' three)": ("used", "build(): the slot that scores best against the boss"),
++    "Hidden Power type (tuner)": ("gap", "Hidden Power isn't chosen as a move"),
++    "Evolutions by level, stone, item, trade, friendship and known move": ("used", "evolve() in nuzlocke.py"),
++    "Held items (Leftovers, Choice Band, type boosters, berries...)": ("partial", "equip(): one of each reachable Leftovers, Sitrus Berry, Choice Band and type booster; not Quick Claw, Focus Band, King's Rock..."),
++    "In-battle items (Potions, X items, status heals)": ("gap", "the player never uses an item (pessimistic)"),
++    "Player's own status and setup moves (sleep, Swords Dance...)": ("gap", "only damaging moves are chosen"),
++    "Switching": ("used", "battle.py: on a new foe and when about to be knocked out"),
++    "Gifts and prizes (Magikarp, Eevee, Game Corner, Lapras, Hitmon, fossils)": ("used", "GIFTS in nuzlocke.py"),
++    "Static Pokemon (Snorlax, the Power Plant's Voltorb and Electrode...)": ("gap", "not offered"),
++    "Legendaries before the League (Zapdos, Articuno...)": ("n/a", "most Nuzlocke rules don't use them"),
++    "In-game trades": ("gap", "not offered"),
++    "Wild encounters: grass, caves, surf, rods, Rock Smash": ("used", "timeline.py: methods by boss"),
++    "Levels: rematches, Lucky Egg, Party Exp. Share, catch-up": ("partial", "every Pokemon at the level cap"),
++    "Boss status and setup moves": ("used", "battle.py: sleep, paralysis, Toxic, burn, confusion, setup, Recover"),
++    "Boss held items and bag items": ("partial", "bag healing, Leftovers, Sitrus Berry and the damage items; not Quick Claw"),
++    "Boss switching (Gen 3 AI)": ("used", "battle.py: ShouldSwitch's absorb, immune and resist rules; the most suitable replacement"),
++    "Intimidate": ("used", "battle.py: on every switch-in, both sides"),
++    "Boss natures and abilities (the trainer-name hash)": ("used", "data.trainer_personalities(): every boss lead's stats and ability match the game (validate_damage.py)"),
++    "Secondary effects, multi-hit moves, flinching, Disable": ("used", "battle.py: SECONDARY, hits(), Disable for both sides"),
++    "Weather, screens, entry hazards": ("gap", "not modelled (calc.py)"),
++    "Double battles": ("n/a", "no boss fight is a double battle"),
++}
++
++# Evolution methods the bot handles (nuzlocke.evolve), and the encounter methods (timeline.STRETCHES).
++HANDLED_EVO = ("LEVEL", "ITEM", "FRIENDSHIP", "TRADE", "MOVE")
++HANDLED_ENC = {"land", "water", "old_rod", "good_rod", "super_rod", "rock_smash"}
++
++
++def main():
++    d = Data(os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..")))
++    gaps = [k for k, (st, _w) in LEDGER.items() if st == "gap"]
++    print("Ledger:")
++    for k, (st, why) in LEDGER.items():
++        print(f"  [{st:>7}] {k}: {why}")
++    methods = Counter(m for evos in d.evolutions.values() for m, _p, _t in evos)
++    unknown = {m: n for m, n in methods.items() if not m.startswith(HANDLED_EVO)}
++    print("\nEvolution methods in the data:", dict(methods))
++    for m, n in unknown.items():
++        print(f"  GAP: evolution method {m} ({n} evolutions) isn't handled")
++        gaps.append(f"evolution {m}")
++    enc = {k for t in d.encounters.values() for k in t}
++    for k in sorted(enc - HANDLED_ENC):
++        print(f"  GAP: encounter method {k} isn't handled")
++        gaps.append(f"encounter {k}")
++    print(f"\n{len(gaps)} open gaps.")
++    return len(gaps)
++
++
++if __name__ == "__main__":
++    sys.exit(main())
+diff --git a/tools/hack/balance/timeline.py b/tools/hack/balance/timeline.py
+new file mode 100644
+index 000000000..ac8ca4428
+--- /dev/null
++++ b/tools/hack/balance/timeline.py
+@@ -0,0 +1,166 @@
++"""The story timeline: what a player can reach before each boss.
++
++Each stop is a boss fight, in the usual order. For each, the timeline says
++which map sections are open (and so which wild tables, item balls, gifts and
++shops), which ways of meeting Pokemon work (rods, Surf), which badges are
++held, the level cap, and which evolution items can be had. Everything is
++cumulative: a stop has all of the stops before it.
++
++    t = Timeline(data)
++    t.stop("ERIKA")  -> Stop(...)
++"""
++from __future__ import annotations
++
++import glob
++import json
++import os
++import re
++from dataclasses import dataclass, field
++
++# Map sections first reached before each boss (the usual order). A section
++# covers a town's buildings too. Gyms are handled by name: a leader's own gym
++# gives its rewards only after the fight.
++STRETCHES = [
++    ("BROCK", ["PALLET_TOWN", "ROUTE_1", "VIRIDIAN_CITY", "ROUTE_22", "ROUTE_2", "VIRIDIAN_FOREST", "PEWTER_CITY"], set()),
++    ("MISTY", ["ROUTE_3", "MT_MOON", "ROUTE_4", "CERULEAN_CITY", "ROUTE_24", "ROUTE_25"], set()),
++    ("LT_SURGE", ["ROUTE_5", "ROUTE_6", "VERMILION_CITY", "S_S_ANNE", "ROUTE_11", "DIGLETTS_CAVE"], {"old_rod"}),
++    ("ERIKA", ["ROUTE_9", "ROUTE_10", "ROCK_TUNNEL", "LAVENDER_TOWN", "ROUTE_8", "ROUTE_7", "CELADON_CITY",
++               "ROUTE_16"], set()),
++    ("KOGA", ["POKEMON_TOWER", "ROUTE_12", "ROUTE_13", "ROUTE_14", "ROUTE_15", "ROUTE_17", "ROUTE_18",
++              "FUCHSIA_CITY", "KANTO_SAFARI_ZONE"], {"good_rod", "super_rod"}),
++    ("SABRINA", ["SAFFRON_CITY", "SILPH_CO", "POWER_PLANT", "ROUTE_19", "ROUTE_20", "SEAFOAM_ISLANDS",
++                 "ROUTE_21", "CINNABAR_ISLAND"], {"water"}),
++    ("BLAINE", ["POKEMON_MANSION"], set()),
++    ("GIOVANNI", ["ONE_ISLAND", "KINDLE_ROAD", "TREASURE_BEACH", "MT_EMBER", "TWO_ISLAND", "CAPE_BRINK",
++                  "THREE_ISLAND", "BOND_BRIDGE", "BERRY_FOREST", "THREE_ISLE_PORT"], {"rock_smash"}),
++    ("LEAGUE", ["ROUTE_23", "KANTO_VICTORY_ROAD", "INDIGO_PLATEAU"], set()),
++]
++BOSS_TRAINERS = {
++    "BROCK": ["TRAINER_LEADER_BROCK"], "MISTY": ["TRAINER_LEADER_MISTY"], "LT_SURGE": ["TRAINER_LEADER_LT_SURGE"],
++    "ERIKA": ["TRAINER_LEADER_ERIKA"], "KOGA": ["TRAINER_LEADER_KOGA"], "SABRINA": ["TRAINER_LEADER_SABRINA"],
++    "BLAINE": ["TRAINER_LEADER_BLAINE"], "GIOVANNI": ["TRAINER_LEADER_GIOVANNI"],
++    "LEAGUE": ["TRAINER_ELITE_FOUR_LORELEI", "TRAINER_ELITE_FOUR_BRUNO", "TRAINER_ELITE_FOUR_AGATHA",
++               "TRAINER_ELITE_FOUR_LANCE", "TRAINER_CHAMPION_FIRST_SQUIRTLE"],
++}
++GYM_MAPS = {"BROCK": "PewterCity_Gym", "MISTY": "CeruleanCity_Gym", "LT_SURGE": "VermilionCity_Gym",
++            "ERIKA": "CeladonCity_Gym", "KOGA": "FuchsiaCity_Gym", "SABRINA": "SaffronCity_Gym",
++            "BLAINE": "CinnabarIsland_Gym", "GIOVANNI": "ViridianCity_Gym"}
++ORDER = [s[0] for s in STRETCHES]
++# Celadon 4F sells the stones from the start; the newer held evolution items need five badges.
++HELD_EVO_ITEMS = {"ITEM_RAZOR_CLAW", "ITEM_RAZOR_FANG", "ITEM_PROTECTOR", "ITEM_ELECTIRIZER", "ITEM_MAGMARIZER",
++                  "ITEM_DUBIOUS_DISC", "ITEM_REAPER_CLOTH", "ITEM_PEAT_BLOCK", "ITEM_BLACK_AUGURITE"}
++
++
++@dataclass
++class Stop:
++    boss: str
++    index: int
++    badges: int
++    cap: int
++    sections: set
++    methods: set
++    maps: set
++    tms: set = field(default_factory=set)
++    items: set = field(default_factory=set)  # anything buyable or found by now (evolution items included)
++    tutors: set = field(default_factory=set)  # moves the original tutors on maps open by now teach
++
++    @property
++    def trainers(self):
++        return BOSS_TRAINERS[self.boss]
++
++
++class Timeline:
++    def __init__(self, data):
++        self.d = data
++        self.map_dirs = {}
++        for f in glob.glob(os.path.join(data.tree, "data/maps/*/map.json")):
++            m = json.load(open(f, encoding="utf-8"))
++            self.map_dirs[m["id"]] = (os.path.basename(os.path.dirname(f)), m.get("region_map_section", "")[7:])
++        self.tutor_maps = self._tutor_maps()
++        self.stops = self._build()
++
++    def _tutor_maps(self) -> dict:
++        """MOVE_X -> the map folder of the original tutor that teaches it."""
++        moves = {re.sub(r"_", "", m).lower(): "MOVE_" + m
++                 for m in re.findall(r"MOVETUTOR_(\w+)", self.d.read("data/scripts/move_tutors.inc"))}
++        out = {}
++        for p in glob.glob(os.path.join(self.d.tree, "data/maps/*/scripts.inc")) + \
++                [os.path.join(self.d.tree, "data/scripts/move_tutors.inc")]:
++            text = open(p, encoding="utf-8").read()
++            mdir = os.path.basename(os.path.dirname(p))
++            for m in re.finditer(r"^(\w*?)_?EventScript_(\w+)Tutor::", text, re.M):
++                label, name = m.group(1), m.group(2)
++                key = name.lower()
++                if key not in moves:
++                    continue
++                if p.endswith("move_tutors.inc"):
++                    if label:  # VictoryRoad_2F_EventScript_DoubleEdgeTutor
++                        out.setdefault(moves[key], label)
++                elif label == mdir:
++                    out[moves[key]] = mdir
++        return out
++
++    def _items_on(self, map_dir: str) -> set:
++        """Items from a map: item balls, gifts, and its marts."""
++        out = set()
++        mj = json.load(open(os.path.join(self.d.tree, "data/maps", map_dir, "map.json"), encoding="utf-8"))
++        balls = self.d.read("data/scripts/item_ball_scripts.inc")
++        for o in mj.get("object_events") or []:
++            if "ITEM_BALL" in o.get("graphics_id", ""):
++                m = re.search(r"^%s::\s*\n\s*finditem (ITEM_\w+)" % re.escape(o["script"]), balls, re.M)
++                if m:
++                    out.add(m.group(1))
++        for b in mj.get("bg_events") or []:
++            if b.get("type") == "hidden_item":
++                out.add(b["item"])
++        p = os.path.join(self.d.tree, "data/maps", map_dir, "scripts.inc")
++        if os.path.exists(p):
++            text = open(p, encoding="utf-8").read()
++            out |= set(re.findall(r"giveitem(?:_msg [^,]+,)?\s+(ITEM_\w+)", text))
++            out |= set(re.findall(r"\.2byte (ITEM_\w+)", text)) - {"ITEM_NONE"}
++            out |= set(re.findall(r"setvar VAR_TEMP_1, (ITEM_\w+)", text))  # the Game Corner's prizes
++        return out
++
++    def _build(self) -> list:
++        stops, sections, methods, maps, items = [], set(), {"land"}, set(), set()
++        beaten = []
++        for i, (boss, secs, new_methods) in enumerate(STRETCHES):
++            sections |= set(secs)
++            methods |= new_methods
++            for mid, (mdir, sec) in self.map_dirs.items():
++                if sec in sections and mid not in maps:
++                    gym_leader = next((b for b, g in GYM_MAPS.items() if g == mdir), None)
++                    if gym_leader and gym_leader not in beaten:
++                        continue  # a gym's own rewards come after its fight
++                    maps.add(mid)
++                    items |= self._items_on(mdir)
++            # gyms already beaten: their rewards
++            for b in beaten:
++                gm = "MAP_" + re.sub(r"(?<!^)(?=[A-Z])", "_", GYM_MAPS[b]).upper().replace("__", "_")
++                for mid, (mdir, _sec) in self.map_dirs.items():
++                    if mdir == GYM_MAPS[b] and mid not in maps:
++                        maps.add(mid)
++                        items |= self._items_on(mdir)
++            badges = min(i, 8)
++            dirs = {self.map_dirs[mid][0] for mid in maps}
++            usable = {x for x in items if x not in HELD_EVO_ITEMS or badges >= 5}
++            cap = self.d.level_caps.get(boss, self.d.level_caps["LEAGUE"])
++            stops.append(Stop(boss, i, badges, cap, set(sections), set(methods), set(maps),
++                              {x for x in usable if x.startswith(("ITEM_TM", "ITEM_HM"))}, set(usable),
++                              {mv for mv, md in self.tutor_maps.items() if md in dirs}))
++            if boss in GYM_MAPS:
++                beaten.append(boss)
++        return stops
++
++    def stop(self, boss: str) -> Stop:
++        return self.stops[ORDER.index(boss)]
++
++    def encounter_areas(self, stop: Stop) -> dict:
++        """Map section -> [(species, min, max, percent, method), ...] for the methods open by then."""
++        out = {}
++        for mid in sorted(stop.maps):
++            sec = self.map_dirs[mid][1]
++            for method, mons in self.d.encounters.get(mid, {}).items():
++                if method in stop.methods:
++                    out.setdefault(sec, []).extend((sp, lo, hi, pct, method) for sp, lo, hi, pct in mons)
++        return out
+diff --git a/tools/hack/balance/validate_damage.py b/tools/hack/balance/validate_damage.py
+new file mode 100644
+index 000000000..b6a796ee9
+--- /dev/null
++++ b/tools/hack/balance/validate_damage.py
+@@ -0,0 +1,151 @@
++"""Check calc.py's damage against the real game, one hit per boss.
++
++For each case, a scenario ROM is built with the playtest harness: one Pokemon
++with one move (and maybe a held item) battles the boss for real. gBattleMons is
++read every few frames; the first drop in the boss lead's HP is one real hit.
++The bot's 16 damage rolls (and the 16 critical-hit rolls) are computed from the
++battle's own stats, stat stages, abilities and items as the game had them, so
++random IVs don't matter. A case passes when the real hit is one of those rolls.
++
++    python3 tools/hack/balance/validate_damage.py [case ...] [--out DIR]
++
++Needs what tools/hack/playtest/playtest.py needs (a built tree, the harness).
++The scenario edits to the source are reverted after each build.
++"""
++from __future__ import annotations
++
++import os
++import subprocess
++import sys
++import tempfile
++
++HERE = os.path.dirname(os.path.abspath(__file__))
++sys.path.insert(0, HERE)
++sys.path.insert(0, os.path.join(HERE, "..", "playtest"))
++import calc  # noqa: E402
++import playtest as pt  # noqa: E402
++from data import Data  # noqa: E402
++from nuzlocke import boss_team  # noqa: E402
++
++# name: (boss trainer, player species, move, held item or None, what it tests[, lowest level: to outlast a fast lead])
++CASES = {
++    "brock": ("TRAINER_LEADER_BROCK", "SQUIRTLE", "WATER_GUN", None, "special STAB, 4x super effective"),
++    "misty": ("TRAINER_LEADER_MISTY", "BULBASAUR", "VINE_WHIP", None, "physical Grass (the split), STAB, 2x"),
++    "surge": ("TRAINER_LEADER_LT_SURGE", "NIDORINO", "HORN_ATTACK", None, "physical, no STAB, neutral"),
++    "erika": ("TRAINER_LEADER_ERIKA", "CHARMANDER", "EMBER", "CHARCOAL", "type-boosting held item"),
++    "koga": ("TRAINER_LEADER_KOGA", "KADABRA", "CONFUSION", None, "special STAB, 2x"),
++    "sabrina": ("TRAINER_LEADER_SABRINA", "ARCANINE", "BITE", None, "Dark is physical here, 2x"),
++    "blaine": ("TRAINER_LEADER_BLAINE", "POLIWHIRL", "BUBBLE_BEAM", None, "special STAB, 2x"),
++    "giovanni": ("TRAINER_LEADER_GIOVANNI", "IVYSAUR", "MAGICAL_LEAF", None, "special STAB, 2x"),
++    "lorelei": ("TRAINER_ELITE_FOUR_LORELEI", "CHARMELEON", "FLAMETHROWER", None, "Thick Fat (if the lead has it)"),
++    "bruno": ("TRAINER_ELITE_FOUR_BRUNO", "MAROWAK", "BONE_CLUB", "THICK_CLUB", "Thick Club, STAB, 2x on Steel"),
++    "agatha": ("TRAINER_ELITE_FOUR_AGATHA", "ALAKAZAM", "DISARMING_VOICE", None, "Fairy resisted by Poison", 85),
++    "lance": ("TRAINER_ELITE_FOUR_LANCE", "SNORLAX", "TACKLE", None, "Intimidate's -1, physical STAB", 90),
++    "champion": ("TRAINER_CHAMPION_FIRST_SQUIRTLE", "CLEFAIRY", "DISARMING_VOICE", None, "Fairy STAB, neutral"),
++}
++SIZE = 0x58
++TYPE_NAMES = calc.TYPES[:9] + ["MYSTERY"] + calc.TYPES[9:]  # the type ids, with ??? (9) between Steel and Fire
++
++
++def _pick_level(d: Data, species: str, move: str, foe: dict, low: int = 5) -> int:
++    """A level whose best roll is about half the boss lead's HP: no knockout, a clear number."""
++    for lv in range(low, 101):
++        st = calc.stats(d, species, lv, 15)
++        me = dict(species=species, level=lv, stats=st, types=d.species[species]["types"], hp=st["hp"], max_hp=st["hp"])
++        if max(calc.damage_rolls(d, me, foe, move)) >= foe["max_hp"] // 2:
++            return lv
++    return 100
++
++
++def _battler(d: Data, b: bytes, items: dict) -> dict:
++    u16 = lambda o: b[o] | (b[o + 1] << 8)
++    species = pt.SPECIES_BY_ID[u16(0)]
++    abil = d.species[species]["abilities"]
++    slot = b[0x23]
++    stages = {k: b[0x18 + i] - 6 for i, k in enumerate(("hp", "atk", "defn", "spe", "spa", "spd"))}
++    types = [TYPE_NAMES[b[0x21]], TYPE_NAMES[b[0x22]]]
++    return dict(species=species, level=b[0x2A], hp=u16(0x28), max_hp=u16(0x2C), item=items.get(u16(0x2E)),
++                stats=dict(atk=u16(2), defn=u16(4), spe=u16(6), spa=u16(8), spd=u16(10)), stages=stages,
++                types=list(dict.fromkeys(types)), ability=abil[slot] if slot < len(abil) else (abil[0] if abil else ""))
++
++
++def run_case(d: Data, name: str, workdir: str, outdir: str) -> tuple[str, str]:
++    tid, species, move, item, what, *low = CASES[name]
++    lead = d.trainers[tid]["party"][0]
++    fst = calc.stats(d, lead["species"], lead["lvl"], lead["iv"] * 31 // 255)
++    foe = dict(species=lead["species"], level=lead["lvl"], stats=fst, types=d.species[lead["species"]]["types"],
++               ability=d.species[lead["species"]]["abilities"][0], hp=fst["hp"], max_hp=fst["hp"])
++    lv = _pick_level(d, "SPECIES_" + species, "MOVE_" + move, foe, *low)
++    code = [f"{{ u16 it = ITEM_{item}; SetMonData(&gPlayerParty[0], MON_DATA_HELD_ITEM, &it); }}"] if item else []
++    scenario = {"party": [[species, lv, [move]]], "warp": pt.VIRIDIAN, "code": code,
++                "patch": [pt.gentleman(f"\ttrainerbattle_no_intro {tid}, ViridianCity_PokemonCenter_1F_Text_FeelFreeToUsePC")]}
++    rom = pt.build("dmg_" + name, scenario, workdir)
++    peek = f"peek {pt.SYMS['gBattleMons']:x} {2 * SIZE}\n"
++    body = pt.TALK_LEFT + "wait 300\n" + peek + ("press A 6\nwait 30\n" + peek) * 45
++    script = pt.INTRO + body + f"shot dmg_{name}\n"
++    os.makedirs(outdir, exist_ok=True)
++    path = os.path.join(outdir, f"dmg_{name}.txt")
++    open(path, "w").write(script)
++    out = subprocess.run([pt.HARNESS, rom, path], cwd=outdir, capture_output=True, text=True, timeout=1200).stdout
++    addr = f"{pt.SYMS['gBattleMons']:08x}"
++    snaps = [bytes.fromhex(line.split()[2]) for line in out.splitlines()
++             if line.startswith("PEEK " + addr) and len(line.split()) == 3]
++    items = {v: k for k, v in pt.ITEMS.items()}
++    seen = [(s[:SIZE], s[SIZE:]) for s in snaps if s[SIZE] | s[SIZE + 1] << 8]  # a foe is out
++    if not seen:
++        return "NO BATTLE", "the battle never started"
++    for (a0, f0), (a1, f1) in zip(seen, seen[1:]):
++        hp0, hp1 = f0[0x28] | f0[0x29] << 8, f1[0x28] | f1[0x29] << 8
++        if hp1 < hp0 and (f0[0] | f0[1] << 8) == (f1[0] | f1[1] << 8):
++            me, them = _battler(d, a0, items), _battler(d, f0, items)
++            if me["hp"] == 0:
++                break
++            bot = boss_team(d, tid)[0][0].mon  # the bot's own boss lead: nature and ability from the name hash
++            if ({k: v for k, v in bot["stats"].items() if k != "hp"} != them["stats"] or bot["max_hp"] != them["max_hp"]
++                    or bot["ability"] != them["ability"]):
++                return "FAIL", (f"the bot's {them['species'][8:]} isn't the game's: bot {bot['stats']} "
++                                f"{bot['ability'][8:]}, game {them['stats']} {them['ability'][8:]}")
++            normal = calc.damage_rolls(d, me, them, "MOVE_" + move)
++            crit = calc.damage_rolls(d, me, them, "MOVE_" + move, crit=True)
++            got = hp0 - hp1
++            note = (f"{species} Lv{me['level']} {move}{' @' + item if item else ''} -> {them['species'][8:]} "
++                    f"Lv{them['level']} ({them['ability'][8:].lower()}, stages {me['stages']['atk']}/"
++                    f"{me['stages']['spa']}): real {got}, bot {normal[0]}-{normal[-1]} (crit {crit[0]}-{crit[-1]})")
++            if hp1 == 0 and got <= max(crit):
++                return ("PASS" if got <= max(crit) else "FAIL"), note + " [knocked out: an upper bound only]"
++            if got in normal or got in crit:
++                return "PASS", note
++            return "FAIL", note
++    return "NO HIT", "no hit on the boss's lead was seen (fainted first, or the turn never came)"
++
++
++def main():
++    args = sys.argv[1:]
++    outdir = os.path.join(pt.R, "playtest_out", "damage")
++    if "--out" in args:
++        i = args.index("--out")
++        outdir = os.path.abspath(args[i + 1])
++        del args[i:i + 2]
++    d = Data(pt.R)
++    pt.SPECIES_BY_ID = {}
++    import re
++    for name, num in re.findall(r"#define (SPECIES_\w+)\s+(\d+)\n", pt.read("include/constants/species.h")):
++        pt.SPECIES_BY_ID.setdefault(int(num), name)
++    workdir = tempfile.mkdtemp(prefix="dmg_")
++    bad = 0
++    try:
++        for name in args or list(CASES):
++            try:
++                result, note = run_case(d, name, workdir, outdir)
++            except Exception as e:  # build or harness trouble
++                result, note = "ERROR", str(e)
++            bad += result != "PASS"
++            print(f"{result:<9}{name:<10}{CASES[name][4]}\n          {note}", flush=True)
++    finally:
++        subprocess.run(["make", "-j8"], cwd=pt.R, capture_output=True)  # leave the normal ROM built
++    print(f"\n{len(args or CASES) - bad}/{len(args or CASES)} hits matched the bot's damage rolls.")
++    sys.exit(1 if bad else 0)
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/tools/hack/balance/validate_fights.py b/tools/hack/balance/validate_fights.py
+new file mode 100644
+index 000000000..39d3caf42
+--- /dev/null
++++ b/tools/hack/balance/validate_fights.py
+@@ -0,0 +1,112 @@
++"""Check whole fights against the real game: does the bot win as often as the game does?
++
++Each case is one Pokemon with one move against a boss's whole team. In the
++emulator (the playtest harness), the fight is played with the A button (that
++one move every turn), many times, each after a different number of frames so
++the game's random numbers differ; a win is the boss's trainer flag being set.
++The bot plays the same fight (the same one move, nobody to switch to, the
++boss's AI as battle.py has it) over many seeds. The two win rates should be
++close: this checks the battle model and the boss AI, not only the damage.
++
++    python3 tools/hack/balance/validate_fights.py [case ...] [--trials N] [--out DIR]
++
++Needs what tools/hack/playtest/playtest.py needs (a built tree, the harness).
++"""
++from __future__ import annotations
++
++import math
++import os
++import random
++import subprocess
++import sys
++import tempfile
++
++HERE = os.path.dirname(os.path.abspath(__file__))
++sys.path.insert(0, HERE)
++sys.path.insert(0, os.path.join(HERE, "..", "playtest"))
++import calc  # noqa: E402
++import playtest as pt  # noqa: E402
++from battle import Battler, fight  # noqa: E402
++from data import Data  # noqa: E402
++from nuzlocke import boss_team  # noqa: E402
++
++# name: (boss trainer, species, level, move, what it's about)
++CASES = {
++    "brock_charmander": ("TRAINER_LEADER_BROCK", "CHARMANDER", 14, "EMBER", "the casual Charmander start: bot 0%"),
++    "brock_bulbasaur": ("TRAINER_LEADER_BROCK", "BULBASAUR", 18, "VINE_WHIP", "a close Brock fight: bot ~46%"),
++    "brock_bulbasaur_22": ("TRAINER_LEADER_BROCK", "BULBASAUR", 22, "VINE_WHIP", "a sure win: bot ~100%"),
++    "misty_pikachu": ("TRAINER_LEADER_MISTY", "PIKACHU", 34, "THUNDER_SHOCK", "a close Misty fight: bot ~43%"),
++}
++
++
++def emulator_wins(name, workdir, outdir, trials):
++    tid, species, level, move, _ = CASES[name]
++    scenario = {"party": [[species, level, [move]]], "warp": pt.VIRIDIAN,
++                # a neutral nature and 15 IVs, as the bot has it (ScriptGiveMon's nature is random)
++                "code": [f"CreateMonWithNature(&gPlayerParty[0], SPECIES_{species}, {level}, 15, NATURE_HARDY);",
++                         f"{{ u16 m = MOVE_{move}; SetMonData(&gPlayerParty[0], MON_DATA_MOVE1, &m); "
++                         "SetMonData(&gPlayerParty[0], MON_DATA_PP1, &gBattleMoves[m].pp); }"],
++                "patch": [pt.gentleman(f"\ttrainerbattle_no_intro {tid}, ViridianCity_PokemonCenter_1F_Text_FeelFreeToUsePC")]}
++    rom = pt.build("fight_" + name, scenario, workdir)
++    flag = pt.const(f"TRAINER_FLAGS_START + {tid}")
++    ptr = pt.SYMS["gSaveBlock1Ptr"]
++    wins = 0
++    for t in range(trials):
++        body = f"wait {1 + 37 * t}\n" + pt.TALK_LEFT + pt.mash(150, 60)
++        script = pt.INTRO + body + f"shot fight_{name}_{t}\npeekp {ptr:x} {pt.SB1_FLAGS:x} 288\n"
++        path = os.path.join(outdir, f"fight_{name}_{t}.txt")
++        open(path, "w").write(script)
++        out = subprocess.run([pt.HARNESS, rom, path], cwd=outdir, capture_output=True, text=True, timeout=1200).stdout
++        flags = next(bytes.fromhex(l.split()[2]) for l in out.splitlines() if l.startswith("PEEKP"))
++        wins += (flags[flag // 8] >> (flag % 8)) & 1
++    return wins
++
++
++def bot_wins(d, name, seeds):
++    tid, species, level, move, _ = CASES[name]
++    sp = "SPECIES_" + species
++    st = calc.stats(d, sp, level, 15)
++    mon = dict(species=sp, level=level, stats=st, types=d.species[sp]["types"],
++               ability=d.species[sp]["abilities"][0], hp=st["hp"], max_hp=st["hp"])
++    wins = 0
++    for seed in range(seeds):
++        foes, items = boss_team(d, tid)
++        won, _ = fight(d, [Battler(d, mon, ["MOVE_" + move])], foes, items, random.Random(seed))
++        wins += won
++    return wins
++
++
++def main():
++    args = sys.argv[1:]
++    outdir = os.path.join(pt.R, "playtest_out", "fights")
++    trials = 12
++    for opt in ("--out", "--trials"):
++        if opt in args:
++            i = args.index(opt)
++            if opt == "--out":
++                outdir = os.path.abspath(args[i + 1])
++            else:
++                trials = int(args[i + 1])
++            del args[i:i + 2]
++    os.makedirs(outdir, exist_ok=True)
++    d = Data(pt.R)
++    workdir = tempfile.mkdtemp(prefix="fight_")
++    off = 0
++    try:
++        for name in args or list(CASES):
++            real = emulator_wins(name, workdir, outdir, trials)
++            bot = bot_wins(d, name, 400)
++            p, q = real / trials, bot / 400
++            se = math.sqrt(max(p * (1 - p), 0.05) / trials)  # the emulator's sampling error
++            ok = abs(p - q) <= 2 * se
++            off += not ok
++            print(f"{'CLOSE' if ok else 'APART':<7}{name:<20}game {real}/{trials} ({100 * p:.0f}%)  "
++                  f"bot {100 * q:.0f}%   {CASES[name][4]}", flush=True)
++    finally:
++        subprocess.run(["make", "-j8"], cwd=pt.R, capture_output=True)
++    print(f"\n{len(args or CASES) - off}/{len(args or CASES)} cases within the emulator's sampling error.")
++    sys.exit(1 if off else 0)
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/tools/hack/playtest/playtest.py b/tools/hack/playtest/playtest.py
+index f91f70739..bc7ac8c42 100644
+--- a/tools/hack/playtest/playtest.py
++++ b/tools/hack/playtest/playtest.py
+@@ -294,6 +294,16 @@ CHECKS = {
+               + "press D 6\nwait 15\n" * 4 + "press A 6\nwait 200\nshot tuner_hp_done\n"   # FIRE
+               + "press A 6\nwait 90\npress B 6\nwait 90\n" + mash(3)),
+         expect=[("iv", (0, 0), 10), ("iv", (0, 1), 11), ("iv", (0, 2), 10), ("iv", (0, 3), 10), ("iv", (0, 4), 10), ("iv", (0, 5), 11)]),
++    "tuner_hidden_ability": dict(
++        # The tuner's ABILITY: Bulbasaur (Overgrow) is offered Chlorophyll, its hidden
++        # ability. "CHLOROPHYLL (hidden)" used to overrun its 20-byte string buffer, and
++        # expanding the prompt then copied itself over memory (the game went to pieces).
++        scenario={"party": [["BULBASAUR", 5, ["TACKLE"]]], "warp": ["MAP_VIRIDIAN_CITY_POKEMON_CENTER_1F", 8, 4]},
++        body=(TUNER_TALK + "press D 6\nwait 15\npress A 6\nwait 90\n"          # ABILITY
++              + "press A 6\nwait 150\npress A 6\nwait 150\n"                     # which mon, pick it
++              + "shot tuner_ability_offer\npress A 6\nwait 90\npress A 6\nwait 400\n"  # next page, YES
++              + "shot tuner_ability_done\npress A 6\nwait 90\npress B 6\nwait 90\n" + mash(3)),
++        expect=[("ability_slot", 0, 2), ("map", None, "MAP_VIRIDIAN_CITY_POKEMON_CENTER_1F")]),
+     "summary_no_edit": dict(
+         # Tuner only: START on the ordinary summary's skills page edits nothing.
+         scenario={"party": [["BULBASAUR", 5, ["TACKLE"]]], "warp": VIRIDIAN,
+@@ -512,6 +522,10 @@ def check(name, spec, workdir, outdir):
+         elif kind == "iv":
+             _, sub = mon_substructs(r["party"], what[0])
+             got = (int.from_bytes(sub["M"][4:8], "little") >> (5 * what[1])) & 31
++        elif kind == "ability_slot":
++            _, sub = mon_substructs(r["party"], what)
++            m = int.from_bytes(sub["M"][4:8], "little")
++            got = 2 if (int.from_bytes(sub["M"][8:12], "little") >> 30) & 1 else (m >> 31) & 1
+         elif kind == "alive":
+             got = int((r["party"][100 * what + 0x56] | (r["party"][100 * what + 0x57] << 8)) > 0)
+         elif kind == "party_count":
+-- 
+2.43.0
+
