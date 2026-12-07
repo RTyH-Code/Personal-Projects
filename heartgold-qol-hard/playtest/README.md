@@ -11,6 +11,9 @@ the real game in an emulator on a test build of the hack.
 - `story_bot.py` plays the story from the bedroom on. So far it gets as far
   as Falkner's badge. See [The story bot](#the-story-bot).
 
+Lessons from building these bots, written as a handoff for testing bots in
+other ROM hacks: [BOT_LESSONS.md](BOT_LESSONS.md).
+
 # The battle tester
 
 It tests what a battle needs: that the trainer's team loads, that the fight

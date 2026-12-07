@@ -19,7 +19,7 @@ the Nuzlocke bot (nuzlocke.py and the modules it uses) knows about:
 Then the checks that can't be read from data (battle play, route choices) are printed as questions to answer by
 hand. A gap isn't always a bug: some tools are left out on purpose (the bot plays with no items in battle). Those
 go in TOOLS or ITEMS_NOTED with the reason, so the audit stays clean and every choice is written down. The exit
-status is the number of gaps (0: clean). The full checklist and why it matters: BOT_LESSONS.md, section 1.
+status is the number of gaps (0: clean). The full checklist and why it matters: BOT_LESSONS.md, section 2.
 """
 import glob
 import os
