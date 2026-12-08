@@ -9,7 +9,7 @@ previous release keeps working. In short, saves made on **release 7 or later**
 carry over to the current release. Older saves need a new game.
 
 ## Release 32 (2026-12-08)
-Pull requests: [#PRNUM](https://github.com/RTyH-Code/Personal-Projects/pull/PRNUM)
+Pull requests: [#89](https://github.com/RTyH-Code/Personal-Projects/pull/89)
 
 The first step of a rebalance modelled on HeartGold QoL+Hard: get the level
 curve right before rebuilding the boss teams.
@@ -44,7 +44,7 @@ curve right before rebuilding the boss teams.
 - **Saves:** release 31 saves carry over.
 
 ## Release 31 (2026-12-08)
-Pull requests: [#PRNUM](https://github.com/RTyH-Code/Personal-Projects/pull/PRNUM)
+Pull requests: [#89](https://github.com/RTyH-Code/Personal-Projects/pull/89)
 
 - **Peak trainers removed** while the base game is rebalanced:
   - The post-game Lv. 100 Gym Leader rematches, Elite Four round 3, their
