@@ -59,7 +59,7 @@ Height 0.3 m (1′00″) · Weight 3.6 kg (7.9 lbs)
 
 ## Where to find it
 
-- **Route 2**: Grass / cave Lv 5 (5%)
+- **Route 2**: Grass / cave Lv 9 (5%)
 - Breeding: hatches from an Egg left by a Wurmple or Silcoon or Cascoon or Beautifly or Dustox at the Four Island Day Care
 
 ## Moves

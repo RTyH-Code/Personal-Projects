@@ -62,7 +62,7 @@ Height 0.3 m (1′00″) · Weight 1.8 kg (4.0 lbs)
 <details><summary>17 places (click to expand)</summary>
 
 - **Route 1**: Grass / cave Lv 2–5 (45%)
-- **Route 2**: Grass / cave Lv 2–4 (40%)
+- **Route 2**: Grass / cave Lv 6–8 (40%)
 - **Route 3**: Grass / cave Lv 6 (20%)
 - **Route 5**: Grass / cave Lv 13–15 (35%)
 - **Route 6**: Grass / cave Lv 13–15 (35%)
