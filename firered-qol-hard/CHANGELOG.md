@@ -34,6 +34,13 @@ curve right before rebuilding the boss teams.
   - Two new playtest checks confirm its Exp. numbers in the emulator.
   - The balance bot has a new "curve" player: tuned, but at those levels
     instead of at the cap.
+  - Results, 100 runs each:
+    - Tuned at the cap: Champion in 99 runs.
+    - Curve: 35. It wins every run from Lt. Surge to Giovanni. Lance and the
+      Champion end 12 runs; Brock and Misty end more, but the model is
+      harsh there (it spreads early Exp. over six Pokémon).
+    - Casual: 51 (was 64). The League is harder now that the Elite Four sit
+      closer to the Champion's level cap.
 - **Saves:** release 31 saves carry over.
 
 ## Release 31 (2026-12-08)
