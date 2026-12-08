@@ -429,9 +429,15 @@ def parse_parties():
             lv = re.search(r"\.lvl = (\d+)", blk).group(1)
             held = re.search(r"\.heldItem = (ITEM_\w+)", blk)
             mv = re.search(r"\.moves = \{(.*?)\}", blk)
+            nat = re.search(r"\.nature = NATURE_(\w+) \+ 1", blk)
+            evs = re.search(r"\.evs = \{([^}]*)\}", blk)
+            ab = re.search(r"\.abilityNum = (\d+)", blk)
             mons.append({"species": sp.group(1), "lvl": int(lv),
                          "item": held.group(1) if held and held.group(1) != "ITEM_NONE" else None,
-                         "moves": [x.strip() for x in mv.group(1).split(",") if x.strip() not in ("", "MOVE_NONE")] if mv else []})
+                         "moves": [x.strip() for x in mv.group(1).split(",") if x.strip() not in ("", "MOVE_NONE")] if mv else [],
+                         "nature": nat.group(1).title() if nat else None,
+                         "evs": [int(x) for x in evs.group(1).split(",")] if evs else None,
+                         "ability_slot": int(ab.group(1)) - 1 if ab and int(ab.group(1)) else None})
         parties[name] = mons
     return parties
 
@@ -466,10 +472,34 @@ def party_line(mons):
     return ", ".join(f"{mon(m['species'])} Lv{m['lvl']}" for m in mons)
 
 
+_ABILITY = {}
+
+
+def boss_ability(species, slot):
+    """The name of a species' ability in a slot, as GetAbilityBySpecies picks it (an empty slot falls back to 0)."""
+    if not _ABILITY:
+        _ABILITY["info"] = species_info(read("src/data/pokemon/species_info.h"))
+    slots = (re.findall(r"ABILITY_\w+", _ABILITY["info"][species]["abilities"]) + ["ABILITY_NONE"] * 3)[:3]
+    a = slots[slot] if slots[slot] != "ABILITY_NONE" else slots[0]
+    return a[8:].replace("_", " ").title()
+
+
+EV_STATS = ("HP", "Atk", "Def", "Spe", "SpA", "SpD")  # TrainerMonItemCustomMoves.evs order
+
+
 def party_detail(mons):
-    rows = ["| Pokémon | Lv | Item | Moves |", "|---|---|---|---|"]
+    tuned = any(m.get("nature") or m.get("evs") for m in mons)
+    if not tuned:
+        rows = ["| Pokémon | Lv | Item | Moves |", "|---|---|---|---|"]
+    else:  # from Koga on: natures, EVs and chosen abilities
+        rows = ["| Pokémon | Lv | Item | Nature | Ability | EVs | Moves |", "|---|---|---|---|---|---|---|"]
     for m in mons:
-        rows.append(f"| {mon(m['species'])} | {m['lvl']} | {item(m['item']) if m['item'] else '—'} | "
+        extra = ""
+        if tuned:
+            evs = " / ".join(f"{v} {k}" for k, v in zip(EV_STATS, m["evs"] or []) if v) or "—"
+            abil = boss_ability(m["species"], m["ability_slot"]) if m.get("ability_slot") is not None else "—"
+            extra = f"{m['nature'] or '—'} | {abil} | {evs} | "
+        rows.append(f"| {mon(m['species'])} | {m['lvl']} | {item(m['item']) if m['item'] else '—'} | {extra}"
                     f"{', '.join(move(x) for x in m['moves']) or 'level-up moves'} |")
     return rows
 
@@ -497,18 +527,33 @@ def write_trainers():
         return out + party_detail(parties[t["party"]]) + [""]
 
     out = ["# Trainers", "",
-           "Gym Leaders, the Elite Four, the Champion and the Victory Road rematches are listed in full first. "
+           "Gym Leaders, your rival, Team Rocket's Giovanni, the Elite Four, the Champion and the Victory Road "
+           "rematches are listed in full first. "
            "Then every other trainer, by location.", "",
            "**VS Seeker rematches** on routes: until you have all eight badges, any rematch Pokémon more than "
            "5 levels under the next Gym Leader's strongest is raised to that level (and evolves if it can), so "
            "rematches stay worth fighting. The teams below are the first battles.", "",
-           "Regular trainers use their normal level-up moves unless moves are listed.", ""]
+           "Regular trainers use their normal level-up moves unless moves are listed.", "",
+           "From Koga on, boss Pokémon have a nature and EVs. **Ability** is shown where one was chosen; "
+           "a dash means the species' usual ability.", ""]
     gyms = [("Brock", "LEADER_BROCK"), ("Misty", "LEADER_MISTY"), ("Lt. Surge", "LEADER_LT_SURGE"),
             ("Erika", "LEADER_ERIKA"), ("Koga", "LEADER_KOGA"), ("Sabrina", "LEADER_SABRINA"),
             ("Blaine", "LEADER_BLAINE"), ("Giovanni", "LEADER_GIOVANNI")]
     out += ["## Gym Leaders", ""]
     for n, t in gyms:
         out += block(n, "TRAINER_" + t)
+    out += ["## Your rival and Team Rocket's Giovanni", "",
+            "In story order. The rival's team depends on the starter you chose.", ""]
+    story = [("Oak's Lab", "RIVAL_OAKS_LAB"), ("Route 22", "RIVAL_ROUTE22_EARLY"), ("Cerulean City", "RIVAL_CERULEAN"),
+             ("S.S. Anne", "RIVAL_SS_ANNE"), ("Giovanni, Rocket Hideout", "BOSS_GIOVANNI"),
+             ("Pokémon Tower", "RIVAL_POKEMON_TOWER"), ("Silph Co.", "RIVAL_SILPH"),
+             ("Giovanni, Silph Co.", "BOSS_GIOVANNI_2"), ("Route 22, before the League", "RIVAL_ROUTE22_LATE")]
+    for n, t in story:
+        if t.startswith("BOSS"):
+            out += block(n, "TRAINER_" + t)
+            continue
+        for starter, rival in [("Bulbasaur", "CHARMANDER"), ("Charmander", "SQUIRTLE"), ("Squirtle", "BULBASAUR")]:
+            out += block(f"Rival, {n} (you chose {starter})", f"TRAINER_{t}_{rival}")
     out += ["## Elite Four and Champion", ""]
     e4 = [("Lorelei", "ELITE_FOUR_LORELEI"), ("Bruno", "ELITE_FOUR_BRUNO"), ("Agatha", "ELITE_FOUR_AGATHA"),
           ("Lance", "ELITE_FOUR_LANCE")]

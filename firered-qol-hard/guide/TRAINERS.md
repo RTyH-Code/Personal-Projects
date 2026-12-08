@@ -1,10 +1,12 @@
 # Trainers
 
-Gym Leaders, the Elite Four, the Champion and the Victory Road rematches are listed in full first. Then every other trainer, by location.
+Gym Leaders, your rival, Team Rocket's Giovanni, the Elite Four, the Champion and the Victory Road rematches are listed in full first. Then every other trainer, by location.
 
 **VS Seeker rematches** on routes: until you have all eight badges, any rematch Pokémon more than 5 levels under the next Gym Leader's strongest is raised to that level (and evolves if it can), so rematches stay worth fighting. The teams below are the first battles.
 
 Regular trainers use their normal level-up moves unless moves are listed.
+
+From Koga on, boss Pokémon have a nature and EVs. **Ability** is shown where one was chosen; a dash means the species' usual ability.
 
 ## Gym Leaders
 
@@ -38,31 +40,32 @@ Regular trainers use their normal level-up moves unless moves are listed.
 
 | Pokémon | Lv | Item | Moves |
 |---|---|---|---|
-| Tangela | 31 | — | Giga Drain, Ancient Power, Stun Spore, Leech Seed |
-| Weepinbell | 31 | — | Razor Leaf, Poison Jab, Sleep Powder, Knock Off |
-| Exeggcute | 32 | — | Extrasensory, Giga Drain, Leech Seed, Reflect |
-| Victreebel | 33 | — | Leaf Blade, Poison Jab, Sucker Punch, Stun Spore |
-| Vileplume | 35 | Miracle Seed | Giga Drain, Sludge Bomb, Sleep Powder, Dazzling Gleam |
+| Tangela | 31 | Sitrus Berry | Giga Drain, Ancient Power, Leech Seed, Protect |
+| Weepinbell | 31 | Poison Barb | Seed Bomb, Acid Spray, Knock Off, Stun Spore |
+| Exeggcute | 32 | Oran Berry | Giga Drain, Psyshock, Leech Seed, Reflect |
+| Victreebel | 33 | Miracle Seed | Seed Bomb, Poison Jab, Sucker Punch, Swords Dance |
+| Vileplume | 35 | Sitrus Berry | Giga Drain, Sludge Bomb, Sleep Powder, Moonblast |
 
 ### Koga
 
-| Pokémon | Lv | Item | Moves |
-|---|---|---|---|
-| Koffing | 36 | — | Sludge Bomb, Dark Pulse, Will-O-Wisp, Toxic Spikes |
-| Muk | 36 | — | Poison Jab, Shadow Punch, Drain Punch, Curse |
-| Venomoth | 37 | — | Bug Buzz, Sludge Bomb, Quiver Dance, Stun Spore |
-| Golbat | 37 | — | Acrobatics, Poison Fang, Bite, Confuse Ray |
-| Weezing | 41 | Poison Barb | Sludge Bomb, Shadow Ball, Flamethrower, Will-O-Wisp |
+| Pokémon | Lv | Item | Nature | Ability | EVs | Moves |
+|---|---|---|---|---|---|---|
+| Koffing | 36 | Sitrus Berry | Bold | Levitate | 252 HP / 252 Def / 4 SpD | Sludge Bomb, Dark Pulse, Will-O-Wisp, Toxic Spikes |
+| Muk | 36 | Leftovers | Adamant | Poison Touch | 252 HP / 252 Atk / 4 Def | Poison Jab, Shadow Punch, Drain Punch, Curse |
+| Venomoth | 37 | Silver Powder | Modest | Tinted Lens | 4 HP / 252 Spe / 252 SpA | Bug Buzz, Sludge Bomb, Quiver Dance, Stun Spore |
+| Golbat | 37 | Oran Berry | Jolly | Inner Focus | 4 HP / 252 Atk / 252 Spe | Acrobatics, Poison Fang, Bite, Taunt |
+| Weezing | 41 | Poison Barb | Modest | Levitate | 252 HP / 252 SpA / 4 SpD | Sludge Bomb, Shadow Ball, Flamethrower, Will-O-Wisp |
 
 ### Sabrina
 
-| Pokémon | Lv | Item | Moves |
-|---|---|---|---|
-| Kadabra | 42 | — | Psychic, Shadow Ball, Recover, Reflect |
-| Mr. Mime | 42 | — | Psyshock, Dazzling Gleam, Light Screen, Reflect |
-| Hypno | 43 | — | Psychic, Fire Punch, Drain Punch, Hypnosis |
-| Espeon | 43 | — | Psychic, Shadow Ball, Dazzling Gleam, Morning Sun |
-| Alakazam | 47 | Twisted Spoon | Psychic, Recover, Calm Mind, Dazzling Gleam |
+| Pokémon | Lv | Item | Nature | Ability | EVs | Moves |
+|---|---|---|---|---|---|---|
+| Mr. Mime | 41 | Leftovers | Timid | Filter | 4 HP / 252 Spe / 252 SpA | Psyshock, Dazzling Gleam, Light Screen, Reflect |
+| Hypno | 41 | Sitrus Berry | Calm | Insomnia | 252 HP / 4 Def / 252 SpD | Psychic, Fire Punch, Drain Punch, Thunder Wave |
+| Jynx | 42 | Never-Melt Ice | Timid | — | 4 HP / 252 Spe / 252 SpA | Ice Beam, Psyshock, Focus Blast, Fake Out |
+| Slowbro | 42 | Leftovers | Bold | Regenerator | 252 HP / 252 Def / 4 SpD | Scald, Psychic, Slack Off, Thunder Wave |
+| Exeggutor | 43 | Sitrus Berry | Modest | Harvest | 252 HP / 252 SpA / 4 SpD | Energy Ball, Psychic, Sludge Bomb, Leech Seed |
+| Alakazam | 47 | Twisted Spoon | Timid | Magic Guard | 4 HP / 252 Spe / 252 SpA | Psychic, Shadow Ball, Dazzling Gleam, Calm Mind |
 
 ### Blaine
 
@@ -84,6 +87,213 @@ Regular trainers use their normal level-up moves unless moves are listed.
 | Nidoking | 50 | — | Earthquake, Megahorn, Ice Beam, Thunderbolt |
 | Marowak | 51 | Thick Club | Bonemerang, Rock Slide, Aerial Ace, Swords Dance |
 | Rhydon | 54 | Soft Sand | Earthquake, Stone Edge, Megahorn, Thunder Fang |
+
+## Your rival and Team Rocket's Giovanni
+
+In story order. The rival's team depends on the starter you chose.
+
+### Rival, Oak's Lab (you chose Bulbasaur)
+
+| Pokémon | Lv | Item | Moves |
+|---|---|---|---|
+| Charmander | 6 | — | level-up moves |
+
+### Rival, Oak's Lab (you chose Charmander)
+
+| Pokémon | Lv | Item | Moves |
+|---|---|---|---|
+| Squirtle | 6 | — | level-up moves |
+
+### Rival, Oak's Lab (you chose Squirtle)
+
+| Pokémon | Lv | Item | Moves |
+|---|---|---|---|
+| Bulbasaur | 6 | — | level-up moves |
+
+### Rival, Route 22 (you chose Bulbasaur)
+
+| Pokémon | Lv | Item | Moves |
+|---|---|---|---|
+| Pidgey | 10 | Oran Berry | Tackle, Sand Attack, Gust |
+| Charmander | 10 | Oran Berry | Scratch, Growl, Ember |
+
+### Rival, Route 22 (you chose Charmander)
+
+| Pokémon | Lv | Item | Moves |
+|---|---|---|---|
+| Pidgey | 10 | Oran Berry | Tackle, Sand Attack, Gust |
+| Squirtle | 10 | Oran Berry | Tackle, Tail Whip, Water Gun |
+
+### Rival, Route 22 (you chose Squirtle)
+
+| Pokémon | Lv | Item | Moves |
+|---|---|---|---|
+| Pidgey | 10 | Oran Berry | Tackle, Sand Attack, Gust |
+| Bulbasaur | 10 | Oran Berry | Tackle, Growl, Vine Whip |
+
+### Rival, Cerulean City (you chose Bulbasaur)
+
+| Pokémon | Lv | Item | Moves |
+|---|---|---|---|
+| Pidgeotto | 20 | Sharp Beak | Aerial Ace, Quick Attack, Sand Attack, Whirlwind |
+| Abra | 18 | Oran Berry | Psyshock, Thunder Wave, Reflect |
+| Rattata | 17 | Oran Berry | Hyper Fang, Quick Attack, Bite, Tail Whip |
+| Charmander | 21 | Oran Berry | Fire Fang, Dragon Breath, Slash, Smokescreen |
+
+### Rival, Cerulean City (you chose Charmander)
+
+| Pokémon | Lv | Item | Moves |
+|---|---|---|---|
+| Pidgeotto | 20 | Sharp Beak | Aerial Ace, Quick Attack, Sand Attack, Whirlwind |
+| Abra | 18 | Oran Berry | Psyshock, Thunder Wave, Reflect |
+| Rattata | 17 | Oran Berry | Hyper Fang, Quick Attack, Bite, Tail Whip |
+| Squirtle | 21 | Oran Berry | Water Pulse, Bite, Rapid Spin, Withdraw |
+
+### Rival, Cerulean City (you chose Squirtle)
+
+| Pokémon | Lv | Item | Moves |
+|---|---|---|---|
+| Pidgeotto | 20 | Sharp Beak | Aerial Ace, Quick Attack, Sand Attack, Whirlwind |
+| Abra | 18 | Oran Berry | Psyshock, Thunder Wave, Reflect |
+| Rattata | 17 | Oran Berry | Hyper Fang, Quick Attack, Bite, Tail Whip |
+| Bulbasaur | 21 | Oran Berry | Razor Leaf, Sleep Powder, Poison Powder, Leech Seed |
+
+### Rival, S.S. Anne (you chose Bulbasaur)
+
+| Pokémon | Lv | Item | Moves |
+|---|---|---|---|
+| Pidgeotto | 22 | Sharp Beak | Aerial Ace, Twister, Quick Attack, Sand Attack |
+| Raticate | 18 | Oran Berry | Hyper Fang, Bite, Quick Attack, Flame Wheel |
+| Kadabra | 21 | Oran Berry | Psybeam, Shock Wave, Reflect, Thunder Wave |
+| Charmeleon | 23 | Sitrus Berry | Fire Fang, Dragon Breath, Slash, Smokescreen |
+
+### Rival, S.S. Anne (you chose Charmander)
+
+| Pokémon | Lv | Item | Moves |
+|---|---|---|---|
+| Pidgeotto | 22 | Sharp Beak | Aerial Ace, Twister, Quick Attack, Sand Attack |
+| Raticate | 18 | Oran Berry | Hyper Fang, Bite, Quick Attack, Flame Wheel |
+| Kadabra | 21 | Oran Berry | Psybeam, Shock Wave, Reflect, Thunder Wave |
+| Wartortle | 23 | Sitrus Berry | Water Pulse, Bite, Rapid Spin, Protect |
+
+### Rival, S.S. Anne (you chose Squirtle)
+
+| Pokémon | Lv | Item | Moves |
+|---|---|---|---|
+| Pidgeotto | 22 | Sharp Beak | Aerial Ace, Twister, Quick Attack, Sand Attack |
+| Raticate | 18 | Oran Berry | Hyper Fang, Bite, Quick Attack, Flame Wheel |
+| Kadabra | 21 | Oran Berry | Psybeam, Shock Wave, Reflect, Thunder Wave |
+| Ivysaur | 23 | Sitrus Berry | Seed Bomb, Sleep Powder, Leech Seed, Poison Powder |
+
+### Giovanni, Rocket Hideout
+
+| Pokémon | Lv | Item | Moves |
+|---|---|---|---|
+| Onix | 29 | Hard Stone | Rock Slide, Dig, Curse, Stealth Rock |
+| Rhyhorn | 28 | Oran Berry | Bulldoze, Rock Slide, Horn Attack, Scary Face |
+| Kangaskhan | 33 | Sitrus Berry | Body Slam, Sucker Punch, Brick Break, Fake Out |
+
+### Rival, Pokémon Tower (you chose Bulbasaur)
+
+| Pokémon | Lv | Item | Moves |
+|---|---|---|---|
+| Pidgeotto | 29 | Sharp Beak | Aerial Ace, Quick Attack, Steel Wing, Roost |
+| Exeggcute | 26 | Oran Berry | Giga Drain, Confusion, Leech Seed, Hypnosis |
+| Gyarados | 25 | Oran Berry | Waterfall, Bite, Ice Fang, Scary Face |
+| Kadabra | 25 | Twisted Spoon | Psybeam, Shock Wave, Reflect, Calm Mind |
+| Charmeleon | 29 | Sitrus Berry | Fire Fang, Dragon Breath, Slash, Rock Slide |
+
+### Rival, Pokémon Tower (you chose Charmander)
+
+| Pokémon | Lv | Item | Moves |
+|---|---|---|---|
+| Pidgeotto | 29 | Sharp Beak | Aerial Ace, Quick Attack, Steel Wing, Roost |
+| Growlithe | 26 | Charcoal | Fire Fang, Bite, Thunder Fang, Roar |
+| Exeggcute | 25 | Oran Berry | Giga Drain, Confusion, Leech Seed, Hypnosis |
+| Kadabra | 25 | Twisted Spoon | Psybeam, Shock Wave, Reflect, Calm Mind |
+| Wartortle | 29 | Sitrus Berry | Water Pulse, Bite, Ice Spinner, Protect |
+
+### Rival, Pokémon Tower (you chose Squirtle)
+
+| Pokémon | Lv | Item | Moves |
+|---|---|---|---|
+| Pidgeotto | 29 | Sharp Beak | Aerial Ace, Quick Attack, Steel Wing, Roost |
+| Gyarados | 26 | Oran Berry | Waterfall, Bite, Ice Fang, Scary Face |
+| Growlithe | 25 | Charcoal | Fire Fang, Bite, Thunder Fang, Roar |
+| Kadabra | 25 | Twisted Spoon | Psybeam, Shock Wave, Reflect, Calm Mind |
+| Ivysaur | 29 | Sitrus Berry | Seed Bomb, Venoshock, Sleep Powder, Leech Seed |
+
+### Rival, Silph Co. (you chose Bulbasaur)
+
+| Pokémon | Lv | Item | Nature | Ability | EVs | Moves |
+|---|---|---|---|---|---|---|
+| Pidgeot | 43 | Sharp Beak | Jolly | — | 4 HP / 252 Atk / 252 Spe | Brave Bird, Quick Attack, Steel Wing, Roost |
+| Exeggutor | 44 | Miracle Seed | Modest | — | 252 HP / 252 SpA / 4 SpD | Energy Ball, Extrasensory, Leech Seed, Synthesis |
+| Gyarados | 40 | Leftovers | Adamant | Intimidate | 4 HP / 252 Atk / 252 Spe | Waterfall, Crunch, Aqua Tail, Earthquake |
+| Alakazam | 40 | Twisted Spoon | Timid | Magic Guard | 4 HP / 252 Spe / 252 SpA | Psychic, Shadow Ball, Energy Ball, Recover |
+| Charizard | 46 | Sitrus Berry | Timid | — | 4 HP / 252 Spe / 252 SpA | Flamethrower, Air Slash, Dragon Pulse, Focus Blast |
+
+### Rival, Silph Co. (you chose Charmander)
+
+| Pokémon | Lv | Item | Nature | Ability | EVs | Moves |
+|---|---|---|---|---|---|---|
+| Pidgeot | 43 | Sharp Beak | Jolly | — | 4 HP / 252 Atk / 252 Spe | Brave Bird, Quick Attack, Steel Wing, Roost |
+| Arcanine | 44 | Charcoal | Adamant | Intimidate | 4 HP / 252 Atk / 252 Spe | Flare Blitz, Crunch, Wild Charge, Extreme Speed |
+| Exeggutor | 40 | Miracle Seed | Modest | — | 252 HP / 252 SpA / 4 SpD | Energy Ball, Extrasensory, Leech Seed, Synthesis |
+| Alakazam | 40 | Twisted Spoon | Timid | Magic Guard | 4 HP / 252 Spe / 252 SpA | Psychic, Shadow Ball, Energy Ball, Recover |
+| Blastoise | 46 | Sitrus Berry | Modest | — | 252 HP / 252 SpA / 4 SpD | Surf, Ice Beam, Dark Pulse, Rapid Spin |
+
+### Rival, Silph Co. (you chose Squirtle)
+
+| Pokémon | Lv | Item | Nature | Ability | EVs | Moves |
+|---|---|---|---|---|---|---|
+| Pidgeot | 43 | Sharp Beak | Jolly | — | 4 HP / 252 Atk / 252 Spe | Brave Bird, Quick Attack, Steel Wing, Roost |
+| Gyarados | 44 | Leftovers | Adamant | Intimidate | 4 HP / 252 Atk / 252 Spe | Waterfall, Crunch, Aqua Tail, Earthquake |
+| Arcanine | 40 | Charcoal | Adamant | Intimidate | 4 HP / 252 Atk / 252 Spe | Flare Blitz, Crunch, Wild Charge, Extreme Speed |
+| Alakazam | 40 | Twisted Spoon | Timid | Magic Guard | 4 HP / 252 Spe / 252 SpA | Psychic, Shadow Ball, Energy Ball, Recover |
+| Venusaur | 46 | Sitrus Berry | Modest | — | 252 HP / 252 SpA / 4 SpD | Energy Ball, Sludge Bomb, Sleep Powder, Synthesis |
+
+### Giovanni, Silph Co.
+
+| Pokémon | Lv | Item | Nature | Ability | EVs | Moves |
+|---|---|---|---|---|---|---|
+| Nidoking | 43 | Soft Sand | Modest | Sheer Force | 4 HP / 252 Spe / 252 SpA | Earth Power, Sludge Bomb, Ice Beam, Thunderbolt |
+| Kangaskhan | 40 | Sitrus Berry | Adamant | Scrappy | 4 HP / 252 Atk / 252 Spe | Body Slam, Sucker Punch, Crunch, Fake Out |
+| Rhydon | 43 | Hard Stone | Adamant | Lightning Rod | 252 HP / 252 Atk / 4 Def | Earthquake, Rock Slide, Ice Fang, Swords Dance |
+| Nidoqueen | 47 | Sitrus Berry | Modest | Sheer Force | 252 HP / 252 SpA / 4 SpD | Earth Power, Sludge Bomb, Ice Beam, Toxic Spikes |
+
+### Rival, Route 22, before the League (you chose Bulbasaur)
+
+| Pokémon | Lv | Item | Moves |
+|---|---|---|---|
+| Pidgeot | 50 | — | Brave Bird, Quick Attack, Steel Wing, Roost |
+| Rhydon | 48 | — | Earthquake, Stone Edge, Megahorn, Stealth Rock |
+| Exeggutor | 48 | — | Energy Ball, Psychic, Hypnosis, Leech Seed |
+| Gyarados | 48 | — | Waterfall, Crunch, Dragon Dance, Earthquake |
+| Alakazam | 50 | — | Psychic, Shadow Ball, Calm Mind, Recover |
+| Charizard | 57 | Sitrus Berry | Flamethrower, Air Slash, Dragon Pulse, Focus Blast |
+
+### Rival, Route 22, before the League (you chose Charmander)
+
+| Pokémon | Lv | Item | Moves |
+|---|---|---|---|
+| Pidgeot | 50 | — | Brave Bird, Quick Attack, Steel Wing, Roost |
+| Rhydon | 48 | — | Earthquake, Stone Edge, Megahorn, Stealth Rock |
+| Arcanine | 48 | — | Flare Blitz, Extreme Speed, Crunch, Wild Charge |
+| Exeggutor | 48 | — | Energy Ball, Psychic, Hypnosis, Leech Seed |
+| Alakazam | 50 | — | Psychic, Shadow Ball, Calm Mind, Recover |
+| Blastoise | 57 | Sitrus Berry | Surf, Ice Beam, Flash Cannon, Rapid Spin |
+
+### Rival, Route 22, before the League (you chose Squirtle)
+
+| Pokémon | Lv | Item | Moves |
+|---|---|---|---|
+| Pidgeot | 50 | — | Brave Bird, Quick Attack, Steel Wing, Roost |
+| Rhydon | 48 | — | Earthquake, Stone Edge, Megahorn, Stealth Rock |
+| Gyarados | 48 | — | Waterfall, Crunch, Dragon Dance, Earthquake |
+| Arcanine | 48 | — | Flare Blitz, Extreme Speed, Crunch, Wild Charge |
+| Alakazam | 50 | — | Psychic, Shadow Ball, Calm Mind, Recover |
+| Venusaur | 57 | Sitrus Berry | Giga Drain, Sludge Bomb, Sleep Powder, Earth Power |
 
 ## Elite Four and Champion
 
@@ -794,9 +1004,9 @@ Includes the rival's earlier battles; which team you face depends on your starte
 
 | Trainer | Pokémon |
 |---|---|
-| Rival (your rival) | Pidgeotto Lv29, Growlithe Lv26, Exeggcute Lv25, Kadabra Lv23, Wartortle Lv29 — items: Wartortle @ Sitrus Berry |
-| Rival (your rival) | Pidgeotto Lv29, Gyarados Lv26, Growlithe Lv25, Kadabra Lv23, Ivysaur Lv29 — items: Ivysaur @ Sitrus Berry |
-| Rival (your rival) | Pidgeotto Lv29, Exeggcute Lv26, Gyarados Lv25, Kadabra Lv23, Charmeleon Lv29 — items: Charmeleon @ Sitrus Berry |
+| Rival (your rival) | Pidgeotto Lv29, Growlithe Lv26, Exeggcute Lv25, Kadabra Lv25, Wartortle Lv29 — items: Pidgeotto @ Sharp Beak, Growlithe @ Charcoal, Exeggcute @ Oran Berry, Kadabra @ Twisted Spoon, Wartortle @ Sitrus Berry |
+| Rival (your rival) | Pidgeotto Lv29, Gyarados Lv26, Growlithe Lv25, Kadabra Lv25, Ivysaur Lv29 — items: Pidgeotto @ Sharp Beak, Gyarados @ Oran Berry, Growlithe @ Charcoal, Kadabra @ Twisted Spoon, Ivysaur @ Sitrus Berry |
+| Rival (your rival) | Pidgeotto Lv29, Exeggcute Lv26, Gyarados Lv25, Kadabra Lv25, Charmeleon Lv29 — items: Pidgeotto @ Sharp Beak, Exeggcute @ Oran Berry, Gyarados @ Oran Berry, Kadabra @ Twisted Spoon, Charmeleon @ Sitrus Berry |
 
 ### Pokémon Tower 3F
 
@@ -866,7 +1076,7 @@ Includes the rival's earlier battles; which team you face depends on your starte
 
 | Trainer | Pokémon |
 |---|---|
-| Boss Giovanni | Onix Lv29, Rhyhorn Lv28, Kangaskhan Lv33 — items: Kangaskhan @ Sitrus Berry |
+| Boss Giovanni | Onix Lv29, Rhyhorn Lv28, Kangaskhan Lv33 — items: Onix @ Hard Stone, Rhyhorn @ Oran Berry, Kangaskhan @ Sitrus Berry |
 | Team Rocket Grunt | Koffing Lv24, Zubat Lv24 |
 | Team Rocket Grunt | Sandshrew Lv26, Ekans Lv26, Sandslash Lv26 |
 | Team Rocket Grunt | Ekans Lv26, Sandshrew Lv26, Arbok Lv26 |
@@ -907,7 +1117,7 @@ Includes the rival's earlier battles; which team you face depends on your starte
 
 | Trainer | Pokémon |
 |---|---|
-| Boss Giovanni | Nidorino Lv43, Kangaskhan Lv40, Rhyhorn Lv43, Nidoqueen Lv47 — items: Nidoqueen @ Sitrus Berry |
+| Boss Giovanni | Nidoking Lv43, Kangaskhan Lv40, Rhydon Lv43, Nidoqueen Lv47 — items: Nidoking @ Soft Sand, Kangaskhan @ Sitrus Berry, Rhydon @ Hard Stone, Nidoqueen @ Sitrus Berry |
 | Team Rocket Grunt | Rattata Lv29, Rattata Lv29, Zubat Lv29, Rattata Lv29, Ekans Lv29 |
 | Team Rocket Grunt | Cubone Lv37, Drowzee Lv37, Marowak Lv37 |
 
@@ -960,9 +1170,9 @@ Includes the rival's earlier battles; which team you face depends on your starte
 | Team Rocket Grunt | Sandshrew Lv33, Sandslash Lv33 |
 | Team Rocket Grunt | Raticate Lv30, Zubat Lv30, Golbat Lv30, Rattata Lv30 |
 | Scientist Joshua | Electrode Lv33, Muk Lv33 |
-| Rival (your rival) | Pidgeot Lv43, Growlithe Lv44, Exeggcute Lv40, Alakazam Lv40, Blastoise Lv46 — items: Blastoise @ Sitrus Berry |
-| Rival (your rival) | Pidgeot Lv43, Gyarados Lv44, Growlithe Lv40, Alakazam Lv40, Venusaur Lv46 — items: Venusaur @ Sitrus Berry |
-| Rival (your rival) | Pidgeot Lv43, Exeggcute Lv44, Gyarados Lv40, Alakazam Lv40, Charizard Lv46 — items: Charizard @ Sitrus Berry |
+| Rival (your rival) | Pidgeot Lv43, Arcanine Lv44, Exeggutor Lv40, Alakazam Lv40, Blastoise Lv46 — items: Pidgeot @ Sharp Beak, Arcanine @ Charcoal, Exeggutor @ Miracle Seed, Alakazam @ Twisted Spoon, Blastoise @ Sitrus Berry |
+| Rival (your rival) | Pidgeot Lv43, Gyarados Lv44, Arcanine Lv40, Alakazam Lv40, Venusaur Lv46 — items: Pidgeot @ Sharp Beak, Gyarados @ Leftovers, Arcanine @ Charcoal, Alakazam @ Twisted Spoon, Venusaur @ Sitrus Berry |
+| Rival (your rival) | Pidgeot Lv43, Exeggutor Lv44, Gyarados Lv40, Alakazam Lv40, Charizard Lv46 — items: Pidgeot @ Sharp Beak, Exeggutor @ Miracle Seed, Gyarados @ Leftovers, Alakazam @ Twisted Spoon, Charizard @ Sitrus Berry |
 
 ### Silph Co. 8F
 

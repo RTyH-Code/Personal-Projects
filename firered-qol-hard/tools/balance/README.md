@@ -240,3 +240,33 @@ What it says:
   (`Data.tuner_tutor_badges`, read from `sHackClassicTutorBadges`), not only
   the tutors on maps they've reached. The curve player's League losses fell
   from 12 runs to 6.
+
+## R34: natures, EVs and abilities from Koga on
+
+| Player | R33 | R34 |
+|---|--:|--:|
+| Tuned, at the cap | 99 | 90 |
+| Casual, 2 under the cap, items on | 54 | 12 |
+| Curve: tuned, at the level a team reaches without grinding | 52 | 20 |
+
+- **Boss natures, EVs and chosen abilities are read** from the parties (`.nature`,
+  `.evs`, `.abilityNum`), and the personality is stepped by 256 to the chosen nature
+  as `CreateNPCTrainerParty` does. The playtest's `boss_build` check builds Koga's
+  party in the game and matches the bot's stats for it exactly.
+- **Ability slots follow `GetAbilityBySpecies`:** an empty second slot falls back to
+  the first. The bot used to give such a Pokemon its hidden ability instead.
+- **Sabrina's stretch is the new wall.** Six tuned Pokemon at first ended 24 tuned
+  runs there (Sabrina 64% HP lost, harder than the Champion's 22%). Four trims, 40
+  runs each:
+
+  | Variant | Champion | Ended in Sabrina's stretch | Sabrina HP lost |
+  |---|--:|--:|--:|
+  | First build | 75% | 24% | 64% |
+  | A: Sabrina's other five 1-2 levels lower, Jynx Fake Out for Nasty Plot | 85% | 15% | 55% |
+  | B: A, and the Silph rival's Gyarados Aqua Tail for Dragon Dance | 88% | 13% | 56% |
+  | C: B, and Alakazam Focus Blast for Calm Mind | 80% | 20% | 53% |
+
+  B shipped (9 of 100 runs end there). Calm Mind isn't what makes her hard.
+- **The players who don't use the tuner** lose most runs at Sabrina (casual 48 of
+  71). That's the baseline working as intended: the tuned player is the target, and
+  the curve player shows what a no-grind team at its natural level meets.
