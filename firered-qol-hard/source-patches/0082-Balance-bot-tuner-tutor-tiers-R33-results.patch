@@ -1,0 +1,43 @@
+From a352b7feca8a5d2c1835c0b42a218b5ce3cf94bb Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 8 Dec 2026 07:59:31 +0000
+Subject: [PATCH 82/82] Balance bot: tuner tutor tiers, R33 results
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01JQmLEZftLdDmGYX3wiQ71G
+---
+ tools/hack/balance/README.md | 21 +++++++++++++++++++++
+ 1 file changed, 21 insertions(+)
+
+diff --git a/tools/hack/balance/README.md b/tools/hack/balance/README.md
+index d9ea88077..5e67c8d13 100644
+--- a/tools/hack/balance/README.md
++++ b/tools/hack/balance/README.md
+@@ -219,3 +219,24 @@ What it says:
+   levels above the Elite Four's averages, not about 9.
+ - **Removing the bosses' Full Restores (R31) changed nothing for the tuned
+   player.** Its fights are decided by Speed and knock-outs, not by healing.
++
++## R33: the first rebuilt boss teams, tutor moves in the tuner
++
++| Player | R32 | R33 |
++|---|--:|--:|
++| Tuned, at the cap | 99 | 99 |
++| Casual, 2 under the cap, items on | 51 | 54 |
++| Curve: tuned, at the level a team reaches without grinding | 35 | 52 |
++
++- **Brock, Misty and Lt. Surge are rebuilt** (`boss_teams.py`). The tuned
++  player still loses only 1 run, at Brock. The curve and casual players lose
++  39 and 26 there. That's mostly the even-team artefact above, and partly
++  Brock's Rock Tomb and Bulldoze against a starter-only team. Bosses aren't
++  softened for players who don't use the tuner: a softer Brock (no Hard
++  Stone, no Curse, no Bulldoze) moved the casual figure from 26 to 27, so it
++  was put back.
++- **The tuner teaches tutor moves by badge tier**, so `learnable()` gives the
++  tuned and curve players every FireRed tutor move their badges allow
++  (`Data.tuner_tutor_badges`, read from `sHackClassicTutorBadges`), not only
++  the tutors on maps they've reached. The curve player's League losses fell
++  from 12 runs to 6.
+-- 
+2.43.0
+
