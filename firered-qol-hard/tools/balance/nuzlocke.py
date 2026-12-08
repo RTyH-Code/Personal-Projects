@@ -389,10 +389,13 @@ def boss_team(d: Data, tid: str):
     out = []
     for p, pers in zip(t["party"], d.trainer_personalities(tid)):
         iv = p["iv"] * 31 // 255
-        st = calc.stats(d, p["species"], p["lvl"], iv, None, *calc.nature_stats(pers % 25))
-        abil = d.species[p["species"]]["abilities"]
+        st = calc.stats(d, p["species"], p["lvl"], iv, p.get("evs"), *calc.nature_stats(pers % 25))
+        slots = (d.species[p["species"]]["ability_slots"] + ["ABILITY_NONE"] * 3)[:3]
+        # GetAbilityBySpecies: slot 2 (hidden) or 1 if that slot has one, else slot 0.
+        slot = p["ability_slot"] if p.get("ability_slot") is not None else pers & 1  # chosen (R34) or by personality
+        ability = slots[slot] if slots[slot] != "ABILITY_NONE" else slots[0]
         me = dict(species=p["species"], level=p["lvl"], stats=st, types=d.species[p["species"]]["types"],
-                  ability=(abil[pers & 1] if len(abil) > 1 else abil[0]) if abil else "",
+                  ability=ability,
                   item=p["item"], hp=st["hp"], max_hp=st["hp"], weight=d.weights.get(p["species"]))
         moves = p["moves"] or [m for _lv, m in d.level_up.get(p["species"], []) if _lv <= p["lvl"]][-4:]
         out.append(Battler(d, me, moves))

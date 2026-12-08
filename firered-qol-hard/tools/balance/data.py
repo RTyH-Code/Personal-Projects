@@ -58,6 +58,7 @@ class Data:
                            spe=b.get("Speed", 0), spa=b.get("SpAttack", 0), spd=b.get("SpDefense", 0)),
                 types=list(dict.fromkeys(types.groups())) if types else ["NORMAL"],
                 abilities=[a for a in (abil.group(1).replace(" ", "").split(",") if abil else []) if a and a != "ABILITY_NONE"],
+                ability_slots=[a for a in (abil.group(1).replace(" ", "").split(",") if abil else []) if a],
                 growth=growth.group(1) if growth else "GROWTH_MEDIUM_FAST",
                 catch=int(catch.group(1)) if catch else 45,
                 exp=int(exp.group(1)) if exp else 50,
@@ -228,6 +229,12 @@ class Data:
 
     # ------------------------------------------------------------------ trainers
     @cached_property
+    def natures(self) -> list:
+        """NATURE_X names (without the prefix) in number order."""
+        return [n for n, _ in sorted(re.findall(r"#define NATURE_(\w+)\s+(\d+)", self.read("include/constants/pokemon.h")),
+                                     key=lambda x: int(x[1])) if n != "COUNT"][:25]
+
+    @cached_property
     def trainers(self) -> dict:
         """TRAINER_X -> dict(cls, name, party=[dict(species, lvl, moves, item, iv)], double, items)."""
         parties = {}
@@ -241,10 +248,17 @@ class Data:
                 mv = re.search(r"\.moves = \{([^}]*)\}", mon)
                 it = re.search(r"\.heldItem = (ITEM_\w+)", mon)
                 iv = re.search(r"\.iv = (\d+)", mon)
+                nat = re.search(r"\.nature = NATURE_(\w+) \+ 1", mon)
+                evs = re.search(r"\.evs = \{([^}]*)\}", mon)
+                ab = re.search(r"\.abilityNum = (\d+)", mon)
                 mons.append(dict(species=sp.group(1), lvl=int(re.search(r"\.lvl = (\d+)", mon).group(1)),
                                  moves=[x for x in re.findall(r"MOVE_\w+", mv.group(1)) if x != "MOVE_NONE"] if mv else None,
                                  item=it.group(1) if it and it.group(1) != "ITEM_NONE" else None,
-                                 iv=int(iv.group(1)) if iv else 0))
+                                 iv=int(iv.group(1)) if iv else 0,
+                                 nature=self.natures.index(nat.group(1)) if nat else None,
+                                 evs=dict(zip(("hp", "atk", "defn", "spe", "spa", "spd"),
+                                              map(int, evs.group(1).split(",")))) if evs else None,
+                                 ability_slot=int(ab.group(1)) - 1 if ab and int(ab.group(1)) else None))
             parties[name] = mons
         out = {}
         text = self.read("src/data/trainers.h")
@@ -282,7 +296,10 @@ class Data:
         h, out = 0, []
         for p in t["party"]:
             h += sum(self.encode(t["name"])) + sum(self.encode(self.species_names[p["species"]]))
-            out.append((base + (h << 8)) & 0xFFFFFFFF)
+            pers = (base + (h << 8)) & 0xFFFFFFFF
+            while p.get("nature") is not None and pers % 25 != p["nature"]:
+                pers = (pers + 256) & 0xFFFFFFFF  # a chosen nature (R34): steps of 256 keep the low byte
+            out.append(pers)
         return out
 
     # ------------------------------------------------------------------ items
