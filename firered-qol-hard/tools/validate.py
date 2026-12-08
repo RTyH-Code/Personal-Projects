@@ -7,7 +7,7 @@ Prints every problem found (and exits 1 if there are any). It checks that each
 move has data, a name, a description and an animation; that each species has
 stats, graphics, learnsets and a Pokedex entry; that learnsets, egg moves,
 evolutions, trainer parties and wild encounters only use things that exist;
-(also: peak teams are six Lv. 100 Pokemon, Trainer Tower teams are fully
+(also: Trainer Tower teams are fully
 evolved with one of each species and item, and Lv. 50+ trainer Pokemon have
 evolved where their level allows);
 and that text fits the boxes it is shown in.
@@ -304,22 +304,7 @@ for grp in we["wild_encounter_groups"]:
                     bad(f"{enc.get('base_label')}: levels {m['min_level']}-{m['max_level']}")
 
 # ---------------------------------------------------------------- post-game teams
-# Peak trainers: six Lv. 100 Pokemon each, with real moves and no repeats.
 evolves = {a for a, body in re.findall(r"\[(SPECIES_\w+)\]\s*=\s*\{(.*?)\}\},", evo_txt, re.S) if "EVO_" in body}
-peak_parties = re.findall(r"PEAK_PARTY\((sParty_\w+)\)", read("src/data/trainers.h"))
-if len(peak_parties) < 13:
-    bad(f"only {len(peak_parties)} peak parties")
-for party in peak_parties:
-    m = re.search(r"static const struct \w+ %s\[\] = \{(.*?)\n\};" % party, tp, re.S)
-    mons = re.findall(r"\{(.*?)\n    \}", m.group(1), re.S) if m else []
-    if len(mons) != 6:
-        bad(f"{party}: {len(mons)} Pokemon (peak teams have 6)")
-    for mon in mons:
-        if re.search(r"\.lvl = (\d+)", mon).group(1) != "100":
-            bad(f"{party}: a Pokemon below Lv. 100")
-        mv = [x for x in re.findall(r"MOVE_\w+", mon) if x != "MOVE_NONE"]
-        if not mv or len(mv) != len(set(mv)):
-            bad(f"{party}: moves {mv}")
 # Late-game trainers (Lv. 50+): nothing 5+ levels past a level-up evolution,
 # no classic (Gen 1-3) stone, item, trade or friendship evolution left undone,
 # and at Lv. 75+ no evolution of any kind left undone.
@@ -344,7 +329,7 @@ for party, body in re.findall(r"static const struct \w+ (sParty_\w+)\[\] = \{(.*
             bad(f"{party}: Lv. {lv} {sp} should have evolved (Lv. {level_evo[sp]})")
         if lv >= 50 and sp in classic_evo:
             bad(f"{party}: Lv. {lv} {sp} should have evolved into {classic_evo[sp]}")
-        if lv >= 75 and sp in other_evo and "Peak" not in party:
+        if lv >= 75 and sp in other_evo:
             bad(f"{party}: Lv. {lv} {sp} should have evolved into {other_evo[sp]} (Lv. 75+)")
 # Trainer Tower: fully evolved, real moves, one of each species and item per team.
 for floor, body in re.findall(r"static const struct TrainerTowerFloor (\w+) = \{(.*?)\n\};", read("src/trainer_tower_sets.c"), re.S):

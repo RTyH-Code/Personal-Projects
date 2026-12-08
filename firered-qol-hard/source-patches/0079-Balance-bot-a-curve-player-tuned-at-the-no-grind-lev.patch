@@ -1,0 +1,79 @@
+From 020c00a48b4d55fa5828fa4bfa47b2cfc0abc11a Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 8 Dec 2026 03:59:52 +0000
+Subject: [PATCH 79/79] Balance bot: a curve player, tuned at the no-grind
+ levels
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01JQmLEZftLdDmGYX3wiQ71G
+---
+ tools/hack/balance/nuzlocke.py | 31 ++++++++++++++++++++++++++++---
+ 1 file changed, 28 insertions(+), 3 deletions(-)
+
+diff --git a/tools/hack/balance/nuzlocke.py b/tools/hack/balance/nuzlocke.py
+index f8e09e946..7d38cbc07 100644
+--- a/tools/hack/balance/nuzlocke.py
++++ b/tools/hack/balance/nuzlocke.py
+@@ -151,8 +151,12 @@ def evolve(d: Data, mon: Mon, level: int, stop, held_for: int) -> str:
+ # The player being modelled. "tuned" (the default) uses everything the hack offers; "casual"
+ # is a player who doesn't use the tuner, tutors or held items and trails the cap by two levels.
+ # items: whether items may be used in battle (a serious run plays by the no-items rule).
++# "curve" is the tuned player at the level a team reaches without grinding (level_curve.py: the
++# lowest of an even team of six, medium slow), never above the cap; as HeartGold QoL+Hard's
++# "bosses at a player's levels".
+ PROFILE = {"tuned": dict(ivs=31, nature=True, ev_rate=8, extras=True, under_cap=0, items=False),
+-           "casual": dict(ivs=15, nature=False, ev_rate=4, extras=False, under_cap=2, items=True)}
++           "casual": dict(ivs=15, nature=False, ev_rate=4, extras=False, under_cap=2, items=True),
++           "curve": dict(ivs=31, nature=True, ev_rate=8, extras=True, under_cap=0, items=False, curve=True)}
+ P = dict(PROFILE["tuned"])
+ P["name"] = "tuned"
+ 
+@@ -173,6 +177,27 @@ def bag_for(stop) -> dict | None:
+     return {i: c * n for i, c in BAG.items() if i in stop.items}
+ 
+ 
++_CURVE = {}
++
++
++def player_level(d: Data, stop) -> int:
++    """The team's level at this stop: the cap (less under_cap), or with the curve profile the
++    level a team reaches without grinding, on arrival at the stop's first fight."""
++    level = stop.cap - P["under_cap"]
++    if not P.get("curve"):
++        return level
++    if not _CURVE:
++        import level_curve
++        import timeline as _tl
++        plan = level_curve.stretches(d)
++        rows = level_curve.run(plan, d, level_curve.GROWTH["medium slow"], "even")
++        i = 0
++        for b in _tl.ORDER:
++            _CURVE[b] = rows[i][0]
++            i += len(_tl.BOSS_TRAINERS[b])
++    return min(level, _CURVE[stop.boss])
++
++
+ def learnable(d: Data, sp: str, level: int, stop) -> set:
+     moves = {m for lv, m in d.level_up.get(sp, []) if lv <= level}
+     for tm in stop.tms:
+@@ -430,7 +455,7 @@ def run(d: Data, tl: Timeline, rng: random.Random, verbose=False):
+             if give:
+                 done.add(("t", n))
+                 foes_now = [f for tid in [rival_tid(t, starter) for t in stop.trainers] for f in boss_team(d, tid)[0]]
+-                lv = stop.cap - P["under_cap"]
++                lv = player_level(d, stop)
+                 new = evolve(d, Mon(got, i), lv, stop, 1)
+                 old = evolve(d, give[0], lv, stop, i - give[0].since)
+                 if score(d, build(d, new, lv, stop, foes_now, utility=False), foes_now) > \
+@@ -443,7 +468,7 @@ def run(d: Data, tl: Timeline, rng: random.Random, verbose=False):
+                 families.add(d.family_base(sp))
+         # the bosses at this stop, one after another (the League is five in a row)
+         alive_before = sum(m.alive for m in box)
+-        level = stop.cap - P["under_cap"]
++        level = player_level(d, stop)
+         lost = False
+         for m in box:
+             if m.alive:
+-- 
+2.43.0
+
