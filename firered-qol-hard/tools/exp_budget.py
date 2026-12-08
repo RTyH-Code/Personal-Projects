@@ -97,7 +97,7 @@ def gain(b, L, Lp, n):
     """
     base = b * L // 5
     base = base * (1 + (n - 1) / 2) / n if PARTY_SHARE else base // n
-    return int(base * ((2 * L + 10) / (L + Lp + 10)) ** 2.5 + 1) * 3 // 2
+    return int(base * ((2 * L + 10) / (L + Lp + 10)) ** 2.5 + 1) * 2 * 3 // 2  # double Exp. (R32)
 
 def level_of(e, rate):
     l = 1

@@ -1,10 +1,10 @@
 # Trainers
 
-Gym Leaders, the Elite Four, the Champion, post-game peak trainers and the Victory Road rematches are listed in full first. Then every other trainer, by location.
+Gym Leaders, the Elite Four, the Champion and the Victory Road rematches are listed in full first. Then every other trainer, by location.
 
 **VS Seeker rematches** on routes: until you have all eight badges, any rematch Pokémon more than 5 levels under the next Gym Leader's strongest is raised to that level (and evolves if it can), so rematches stay worth fighting. The teams below are the first battles.
 
-Regular trainers use their normal level-up moves unless moves are listed. Peak trainers' Pokémon have perfect IVs, a nature that boosts their main attacking stat, and 252/252 EVs (attack stat and Speed, or HP for slow Pokémon).
+Regular trainers use their normal level-up moves unless moves are listed.
 
 ## Gym Leaders
 
@@ -48,11 +48,11 @@ Regular trainers use their normal level-up moves unless moves are listed. Peak t
 
 | Pokémon | Lv | Item | Moves |
 |---|---|---|---|
-| Koffing | 40 | — | Sludge Bomb, Dark Pulse, Will-O-Wisp, Toxic Spikes |
-| Muk | 40 | — | Poison Jab, Shadow Punch, Drain Punch, Curse |
-| Venomoth | 41 | — | Bug Buzz, Sludge Bomb, Quiver Dance, Stun Spore |
-| Golbat | 41 | — | Acrobatics, Poison Fang, Bite, Confuse Ray |
-| Weezing | 45 | Poison Barb | Sludge Bomb, Shadow Ball, Flamethrower, Will-O-Wisp |
+| Koffing | 36 | — | Sludge Bomb, Dark Pulse, Will-O-Wisp, Toxic Spikes |
+| Muk | 36 | — | Poison Jab, Shadow Punch, Drain Punch, Curse |
+| Venomoth | 37 | — | Bug Buzz, Sludge Bomb, Quiver Dance, Stun Spore |
+| Golbat | 37 | — | Acrobatics, Poison Fang, Bite, Confuse Ray |
+| Weezing | 41 | Poison Barb | Sludge Bomb, Shadow Ball, Flamethrower, Will-O-Wisp |
 
 ### Sabrina
 
@@ -91,74 +91,74 @@ Regular trainers use their normal level-up moves unless moves are listed. Peak t
 
 | Pokémon | Lv | Item | Moves |
 |---|---|---|---|
-| Dewgong | 60 | — | Ice Beam, Surf, Toxic, Protect |
-| Cloyster | 59 | — | Shell Smash, Icicle Spear, Liquidation, Ice Shard |
-| Slowbro | 60 | — | Scald, Psychic, Amnesia, Yawn |
-| Jynx | 62 | — | Ice Beam, Psyshock, Lovely Kiss, Nasty Plot |
-| Lapras | 62 | Sitrus Berry | Ice Beam, Surf, Thunderbolt, Confuse Ray |
+| Dewgong | 58 | — | Ice Beam, Surf, Toxic, Protect |
+| Cloyster | 57 | — | Shell Smash, Icicle Spear, Liquidation, Ice Shard |
+| Slowbro | 58 | — | Scald, Psychic, Amnesia, Yawn |
+| Jynx | 60 | — | Ice Beam, Psyshock, Lovely Kiss, Nasty Plot |
+| Lapras | 60 | Sitrus Berry | Ice Beam, Surf, Thunderbolt, Confuse Ray |
 
 ### Bruno, round 1
 
 | Pokémon | Lv | Item | Moves |
 |---|---|---|---|
-| Steelix | 59 | — | Earthquake, Stone Edge, Thunder Fang, Stealth Rock |
-| Hitmonchan | 61 | — | Drain Punch, Mach Punch, Ice Punch, Thunder Punch |
-| Hitmonlee | 61 | — | Hi Jump Kick, Rock Slide, Blaze Kick, Sucker Punch |
-| Steelix | 62 | — | Rock Polish, Earthquake, Iron Tail, Crunch |
-| Machamp | 64 | Sitrus Berry | Close Combat, Bulk Up, Knock Off, Stone Edge |
+| Steelix | 56 | — | Earthquake, Stone Edge, Thunder Fang, Stealth Rock |
+| Hitmonchan | 58 | — | Drain Punch, Mach Punch, Ice Punch, Thunder Punch |
+| Hitmonlee | 58 | — | Hi Jump Kick, Rock Slide, Blaze Kick, Sucker Punch |
+| Steelix | 59 | — | Rock Polish, Earthquake, Iron Tail, Crunch |
+| Machamp | 61 | Sitrus Berry | Close Combat, Bulk Up, Knock Off, Stone Edge |
 
 ### Agatha, round 1
 
 | Pokémon | Lv | Item | Moves |
 |---|---|---|---|
-| Gengar | 62 | — | Hex, Will-O-Wisp, Sludge Bomb, Thunderbolt |
-| Crobat | 62 | — | Brave Bird, Poison Fang, Bite, Confuse Ray |
-| Gengar | 61 | — | Hypnosis, Shadow Ball, Dark Pulse, Giga Drain |
-| Arbok | 64 | — | Gunk Shot, Earthquake, Sucker Punch, Glare |
-| Gengar | 67 | Sitrus Berry | Shadow Ball, Sludge Bomb, Thunderbolt, Nasty Plot |
+| Gengar | 57 | — | Hex, Will-O-Wisp, Sludge Bomb, Thunderbolt |
+| Crobat | 57 | — | Brave Bird, Poison Fang, Bite, Confuse Ray |
+| Gengar | 56 | — | Hypnosis, Shadow Ball, Dark Pulse, Giga Drain |
+| Arbok | 59 | — | Gunk Shot, Earthquake, Sucker Punch, Glare |
+| Gengar | 62 | Sitrus Berry | Shadow Ball, Sludge Bomb, Thunderbolt, Nasty Plot |
 
 ### Lance, round 1
 
 | Pokémon | Lv | Item | Moves |
 |---|---|---|---|
-| Gyarados | 64 | — | Waterfall, Crunch, Dragon Dance, Earthquake |
-| Dragonite | 62 | — | Outrage, Fire Punch, Earthquake, Thunder Wave |
-| Dragonite | 62 | — | Dragon Pulse, Flamethrower, Thunderbolt, Roost |
-| Aerodactyl | 67 | — | Stone Edge, Aerial Ace, Earthquake, Ice Fang |
-| Dragonite | 69 | Sitrus Berry | Dragon Dance, Outrage, Extreme Speed, Iron Tail |
+| Gyarados | 58 | — | Waterfall, Crunch, Dragon Dance, Earthquake |
+| Dragonite | 56 | — | Outrage, Fire Punch, Earthquake, Thunder Wave |
+| Dragonite | 56 | — | Dragon Pulse, Flamethrower, Thunderbolt, Roost |
+| Aerodactyl | 61 | — | Stone Edge, Aerial Ace, Earthquake, Ice Fang |
+| Dragonite | 63 | Sitrus Berry | Dragon Dance, Outrage, Extreme Speed, Iron Tail |
 
 ### Champion, round 1 (you chose Bulbasaur)
 
 | Pokémon | Lv | Item | Moves |
 |---|---|---|---|
-| Pidgeot | 68 | — | Hurricane, Steel Wing, Roost, Quick Attack |
-| Alakazam | 66 | — | Psychic, Dazzling Gleam, Calm Mind, Recover |
-| Rhydon | 68 | — | Earthquake, Stone Edge, Megahorn, Stealth Rock |
-| Exeggutor | 68 | — | Energy Ball, Psychic, Sleep Powder, Leech Seed |
-| Gyarados | 70 | — | Waterfall, Crunch, Dragon Dance, Earthquake |
-| Charizard | 72 | Sitrus Berry | Flamethrower, Air Slash, Dragon Pulse, Focus Blast |
+| Pidgeot | 60 | — | Hurricane, Steel Wing, Roost, Quick Attack |
+| Alakazam | 58 | — | Psychic, Dazzling Gleam, Calm Mind, Recover |
+| Rhydon | 60 | — | Earthquake, Stone Edge, Megahorn, Stealth Rock |
+| Exeggutor | 60 | — | Energy Ball, Psychic, Sleep Powder, Leech Seed |
+| Gyarados | 62 | — | Waterfall, Crunch, Dragon Dance, Earthquake |
+| Charizard | 64 | Sitrus Berry | Flamethrower, Air Slash, Dragon Pulse, Focus Blast |
 
 ### Champion, round 1 (you chose Charmander)
 
 | Pokémon | Lv | Item | Moves |
 |---|---|---|---|
-| Pidgeot | 68 | — | Hurricane, Steel Wing, Roost, Quick Attack |
-| Alakazam | 66 | — | Psychic, Dazzling Gleam, Calm Mind, Recover |
-| Rhydon | 68 | — | Earthquake, Stone Edge, Megahorn, Stealth Rock |
-| Arcanine | 68 | — | Flare Blitz, Extreme Speed, Crunch, Wild Charge |
-| Exeggutor | 70 | — | Energy Ball, Psychic, Sleep Powder, Leech Seed |
-| Blastoise | 72 | Sitrus Berry | Hydro Pump, Ice Beam, Flash Cannon, Rapid Spin |
+| Pidgeot | 60 | — | Hurricane, Steel Wing, Roost, Quick Attack |
+| Alakazam | 58 | — | Psychic, Dazzling Gleam, Calm Mind, Recover |
+| Rhydon | 60 | — | Earthquake, Stone Edge, Megahorn, Stealth Rock |
+| Arcanine | 60 | — | Flare Blitz, Extreme Speed, Crunch, Wild Charge |
+| Exeggutor | 62 | — | Energy Ball, Psychic, Sleep Powder, Leech Seed |
+| Blastoise | 64 | Sitrus Berry | Hydro Pump, Ice Beam, Flash Cannon, Rapid Spin |
 
 ### Champion, round 1 (you chose Squirtle)
 
 | Pokémon | Lv | Item | Moves |
 |---|---|---|---|
-| Pidgeot | 68 | — | Hurricane, Steel Wing, Roost, Quick Attack |
-| Alakazam | 66 | — | Psychic, Dazzling Gleam, Calm Mind, Recover |
-| Rhydon | 68 | — | Earthquake, Stone Edge, Megahorn, Stealth Rock |
-| Gyarados | 68 | — | Waterfall, Crunch, Dragon Dance, Earthquake |
-| Arcanine | 70 | — | Flare Blitz, Extreme Speed, Crunch, Wild Charge |
-| Venusaur | 72 | Sitrus Berry | Giga Drain, Sludge Bomb, Sleep Powder, Earth Power |
+| Pidgeot | 60 | — | Hurricane, Steel Wing, Roost, Quick Attack |
+| Alakazam | 58 | — | Psychic, Dazzling Gleam, Calm Mind, Recover |
+| Rhydon | 60 | — | Earthquake, Stone Edge, Megahorn, Stealth Rock |
+| Gyarados | 60 | — | Waterfall, Crunch, Dragon Dance, Earthquake |
+| Arcanine | 62 | — | Flare Blitz, Extreme Speed, Crunch, Wild Charge |
+| Venusaur | 64 | Sitrus Berry | Giga Drain, Sludge Bomb, Sleep Powder, Earth Power |
 
 ### Lorelei, round 2 (after the Sevii Islands story)
 
@@ -232,175 +232,6 @@ Regular trainers use their normal level-up moves unless moves are listed. Peak t
 | Gyarados | 84 | — | Waterfall, Dragon Dance, Earthquake, Crunch |
 | Arcanine | 84 | — | Flare Blitz, Extreme Speed, Crunch, Wild Charge |
 | Venusaur | 86 | Sitrus Berry | Giga Drain, Sludge Bomb, Sleep Powder, Earth Power |
-
-## Post-game peak trainers (Lv. 100)
-
-Gym Leaders offer these rematches any number of times after you become Champion. The Elite Four and Champion use them when the PEAK challenge is on (League official in the Indigo Plateau Pokémon Center).
-
-### Peak Brock
-
-| Pokémon | Lv | Item | Moves |
-|---|---|---|---|
-| Golem | 100 | Choice Band | Earthquake, Stone Edge, Explosion, Double-Edge |
-| Omastar | 100 | Mystic Water | Shell Smash, Hydro Pump, Ice Beam, Earth Power |
-| Kabutops | 100 | Scope Lens | Stone Edge, Waterfall, X-Scissor, Swords Dance |
-| Probopass | 100 | Leftovers | Power Gem, Earth Power, Flash Cannon, Stealth Rock |
-| Rhyperior | 100 | Quick Claw | Earthquake, Stone Edge, Megahorn, Rock Polish |
-| Tyranitar | 100 | Leftovers | Dragon Dance, Stone Edge, Earthquake, Crunch |
-
-### Peak Misty
-
-| Pokémon | Lv | Item | Moves |
-|---|---|---|---|
-| Golduck | 100 | Mystic Water | Hydro Pump, Ice Beam, Psyshock, Calm Mind |
-| Lapras | 100 | Leftovers | Ice Beam, Surf, Thunderbolt, Confuse Ray |
-| Vaporeon | 100 | Leftovers | Scald, Ice Beam, Wish, Protect |
-| Milotic | 100 | Leftovers | Scald, Ice Beam, Recover, Toxic |
-| Gyarados | 100 | Lum Berry | Dragon Dance, Waterfall, Earthquake, Crunch |
-| Starmie | 100 | Leftovers | Scald, Psyshock, Thunderbolt, Recover |
-
-### Peak Lt Surge
-
-| Pokémon | Lv | Item | Moves |
-|---|---|---|---|
-| Electrode | 100 | Magnet | Thunderbolt, Volt Switch, Explosion, Taunt |
-| Magnezone | 100 | Leftovers | Thunderbolt, Flash Cannon, Volt Switch, Thunder Wave |
-| Ampharos | 100 | Leftovers | Thunderbolt, Dragon Pulse, Focus Blast, Thunder Wave |
-| Electivire | 100 | Magnet | Wild Charge, Ice Punch, Cross Chop, Earthquake |
-| Jolteon | 100 | Magnet | Thunderbolt, Shadow Ball, Volt Switch, Agility |
-| Raichu | 100 | Leftovers | Thunderbolt, Surf, Focus Blast, Nasty Plot |
-
-### Peak Erika
-
-| Pokémon | Lv | Item | Moves |
-|---|---|---|---|
-| Breloom | 100 | Quick Claw | Spore, Seed Bomb, Mach Punch, Drain Punch |
-| Victreebel | 100 | Miracle Seed | Power Whip, Sludge Bomb, Sleep Powder, Swords Dance |
-| Exeggutor | 100 | Leftovers | Giga Drain, Psychic, Sleep Powder, Explosion |
-| Tangrowth | 100 | Leftovers | Power Whip, Earthquake, Sleep Powder, Knock Off |
-| Sceptile | 100 | Miracle Seed | Leaf Blade, Earthquake, Dragon Claw, Swords Dance |
-| Roserade | 100 | Leftovers | Leaf Storm, Sludge Bomb, Spikes, Shadow Ball |
-
-### Peak Koga
-
-| Pokémon | Lv | Item | Moves |
-|---|---|---|---|
-| Tentacruel | 100 | Leftovers | Scald, Sludge Bomb, Toxic Spikes, Rapid Spin |
-| Venomoth | 100 | Silver Powder | Quiver Dance, Bug Buzz, Sludge Bomb, Sleep Powder |
-| Muk | 100 | Leftovers | Gunk Shot, Shadow Sneak, Drain Punch, Curse |
-| Nidoking | 100 | Leftovers | Earth Power, Sludge Wave, Ice Beam, Thunderbolt |
-| Gengar | 100 | Leftovers | Shadow Ball, Sludge Bomb, Focus Blast, Destiny Bond |
-| Weezing | 100 | Leftovers | Sludge Bomb, Fire Blast, Will-O-Wisp, Toxic Spikes |
-
-### Peak Sabrina
-
-| Pokémon | Lv | Item | Moves |
-|---|---|---|---|
-| Mr. Mime | 100 | Leftovers | Psychic, Dazzling Gleam, Calm Mind, Substitute |
-| Gallade | 100 | Scope Lens | Close Combat, Psycho Cut, Night Slash, Swords Dance |
-| Gardevoir | 100 | Leftovers | Moonblast, Psychic, Calm Mind, Hypnosis |
-| Metagross | 100 | Choice Band | Meteor Mash, Earthquake, Zen Headbutt, Bullet Punch |
-| Espeon | 100 | Leftovers | Psychic, Dazzling Gleam, Calm Mind, Morning Sun |
-| Alakazam | 100 | Twisted Spoon | Psychic, Shadow Ball, Focus Blast, Calm Mind |
-
-### Peak Blaine
-
-| Pokémon | Lv | Item | Moves |
-|---|---|---|---|
-| Rapidash | 100 | Leftovers | Flare Blitz, Wild Charge, Drill Run, Agility |
-| Ninetales | 100 | Leftovers | Flamethrower, Extrasensory, Nasty Plot, Will-O-Wisp |
-| Magmortar | 100 | Charcoal | Flamethrower, Thunderbolt, Focus Blast, Psychic |
-| Houndoom | 100 | Black Glasses | Flamethrower, Dark Pulse, Nasty Plot, Sludge Bomb |
-| Blaziken | 100 | Charcoal | Close Combat, Flare Blitz, Stone Edge, Swords Dance |
-| Arcanine | 100 | Leftovers | Flare Blitz, Extreme Speed, Crunch, Wild Charge |
-
-### Peak Giovanni
-
-| Pokémon | Lv | Item | Moves |
-|---|---|---|---|
-| Dugtrio | 100 | Choice Band | Earthquake, Stone Edge, Sucker Punch, Aerial Ace |
-| Sandslash | 100 | Quick Claw | Earthquake, Stone Edge, Swords Dance, X-Scissor |
-| Marowak | 100 | Thick Club | Earthquake, Stone Edge, Double-Edge, Swords Dance |
-| Nidoqueen | 100 | Leftovers | Earth Power, Ice Beam, Sludge Wave, Stealth Rock |
-| Nidoking | 100 | Leftovers | Earth Power, Sludge Wave, Ice Beam, Thunderbolt |
-| Rhyperior | 100 | Quick Claw | Earthquake, Stone Edge, Megahorn, Swords Dance |
-
-### Peak Lorelei
-
-| Pokémon | Lv | Item | Moves |
-|---|---|---|---|
-| Mamoswine | 100 | Never-Melt Ice | Earthquake, Icicle Crash, Ice Shard, Stone Edge |
-| Cloyster | 100 | Never-Melt Ice | Shell Smash, Icicle Spear, Liquidation, Ice Shard |
-| Jynx | 100 | Never-Melt Ice | Ice Beam, Psychic, Lovely Kiss, Nasty Plot |
-| Walrein | 100 | Leftovers | Ice Beam, Surf, Body Slam, Rest |
-| Froslass | 100 | Quick Claw | Ice Beam, Shadow Ball, Will-O-Wisp, Spikes |
-| Lapras | 100 | Leftovers | Ice Beam, Surf, Thunderbolt, Confuse Ray |
-
-### Peak Bruno
-
-| Pokémon | Lv | Item | Moves |
-|---|---|---|---|
-| Hitmontop | 100 | Leftovers | Close Combat, Rapid Spin, Sucker Punch, Stone Edge |
-| Hitmonchan | 100 | Black Belt | Drain Punch, Ice Punch, Thunder Punch, Bullet Punch |
-| Hitmonlee | 100 | Scope Lens | Hi Jump Kick, Blaze Kick, Stone Edge, Bulk Up |
-| Annihilape | 100 | Leftovers | Close Combat, Shadow Claw, Bulk Up, U-turn |
-| Heracross | 100 | Choice Band | Megahorn, Close Combat, Stone Edge, Earthquake |
-| Machamp | 100 | Leftovers | Close Combat, Knock Off, Stone Edge, Bullet Punch |
-
-### Peak Agatha
-
-| Pokémon | Lv | Item | Moves |
-|---|---|---|---|
-| Sableye | 100 | Leftovers | Knock Off, Shadow Claw, Foul Play, Recover |
-| Mismagius | 100 | Leftovers | Shadow Ball, Dazzling Gleam, Nasty Plot, Thunderbolt |
-| Dusknoir | 100 | Leftovers | Shadow Sneak, Ice Punch, Earthquake, Will-O-Wisp |
-| Banette | 100 | Spell Tag | Knock Off, Shadow Claw, Will-O-Wisp, Shadow Sneak |
-| Crobat | 100 | Sharp Beak | Brave Bird, Cross Poison, U-turn, Roost |
-| Gengar | 100 | Leftovers | Shadow Ball, Sludge Bomb, Focus Blast, Nasty Plot |
-
-### Peak Lance
-
-| Pokémon | Lv | Item | Moves |
-|---|---|---|---|
-| Kingdra | 100 | Mystic Water | Hydro Pump, Draco Meteor, Ice Beam, Rain Dance |
-| Aerodactyl | 100 | Scope Lens | Stone Edge, Earthquake, Ice Fang, Double-Edge |
-| Altaria | 100 | Leftovers | Dragon Dance, Dragon Claw, Earthquake, Roost |
-| Flygon | 100 | Soft Sand | Earthquake, Dragon Claw, U-turn, Fire Blast |
-| Salamence | 100 | Choice Band | Outrage, Earthquake, Fire Fang, Aerial Ace |
-| Dragonite | 100 | Leftovers | Dragon Dance, Outrage, Extreme Speed, Earthquake |
-
-### Champion, peak (you chose Charmander)
-
-| Pokémon | Lv | Item | Moves |
-|---|---|---|---|
-| Pidgeot | 100 | Sharp Beak | Brave Bird, U-turn, Roost, Quick Attack |
-| Alakazam | 100 | Twisted Spoon | Psychic, Shadow Ball, Focus Blast, Calm Mind |
-| Tyranitar | 100 | Leftovers | Dragon Dance, Stone Edge, Earthquake, Crunch |
-| Exeggutor | 100 | Leftovers | Energy Ball, Psychic, Sleep Powder, Explosion |
-| Arcanine | 100 | Charcoal | Flare Blitz, Extreme Speed, Crunch, Wild Charge |
-| Blastoise | 100 | Leftovers | Shell Smash, Hydro Pump, Ice Beam, Dark Pulse |
-
-### Champion, peak (you chose Squirtle)
-
-| Pokémon | Lv | Item | Moves |
-|---|---|---|---|
-| Pidgeot | 100 | Sharp Beak | Brave Bird, U-turn, Roost, Quick Attack |
-| Alakazam | 100 | Twisted Spoon | Psychic, Shadow Ball, Focus Blast, Calm Mind |
-| Tyranitar | 100 | Leftovers | Dragon Dance, Stone Edge, Earthquake, Crunch |
-| Gyarados | 100 | Leftovers | Dragon Dance, Waterfall, Earthquake, Crunch |
-| Arcanine | 100 | Charcoal | Flare Blitz, Extreme Speed, Crunch, Wild Charge |
-| Venusaur | 100 | Leftovers | Giga Drain, Sludge Bomb, Sleep Powder, Earth Power |
-
-### Champion, peak (you chose Bulbasaur)
-
-| Pokémon | Lv | Item | Moves |
-|---|---|---|---|
-| Pidgeot | 100 | Sharp Beak | Brave Bird, U-turn, Roost, Quick Attack |
-| Alakazam | 100 | Twisted Spoon | Psychic, Shadow Ball, Focus Blast, Calm Mind |
-| Tyranitar | 100 | Leftovers | Dragon Dance, Stone Edge, Earthquake, Crunch |
-| Exeggutor | 100 | Leftovers | Energy Ball, Psychic, Sleep Powder, Explosion |
-| Gyarados | 100 | Leftovers | Dragon Dance, Waterfall, Earthquake, Crunch |
-| Charizard | 100 | Charcoal | Flamethrower, Air Slash, Dragon Pulse, Focus Blast |
 
 ## Victory Road rematches (VS Seeker)
 
@@ -870,9 +701,9 @@ Includes the rival's earlier battles; which team you face depends on your starte
 | Rival (your rival) | Pidgey Lv10, Squirtle Lv10 |
 | Rival (your rival) | Pidgey Lv10, Bulbasaur Lv10 |
 | Rival (your rival) | Pidgey Lv10, Charmander Lv10 |
-| Rival (your rival) | Pidgeot Lv54, Rhydon Lv52, Arcanine Lv52, Exeggutor Lv52, Alakazam Lv54, Blastoise Lv61 — items: Blastoise @ Sitrus Berry |
-| Rival (your rival) | Pidgeot Lv54, Rhydon Lv52, Gyarados Lv52, Arcanine Lv52, Alakazam Lv54, Venusaur Lv61 — items: Venusaur @ Sitrus Berry |
-| Rival (your rival) | Pidgeot Lv54, Rhydon Lv52, Exeggutor Lv52, Gyarados Lv52, Alakazam Lv54, Charizard Lv61 — items: Charizard @ Sitrus Berry |
+| Rival (your rival) | Pidgeot Lv50, Rhydon Lv48, Arcanine Lv48, Exeggutor Lv48, Alakazam Lv50, Blastoise Lv57 — items: Blastoise @ Sitrus Berry |
+| Rival (your rival) | Pidgeot Lv50, Rhydon Lv48, Gyarados Lv48, Arcanine Lv48, Alakazam Lv50, Venusaur Lv57 — items: Venusaur @ Sitrus Berry |
+| Rival (your rival) | Pidgeot Lv50, Rhydon Lv48, Exeggutor Lv48, Gyarados Lv48, Alakazam Lv50, Charizard Lv57 — items: Charizard @ Sitrus Berry |
 
 ### Route 24
 

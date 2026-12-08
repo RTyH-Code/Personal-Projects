@@ -241,12 +241,12 @@ Altering Cave uses one mixed table (the Mystery Gift tables aren't used). Tanoby
 
 | Method | Pokémon | Levels | Chance |
 |---|---|---|---|
-| Grass / cave | Rattata | 2–4 | 40% |
-|  | Pidgey | 2–4 | 40% |
-|  | Wurmple ★ | 5 | 5% |
-|  | Ralts ★ | 5 | 5% |
-|  | Caterpie | 4–5 | 5% |
-|  | Weedle | 4–5 | 5% |
+| Grass / cave | Rattata | 6–8 | 40% |
+|  | Pidgey | 6–8 | 40% |
+|  | Wurmple ★ | 9 | 5% |
+|  | Ralts ★ | 9 | 5% |
+|  | Caterpie | 8–9 | 5% |
+|  | Weedle | 8–9 | 5% |
 
 ## Route 3
 
@@ -545,9 +545,9 @@ Altering Cave uses one mixed table (the Mystery Gift tables aren't used). Tanoby
 
 | Method | Pokémon | Levels | Chance |
 |---|---|---|---|
-| Grass / cave | Rattata | 2–5 | 45% |
-|  | Mankey | 2–5 | 45% |
-|  | Spearow | 3–5 | 10% |
+| Grass / cave | Rattata | 6–9 | 45% |
+|  | Mankey | 6–9 | 45% |
+|  | Spearow | 7–9 | 10% |
 | Surfing | Psyduck | 20–40 | 95% |
 |  | Surskit ★ | 25–30 | 5% |
 | Old Rod | Magikarp | 5 | 100% |
@@ -1194,14 +1194,14 @@ Altering Cave uses one mixed table (the Mystery Gift tables aren't used). Tanoby
 
 | Method | Pokémon | Levels | Chance |
 |---|---|---|---|
-| Grass / cave | Weedle | 4–5 | 30% |
-|  | Caterpie | 4 | 20% |
-|  | Slakoth ★ | 5 | 10% |
-|  | Seedot ★ | 3 | 10% |
-|  | Shroomish ★ | 3 | 10% |
-|  | Kakuna | 4–6 | 10% |
-|  | Metapod | 5 | 5% |
-|  | Pikachu | 3–5 | 5% |
+| Grass / cave | Weedle | 9–10 | 30% |
+|  | Caterpie | 9 | 20% |
+|  | Slakoth ★ | 10 | 10% |
+|  | Seedot ★ | 8 | 10% |
+|  | Shroomish ★ | 8 | 10% |
+|  | Kakuna | 9–11 | 10% |
+|  | Metapod | 10 | 5% |
+|  | Pikachu | 8–10 | 5% |
 
 ## One Island
 

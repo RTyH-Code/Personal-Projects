@@ -14,7 +14,7 @@ The Trainer Tower on Seven Island has four challenges of eight floors each. Ever
 
 Each trainer has six Pokémon but only uses some of them, depending on the floor. The tables below list exactly the Pokémon you'll face on each floor.
 
-Each challenge starts with the types you'll face, the attacking types that hit the most of its Pokémon (and those to avoid relying on), and **suggested counters**, picked the same way as on the [peak trainer page](PEAK.md): fully evolved, non-legendary Pokémon that hit the challenge's Pokémon super effectively and resist their attacks. Remember everything battles at Lv. 50 here.
+Each challenge starts with the types you'll face, the attacking types that hit the most of its Pokémon (and those to avoid relying on), and **suggested counters**, picked as fully evolved, non-legendary Pokémon that hit the challenge's Pokémon super effectively and resist their attacks. Remember everything battles at Lv. 50 here.
 
 ## Single battles
 

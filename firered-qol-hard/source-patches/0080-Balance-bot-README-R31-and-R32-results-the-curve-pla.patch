@@ -1,0 +1,68 @@
+From 9948d13a7d8ca69297ed4eb1f1e4b63948f95f09 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 8 Dec 2026 04:54:10 +0000
+Subject: [PATCH] Balance bot README: R31 and R32 results, the curve player
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01JQmLEZftLdDmGYX3wiQ71G
+---
+ tools/hack/balance/README.md | 46 ++++++++++++++++++++++++++++++++++++
+ 1 file changed, 46 insertions(+)
+
+diff --git a/tools/hack/balance/README.md b/tools/hack/balance/README.md
+index c12b958c2..d9ea88077 100644
+--- a/tools/hack/balance/README.md
++++ b/tools/hack/balance/README.md
+@@ -173,3 +173,49 @@ What it says:
+ The model still leans the player's way (perfect damage knowledge, every
+ Pokémon at the right level, no misplays). `power_gap.py` lists no open gaps;
+ Baton Pass and U-turn are partial.
++
++## R31 and R32: no trainer items under the rule, double Exp., the League closer
++
++R31 stops trainers using bag items when the "No items in battle" rule is on (the
++tuned player's default). R32 doubles Exp., lowers Koga by 4 levels, and brings the
++League closer to Giovanni (Elite Four aces 60–63, the Champion's 64, which is also
++the League's cap). 100 runs each:
++
++| Player | R30 | R31 | R32 |
++|---|--:|--:|--:|
++| Tuned, at the cap | 99 | 99 | 99 |
++| Casual, 2 under the cap, items on | 64 | 64 | 51 |
++| Curve (new): tuned, at the level a team reaches without grinding | — | — | 35 |
++
++**The curve player.** `level_curve.py` works out what level an even team of six
++(medium slow) reaches by each boss without grinding. Its Exp. numbers match the
++game exactly (the playtest's `exp_trainer` and `exp_brock` checks). `--player
++curve` is the tuned player at that level, never above the cap. This is the
++equivalent of HeartGold QoL+Hard's "bosses at a player's levels". In R32 it
++arrives 2 to 9 levels under each cap:
++
++| Stop | Cap | Curve level | Win % | Runs ended |
++|---|--:|--:|--:|--:|
++| Brock | 16 | 10 | 62% | 38 |
++| Misty | 23 | 19 | 76% | 15 |
++| Lt. Surge to Giovanni | 28–54 | 26–51 | 100% | 0 |
++| League | 64 | 55 | 74% | 12 |
++
++What it says:
++
++- **Brock and Misty are an artefact of the model.** The curve assumes six
++  Pokémon from the first step, so the Exp. is spread thin. A real early team
++  has two or three and is a few levels higher. The rest of the curve is
++  reliable.
++- **From Lt. Surge to Giovanni, a team that doesn't grind still wins every
++  run.** Erika, Koga and the Silph rival are the fights that take a Pokémon
++  (53%, 55% and 30% "scares").
++- **The League is where a team at its natural level struggles.** Lance (76%
++  scares, 1.17 deaths) and the Champion (51% scares) end 12 runs. That's the
++  part of the game the rebuilt League teams need to be judged against.
++- **Casual players lost ground in the League only** (86% → 69% of those who
++  reach it). Everything up to Giovanni is identical. Pulling the Elite Four
++  closer to the Champion means a player at the League's cap is now about 3
++  levels above the Elite Four's averages, not about 9.
++- **Removing the bosses' Full Restores (R31) changed nothing for the tuned
++  player.** Its fights are decided by Speed and knock-outs, not by healing.
+-- 
+2.43.0
+

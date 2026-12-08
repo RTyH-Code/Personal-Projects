@@ -1,0 +1,1179 @@
+From fa622b83531c340cabf5e88efc8c596489128a3e Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 8 Dec 2026 03:51:40 +0000
+Subject: [PATCH 78/79] Double Exp., an even level curve to the League (R32)
+
+- Every battle gives double Exp. (as in HeartGold QoL+Hard). A team that
+  doesn't grind now stays within about 3 levels of each boss's average from
+  Misty to the Champion.
+- Koga's team 4 levels lower (ace Lv. 41). The League closer to Giovanni:
+  Elite Four aces Lv. 60-63, the Champion's 64 (the League's level cap), the
+  Route 22 rival's 57. The rematches keep their levels.
+- Route 2 and Route 22 wild Pokemon Lv. 6-9, Viridian Forest Lv. 8-11.
+- tools/hack/balance/level_curve.py (ported from HeartGold QoL+Hard): the
+  level a team reaches by each boss without grinding. Two new playtest
+  checks confirm its Exp. numbers in the emulator (Bug Catcher Rick, Brock).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01JQmLEZftLdDmGYX3wiQ71G
+---
+ HACK_NOTES.md                     |  28 ++++-
+ include/hack_version.h            |   2 +-
+ src/battle_script_commands.c      |   1 +
+ src/data/trainer_parties.h        | 122 ++++++++++----------
+ src/data/wild_encounters.json     | 144 +++++++++++------------
+ tools/hack/balance/level_curve.py | 186 ++++++++++++++++++++++++++++++
+ tools/hack/exp_budget.py          |   2 +-
+ tools/hack/playtest/playtest.py   |  34 ++++++
+ 8 files changed, 379 insertions(+), 140 deletions(-)
+ create mode 100644 tools/hack/balance/level_curve.py
+
+diff --git a/HACK_NOTES.md b/HACK_NOTES.md
+index bd253b340..ad4e6b24e 100644
+--- a/HACK_NOTES.md
++++ b/HACK_NOTES.md
+@@ -178,7 +178,12 @@ way the team tuner does.
+   - A foe at the same level gives 1.4x the Exp.
+   - A foe 10 levels higher gives about 1.7x to 2x.
+   - A much weaker foe gives less. A Lv. 14 Pokémon gets 23 Exp. for a wild
+-    Lv. 5 Rattata (it was 40).
++    Lv. 5 Rattata (it was 40), before the doubling below.
++- **Double Exp.** Every battle gives twice the Exp. of the formula above, as
++  in HeartGold QoL+Hard. With it, a team that doesn't grind stays within about
++  3 levels of each boss's average from Misty to the Champion (see
++  `tools/hack/balance/level_curve.py`; checked in the emulator against Bug
++  Catcher Rick and Brock). Level caps still apply.
+ - **Modern level-up learnsets**, taken from the newest generation that has
+   each Pokémon (Gen 9, then 8, then 7), limited to moves that exist in Gen 3.
+ - **Fairy type (Gen 6).** Fairy hits Fighting, Dragon and Dark super
+@@ -456,11 +461,11 @@ battle. The caps are lifted once you become Champion.
+ | Misty | 23 |
+ | Lt. Surge | 28 |
+ | Erika | 35 |
+-| Koga | 45 |
++| Koga | 41 |
+ | Sabrina | 47 |
+ | Blaine | 51 |
+ | Giovanni | 54 |
+-| Elite Four and Champion | 72 |
++| Elite Four and Champion | 64 |
+ 
+ If you take gyms out of order, the cap is the lowest one among the gyms you
+ haven't beaten.
+@@ -485,6 +490,15 @@ How the cap works with each way of gaining levels:
+   Pokémon Tower, the Safari Zone, Power Plant, Seafoam Islands, Pokémon
+   Mansion, the Sevii Islands 1–3, Route 23, Victory Road (now up to Lv. 55)
+   and Cerulean Cave. Fishing levels are unchanged.
++- **Before Brock:** Route 2 and Route 22 wild Pokémon are Lv. 6–9 and
++  Viridian Forest's Lv. 8–11 (they were Lv. 2–5 and 3–6), so a team that
++  falls behind can catch up on the way.
++- **Koga and the League:** Koga's team is 4 levels lower (his ace is Lv. 41),
++  so the levels rise evenly from Erika (35) to Sabrina (47). The League sits
++  closer to Giovanni (54): the Elite Four's aces are Lv. 60, 61, 62 and 63, the
++  Champion's Lv. 64 (they were 62, 64, 67, 69 and 72), and the rival on Route
++  22 tops out at Lv. 57. The level cap for the whole League is the Champion's
++  ace. The Elite Four and Champion rematches keep their levels.
+ - Diglett's Cave's Dugtrio are Lv. 27–28 (they were Lv. 29 and 31), so
+   nothing you can catch before Lt. Surge is above his level cap.
+ - **VS Seeker rematches catch up:**
+@@ -644,11 +658,12 @@ Each script runs once against the original pret data:
+   Tower team is fully evolved with no repeated species or item, and no
+   Lv. 50+ trainer Pokémon is left unevolved (level-up or classic
+   stone/item/trade/friendship evolutions; any evolution at Lv. 75+).
+-- `playtest/playtest.py [check ...]`: automated playtest. It runs 33 milestone
++- `playtest/playtest.py [check ...]`: automated playtest. It runs 35 milestone
+   checks in a headless mGBA:
+   - The boot menu.
+   - A wild battle stopping at the level cap.
+-  - A trainer battle.
++  - A trainer battle, and the Exp. from Bug Catcher Rick and Brock matching
++    the level-curve model.
+   - The Nuzlocke catch rule.
+   - A gym double battle.
+   - Brock's, Misty's and Lt. Surge's real gym scripts.
+@@ -684,6 +699,9 @@ Each script runs once against the original pret data:
+ - `consumables_shop.py`: herbs, PP restorers and Max Revive in the Celadon shops (run after `berry_shop.py`).
+ - `berry_shop.py`: the Celadon Department Store berry stand and berry prices.
+ - `wild_levels.py`: wild Pokémon levels 1.15x from the Erika stretch on.
++- `balance/level_curve.py`: what level a team reaches by each boss without
++  grinding, and how many wild battles close the gap (ported from HeartGold
++  QoL+Hard).
+ - `exp_budget.py`: how much trainer Exp. each stretch of the game gives, and
+   where that leaves a team against each level cap.
+ - `save_check.py REF`: checks whether saves from an older release (a git ref)
+diff --git a/include/hack_version.h b/include/hack_version.h
+index b872e56bb..18a8a768b 100644
+--- a/include/hack_version.h
++++ b/include/hack_version.h
+@@ -3,6 +3,6 @@
+ 
+ // FireRed QoL+Hard release number, shown in the Options menu. Bump it with
+ // each release (see CHANGELOG.md in the Personal-Projects repository).
+-#define HACK_RELEASE_STRING "R31"
++#define HACK_RELEASE_STRING "R32"
+ 
+ #endif // GUARD_HACK_VERSION_H
+diff --git a/src/battle_script_commands.c b/src/battle_script_commands.c
+index 4c3957bc3..ae668a680 100644
+--- a/src/battle_script_commands.c
++++ b/src/battle_script_commands.c
+@@ -3391,6 +3391,7 @@ static void Cmd_getexp(void)
+                         gBattleMoveDamage += gExpShareExp;
+                     gBattleMoveDamage = Hack_ScaleExp(gBattleMoveDamage, gBattleMons[gBattlerFainted].level,
+                                                       GetMonData(&gPlayerParty[gBattleStruct->expGetterMonId], MON_DATA_LEVEL));
++                    gBattleMoveDamage *= 2; // FireRed QoL+Hard: double Exp. (the level curve, tools/hack/balance/level_curve.py)
+                     if (holdEffect == HOLD_EFFECT_LUCKY_EGG)
+                         gBattleMoveDamage = (gBattleMoveDamage * 150) / 100;
+                     if (gBattleTypeFlags & BATTLE_TYPE_TRAINER)
+diff --git a/src/data/trainer_parties.h b/src/data/trainer_parties.h
+index 2a583e619..b03c866c6 100644
+--- a/src/data/trainer_parties.h
++++ b/src/data/trainer_parties.h
+@@ -5531,35 +5531,35 @@ static const struct TrainerMonNoItemCustomMoves sParty_CooltrainerJulie[] = {
+ static const struct TrainerMonItemCustomMoves sParty_EliteFourLorelei[] = {
+     {
+         .iv = 255,
+-        .lvl = 60,
++        .lvl = 58,
+         .species = SPECIES_DEWGONG,
+         .heldItem = ITEM_NONE,
+         .moves = {MOVE_ICE_BEAM, MOVE_SURF, MOVE_TOXIC, MOVE_PROTECT},
+     },
+     {
+         .iv = 255,
+-        .lvl = 59,
++        .lvl = 57,
+         .species = SPECIES_CLOYSTER,
+         .heldItem = ITEM_NONE,
+         .moves = {MOVE_SHELL_SMASH, MOVE_ICICLE_SPEAR, MOVE_LIQUIDATION, MOVE_ICE_SHARD},
+     },
+     {
+         .iv = 255,
+-        .lvl = 60,
++        .lvl = 58,
+         .species = SPECIES_SLOWBRO,
+         .heldItem = ITEM_NONE,
+         .moves = {MOVE_SCALD, MOVE_PSYCHIC, MOVE_AMNESIA, MOVE_YAWN},
+     },
+     {
+         .iv = 255,
+-        .lvl = 62,
++        .lvl = 60,
+         .species = SPECIES_JYNX,
+         .heldItem = ITEM_NONE,
+         .moves = {MOVE_ICE_BEAM, MOVE_PSYSHOCK, MOVE_LOVELY_KISS, MOVE_NASTY_PLOT},
+     },
+     {
+         .iv = 255,
+-        .lvl = 62,
++        .lvl = 60,
+         .species = SPECIES_LAPRAS,
+         .heldItem = ITEM_SITRUS_BERRY,
+         .moves = {MOVE_ICE_BEAM, MOVE_SURF, MOVE_THUNDERBOLT, MOVE_CONFUSE_RAY},
+@@ -5570,35 +5570,35 @@ static const struct TrainerMonItemCustomMoves sParty_EliteFourLorelei[] = {
+ static const struct TrainerMonItemCustomMoves sParty_EliteFourBruno[] = {
+     {
+         .iv = 255,
+-        .lvl = 59,
++        .lvl = 56,
+         .species = SPECIES_STEELIX,
+         .heldItem = ITEM_NONE,
+         .moves = {MOVE_EARTHQUAKE, MOVE_STONE_EDGE, MOVE_THUNDER_FANG, MOVE_STEALTH_ROCK},
+     },
+     {
+         .iv = 255,
+-        .lvl = 61,
++        .lvl = 58,
+         .species = SPECIES_HITMONCHAN,
+         .heldItem = ITEM_NONE,
+         .moves = {MOVE_DRAIN_PUNCH, MOVE_MACH_PUNCH, MOVE_ICE_PUNCH, MOVE_THUNDER_PUNCH},
+     },
+     {
+         .iv = 255,
+-        .lvl = 61,
++        .lvl = 58,
+         .species = SPECIES_HITMONLEE,
+         .heldItem = ITEM_NONE,
+         .moves = {MOVE_HI_JUMP_KICK, MOVE_ROCK_SLIDE, MOVE_BLAZE_KICK, MOVE_SUCKER_PUNCH},
+     },
+     {
+         .iv = 255,
+-        .lvl = 62,
++        .lvl = 59,
+         .species = SPECIES_STEELIX,
+         .heldItem = ITEM_NONE,
+         .moves = {MOVE_ROCK_POLISH, MOVE_EARTHQUAKE, MOVE_IRON_TAIL, MOVE_CRUNCH},
+     },
+     {
+         .iv = 255,
+-        .lvl = 64,
++        .lvl = 61,
+         .species = SPECIES_MACHAMP,
+         .heldItem = ITEM_SITRUS_BERRY,
+         .moves = {MOVE_CLOSE_COMBAT, MOVE_BULK_UP, MOVE_KNOCK_OFF, MOVE_STONE_EDGE},
+@@ -5610,35 +5610,35 @@ static const struct TrainerMonItemCustomMoves sParty_EliteFourBruno[] = {
+ static const struct TrainerMonItemCustomMoves sParty_EliteFourAgatha[] = {
+     {
+         .iv = 255,
+-        .lvl = 62,
++        .lvl = 57,
+         .species = SPECIES_GENGAR,
+         .heldItem = ITEM_NONE,
+         .moves = {MOVE_HEX, MOVE_WILL_O_WISP, MOVE_SLUDGE_BOMB, MOVE_THUNDERBOLT},
+     },
+     {
+         .iv = 255,
+-        .lvl = 62,
++        .lvl = 57,
+         .species = SPECIES_CROBAT,
+         .heldItem = ITEM_NONE,
+         .moves = {MOVE_BRAVE_BIRD, MOVE_POISON_FANG, MOVE_BITE, MOVE_CONFUSE_RAY},
+     },
+     {
+         .iv = 255,
+-        .lvl = 61,
++        .lvl = 56,
+         .species = SPECIES_GENGAR,
+         .heldItem = ITEM_NONE,
+         .moves = {MOVE_HYPNOSIS, MOVE_SHADOW_BALL, MOVE_DARK_PULSE, MOVE_GIGA_DRAIN},
+     },
+     {
+         .iv = 255,
+-        .lvl = 64,
++        .lvl = 59,
+         .species = SPECIES_ARBOK,
+         .heldItem = ITEM_NONE,
+         .moves = {MOVE_GUNK_SHOT, MOVE_EARTHQUAKE, MOVE_SUCKER_PUNCH, MOVE_GLARE},
+     },
+     {
+         .iv = 255,
+-        .lvl = 67,
++        .lvl = 62,
+         .species = SPECIES_GENGAR,
+         .heldItem = ITEM_SITRUS_BERRY,
+         .moves = {MOVE_SHADOW_BALL, MOVE_SLUDGE_BOMB, MOVE_THUNDERBOLT, MOVE_NASTY_PLOT},
+@@ -5649,35 +5649,35 @@ static const struct TrainerMonItemCustomMoves sParty_EliteFourAgatha[] = {
+ static const struct TrainerMonItemCustomMoves sParty_EliteFourLance[] = {
+     {
+         .iv = 255,
+-        .lvl = 64,
++        .lvl = 58,
+         .species = SPECIES_GYARADOS,
+         .heldItem = ITEM_NONE,
+         .moves = {MOVE_WATERFALL, MOVE_CRUNCH, MOVE_DRAGON_DANCE, MOVE_EARTHQUAKE},
+     },
+     {
+         .iv = 255,
+-        .lvl = 62,
++        .lvl = 56,
+         .species = SPECIES_DRAGONITE,
+         .heldItem = ITEM_NONE,
+         .moves = {MOVE_OUTRAGE, MOVE_FIRE_PUNCH, MOVE_EARTHQUAKE, MOVE_THUNDER_WAVE},
+     },
+     {
+         .iv = 255,
+-        .lvl = 62,
++        .lvl = 56,
+         .species = SPECIES_DRAGONITE,
+         .heldItem = ITEM_NONE,
+         .moves = {MOVE_DRAGON_PULSE, MOVE_FLAMETHROWER, MOVE_THUNDERBOLT, MOVE_ROOST},
+     },
+     {
+         .iv = 255,
+-        .lvl = 67,
++        .lvl = 61,
+         .species = SPECIES_AERODACTYL,
+         .heldItem = ITEM_NONE,
+         .moves = {MOVE_STONE_EDGE, MOVE_AERIAL_ACE, MOVE_EARTHQUAKE, MOVE_ICE_FANG},
+     },
+     {
+         .iv = 255,
+-        .lvl = 69,
++        .lvl = 63,
+         .species = SPECIES_DRAGONITE,
+         .heldItem = ITEM_SITRUS_BERRY,
+         .moves = {MOVE_DRAGON_DANCE, MOVE_OUTRAGE, MOVE_EXTREME_SPEED, MOVE_IRON_TAIL},
+@@ -5811,35 +5811,35 @@ static const struct TrainerMonItemCustomMoves sParty_LeaderErika[] = {
+ static const struct TrainerMonItemCustomMoves sParty_LeaderKoga[] = {
+     {
+         .iv = 255,
+-        .lvl = 40,
++        .lvl = 36,
+         .species = SPECIES_KOFFING,
+         .heldItem = ITEM_NONE,
+         .moves = {MOVE_SLUDGE_BOMB, MOVE_DARK_PULSE, MOVE_WILL_O_WISP, MOVE_TOXIC_SPIKES},
+     },
+     {
+         .iv = 255,
+-        .lvl = 40,
++        .lvl = 36,
+         .species = SPECIES_MUK,
+         .heldItem = ITEM_NONE,
+         .moves = {MOVE_POISON_JAB, MOVE_SHADOW_PUNCH, MOVE_DRAIN_PUNCH, MOVE_CURSE},
+     },
+     {
+         .iv = 255,
+-        .lvl = 41,
++        .lvl = 37,
+         .species = SPECIES_VENOMOTH,
+         .heldItem = ITEM_NONE,
+         .moves = {MOVE_BUG_BUZZ, MOVE_SLUDGE_BOMB, MOVE_QUIVER_DANCE, MOVE_STUN_SPORE},
+     },
+     {
+         .iv = 255,
+-        .lvl = 41,
++        .lvl = 37,
+         .species = SPECIES_GOLBAT,
+         .heldItem = ITEM_NONE,
+         .moves = {MOVE_ACROBATICS, MOVE_POISON_FANG, MOVE_BITE, MOVE_CONFUSE_RAY},
+     },
+     {
+         .iv = 255,
+-        .lvl = 45,
++        .lvl = 41,
+         .species = SPECIES_WEEZING,
+         .heldItem = ITEM_POISON_BARB,
+         .moves = {MOVE_SLUDGE_BOMB, MOVE_SHADOW_BALL, MOVE_FLAMETHROWER, MOVE_WILL_O_WISP},
+@@ -6303,42 +6303,42 @@ static const struct TrainerMonItemCustomMoves sParty_RivalSilphCharmander[] = {
+ static const struct TrainerMonItemCustomMoves sParty_RivalRoute22LateSquirtle[] = {
+     {
+         .iv = 255,
+-        .lvl = 54,
++        .lvl = 50,
+         .species = SPECIES_PIDGEOT,
+         .heldItem = ITEM_NONE,
+         .moves = {MOVE_BRAVE_BIRD, MOVE_QUICK_ATTACK, MOVE_STEEL_WING, MOVE_ROOST},
+     },
+     {
+         .iv = 255,
+-        .lvl = 52,
++        .lvl = 48,
+         .species = SPECIES_RHYDON,
+         .heldItem = ITEM_NONE,
+         .moves = {MOVE_EARTHQUAKE, MOVE_STONE_EDGE, MOVE_MEGAHORN, MOVE_STEALTH_ROCK},
+     },
+     {
+         .iv = 255,
+-        .lvl = 52,
++        .lvl = 48,
+         .species = SPECIES_ARCANINE,
+         .heldItem = ITEM_NONE,
+         .moves = {MOVE_FLARE_BLITZ, MOVE_EXTREME_SPEED, MOVE_CRUNCH, MOVE_WILD_CHARGE},
+     },
+     {
+         .iv = 255,
+-        .lvl = 52,
++        .lvl = 48,
+         .species = SPECIES_EXEGGUTOR,
+         .heldItem = ITEM_NONE,
+         .moves = {MOVE_ENERGY_BALL, MOVE_PSYCHIC, MOVE_HYPNOSIS, MOVE_LEECH_SEED},
+     },
+     {
+         .iv = 255,
+-        .lvl = 54,
++        .lvl = 50,
+         .species = SPECIES_ALAKAZAM,
+         .heldItem = ITEM_NONE,
+         .moves = {MOVE_PSYCHIC, MOVE_SHADOW_BALL, MOVE_CALM_MIND, MOVE_RECOVER},
+     },
+     {
+         .iv = 255,
+-        .lvl = 61,
++        .lvl = 57,
+         .species = SPECIES_BLASTOISE,
+         .heldItem = ITEM_SITRUS_BERRY,
+         .moves = {MOVE_SURF, MOVE_ICE_BEAM, MOVE_FLASH_CANNON, MOVE_RAPID_SPIN},
+@@ -6350,42 +6350,42 @@ static const struct TrainerMonItemCustomMoves sParty_RivalRoute22LateSquirtle[]
+ static const struct TrainerMonItemCustomMoves sParty_RivalRoute22LateBulbasaur[] = {
+     {
+         .iv = 255,
+-        .lvl = 54,
++        .lvl = 50,
+         .species = SPECIES_PIDGEOT,
+         .heldItem = ITEM_NONE,
+         .moves = {MOVE_BRAVE_BIRD, MOVE_QUICK_ATTACK, MOVE_STEEL_WING, MOVE_ROOST},
+     },
+     {
+         .iv = 255,
+-        .lvl = 52,
++        .lvl = 48,
+         .species = SPECIES_RHYDON,
+         .heldItem = ITEM_NONE,
+         .moves = {MOVE_EARTHQUAKE, MOVE_STONE_EDGE, MOVE_MEGAHORN, MOVE_STEALTH_ROCK},
+     },
+     {
+         .iv = 255,
+-        .lvl = 52,
++        .lvl = 48,
+         .species = SPECIES_GYARADOS,
+         .heldItem = ITEM_NONE,
+         .moves = {MOVE_WATERFALL, MOVE_CRUNCH, MOVE_DRAGON_DANCE, MOVE_EARTHQUAKE},
+     },
+     {
+         .iv = 255,
+-        .lvl = 52,
++        .lvl = 48,
+         .species = SPECIES_ARCANINE,
+         .heldItem = ITEM_NONE,
+         .moves = {MOVE_FLARE_BLITZ, MOVE_EXTREME_SPEED, MOVE_CRUNCH, MOVE_WILD_CHARGE},
+     },
+     {
+         .iv = 255,
+-        .lvl = 54,
++        .lvl = 50,
+         .species = SPECIES_ALAKAZAM,
+         .heldItem = ITEM_NONE,
+         .moves = {MOVE_PSYCHIC, MOVE_SHADOW_BALL, MOVE_CALM_MIND, MOVE_RECOVER},
+     },
+     {
+         .iv = 255,
+-        .lvl = 61,
++        .lvl = 57,
+         .species = SPECIES_VENUSAUR,
+         .heldItem = ITEM_SITRUS_BERRY,
+         .moves = {MOVE_GIGA_DRAIN, MOVE_SLUDGE_BOMB, MOVE_SLEEP_POWDER, MOVE_EARTH_POWER},
+@@ -6397,42 +6397,42 @@ static const struct TrainerMonItemCustomMoves sParty_RivalRoute22LateBulbasaur[]
+ static const struct TrainerMonItemCustomMoves sParty_RivalRoute22LateCharmander[] = {
+     {
+         .iv = 255,
+-        .lvl = 54,
++        .lvl = 50,
+         .species = SPECIES_PIDGEOT,
+         .heldItem = ITEM_NONE,
+         .moves = {MOVE_BRAVE_BIRD, MOVE_QUICK_ATTACK, MOVE_STEEL_WING, MOVE_ROOST},
+     },
+     {
+         .iv = 255,
+-        .lvl = 52,
++        .lvl = 48,
+         .species = SPECIES_RHYDON,
+         .heldItem = ITEM_NONE,
+         .moves = {MOVE_EARTHQUAKE, MOVE_STONE_EDGE, MOVE_MEGAHORN, MOVE_STEALTH_ROCK},
+     },
+     {
+         .iv = 255,
+-        .lvl = 52,
++        .lvl = 48,
+         .species = SPECIES_EXEGGUTOR,
+         .heldItem = ITEM_NONE,
+         .moves = {MOVE_ENERGY_BALL, MOVE_PSYCHIC, MOVE_HYPNOSIS, MOVE_LEECH_SEED},
+     },
+     {
+         .iv = 255,
+-        .lvl = 52,
++        .lvl = 48,
+         .species = SPECIES_GYARADOS,
+         .heldItem = ITEM_NONE,
+         .moves = {MOVE_WATERFALL, MOVE_CRUNCH, MOVE_DRAGON_DANCE, MOVE_EARTHQUAKE},
+     },
+     {
+         .iv = 255,
+-        .lvl = 54,
++        .lvl = 50,
+         .species = SPECIES_ALAKAZAM,
+         .heldItem = ITEM_NONE,
+         .moves = {MOVE_PSYCHIC, MOVE_SHADOW_BALL, MOVE_CALM_MIND, MOVE_RECOVER},
+     },
+     {
+         .iv = 255,
+-        .lvl = 61,
++        .lvl = 57,
+         .species = SPECIES_CHARIZARD,
+         .heldItem = ITEM_SITRUS_BERRY,
+         .moves = {MOVE_FLAMETHROWER, MOVE_AIR_SLASH, MOVE_DRAGON_PULSE, MOVE_FOCUS_BLAST},
+@@ -6442,42 +6442,42 @@ static const struct TrainerMonItemCustomMoves sParty_RivalRoute22LateCharmander[
+ static const struct TrainerMonItemCustomMoves sParty_ChampionFirstSquirtle[] = {
+     {
+         .iv = 255,
+-        .lvl = 68,
++        .lvl = 60,
+         .species = SPECIES_PIDGEOT,
+         .heldItem = ITEM_NONE,
+         .moves = {MOVE_HURRICANE, MOVE_STEEL_WING, MOVE_ROOST, MOVE_QUICK_ATTACK},
+     },
+     {
+         .iv = 255,
+-        .lvl = 66,
++        .lvl = 58,
+         .species = SPECIES_ALAKAZAM,
+         .heldItem = ITEM_NONE,
+         .moves = {MOVE_PSYCHIC, MOVE_DAZZLING_GLEAM, MOVE_CALM_MIND, MOVE_RECOVER},
+     },
+     {
+         .iv = 255,
+-        .lvl = 68,
++        .lvl = 60,
+         .species = SPECIES_RHYDON,
+         .heldItem = ITEM_NONE,
+         .moves = {MOVE_EARTHQUAKE, MOVE_STONE_EDGE, MOVE_MEGAHORN, MOVE_STEALTH_ROCK},
+     },
+     {
+         .iv = 255,
+-        .lvl = 68,
++        .lvl = 60,
+         .species = SPECIES_ARCANINE,
+         .heldItem = ITEM_NONE,
+         .moves = {MOVE_FLARE_BLITZ, MOVE_EXTREME_SPEED, MOVE_CRUNCH, MOVE_WILD_CHARGE},
+     },
+     {
+         .iv = 255,
+-        .lvl = 70,
++        .lvl = 62,
+         .species = SPECIES_EXEGGUTOR,
+         .heldItem = ITEM_NONE,
+         .moves = {MOVE_ENERGY_BALL, MOVE_PSYCHIC, MOVE_SLEEP_POWDER, MOVE_LEECH_SEED},
+     },
+     {
+         .iv = 255,
+-        .lvl = 72,
++        .lvl = 64,
+         .species = SPECIES_BLASTOISE,
+         .heldItem = ITEM_SITRUS_BERRY,
+         .moves = {MOVE_HYDRO_PUMP, MOVE_ICE_BEAM, MOVE_FLASH_CANNON, MOVE_RAPID_SPIN},
+@@ -6487,42 +6487,42 @@ static const struct TrainerMonItemCustomMoves sParty_ChampionFirstSquirtle[] = {
+ static const struct TrainerMonItemCustomMoves sParty_ChampionFirstBulbasaur[] = {
+     {
+         .iv = 255,
+-        .lvl = 68,
++        .lvl = 60,
+         .species = SPECIES_PIDGEOT,
+         .heldItem = ITEM_NONE,
+         .moves = {MOVE_HURRICANE, MOVE_STEEL_WING, MOVE_ROOST, MOVE_QUICK_ATTACK},
+     },
+     {
+         .iv = 255,
+-        .lvl = 66,
++        .lvl = 58,
+         .species = SPECIES_ALAKAZAM,
+         .heldItem = ITEM_NONE,
+         .moves = {MOVE_PSYCHIC, MOVE_DAZZLING_GLEAM, MOVE_CALM_MIND, MOVE_RECOVER},
+     },
+     {
+         .iv = 255,
+-        .lvl = 68,
++        .lvl = 60,
+         .species = SPECIES_RHYDON,
+         .heldItem = ITEM_NONE,
+         .moves = {MOVE_EARTHQUAKE, MOVE_STONE_EDGE, MOVE_MEGAHORN, MOVE_STEALTH_ROCK},
+     },
+     {
+         .iv = 255,
+-        .lvl = 68,
++        .lvl = 60,
+         .species = SPECIES_GYARADOS,
+         .heldItem = ITEM_NONE,
+         .moves = {MOVE_WATERFALL, MOVE_CRUNCH, MOVE_DRAGON_DANCE, MOVE_EARTHQUAKE},
+     },
+     {
+         .iv = 255,
+-        .lvl = 70,
++        .lvl = 62,
+         .species = SPECIES_ARCANINE,
+         .heldItem = ITEM_NONE,
+         .moves = {MOVE_FLARE_BLITZ, MOVE_EXTREME_SPEED, MOVE_CRUNCH, MOVE_WILD_CHARGE},
+     },
+     {
+         .iv = 255,
+-        .lvl = 72,
++        .lvl = 64,
+         .species = SPECIES_VENUSAUR,
+         .heldItem = ITEM_SITRUS_BERRY,
+         .moves = {MOVE_GIGA_DRAIN, MOVE_SLUDGE_BOMB, MOVE_SLEEP_POWDER, MOVE_EARTH_POWER},
+@@ -6532,42 +6532,42 @@ static const struct TrainerMonItemCustomMoves sParty_ChampionFirstBulbasaur[] =
+ static const struct TrainerMonItemCustomMoves sParty_ChampionFirstCharmander[] = {
+     {
+         .iv = 255,
+-        .lvl = 68,
++        .lvl = 60,
+         .species = SPECIES_PIDGEOT,
+         .heldItem = ITEM_NONE,
+         .moves = {MOVE_HURRICANE, MOVE_STEEL_WING, MOVE_ROOST, MOVE_QUICK_ATTACK},
+     },
+     {
+         .iv = 255,
+-        .lvl = 66,
++        .lvl = 58,
+         .species = SPECIES_ALAKAZAM,
+         .heldItem = ITEM_NONE,
+         .moves = {MOVE_PSYCHIC, MOVE_DAZZLING_GLEAM, MOVE_CALM_MIND, MOVE_RECOVER},
+     },
+     {
+         .iv = 255,
+-        .lvl = 68,
++        .lvl = 60,
+         .species = SPECIES_RHYDON,
+         .heldItem = ITEM_NONE,
+         .moves = {MOVE_EARTHQUAKE, MOVE_STONE_EDGE, MOVE_MEGAHORN, MOVE_STEALTH_ROCK},
+     },
+     {
+         .iv = 255,
+-        .lvl = 68,
++        .lvl = 60,
+         .species = SPECIES_EXEGGUTOR,
+         .heldItem = ITEM_NONE,
+         .moves = {MOVE_ENERGY_BALL, MOVE_PSYCHIC, MOVE_SLEEP_POWDER, MOVE_LEECH_SEED},
+     },
+     {
+         .iv = 255,
+-        .lvl = 70,
++        .lvl = 62,
+         .species = SPECIES_GYARADOS,
+         .heldItem = ITEM_NONE,
+         .moves = {MOVE_WATERFALL, MOVE_CRUNCH, MOVE_DRAGON_DANCE, MOVE_EARTHQUAKE},
+     },
+     {
+         .iv = 255,
+-        .lvl = 72,
++        .lvl = 64,
+         .species = SPECIES_CHARIZARD,
+         .heldItem = ITEM_SITRUS_BERRY,
+         .moves = {MOVE_FLAMETHROWER, MOVE_AIR_SLASH, MOVE_DRAGON_PULSE, MOVE_FOCUS_BLAST},
+diff --git a/src/data/wild_encounters.json b/src/data/wild_encounters.json
+index b55f92d47..409aa2007 100644
+--- a/src/data/wild_encounters.json
++++ b/src/data/wild_encounters.json
+@@ -566,63 +566,63 @@
+             "encounter_rate": 14,
+             "mons": [
+               {
+-                "min_level": 4,
+-                "max_level": 4,
++                "min_level": 9,
++                "max_level": 9,
+                 "species": "SPECIES_CATERPIE"
+               },
+               {
+-                "min_level": 4,
+-                "max_level": 4,
++                "min_level": 9,
++                "max_level": 9,
+                 "species": "SPECIES_WEEDLE"
+               },
+               {
+-                "min_level": 5,
+-                "max_level": 5,
++                "min_level": 10,
++                "max_level": 10,
+                 "species": "SPECIES_SLAKOTH"
+               },
+               {
+-                "min_level": 5,
+-                "max_level": 5,
++                "min_level": 10,
++                "max_level": 10,
+                 "species": "SPECIES_WEEDLE"
+               },
+               {
+-                "min_level": 3,
+-                "max_level": 3,
++                "min_level": 8,
++                "max_level": 8,
+                 "species": "SPECIES_SEEDOT"
+               },
+               {
+-                "min_level": 3,
+-                "max_level": 3,
++                "min_level": 8,
++                "max_level": 8,
+                 "species": "SPECIES_SHROOMISH"
+               },
+               {
+-                "min_level": 5,
+-                "max_level": 5,
++                "min_level": 10,
++                "max_level": 10,
+                 "species": "SPECIES_METAPOD"
+               },
+               {
+-                "min_level": 5,
+-                "max_level": 5,
++                "min_level": 10,
++                "max_level": 10,
+                 "species": "SPECIES_KAKUNA"
+               },
+               {
+-                "min_level": 4,
+-                "max_level": 4,
++                "min_level": 9,
++                "max_level": 9,
+                 "species": "SPECIES_KAKUNA"
+               },
+               {
+-                "min_level": 3,
+-                "max_level": 3,
++                "min_level": 8,
++                "max_level": 8,
+                 "species": "SPECIES_PIKACHU"
+               },
+               {
+-                "min_level": 6,
+-                "max_level": 6,
++                "min_level": 11,
++                "max_level": 11,
+                 "species": "SPECIES_KAKUNA"
+               },
+               {
+-                "min_level": 5,
+-                "max_level": 5,
++                "min_level": 10,
++                "max_level": 10,
+                 "species": "SPECIES_PIKACHU"
+               }
+             ]
+@@ -8330,63 +8330,63 @@
+             "encounter_rate": 21,
+             "mons": [
+               {
+-                "min_level": 3,
+-                "max_level": 3,
++                "min_level": 7,
++                "max_level": 7,
+                 "species": "SPECIES_RATTATA"
+               },
+               {
+-                "min_level": 3,
+-                "max_level": 3,
++                "min_level": 7,
++                "max_level": 7,
+                 "species": "SPECIES_PIDGEY"
+               },
+               {
+-                "min_level": 4,
+-                "max_level": 4,
++                "min_level": 8,
++                "max_level": 8,
+                 "species": "SPECIES_RATTATA"
+               },
+               {
+-                "min_level": 4,
+-                "max_level": 4,
++                "min_level": 8,
++                "max_level": 8,
+                 "species": "SPECIES_PIDGEY"
+               },
+               {
+-                "min_level": 2,
+-                "max_level": 2,
++                "min_level": 6,
++                "max_level": 6,
+                 "species": "SPECIES_RATTATA"
+               },
+               {
+-                "min_level": 2,
+-                "max_level": 2,
++                "min_level": 6,
++                "max_level": 6,
+                 "species": "SPECIES_PIDGEY"
+               },
+               {
+-                "min_level": 5,
+-                "max_level": 5,
++                "min_level": 9,
++                "max_level": 9,
+                 "species": "SPECIES_WURMPLE"
+               },
+               {
+-                "min_level": 5,
+-                "max_level": 5,
++                "min_level": 9,
++                "max_level": 9,
+                 "species": "SPECIES_RALTS"
+               },
+               {
+-                "min_level": 4,
+-                "max_level": 4,
++                "min_level": 8,
++                "max_level": 8,
+                 "species": "SPECIES_CATERPIE"
+               },
+               {
+-                "min_level": 4,
+-                "max_level": 4,
++                "min_level": 8,
++                "max_level": 8,
+                 "species": "SPECIES_WEEDLE"
+               },
+               {
+-                "min_level": 5,
+-                "max_level": 5,
++                "min_level": 9,
++                "max_level": 9,
+                 "species": "SPECIES_CATERPIE"
+               },
+               {
+-                "min_level": 5,
+-                "max_level": 5,
++                "min_level": 9,
++                "max_level": 9,
+                 "species": "SPECIES_WEEDLE"
+               }
+             ]
+@@ -10499,63 +10499,63 @@
+             "encounter_rate": 21,
+             "mons": [
+               {
+-                "min_level": 3,
+-                "max_level": 3,
++                "min_level": 7,
++                "max_level": 7,
+                 "species": "SPECIES_RATTATA"
+               },
+               {
+-                "min_level": 3,
+-                "max_level": 3,
++                "min_level": 7,
++                "max_level": 7,
+                 "species": "SPECIES_MANKEY"
+               },
+               {
+-                "min_level": 4,
+-                "max_level": 4,
++                "min_level": 8,
++                "max_level": 8,
+                 "species": "SPECIES_RATTATA"
+               },
+               {
+-                "min_level": 4,
+-                "max_level": 4,
++                "min_level": 8,
++                "max_level": 8,
+                 "species": "SPECIES_MANKEY"
+               },
+               {
+-                "min_level": 2,
+-                "max_level": 2,
++                "min_level": 6,
++                "max_level": 6,
+                 "species": "SPECIES_RATTATA"
+               },
+               {
+-                "min_level": 2,
+-                "max_level": 2,
++                "min_level": 6,
++                "max_level": 6,
+                 "species": "SPECIES_MANKEY"
+               },
+               {
+-                "min_level": 3,
+-                "max_level": 3,
++                "min_level": 7,
++                "max_level": 7,
+                 "species": "SPECIES_SPEAROW"
+               },
+               {
+-                "min_level": 5,
+-                "max_level": 5,
++                "min_level": 9,
++                "max_level": 9,
+                 "species": "SPECIES_SPEAROW"
+               },
+               {
+-                "min_level": 5,
+-                "max_level": 5,
++                "min_level": 9,
++                "max_level": 9,
+                 "species": "SPECIES_RATTATA"
+               },
+               {
+-                "min_level": 5,
+-                "max_level": 5,
++                "min_level": 9,
++                "max_level": 9,
+                 "species": "SPECIES_MANKEY"
+               },
+               {
+-                "min_level": 5,
+-                "max_level": 5,
++                "min_level": 9,
++                "max_level": 9,
+                 "species": "SPECIES_RATTATA"
+               },
+               {
+-                "min_level": 5,
+-                "max_level": 5,
++                "min_level": 9,
++                "max_level": 9,
+                 "species": "SPECIES_MANKEY"
+               }
+             ]
+diff --git a/tools/hack/balance/level_curve.py b/tools/hack/balance/level_curve.py
+new file mode 100644
+index 000000000..0ccdfc9e3
+--- /dev/null
++++ b/tools/hack/balance/level_curve.py
+@@ -0,0 +1,186 @@
++#!/usr/bin/env python3
++"""The level curve: what level a player's team reaches by each boss without grinding.
++
++    python3 level_curve.py [--tree PATH]
++
++Ported from heartgold-qol-hard's playtest/level_curve.py. The story is split into the
++timeline's stretches (timeline.py). Every trainer standing on the maps first opened in a
++stretch is beaten once, in order, then the stretch's boss fights (BOSS_TRAINERS); each
++boss's team counts towards the next stretch. Trainers far above the stretch's top boss are
++left out (rematch and post-game teams sharing the map). Rival variants count once.
++
++Experience follows the hack's formula (src/pokemon.c Hack_ScaleExp, battle_script_commands.c):
++beating a Pokemon of level L with base yield b gives b*L/5 * ((2L+10)/(L+Lp+10))^2.5 + 1 to a
++Pokemon of level Lp, doubled (R32), then half as much again from a trainer's Pokemon. Checked in the
++emulator: tools/hack/playtest's exp_trainer and exp_brock checks get exactly these numbers.
++
++Two ways to share it out, each for medium fast and medium slow (the starters' rate):
++- even: six Pokemon from the start, each KO to whichever is lowest (a player who rotates)
++- carry: one Pokemon takes every KO (the upper bound for a player's strongest)
++The last columns count the wild KOs (the stretch's grass and caves, at their odds) the even team
++also needs to have all six at the boss's average level on arrival.
++"""
++import argparse
++import glob
++import os
++import re
++import sys
++
++HERE = os.path.dirname(os.path.abspath(__file__))
++sys.path.insert(0, HERE)
++from data import Data  # noqa: E402
++import timeline as tl  # noqa: E402
++
++SLACK = 3
++MULTIPLIER = 2  # R32's double Exp.
++GROWTH = {
++    "medium fast": lambda n: n ** 3,
++    "medium slow": lambda n: int(1.2 * n ** 3 - 15 * n ** 2 + 100 * n - 140) if n > 1 else 0,
++}
++STARTERS = ("SQUIRTLE", "BULBASAUR", "CHARMANDER")
++NAMES = {"BROCK": "Brock", "MISTY": "Misty", "LT_SURGE": "Lt. Surge", "ERIKA": "Erika", "KOGA": "Koga",
++         "SABRINA": "Sabrina", "BLAINE": "Blaine", "GIOVANNI": "Giovanni", "LEAGUE": "League"}
++
++
++def exp_gain(base, level, lp, trainer=True):
++    e = base * level // 5
++    if e == 0:
++        return 0
++    g = (int(e * ((2 * level + 10) / (level + lp + 10)) ** 2.5) + 1) * MULTIPLIER
++    return g * 3 // 2 if trainer else g
++
++
++class Mon:
++    def __init__(self, curve, level=5):
++        self.curve, self.level, self.exp = curve, level, curve(level)
++
++    def gain(self, n):
++        self.exp += n
++        while self.level < 100 and self.exp >= self.curve(self.level + 1):
++            self.level += 1
++
++
++def placed_trainers(tree):
++    """map folder -> trainer ids in script order."""
++    out = {}
++    for p in sorted(glob.glob(os.path.join(tree, "data/maps/*/scripts.inc"))):
++        ids = re.findall(r"trainerbattle\w*\s+(TRAINER_\w+)", open(p, encoding="utf-8").read())
++        out[os.path.basename(os.path.dirname(p))] = list(dict.fromkeys(ids))
++    return out
++
++
++def one_variant(tid):
++    for s in STARTERS[1:]:
++        if tid.endswith("_" + s):
++            return None
++    return tid
++
++
++def label(tid, d):
++    t = d.trainers[tid]
++    name = t["name"].title() if t["name"] != "TERRY" else "Rival"
++    where = tid.replace("TRAINER_", "").replace("_SQUIRTLE", "").replace("_*", "")
++    if "RIVAL" in tid:
++        return "Rival, " + where.replace("RIVAL_", "").replace("_", " ").title()
++    if "BOSS_GIOVANNI" in tid:
++        return "Giovanni, " + ("Rocket Hideout" if tid.endswith("GIOVANNI") else "Silph Co.")
++    if "CHAMPION" in tid:
++        return "Champion"
++    return name
++
++
++def stretches(d):
++    """[(label, boss party, [trainer parties on the way], wild pool)]."""
++    timeline = tl.Timeline(d)
++    placed = placed_trainers(d.tree)
++    bosses = {t.replace("*", "SQUIRTLE") for ts in tl.BOSS_TRAINERS.values() for t in ts}
++    seen, out, prev_maps = set(bosses), [], set()
++    for stop in timeline.stops:
++        fights = [t.replace("*", "SQUIRTLE") for t in stop.trainers]
++        top = max(p["lvl"] for t in fights for p in d.trainers[t]["party"])
++        new = sorted(stop.maps - prev_maps)
++        dirs = [timeline.map_dirs[m][0] for m in new]
++        if stop.boss in tl.GYM_MAPS:
++            dirs.append(tl.GYM_MAPS[stop.boss])
++        prev_maps = set(stop.maps)
++        way = []
++        for mdir in dirs:
++            for tid in placed.get(mdir, []):
++                tid = one_variant(tid)
++                if not tid or tid in seen or tid not in d.trainers:
++                    continue
++                party = d.trainers[tid]["party"]
++                if party and max(p["lvl"] for p in party) <= top + SLACK:
++                    seen.add(tid)
++                    way.append(party)
++        pool = []
++        for m in new:
++            for method, mons in d.encounters.get(m, {}).items():
++                if method == "land":
++                    pool += [(sp, (lo + hi) / 2, pct) for sp, lo, hi, pct in mons]
++        for i, tid in enumerate(fights):
++            out.append((label(tid, d) if stop.boss == "LEAGUE" or i < len(fights) - 1 else NAMES[stop.boss],
++                        d.trainers[tid]["party"], way if i == 0 else [], pool if i == 0 else []))
++    return out
++
++
++def run(plan, d, curve, mode, grind=False):
++    team = [Mon(curve) for _ in range(6 if mode == "even" else 1)]
++    rows, pool = [], []
++
++    def base(sp):
++        return d.species.get(sp, {}).get("exp", 50)
++
++    def beat(party):
++        for p in party:
++            m = min(team, key=lambda x: (x.level, x.exp))
++            m.gain(exp_gain(base(p["species"]), p["lvl"], m.level))
++
++    def wild(m):
++        total = sum(pct for _, _, pct in pool)
++        return sum(pct * exp_gain(base(s), int(lv), m.level, trainer=False) for s, lv, pct in pool) // total
++
++    for name, boss, way, new_pool in plan:
++        pool = new_pool or pool
++        for party in way:
++            beat(party)
++        kos = 0
++        target = round(sum(p["lvl"] for p in boss) / len(boss))
++        while grind and pool and min(m.level for m in team) < target and kos < 5000:
++            m = min(team, key=lambda x: (x.level, x.exp))
++            m.gain(max(1, wild(m)))
++            kos += 1
++        rows.append((min(m.level for m in team), max(m.level for m in team), len(way), kos))
++        beat(boss)
++    return rows
++
++
++def span(r):
++    return "%d" % r[0] if r[0] == r[1] else "%d-%d" % (r[0], r[1])
++
++
++def main():
++    ap = argparse.ArgumentParser()
++    ap.add_argument("--tree", default=os.path.dirname(os.path.dirname(os.path.dirname(HERE))))
++    a = ap.parse_args()
++    d = Data(a.tree)
++    plan = stretches(d)
++    even = {g: run(plan, d, GROWTH[g], "even") for g in GROWTH}
++    carry = {g: run(plan, d, GROWTH[g], "carry") for g in GROWTH}
++    grinds = {g: run(plan, d, GROWTH[g], "even", grind=True) for g in GROWTH}
++    print("| Boss | Their levels | Trainers on the way | Even team, medium fast | Even team, medium slow "
++          "| One carry, medium fast | One carry, medium slow | Wild KOs to reach their average, medium fast "
++          "| The same, medium slow |")
++    print("|---|---|--:|---|---|--:|--:|--:|--:|")
++    for i, (name, boss, way, pool) in enumerate(plan):
++        lv = [p["lvl"] for p in boss]
++        cells = [span(even[g][i]) for g in GROWTH] + ["%d" % carry[g][i][1] for g in GROWTH] + \
++                ["%d" % grinds[g][i][3] for g in GROWTH]
++        print("| %s | %d-%d (avg %.0f) | %d | %s |" % (name, min(lv), max(lv), sum(lv) / len(lv), len(way),
++                                                    " | ".join(cells)))
++    for g in GROWTH:
++        print("\nwild KOs in all, %s: %d" % (g, sum(r[3] for r in grinds[g])))
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/tools/hack/exp_budget.py b/tools/hack/exp_budget.py
+index 090dd1beb..6c35936b4 100644
+--- a/tools/hack/exp_budget.py
++++ b/tools/hack/exp_budget.py
+@@ -97,7 +97,7 @@ def gain(b, L, Lp, n):
+     """
+     base = b * L // 5
+     base = base * (1 + (n - 1) / 2) / n if PARTY_SHARE else base // n
+-    return int(base * ((2 * L + 10) / (L + Lp + 10)) ** 2.5 + 1) * 3 // 2
++    return int(base * ((2 * L + 10) / (L + Lp + 10)) ** 2.5 + 1) * 2 * 3 // 2  # double Exp. (R32)
+ 
+ def level_of(e, rate):
+     l = 1
+diff --git a/tools/hack/playtest/playtest.py b/tools/hack/playtest/playtest.py
+index 2a5570a0b..4e51053dc 100644
+--- a/tools/hack/playtest/playtest.py
++++ b/tools/hack/playtest/playtest.py
+@@ -8,6 +8,7 @@ presses, then reads the save block to confirm the milestone happened:
+   boot        new game -> challenge menu in your room -> START ADVENTURE
+   wild_exp    a wild battle gives Exp. and stops at the level cap (16)
+   trainer     a Viridian Forest trainer battle is won and recorded
++  exp_trainer, exp_brock  trainer Exp. matches the level-curve model
+   nuzlocke    Nuzlocke: the first catch in an area works, the second is refused
+   gym_double  a gym double battle (Psychic Johan) is won
+   tower_*     Trainer Tower 1F in the Single, Double and Knockout challenges:
+@@ -85,6 +86,10 @@ def gentleman(script):
+     return [GENTLEMAN[0], GENTLEMAN[1], script + "\n\tend\n\nViridianCity_PokemonCenter_1F_EventScript_Youngster"]
+ 
+ 
++# A battle the gentleman starts only once, however often the test presses A afterwards.
++ONCE = "\tgoto_if_set FLAG_HIDE_SAFFRON_ROCKETS, ViridianCity_PokemonCenter_1F_EventScript_Youngster\n\tsetflag FLAG_HIDE_SAFFRON_ROCKETS\n"
++
++
+ def mash(n, wait=120):
+     return "".join(f"press A 6\nwait {wait}\n" for _ in range(n))
+ 
+@@ -108,6 +113,19 @@ CHECKS = {
+                   "patch": [gentleman("\ttrainerbattle_no_intro TRAINER_BUG_CATCHER_RICK, ViridianCity_PokemonCenter_1F_Text_FeelFreeToUsePC")]},
+         body=TALK_LEFT + mash(40, 90),
+         expect=[("flag", "TRAINER_FLAGS_START + TRAINER_BUG_CATCHER_RICK", 1)]),
++    "exp_trainer": dict(
++        # Exp. from a trainer matches tools/hack/balance/level_curve.py: Bug Catcher Rick's Lv. 7
++        # Weedle and Caterpie give a Lv. 30 Mewtwo (slow, 33,750 Exp.) 84 between them (double Exp.).
++        scenario={"party": [["MEWTWO", 30, ["CONFUSION"]]], "warp": VIRIDIAN,
++                  "patch": [gentleman(ONCE + "\ttrainerbattle_no_intro TRAINER_BUG_CATCHER_RICK, ViridianCity_PokemonCenter_1F_Text_FeelFreeToUsePC")]},
++        body=TALK_LEFT + mash(40, 90),
++        expect=[("exp", 0, 33834)]),
++    "exp_brock": dict(
++        # ... and Brock's Geodude 13, Rhyhorn 13 and Onix 16 give it 1,164 (level_curve.py).
++        scenario={"party": [["MEWTWO", 30, ["PSYCHIC"]]], "warp": VIRIDIAN,
++                  "patch": [gentleman(ONCE + "\ttrainerbattle_no_intro TRAINER_LEADER_BROCK, ViridianCity_PokemonCenter_1F_Text_FeelFreeToUsePC")]},
++        body=TALK_LEFT + mash(50, 90),
++        expect=[("exp", 0, 34914)]),
+     "nuzlocke": dict(
+         scenario={"party": [["MEWTWO", 50, ["CONFUSION"]]], "items": [["MASTER_BALL", 3]],
+                   "set": ["FLAG_HACK_NUZLOCKE", "FLAG_SYS_POKEDEX_GET"], "warp": VIRIDIAN,
+@@ -462,6 +480,20 @@ def run(rom, body, outdir, name):
+     return keyed
+ 
+ 
++SUB_ORDER = ["GAEM", "GAME", "GEAM", "GEMA", "GMAE", "GMEA", "AGEM", "AGME", "AEGM", "AEMG", "AMGE", "AMEG",
++             "EGAM", "EGMA", "EAGM", "EAMG", "EMGA", "EMAG", "MGAE", "MGEA", "MAGE", "MAEG", "MEGA", "MEAG"]
++
++
++def party_exp(party, slot):
++    """A party Pokemon's Exp. (in the encrypted growth substructure)."""
++    mon = party[100 * slot:100 * slot + 100]
++    pid = int.from_bytes(mon[0:4], "little")
++    key = pid ^ int.from_bytes(mon[4:8], "little")
++    g = SUB_ORDER[pid % 24].index("G")
++    word = int.from_bytes(mon[32 + 12 * g + 4:32 + 12 * g + 8], "little")
++    return word ^ key
++
++
+ def check(name, spec, workdir, outdir):
+     rom = build(name, spec["scenario"], workdir)
+     r = run(rom, spec["body"], outdir, name)
+@@ -517,6 +549,8 @@ def check(name, spec, workdir, outdir):
+             ids = {ITEMS[w] for w in what}
+             got = int(any(r["bag"][i] | (r["bag"][i + 1] << 8) in ids for i in range(0, len(r["bag"]), 4)))
+             what = "/".join(w[5:] for w in what)
++        elif kind == "exp":
++            got = party_exp(r["party"], what)
+         elif kind == "foe":
+             b = r["battle"] or bytes(4 * 0x58)
+             got = (b[0x58] | (b[0x59] << 8), b[0x58 + 0x2A])
+-- 
+2.43.0
+
