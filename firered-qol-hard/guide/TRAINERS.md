@@ -12,26 +12,26 @@ Regular trainers use their normal level-up moves unless moves are listed.
 
 | Pokémon | Lv | Item | Moves |
 |---|---|---|---|
-| Geodude | 13 | — | Rock Throw, Defense Curl, Tackle, Mud Sport |
-| Rhyhorn | 13 | — | Horn Attack, Tail Whip, Rock Tomb, Stomp |
-| Onix | 16 | Oran Berry | Rock Tomb, Bind, Screech, Tackle |
+| Geodude | 13 | Oran Berry | Rock Tomb, Bulldoze, Defense Curl, Tackle |
+| Rhyhorn | 13 | Hard Stone | Rock Tomb, Bulldoze, Tail Whip, Tackle |
+| Onix | 16 | Oran Berry | Rock Tomb, Dragon Breath, Curse, Tackle |
 
 ### Misty
 
 | Pokémon | Lv | Item | Moves |
 |---|---|---|---|
-| Psyduck | 19 | — | Water Pulse, Confusion, Disable, Aerial Ace |
-| Goldeen | 19 | — | Horn Attack, Water Pulse, Supersonic, Agility |
-| Staryu | 20 | — | Water Pulse, Psybeam, Recover, Thunder Wave |
-| Starmie | 23 | Sitrus Berry | Water Pulse, Psybeam, Recover, Rapid Spin |
+| Psyduck | 19 | Oran Berry | Water Pulse, Confusion, Disable, Aerial Ace |
+| Goldeen | 20 | Mystic Water | Horn Attack, Water Pulse, Supersonic, Agility |
+| Staryu | 20 | Oran Berry | Water Pulse, Swift, Thunder Wave, Rapid Spin |
+| Starmie | 23 | Sitrus Berry | Water Pulse, Power Gem, Swift, Thunder Wave |
 
 ### Lt. Surge
 
 | Pokémon | Lv | Item | Moves |
 |---|---|---|---|
-| Voltorb | 24 | — | Shock Wave, Sonic Boom, Light Screen, Self-Destruct |
-| Magnemite | 24 | — | Shock Wave, Flash Cannon, Thunder Wave, Sonic Boom |
-| Pikachu | 25 | — | Shock Wave, Quick Attack, Trailblaze, Nuzzle |
+| Voltorb | 24 | Oran Berry | Shock Wave, Swift, Light Screen, Screech |
+| Magnemite | 24 | Magnet | Shock Wave, Flash Cannon, Thunder Wave, Reflect |
+| Pikachu | 25 | Magnet | Shock Wave, Quick Attack, Trailblaze, Nuzzle |
 | Raichu | 28 | Sitrus Berry | Discharge, Trailblaze, Brick Break, Thunder Wave |
 
 ### Erika
@@ -380,9 +380,9 @@ Includes the rival's earlier battles; which team you face depends on your starte
 | Trainer | Pokémon |
 |---|---|
 | Team Rocket Grunt | Machop Lv20, Drowzee Lv20 |
-| Rival (your rival) | Pidgeotto Lv20, Abra Lv18, Rattata Lv17, Squirtle Lv21 — items: Squirtle @ Oran Berry |
-| Rival (your rival) | Pidgeotto Lv20, Abra Lv18, Rattata Lv17, Bulbasaur Lv21 — items: Bulbasaur @ Oran Berry |
-| Rival (your rival) | Pidgeotto Lv20, Abra Lv18, Rattata Lv17, Charmander Lv21 — items: Charmander @ Oran Berry |
+| Rival (your rival) | Pidgeotto Lv20, Abra Lv18, Rattata Lv17, Squirtle Lv21 — items: Pidgeotto @ Sharp Beak, Abra @ Oran Berry, Rattata @ Oran Berry, Squirtle @ Oran Berry |
+| Rival (your rival) | Pidgeotto Lv20, Abra Lv18, Rattata Lv17, Bulbasaur Lv21 — items: Pidgeotto @ Sharp Beak, Abra @ Oran Berry, Rattata @ Oran Berry, Bulbasaur @ Oran Berry |
+| Rival (your rival) | Pidgeotto Lv20, Abra Lv18, Rattata Lv17, Charmander Lv21 — items: Pidgeotto @ Sharp Beak, Abra @ Oran Berry, Rattata @ Oran Berry, Charmander @ Oran Berry |
 
 ### Cerulean City Gym
 
@@ -698,9 +698,9 @@ Includes the rival's earlier battles; which team you face depends on your starte
 
 | Trainer | Pokémon |
 |---|---|
-| Rival (your rival) | Pidgey Lv10, Squirtle Lv10 |
-| Rival (your rival) | Pidgey Lv10, Bulbasaur Lv10 |
-| Rival (your rival) | Pidgey Lv10, Charmander Lv10 |
+| Rival (your rival) | Pidgey Lv10, Squirtle Lv10 — items: Pidgey @ Oran Berry, Squirtle @ Oran Berry |
+| Rival (your rival) | Pidgey Lv10, Bulbasaur Lv10 — items: Pidgey @ Oran Berry, Bulbasaur @ Oran Berry |
+| Rival (your rival) | Pidgey Lv10, Charmander Lv10 — items: Pidgey @ Oran Berry, Charmander @ Oran Berry |
 | Rival (your rival) | Pidgeot Lv50, Rhydon Lv48, Arcanine Lv48, Exeggutor Lv48, Alakazam Lv50, Blastoise Lv57 — items: Blastoise @ Sitrus Berry |
 | Rival (your rival) | Pidgeot Lv50, Rhydon Lv48, Gyarados Lv48, Arcanine Lv48, Alakazam Lv50, Venusaur Lv57 — items: Venusaur @ Sitrus Berry |
 | Rival (your rival) | Pidgeot Lv50, Rhydon Lv48, Exeggutor Lv48, Gyarados Lv48, Alakazam Lv50, Charizard Lv57 — items: Charizard @ Sitrus Berry |
@@ -1003,9 +1003,9 @@ Includes the rival's earlier battles; which team you face depends on your starte
 
 | Trainer | Pokémon |
 |---|---|
-| Rival (your rival) | Pidgeotto Lv22, Raticate Lv18, Kadabra Lv21, Wartortle Lv23 — items: Wartortle @ Sitrus Berry |
-| Rival (your rival) | Pidgeotto Lv22, Raticate Lv18, Kadabra Lv21, Ivysaur Lv23 — items: Ivysaur @ Sitrus Berry |
-| Rival (your rival) | Pidgeotto Lv22, Raticate Lv18, Kadabra Lv21, Charmeleon Lv23 — items: Charmeleon @ Sitrus Berry |
+| Rival (your rival) | Pidgeotto Lv22, Raticate Lv18, Kadabra Lv21, Wartortle Lv23 — items: Pidgeotto @ Sharp Beak, Raticate @ Oran Berry, Kadabra @ Oran Berry, Wartortle @ Sitrus Berry |
+| Rival (your rival) | Pidgeotto Lv22, Raticate Lv18, Kadabra Lv21, Ivysaur Lv23 — items: Pidgeotto @ Sharp Beak, Raticate @ Oran Berry, Kadabra @ Oran Berry, Ivysaur @ Sitrus Berry |
+| Rival (your rival) | Pidgeotto Lv22, Raticate Lv18, Kadabra Lv21, Charmeleon Lv23 — items: Pidgeotto @ Sharp Beak, Raticate @ Oran Berry, Kadabra @ Oran Berry, Charmeleon @ Sitrus Berry |
 
 ### S.S. Anne 2F Room 2
 
