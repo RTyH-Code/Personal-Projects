@@ -4,7 +4,7 @@
 
 A quality-of-life, modernization and difficulty hack built on the pret/pokefirered decompilation.
 
-## What's new (releases 10–34)
+## What's new (releases 10–35)
 Coming back after a while? Here's the short version. Every detail is in
 [CHANGELOG.md](CHANGELOG.md), and the full feature list follows below.
 
@@ -29,7 +29,8 @@ Coming back after a while? Here's the short version. Every detail is in
     item on every Pokémon, only moves it can learn at its level. Brock,
     Misty, Lt. Surge and the rival's first three battles (33); Erika, Koga,
     Sabrina, Giovanni and the mid-game rivals, with natures, EVs and chosen
-    abilities from Koga on (34).
+    abilities from Koga on (34); Blaine, Giovanni and the rival before the
+    League, six Pokémon each (35).
   - Purposeful movesets for every rival, Giovanni, the Gym Leaders (Brock
     aside) and the Elite Four, each with an answer to its team's counter
     (30).
@@ -590,6 +591,15 @@ How the cap works with each way of gaining levels:
       Exeggcute's Extrasensory, Victreebel's Leaf Blade, Golbat's Confuse
       Ray, Rhyhorn's Megahorn, the rival's Pidgeotto's Wing Attack and
       Kadabra's Recover. The rival's Kadabra is Lv. 25 (was 23).
+  - **Release 35:** Blaine, Giovanni's gym and the rival on Route 22 before
+    the League, all six Pokémon, all tuned.
+    - Blaine is all Kanto: Ninetales, Rapidash, Flareon, Magmar, Charizard and
+      Arcanine (Lv. 51). Houndoom left.
+    - Giovanni: Sandslash, Dugtrio, Nidoqueen, Nidoking, Marowak (Lv. 48–50)
+      and Rhydon (Lv. 54). Rhydon's Megahorn, which it can't learn, became
+      Ice Fang.
+    - The rival keeps his Pokémon and moves (Rhydon's Megahorn became Drill
+      Run, Exeggutor's Hypnosis Synthesis), now with items, natures and EVs.
 - Every other trainer's levels are scaled by 1.15x.
 - Wild Pokémon from the Erika stretch on are also 1.15x higher, so training
   on them keeps pace with the trainers. This covers Routes 7–21, Rock Tunnel,
@@ -762,9 +772,9 @@ There are two patches, one per game revision; both produce the same hacked ROM.
 2. Apply the matching patch with Rom Patcher JS or Floating IPS.
 3. Play the patched ROM in any GBA emulator, such as mGBA.
 
-Patched ROM SHA-1: `cb7b2e1f754acd44d4457275b4fafec3975f1a01`
+Patched ROM SHA-1: `47487ceed8c1d8ad136735a419ea09814b69372c`
 
-Current release: **34**. See [CHANGELOG.md](CHANGELOG.md) for what changed in each release.
+Current release: **35**. See [CHANGELOG.md](CHANGELOG.md) for what changed in each release.
 Saves made on release 7 or later carry over to this release. Older saves need a new game.
 
 ## Building from source

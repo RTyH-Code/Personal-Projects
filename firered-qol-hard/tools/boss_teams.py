@@ -187,6 +187,64 @@ for st, order, ace in (
     team(f"RivalSilph{st}", *[(sp, lv) + SILPH[sp] for sp, lv in order], ace)
 
 
+
+# ---------------------------------------------------------------- batch 3 (R35): Blaine, Giovanni, the rival before the League
+team("LeaderBlaine",
+     ("NINETALES", 46, "SITRUS_BERRY", ["FLAMETHROWER", "EXTRASENSORY", "WILL_O_WISP", "HEX"],
+      tuned("TIMID", ev(spa=252, spe=252, hp=4))),
+     ("RAPIDASH", 46, "CHARCOAL", ["FLARE_BLITZ", "WILD_CHARGE", "DRILL_RUN", "AGILITY"],
+      tuned("JOLLY", ev(atk=252, spe=252, hp=4), "FLASH_FIRE")),
+     ("FLAREON", 46, "LEFTOVERS", ["FLARE_BLITZ", "QUICK_ATTACK", "BITE", "IRON_TAIL"],
+      tuned("ADAMANT", ev(hp=252, atk=252, defn=4))),
+     ("MAGMAR", 47, "SITRUS_BERRY", ["FLAMETHROWER", "THUNDER_PUNCH", "FOCUS_BLAST", "CONFUSE_RAY"],
+      tuned("MODEST", ev(spa=252, spe=252, hp=4))),
+     ("CHARIZARD", 47, "SITRUS_BERRY", ["FLAMETHROWER", "AIR_SLASH", "DRAGON_PULSE", "ROOST"],
+      tuned("TIMID", ev(spa=252, spe=252, hp=4))),
+     ("ARCANINE", 51, "CHARCOAL", ["FLARE_BLITZ", "EXTREME_SPEED", "CRUNCH", "WILD_CHARGE"],
+      tuned("ADAMANT", ev(atk=252, spe=252, hp=4), "INTIMIDATE")))
+
+team("LeaderGiovanni",
+     ("SANDSLASH", 48, "SOFT_SAND", ["EARTHQUAKE", "X_SCISSOR", "ROCK_SLIDE", "SWORDS_DANCE"],
+      tuned("JOLLY", ev(atk=252, spe=252, hp=4))),
+     ("DUGTRIO", 48, "SITRUS_BERRY", ["EARTHQUAKE", "SUCKER_PUNCH", "STONE_EDGE", "AERIAL_ACE"],
+      tuned("JOLLY", ev(atk=252, spe=252, hp=4))),
+     ("NIDOQUEEN", 49, "LEFTOVERS", ["EARTH_POWER", "ICE_BEAM", "SLUDGE_BOMB", "STEALTH_ROCK"],
+      tuned("MODEST", ev(hp=252, spa=252, spd=4), "SHEER_FORCE")),
+     ("NIDOKING", 50, "SITRUS_BERRY", ["EARTH_POWER", "SLUDGE_BOMB", "ICE_BEAM", "THUNDERBOLT"],
+      tuned("MODEST", ev(spa=252, spe=252, hp=4), "SHEER_FORCE")),
+     ("MAROWAK", 50, "HARD_STONE", ["BONEMERANG", "ROCK_SLIDE", "AERIAL_ACE", "SWORDS_DANCE"],
+      tuned("ADAMANT", ev(hp=252, atk=252, defn=4))),
+     ("RHYDON", 54, "SOFT_SAND", ["EARTHQUAKE", "STONE_EDGE", "ICE_FANG", "THUNDER_FANG"],
+      tuned("ADAMANT", ev(hp=252, atk=252, defn=4), "LIGHTNING_ROD")))
+
+
+def tune_from_party(label, ace_item="SITRUS_BERRY", fix=None):
+    """Keep a party's Pokemon, levels and moves (with fixes), and give each an item, a nature and EVs by its
+    moves: physical or special, fast or bulky by its base Speed."""
+    d = Data(R)
+    body = re.search(r"sParty_%s\[\] = \{(.*?)\n\};" % label, d.read("src/data/trainer_parties.h"), re.S).group(1)
+    mons = []
+    for m in re.findall(r"\{(.*?)\n    \}", body, re.S):
+        sp = re.search(r"SPECIES_(\w+)", m).group(1)
+        lv = int(re.search(r"lvl = (\d+)", m).group(1))
+        moves = [(fix or {}).get(x, x) for x in re.findall(r"MOVE_(\w+)", m) if x != "NONE"]
+        info = d.species["SPECIES_" + sp]
+        phys = sum(d.moves["MOVE_" + x]["split"] == "PHYSICAL" for x in moves if "MOVE_" + x in d.moves)
+        spec = sum(d.moves["MOVE_" + x]["split"] == "SPECIAL" for x in moves if "MOVE_" + x in d.moves)
+        fast = info["stats"]["spe"] >= 80
+        a, nat = ("atk", ("JOLLY" if fast else "ADAMANT")) if phys >= spec else ("spa", ("TIMID" if fast else "MODEST"))
+        evs = ev(**{a: 252, "spe": 252, "hp": 4}) if fast else ev(**{"hp": 252, a: 252, "defn": 4})
+        mons.append((sp, lv, ace_item, moves, tuned(nat, evs)))
+    held = {"BLASTOISE": "MYSTIC_WATER", "VENUSAUR": "MIRACLE_SEED", "CHARIZARD": "CHARCOAL"}
+    mons = [(sp, lv, held.get(sp, {0: "SHARP_BEAK", 1: "LEFTOVERS", 2: "SCOPE_LENS", 3: "TWISTED_SPOON"}.get(i, "SITRUS_BERRY")),
+             mv, ex) for i, (sp, lv, _, mv, ex) in enumerate(mons)]
+    team(label, *mons)
+
+
+for _st in ("Squirtle", "Bulbasaur", "Charmander"):
+    tune_from_party(f"RivalRoute22Late{_st}", fix={"MEGAHORN": "DRILL_RUN", "HYPNOSIS": "SYNTHESIS"})
+
+
 def pool(d, sp, level):
     """Every move SPECIES_X can know at this level, and how."""
     out = {}
