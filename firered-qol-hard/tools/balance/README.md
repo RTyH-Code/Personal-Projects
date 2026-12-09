@@ -270,3 +270,9 @@ What it says:
 - **The players who don't use the tuner** lose most runs at Sabrina (casual 48 of
   71). That's the baseline working as intended: the tuned player is the target, and
   the curve player shows what a no-grind team at its natural level meets.
+
+## R35: Blaine, Giovanni and the rival before the League
+
+Champion in 100 runs: tuned 90, curve 23, casual 11 (R34: 90, 20, 12). No new wall: tuned,
+Blaine takes 33% of the team's HP (0.39 deaths), Giovanni 8%, the Route 22 rival 14%.
+Sabrina (51%) is still the peak until the League is rebuilt.

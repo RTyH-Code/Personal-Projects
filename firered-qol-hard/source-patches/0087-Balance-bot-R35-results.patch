@@ -1,0 +1,28 @@
+From 552ca59b0602160d66458824231883fba3ccd29e Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 9 Dec 2026 15:02:33 +0000
+Subject: [PATCH 87/87] Balance bot: R35 results
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01JQmLEZftLdDmGYX3wiQ71G
+---
+ tools/hack/balance/README.md | 6 ++++++
+ 1 file changed, 6 insertions(+)
+
+diff --git a/tools/hack/balance/README.md b/tools/hack/balance/README.md
+index 415316f36..8fdb9b1d8 100644
+--- a/tools/hack/balance/README.md
++++ b/tools/hack/balance/README.md
+@@ -270,3 +270,9 @@ What it says:
+ - **The players who don't use the tuner** lose most runs at Sabrina (casual 48 of
+   71). That's the baseline working as intended: the tuned player is the target, and
+   the curve player shows what a no-grind team at its natural level meets.
++
++## R35: Blaine, Giovanni and the rival before the League
++
++Champion in 100 runs: tuned 90, curve 23, casual 11 (R34: 90, 20, 12). No new wall: tuned,
++Blaine takes 33% of the team's HP (0.39 deaths), Giovanni 8%, the Route 22 rival 14%.
++Sabrina (51%) is still the peak until the League is rebuilt.
+-- 
+2.43.0
+
