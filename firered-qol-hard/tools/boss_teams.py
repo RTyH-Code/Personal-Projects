@@ -245,6 +245,91 @@ for _st in ("Squirtle", "Bulbasaur", "Charmander"):
     tune_from_party(f"RivalRoute22Late{_st}", fix={"MEGAHORN": "DRILL_RUN", "HYPNOSIS": "SYNTHESIS"})
 
 
+
+# ---------------------------------------------------------------- batch 4 (R36): the Elite Four and the Champion (round 1)
+# Six each, tuned; only the ace sets up. Aces 60, 61, 62, 63 and 64 (the League's level cap).
+team("EliteFourLorelei",
+     ("DEWGONG", 57, "LEFTOVERS", ["ICE_BEAM", "SURF", "TOXIC", "PROTECT"],
+      tuned("CALM", ev(hp=252, spd=252, defn=4))),
+     ("CLOYSTER", 57, "NEVER_MELT_ICE", ["ICICLE_SPEAR", "LIQUIDATION", "ICE_SHARD", "SPIKES"],
+      tuned("ADAMANT", ev(hp=252, atk=252, defn=4))),
+     ("SLOWBRO", 57, "LEFTOVERS", ["SCALD", "PSYCHIC", "SLACK_OFF", "ICE_BEAM"],
+      tuned("BOLD", ev(hp=252, defn=252, spd=4), "REGENERATOR")),
+     ("STARMIE", 58, "SITRUS_BERRY", ["SURF", "PSYCHIC", "ICE_BEAM", "THUNDERBOLT"],
+      tuned("TIMID", ev(spa=252, spe=252, hp=4))),
+     ("JYNX", 58, "NEVER_MELT_ICE", ["ICE_BEAM", "PSYSHOCK", "FOCUS_BLAST", "FAKE_OUT"],
+      tuned("TIMID", ev(spa=252, spe=252, hp=4))),
+     ("LAPRAS", 60, "SITRUS_BERRY", ["ICE_BEAM", "SURF", "THUNDERBOLT", "PSYCHIC"],
+      tuned("MODEST", ev(hp=252, spa=252, spd=4))))
+
+team("EliteFourBruno",
+     ("GOLEM", 57, "HARD_STONE", ["EARTHQUAKE", "STONE_EDGE", "STEALTH_ROCK", "SUCKER_PUNCH"],
+      tuned("ADAMANT", ev(hp=252, atk=252, defn=4))),
+     ("KABUTOPS", 57, "HARD_STONE", ["STONE_EDGE", "WATERFALL", "X_SCISSOR", "AQUA_JET"],
+      tuned("JOLLY", ev(atk=252, spe=252, hp=4))),
+     ("HITMONCHAN", 58, "SITRUS_BERRY", ["DRAIN_PUNCH", "MACH_PUNCH", "ICE_PUNCH", "THUNDER_PUNCH"],
+      tuned("ADAMANT", ev(hp=252, atk=252, defn=4))),
+     ("HITMONLEE", 58, "BLACK_BELT", ["HI_JUMP_KICK", "ROCK_SLIDE", "BLAZE_KICK", "SUCKER_PUNCH"],
+      tuned("JOLLY", ev(atk=252, spe=252, hp=4))),
+     ("POLIWRATH", 59, "LEFTOVERS", ["WATERFALL", "DRAIN_PUNCH", "POISON_JAB", "EARTHQUAKE"],
+      tuned("ADAMANT", ev(hp=252, atk=252, defn=4))),
+     ("MACHAMP", 61, "SITRUS_BERRY", ["CLOSE_COMBAT", "BULK_UP", "KNOCK_OFF", "STONE_EDGE"],
+      tuned("ADAMANT", ev(hp=252, atk=252, defn=4))))
+
+team("EliteFourAgatha",
+     ("CROBAT", 57, "SITRUS_BERRY", ["BRAVE_BIRD", "POISON_FANG", "TAUNT", "ROOST"],
+      tuned("JOLLY", ev(atk=252, spe=252, hp=4))),
+     ("ARBOK", 58, "POISON_BARB", ["GUNK_SHOT", "EARTHQUAKE", "SUCKER_PUNCH", "GLARE"],
+      tuned("ADAMANT", ev(atk=252, spe=252, hp=4))),
+     ("MISMAGIUS", 58, "SPELL_TAG", ["SHADOW_BALL", "DAZZLING_GLEAM", "THUNDERBOLT", "THUNDER_WAVE"],
+      tuned("TIMID", ev(spa=252, spe=252, hp=4))),
+     ("MUK", 59, "LEFTOVERS", ["GUNK_SHOT", "SHADOW_PUNCH", "DRAIN_PUNCH", "TAUNT"],
+      tuned("ADAMANT", ev(hp=252, atk=252, defn=4), "POISON_TOUCH")),
+     ("GENGAR", 58, "SITRUS_BERRY", ["HEX", "WILL_O_WISP", "SLUDGE_BOMB", "THUNDERBOLT"],
+      tuned("TIMID", ev(spa=252, spe=252, hp=4))),
+     ("GENGAR", 62, "SPELL_TAG", ["SHADOW_BALL", "SLUDGE_BOMB", "FOCUS_BLAST", "NASTY_PLOT"],
+      tuned("TIMID", ev(spa=252, spe=252, hp=4))))
+
+team("EliteFourLance",
+     ("GYARADOS", 59, "LEFTOVERS", ["WATERFALL", "CRUNCH", "ICE_FANG", "EARTHQUAKE"],
+      tuned("ADAMANT", ev(hp=252, atk=252, defn=4), "INTIMIDATE")),
+     ("DRAGONAIR", 59, "SITRUS_BERRY", ["DRAGON_PULSE", "ICE_BEAM", "THUNDER_WAVE", "SURF"],
+      tuned("MODEST", ev(hp=252, spa=252, spd=4))),
+     ("AERODACTYL", 60, "HARD_STONE", ["STONE_EDGE", "AERIAL_ACE", "EARTHQUAKE", "ICE_FANG"],
+      tuned("JOLLY", ev(atk=252, spe=252, hp=4))),
+     ("KINGDRA", 60, "MYSTIC_WATER", ["SURF", "DRAGON_PULSE", "ICE_BEAM", "FLASH_CANNON"],
+      tuned("MODEST", ev(spa=252, spe=252, hp=4))),
+     ("DRAGONITE", 60, "SITRUS_BERRY", ["DRAGON_PULSE", "FLAMETHROWER", "THUNDERBOLT", "ROOST"],
+      tuned("MODEST", ev(hp=252, spa=252, spd=4))),
+     ("DRAGONITE", 63, "LEFTOVERS", ["DRAGON_DANCE", "OUTRAGE", "EXTREME_SPEED", "EARTHQUAKE"],
+      tuned("ADAMANT", ev(atk=252, spe=252, hp=4))))
+
+# The Champion: his Route 22 team, all tuned, and his starter at the cap. Only the starter may set up.
+CHAMP = {"PIDGEOT": ("SHARP_BEAK", ["HURRICANE", "STEEL_WING", "ROOST", "QUICK_ATTACK"],
+                     tuned("TIMID", ev(spa=252, spe=252, hp=4))),
+         "ALAKAZAM": ("TWISTED_SPOON", ["PSYCHIC", "DAZZLING_GLEAM", "FOCUS_BLAST", "RECOVER"],
+                      tuned("TIMID", ev(spa=252, spe=252, hp=4), "MAGIC_GUARD")),
+         "RHYDON": ("SOFT_SAND", ["EARTHQUAKE", "STONE_EDGE", "MEGAHORN", "STEALTH_ROCK"],
+                    tuned("ADAMANT", ev(hp=252, atk=252, defn=4), "LIGHTNING_ROD")),
+         "ARCANINE": ("CHARCOAL", ["FLARE_BLITZ", "EXTREME_SPEED", "CRUNCH", "WILD_CHARGE"],
+                      tuned("ADAMANT", ev(atk=252, spe=252, hp=4), "INTIMIDATE")),
+         "GYARADOS": ("LEFTOVERS", ["WATERFALL", "CRUNCH", "ICE_FANG", "EARTHQUAKE"],
+                      tuned("ADAMANT", ev(hp=252, atk=252, defn=4), "INTIMIDATE")),
+         "EXEGGUTOR": ("MIRACLE_SEED", ["ENERGY_BALL", "PSYCHIC", "LEECH_SEED", "SYNTHESIS"],
+                       tuned("MODEST", ev(hp=252, spa=252, spd=4)))}
+for st, order, ace in (
+        ("Squirtle", (("PIDGEOT", 60), ("ALAKAZAM", 58), ("RHYDON", 60), ("ARCANINE", 60), ("EXEGGUTOR", 62)),
+         ("BLASTOISE", 64, "SITRUS_BERRY", ["HYDRO_PUMP", "ICE_BEAM", "FLASH_CANNON", "RAPID_SPIN"],
+          tuned("MODEST", ev(hp=252, spa=252, spd=4)))),
+        ("Bulbasaur", (("PIDGEOT", 60), ("ALAKAZAM", 58), ("RHYDON", 60), ("GYARADOS", 60), ("ARCANINE", 62)),
+         ("VENUSAUR", 64, "SITRUS_BERRY", ["GIGA_DRAIN", "SLUDGE_BOMB", "SLEEP_POWDER", "EARTH_POWER"],
+          tuned("MODEST", ev(hp=252, spa=252, spd=4)))),
+        ("Charmander", (("PIDGEOT", 60), ("ALAKAZAM", 58), ("RHYDON", 60), ("EXEGGUTOR", 60), ("GYARADOS", 62)),
+         ("CHARIZARD", 64, "SITRUS_BERRY", ["FLAMETHROWER", "AIR_SLASH", "DRAGON_PULSE", "FOCUS_BLAST"],
+          tuned("TIMID", ev(spa=252, spe=252, hp=4))))):
+    team(f"ChampionFirst{st}", *[(sp, lv) + CHAMP[sp] for sp, lv in order], ace)
+
+
 def pool(d, sp, level):
     """Every move SPECIES_X can know at this level, and how."""
     out = {}
