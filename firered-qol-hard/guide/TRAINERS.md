@@ -300,76 +300,80 @@ In story order. The rival's team depends on the starter you chose.
 
 ### Lorelei, round 1
 
-| Pokémon | Lv | Item | Moves |
-|---|---|---|---|
-| Dewgong | 58 | — | Ice Beam, Surf, Toxic, Protect |
-| Cloyster | 57 | — | Shell Smash, Icicle Spear, Liquidation, Ice Shard |
-| Slowbro | 58 | — | Scald, Psychic, Amnesia, Yawn |
-| Jynx | 60 | — | Ice Beam, Psyshock, Lovely Kiss, Nasty Plot |
-| Lapras | 60 | Sitrus Berry | Ice Beam, Surf, Thunderbolt, Confuse Ray |
+| Pokémon | Lv | Item | Nature | Ability | EVs | Moves |
+|---|---|---|---|---|---|---|
+| Dewgong | 57 | Leftovers | Calm | — | 252 HP / 4 Def / 252 SpD | Ice Beam, Surf, Toxic, Protect |
+| Cloyster | 57 | Never-Melt Ice | Adamant | — | 252 HP / 252 Atk / 4 Def | Icicle Spear, Liquidation, Ice Shard, Spikes |
+| Slowbro | 57 | Leftovers | Bold | Regenerator | 252 HP / 252 Def / 4 SpD | Scald, Psychic, Slack Off, Ice Beam |
+| Starmie | 58 | Sitrus Berry | Timid | — | 4 HP / 252 Spe / 252 SpA | Surf, Psychic, Ice Beam, Thunderbolt |
+| Jynx | 58 | Never-Melt Ice | Timid | — | 4 HP / 252 Spe / 252 SpA | Ice Beam, Psyshock, Focus Blast, Fake Out |
+| Lapras | 60 | Sitrus Berry | Modest | — | 252 HP / 252 SpA / 4 SpD | Ice Beam, Surf, Thunderbolt, Psychic |
 
 ### Bruno, round 1
 
-| Pokémon | Lv | Item | Moves |
-|---|---|---|---|
-| Steelix | 56 | — | Earthquake, Stone Edge, Thunder Fang, Stealth Rock |
-| Hitmonchan | 58 | — | Drain Punch, Mach Punch, Ice Punch, Thunder Punch |
-| Hitmonlee | 58 | — | Hi Jump Kick, Rock Slide, Blaze Kick, Sucker Punch |
-| Steelix | 59 | — | Rock Polish, Earthquake, Iron Tail, Crunch |
-| Machamp | 61 | Sitrus Berry | Close Combat, Bulk Up, Knock Off, Stone Edge |
+| Pokémon | Lv | Item | Nature | Ability | EVs | Moves |
+|---|---|---|---|---|---|---|
+| Golem | 57 | Hard Stone | Adamant | — | 252 HP / 252 Atk / 4 Def | Earthquake, Stone Edge, Stealth Rock, Sucker Punch |
+| Kabutops | 57 | Hard Stone | Jolly | — | 4 HP / 252 Atk / 252 Spe | Stone Edge, Waterfall, X-Scissor, Aqua Jet |
+| Hitmonchan | 58 | Sitrus Berry | Adamant | — | 252 HP / 252 Atk / 4 Def | Drain Punch, Mach Punch, Ice Punch, Thunder Punch |
+| Hitmonlee | 58 | Black Belt | Jolly | — | 4 HP / 252 Atk / 252 Spe | Hi Jump Kick, Rock Slide, Blaze Kick, Sucker Punch |
+| Poliwrath | 59 | Leftovers | Adamant | — | 252 HP / 252 Atk / 4 Def | Waterfall, Drain Punch, Poison Jab, Earthquake |
+| Machamp | 61 | Sitrus Berry | Adamant | — | 252 HP / 252 Atk / 4 Def | Close Combat, Bulk Up, Knock Off, Stone Edge |
 
 ### Agatha, round 1
 
-| Pokémon | Lv | Item | Moves |
-|---|---|---|---|
-| Gengar | 57 | — | Hex, Will-O-Wisp, Sludge Bomb, Thunderbolt |
-| Crobat | 57 | — | Brave Bird, Poison Fang, Bite, Confuse Ray |
-| Gengar | 56 | — | Hypnosis, Shadow Ball, Dark Pulse, Giga Drain |
-| Arbok | 59 | — | Gunk Shot, Earthquake, Sucker Punch, Glare |
-| Gengar | 62 | Sitrus Berry | Shadow Ball, Sludge Bomb, Thunderbolt, Nasty Plot |
+| Pokémon | Lv | Item | Nature | Ability | EVs | Moves |
+|---|---|---|---|---|---|---|
+| Crobat | 57 | Sitrus Berry | Jolly | — | 4 HP / 252 Atk / 252 Spe | Brave Bird, Poison Fang, Taunt, Roost |
+| Arbok | 58 | Poison Barb | Adamant | — | 4 HP / 252 Atk / 252 Spe | Gunk Shot, Earthquake, Sucker Punch, Glare |
+| Mismagius | 58 | Spell Tag | Timid | — | 4 HP / 252 Spe / 252 SpA | Shadow Ball, Dazzling Gleam, Thunderbolt, Thunder Wave |
+| Muk | 59 | Leftovers | Adamant | Poison Touch | 252 HP / 252 Atk / 4 Def | Gunk Shot, Shadow Punch, Drain Punch, Taunt |
+| Gengar | 58 | Sitrus Berry | Timid | — | 4 HP / 252 Spe / 252 SpA | Hex, Will-O-Wisp, Sludge Bomb, Thunderbolt |
+| Gengar | 62 | Spell Tag | Timid | — | 4 HP / 252 Spe / 252 SpA | Shadow Ball, Sludge Bomb, Focus Blast, Nasty Plot |
 
 ### Lance, round 1
 
-| Pokémon | Lv | Item | Moves |
-|---|---|---|---|
-| Gyarados | 58 | — | Waterfall, Crunch, Dragon Dance, Earthquake |
-| Dragonite | 56 | — | Outrage, Fire Punch, Earthquake, Thunder Wave |
-| Dragonite | 56 | — | Dragon Pulse, Flamethrower, Thunderbolt, Roost |
-| Aerodactyl | 61 | — | Stone Edge, Aerial Ace, Earthquake, Ice Fang |
-| Dragonite | 63 | Sitrus Berry | Dragon Dance, Outrage, Extreme Speed, Iron Tail |
+| Pokémon | Lv | Item | Nature | Ability | EVs | Moves |
+|---|---|---|---|---|---|---|
+| Gyarados | 59 | Leftovers | Adamant | Intimidate | 252 HP / 252 Atk / 4 Def | Waterfall, Crunch, Ice Fang, Earthquake |
+| Dragonair | 59 | Sitrus Berry | Modest | — | 252 HP / 252 SpA / 4 SpD | Dragon Pulse, Ice Beam, Thunder Wave, Surf |
+| Aerodactyl | 60 | Hard Stone | Jolly | — | 4 HP / 252 Atk / 252 Spe | Stone Edge, Aerial Ace, Earthquake, Ice Fang |
+| Kingdra | 60 | Mystic Water | Modest | — | 4 HP / 252 Spe / 252 SpA | Surf, Dragon Pulse, Ice Beam, Flash Cannon |
+| Dragonite | 60 | Sitrus Berry | Modest | — | 252 HP / 252 SpA / 4 SpD | Dragon Pulse, Flamethrower, Thunderbolt, Roost |
+| Dragonite | 63 | Leftovers | Adamant | — | 4 HP / 252 Atk / 252 Spe | Dragon Dance, Outrage, Extreme Speed, Earthquake |
 
 ### Champion, round 1 (you chose Bulbasaur)
 
-| Pokémon | Lv | Item | Moves |
-|---|---|---|---|
-| Pidgeot | 60 | — | Hurricane, Steel Wing, Roost, Quick Attack |
-| Alakazam | 58 | — | Psychic, Dazzling Gleam, Calm Mind, Recover |
-| Rhydon | 60 | — | Earthquake, Stone Edge, Megahorn, Stealth Rock |
-| Exeggutor | 60 | — | Energy Ball, Psychic, Sleep Powder, Leech Seed |
-| Gyarados | 62 | — | Waterfall, Crunch, Dragon Dance, Earthquake |
-| Charizard | 64 | Sitrus Berry | Flamethrower, Air Slash, Dragon Pulse, Focus Blast |
+| Pokémon | Lv | Item | Nature | Ability | EVs | Moves |
+|---|---|---|---|---|---|---|
+| Pidgeot | 60 | Sharp Beak | Timid | — | 4 HP / 252 Spe / 252 SpA | Hurricane, Steel Wing, Roost, Quick Attack |
+| Alakazam | 58 | Twisted Spoon | Timid | Magic Guard | 4 HP / 252 Spe / 252 SpA | Psychic, Dazzling Gleam, Focus Blast, Recover |
+| Rhydon | 60 | Soft Sand | Adamant | Lightning Rod | 252 HP / 252 Atk / 4 Def | Earthquake, Stone Edge, Megahorn, Stealth Rock |
+| Exeggutor | 60 | Miracle Seed | Modest | — | 252 HP / 252 SpA / 4 SpD | Energy Ball, Psychic, Leech Seed, Synthesis |
+| Gyarados | 62 | Leftovers | Adamant | Intimidate | 252 HP / 252 Atk / 4 Def | Waterfall, Crunch, Ice Fang, Earthquake |
+| Charizard | 64 | Sitrus Berry | Timid | — | 4 HP / 252 Spe / 252 SpA | Flamethrower, Air Slash, Dragon Pulse, Focus Blast |
 
 ### Champion, round 1 (you chose Charmander)
 
-| Pokémon | Lv | Item | Moves |
-|---|---|---|---|
-| Pidgeot | 60 | — | Hurricane, Steel Wing, Roost, Quick Attack |
-| Alakazam | 58 | — | Psychic, Dazzling Gleam, Calm Mind, Recover |
-| Rhydon | 60 | — | Earthquake, Stone Edge, Megahorn, Stealth Rock |
-| Arcanine | 60 | — | Flare Blitz, Extreme Speed, Crunch, Wild Charge |
-| Exeggutor | 62 | — | Energy Ball, Psychic, Sleep Powder, Leech Seed |
-| Blastoise | 64 | Sitrus Berry | Hydro Pump, Ice Beam, Flash Cannon, Rapid Spin |
+| Pokémon | Lv | Item | Nature | Ability | EVs | Moves |
+|---|---|---|---|---|---|---|
+| Pidgeot | 60 | Sharp Beak | Timid | — | 4 HP / 252 Spe / 252 SpA | Hurricane, Steel Wing, Roost, Quick Attack |
+| Alakazam | 58 | Twisted Spoon | Timid | Magic Guard | 4 HP / 252 Spe / 252 SpA | Psychic, Dazzling Gleam, Focus Blast, Recover |
+| Rhydon | 60 | Soft Sand | Adamant | Lightning Rod | 252 HP / 252 Atk / 4 Def | Earthquake, Stone Edge, Megahorn, Stealth Rock |
+| Arcanine | 60 | Charcoal | Adamant | Intimidate | 4 HP / 252 Atk / 252 Spe | Flare Blitz, Extreme Speed, Crunch, Wild Charge |
+| Exeggutor | 62 | Miracle Seed | Modest | — | 252 HP / 252 SpA / 4 SpD | Energy Ball, Psychic, Leech Seed, Synthesis |
+| Blastoise | 64 | Sitrus Berry | Modest | — | 252 HP / 252 SpA / 4 SpD | Hydro Pump, Ice Beam, Flash Cannon, Rapid Spin |
 
 ### Champion, round 1 (you chose Squirtle)
 
-| Pokémon | Lv | Item | Moves |
-|---|---|---|---|
-| Pidgeot | 60 | — | Hurricane, Steel Wing, Roost, Quick Attack |
-| Alakazam | 58 | — | Psychic, Dazzling Gleam, Calm Mind, Recover |
-| Rhydon | 60 | — | Earthquake, Stone Edge, Megahorn, Stealth Rock |
-| Gyarados | 60 | — | Waterfall, Crunch, Dragon Dance, Earthquake |
-| Arcanine | 62 | — | Flare Blitz, Extreme Speed, Crunch, Wild Charge |
-| Venusaur | 64 | Sitrus Berry | Giga Drain, Sludge Bomb, Sleep Powder, Earth Power |
+| Pokémon | Lv | Item | Nature | Ability | EVs | Moves |
+|---|---|---|---|---|---|---|
+| Pidgeot | 60 | Sharp Beak | Timid | — | 4 HP / 252 Spe / 252 SpA | Hurricane, Steel Wing, Roost, Quick Attack |
+| Alakazam | 58 | Twisted Spoon | Timid | Magic Guard | 4 HP / 252 Spe / 252 SpA | Psychic, Dazzling Gleam, Focus Blast, Recover |
+| Rhydon | 60 | Soft Sand | Adamant | Lightning Rod | 252 HP / 252 Atk / 4 Def | Earthquake, Stone Edge, Megahorn, Stealth Rock |
+| Gyarados | 60 | Leftovers | Adamant | Intimidate | 252 HP / 252 Atk / 4 Def | Waterfall, Crunch, Ice Fang, Earthquake |
+| Arcanine | 62 | Charcoal | Adamant | Intimidate | 4 HP / 252 Atk / 252 Spe | Flare Blitz, Extreme Speed, Crunch, Wild Charge |
+| Venusaur | 64 | Sitrus Berry | Modest | — | 252 HP / 252 SpA / 4 SpD | Giga Drain, Sludge Bomb, Sleep Powder, Earth Power |
 
 ### Lorelei, round 2 (after the Sevii Islands story)
 

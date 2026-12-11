@@ -276,3 +276,14 @@ What it says:
 Champion in 100 runs: tuned 90, curve 23, casual 11 (R34: 90, 20, 12). No new wall: tuned,
 Blaine takes 33% of the team's HP (0.39 deaths), Giovanni 8%, the Route 22 rival 14%.
 Sabrina (51%) is still the peak until the League is rebuilt.
+
+## R36: the Elite Four and the Champion
+
+Champion in 100 runs: tuned 70, curve 0, casual 0 (R35: 90, 23, 11). The League is now
+the hardest stretch. Tuned, it takes 3.08 deaths on average and ends 20 runs, while
+Sabrina takes 1.98 and ends 9. No single fight ends more than 8 runs. Share of the
+team's HP each fight takes (tuned): Lorelei 48%, Bruno 25%, Agatha 18%, Lance 37%,
+Champion 56%. Lorelei and the Champion are the peaks; Agatha and Bruno are the
+softest and are the place to push if the League needs more. The curve and casual
+players now stop in the League. That is intended: the tuner is free from the start,
+and the tuned player is the baseline.
