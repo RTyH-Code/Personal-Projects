@@ -287,3 +287,16 @@ Champion 56%. Lorelei and the Champion are the peaks; Agatha and Bruno are the
 softest and are the place to push if the League needs more. The curve and casual
 players now stop in the League. That is intended: the tuner is free from the start,
 and the tuned player is the baseline.
+
+## R37: Agatha and Bruno hit harder
+
+Champion in 100 runs: tuned 63, curve 0, casual 0 (R36: 70, 0, 0). Share of the
+team's HP each fight takes (tuned): Lorelei 48%, Bruno 26%, Agatha 45% (R36: 18%),
+Lance 45%, Champion 60%. The League ends 27 runs, and no single fight more than 9.
+Agatha was losing to Earthquake users. Arbok's Ice Fang and the Energy Balls on
+Mismagius and Gengar answer them, and her deaths dealt rose from 0.16 to 0.69.
+Bruno's deaths dealt rose from 0.30 to 0.34, but his HP share barely moved. His six
+are all weak to the Psychic, Flying and Water Pokémon the tuned player brings, and
+each lasts about 1.3 turns, so new moves can't change it. A tested roster change
+(Annihilape for Kabutops) put the Champion at 55%, below the 60–75% target, so it
+wasn't shipped.

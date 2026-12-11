@@ -4,7 +4,7 @@
 
 A quality-of-life, modernization and difficulty hack built on the pret/pokefirered decompilation.
 
-## What's new (releases 10–36)
+## What's new (releases 10–37)
 Coming back after a while? Here's the short version. Every detail is in
 [CHANGELOG.md](CHANGELOG.md), and the full feature list follows below.
 
@@ -31,7 +31,7 @@ Coming back after a while? Here's the short version. Every detail is in
     Sabrina, Giovanni and the mid-game rivals, with natures, EVs and chosen
     abilities from Koga on (34); Blaine, Giovanni and the rival before the
     League, six Pokémon each (35); the Elite Four and the Champion, six
-    each, only the ace setting up (36).
+    each, only the ace setting up (36), with a harder Agatha and Bruno (37).
   - Purposeful movesets for every rival, Giovanni, the Gym Leaders (Brock
     aside) and the Elite Four, each with an answer to its team's counter
     (30).
@@ -615,6 +615,15 @@ How the cap works with each way of gaining levels:
       Alakazam's Calm Mind and Gyarados's Dragon Dance are gone, and
       Exeggutor's Sleep Powder (not learnable) became Synthesis.
     - The second round, after the Sevii Islands, keeps its teams.
+  - **Release 37:** Agatha and Bruno, the softest of the four, hit harder.
+    - Agatha: each non-ace is a level higher. Arbok trades Glare for Ice
+      Fang (Intimidate), Crobat has Cross Poison, Mismagius has Energy Ball,
+      the first Gengar has Energy Ball and Will-O-Wisp, and Muk holds a
+      Choice Band (Gunk Shot, Drain Punch, Payback, Shadow Sneak).
+    - Bruno: each non-ace is two levels higher (59–60). Kabutops holds a
+      Choice Band with Knock Off; Hitmonlee holds a Choice Band; Hitmonchan
+      and Hitmonlee have Bullet Punch for Fairy-types; Poliwrath has Payback
+      for Psychic-types.
 - Every other trainer's levels are scaled by 1.15x.
 - Wild Pokémon from the Erika stretch on are also 1.15x higher, so training
   on them keeps pace with the trainers. This covers Routes 7–21, Rock Tunnel,
@@ -787,9 +796,9 @@ There are two patches, one per game revision; both produce the same hacked ROM.
 2. Apply the matching patch with Rom Patcher JS or Floating IPS.
 3. Play the patched ROM in any GBA emulator, such as mGBA.
 
-Patched ROM SHA-1: `53f44e274e1f735e3c080849e7aab96de0bb18fa`
+Patched ROM SHA-1: `394169c9ff00c507ad579a47b2d37c1105bd0459`
 
-Current release: **36**. See [CHANGELOG.md](CHANGELOG.md) for what changed in each release.
+Current release: **37**. See [CHANGELOG.md](CHANGELOG.md) for what changed in each release.
 Saves made on release 7 or later carry over to this release. Older saves need a new game.
 
 ## Building from source
