@@ -287,6 +287,19 @@ class Data:
 
     # ------------------------------------------------------------------ level caps
     @cached_property
+    def weights(self) -> dict:
+        """SPECIES_X -> its Pokedex weight in tenths of a kg (Low Kick, Grass Knot, Heavy Slam, Heat Crash)."""
+        import re
+        dex = dict(re.findall(r"\[NATIONAL_DEX_(\w+)\]\s*=\s*\{.*?\.weight = (\d+)",
+                              self.read("src/data/pokemon/pokedex_entries.h"), re.S))
+        out = {}
+        for sp in self.species:
+            w = dex.get(sp[8:])
+            if w is not None:
+                out[sp] = int(w)
+        return out
+
+    @cached_property
     def level_caps(self) -> dict:
         """Each leader's cap (their strongest Pokemon), keyed by leader name, and LEAGUE."""
         caps = {}

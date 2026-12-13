@@ -1,0 +1,2143 @@
+From 80ad5435c1ac01a165244a02832d5fdd051137a3 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 7 Dec 2026 15:08:40 +0000
+Subject: [PATCH] Boss movesets: rivals, Giovanni, Gym Leaders and Elite Four
+ (R30)
+
+Every rival battle, Giovanni's Team Rocket battles, the Gym Leaders
+(except Brock), the Elite Four and their rematches get purposeful sets
+from their species' own move pools: STAB on the right side of the split,
+an answer to their team's counter, set-up or status where it fits, and no
+filler. The rival and Rocket parties move from Gen 3 default moves to
+custom moves with held items. tools/hack/boss_movesets.py records them.
+
+Balance bot: each stop now includes its rival and Rocket fights, with
+the rival's team matched to the player's starter.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01JQmLEZftLdDmGYX3wiQ71G
+---
+ HACK_NOTES.md                   |  27 ++-
+ include/hack_version.h          |   2 +-
+ src/data/trainer_parties.h      | 412 +++++++++++++++++++++-----------
+ src/data/trainers.h             |  40 ++--
+ tools/hack/balance/README.md    |  93 +++----
+ tools/hack/balance/nuzlocke.py  |  39 ++-
+ tools/hack/balance/timeline.py  |  14 +-
+ tools/hack/boss_movesets.py     | 197 +++++++++++++++
+ tools/hack/playtest/playtest.py |   2 +-
+ 9 files changed, 607 insertions(+), 219 deletions(-)
+ create mode 100644 tools/hack/boss_movesets.py
+
+diff --git a/HACK_NOTES.md b/HACK_NOTES.md
+index 83acbfaa0..31c763760 100644
+--- a/HACK_NOTES.md
++++ b/HACK_NOTES.md
+@@ -516,11 +516,28 @@ How the cap works with each way of gaining levels:
+   again each time the battery recharges (100 steps).
+ - Regular trainers have at least ~18 IVs. The Elite Four, Champion, Rival and Giovanni have max IVs.
+ - Every trainer uses the smart battle AI.
+-- From Lt. Surge on, the Gym Leaders, Elite Four and Champion use some of
+-  the newer moves, so their teams keep up with what you can now learn.
+-  - Examples: Nuzzle, Volt Switch, Venoshock, Dazzling Gleam, Hex, Flare
+-    Blitz, Stone Edge, Shell Smash, Close Combat, Stealth Rock, Hurricane.
+-  - Brock and Misty are unchanged, and no levels changed.
++- **Boss movesets:** every rival battle, Giovanni's Team Rocket battles, the
++  Gym Leaders (except Brock), the Elite Four and their rematches have
++  purposeful sets instead of their Gen 3 level-up moves:
++  - **Each Pokémon's own type** on the right side of the physical/special
++    split, at a power that suits the fight (Water Pulse and Psybeam for
++    Misty, Flamethrower and Shadow Ball by Koga, Close Combat in the
++    rematches).
++  - **An answer to its team's counter,** so one Pokémon can't sweep a whole
++    gym: Lt. Surge's Raichu has Trailblaze and Brick Break for Ground and
++    Rock types, Giovanni's Nidoqueen Ice Beam and Rhydon Thunder Fang for
++    Grass and Water types, Agatha's Gengar Dark Pulse, Giga Drain and
++    Thunderbolt, Bruno's Steelix Thunder Fang for Water types.
++  - **Set-up, status or recovery** where it fits (Quiver Dance on Koga's
++    Venomoth, Swords Dance on Giovanni's Sandslash and Marowak, Recover,
++    Will-O-Wisp, screens).
++  - **Gone from these teams:** filler such as Bind, Wrap, Peck, Teleport,
++    Attract, Double Team and Hyper Beam.
++  - **Held items:** the rival's starter and Giovanni's ace in his Team
++    Rocket battles now hold an Oran or Sitrus Berry, and Lt. Surge's Raichu
++    holds a Sitrus Berry instead of a Magnet.
++  - **Unchanged:** levels, team members, Brock, the Champion's first battle
++    and the post-game Peak trainers.
+ - The AI won't waste turns on later moves that would do nothing, such as
+   hazards that are already up, Tailwind or Trick Room while they're active,
+   or set-up moves at +2.
+diff --git a/include/hack_version.h b/include/hack_version.h
+index 5278dfaec..6b4737f9e 100644
+--- a/include/hack_version.h
++++ b/include/hack_version.h
+@@ -3,6 +3,6 @@
+ 
+ // FireRed QoL+Hard release number, shown in the Options menu. Bump it with
+ // each release (see CHANGELOG.md in the Personal-Projects repository).
+-#define HACK_RELEASE_STRING "R29"
++#define HACK_RELEASE_STRING "R30"
+ 
+ #endif // GUARD_HACK_VERSION_H
+diff --git a/src/data/trainer_parties.h b/src/data/trainer_parties.h
+index 00624a84f..c08284ac8 100644
+--- a/src/data/trainer_parties.h
++++ b/src/data/trainer_parties.h
+@@ -3775,129 +3775,147 @@ static const struct TrainerMonNoItemDefaultMoves sParty_RivalOaksLabCharmander[]
+     },
+ };
+ 
+-static const struct TrainerMonNoItemCustomMoves sParty_RivalRoute22EarlySquirtle[] = {
++static const struct TrainerMonItemCustomMoves sParty_RivalRoute22EarlySquirtle[] = {
+     {
+         .iv = 255,
+         .lvl = 10,
+         .species = SPECIES_PIDGEY,
+-        .moves = {MOVE_TACKLE, MOVE_SAND_ATTACK, MOVE_NONE, MOVE_NONE},
++        .heldItem = ITEM_NONE,
++        .moves = {MOVE_TACKLE, MOVE_SAND_ATTACK, MOVE_GUST, MOVE_NONE},
+     },
+     {
+         .iv = 255,
+         .lvl = 10,
+         .species = SPECIES_SQUIRTLE,
+-        .moves = {MOVE_TACKLE, MOVE_TAIL_WHIP, MOVE_NONE, MOVE_NONE},
++        .heldItem = ITEM_NONE,
++        .moves = {MOVE_TACKLE, MOVE_TAIL_WHIP, MOVE_WATER_GUN, MOVE_NONE},
+     },
+ };
+ 
+-static const struct TrainerMonNoItemCustomMoves sParty_RivalRoute22EarlyBulbasaur[] = {
++static const struct TrainerMonItemCustomMoves sParty_RivalRoute22EarlyBulbasaur[] = {
+     {
+         .iv = 255,
+         .lvl = 10,
+         .species = SPECIES_PIDGEY,
+-        .moves = {MOVE_TACKLE, MOVE_SAND_ATTACK, MOVE_NONE, MOVE_NONE},
++        .heldItem = ITEM_NONE,
++        .moves = {MOVE_TACKLE, MOVE_SAND_ATTACK, MOVE_GUST, MOVE_NONE},
+     },
+     {
+         .iv = 255,
+         .lvl = 10,
+         .species = SPECIES_BULBASAUR,
+-        .moves = {MOVE_TACKLE, MOVE_GROWL, MOVE_NONE, MOVE_NONE},
++        .heldItem = ITEM_NONE,
++        .moves = {MOVE_TACKLE, MOVE_GROWL, MOVE_VINE_WHIP, MOVE_NONE},
+     },
+ };
+ 
+-static const struct TrainerMonNoItemCustomMoves sParty_RivalRoute22EarlyCharmander[] = {
++static const struct TrainerMonItemCustomMoves sParty_RivalRoute22EarlyCharmander[] = {
+     {
+         .iv = 255,
+         .lvl = 10,
+         .species = SPECIES_PIDGEY,
+-        .moves = {MOVE_TACKLE, MOVE_SAND_ATTACK, MOVE_NONE, MOVE_NONE},
++        .heldItem = ITEM_NONE,
++        .moves = {MOVE_TACKLE, MOVE_SAND_ATTACK, MOVE_GUST, MOVE_NONE},
+     },
+     {
+         .iv = 255,
+         .lvl = 10,
+         .species = SPECIES_CHARMANDER,
+-        .moves = {MOVE_SCRATCH, MOVE_GROWL, MOVE_NONE, MOVE_NONE},
++        .heldItem = ITEM_NONE,
++        .moves = {MOVE_SCRATCH, MOVE_GROWL, MOVE_EMBER, MOVE_NONE},
+     },
+ };
+ 
+-static const struct TrainerMonNoItemCustomMoves sParty_RivalCeruleanSquirtle[] = {
++static const struct TrainerMonItemCustomMoves sParty_RivalCeruleanSquirtle[] = {
+     {
+         .iv = 255,
+         .lvl = 20,
+         .species = SPECIES_PIDGEOTTO,
+-        .moves = {MOVE_TACKLE, MOVE_SAND_ATTACK, MOVE_GUST, MOVE_QUICK_ATTACK},
++        .heldItem = ITEM_NONE,
++        .moves = {MOVE_WING_ATTACK, MOVE_QUICK_ATTACK, MOVE_SAND_ATTACK, MOVE_FEATHER_DANCE},
+     },
+     {
+         .iv = 255,
+         .lvl = 18,
+         .species = SPECIES_ABRA,
+-        .moves = {MOVE_TELEPORT, MOVE_NONE, MOVE_NONE, MOVE_NONE},
++        .heldItem = ITEM_NONE,
++        .moves = {MOVE_PSYSHOCK, MOVE_THUNDER_WAVE, MOVE_REFLECT, MOVE_NONE},
+     },
+     {
+         .iv = 255,
+         .lvl = 17,
+         .species = SPECIES_RATTATA,
+-        .moves = {MOVE_TACKLE, MOVE_TAIL_WHIP, MOVE_QUICK_ATTACK, MOVE_NONE},
++        .heldItem = ITEM_NONE,
++        .moves = {MOVE_HYPER_FANG, MOVE_QUICK_ATTACK, MOVE_BITE, MOVE_TAIL_WHIP},
+     },
+     {
+         .iv = 255,
+         .lvl = 21,
+         .species = SPECIES_SQUIRTLE,
+-        .moves = {MOVE_TACKLE, MOVE_TAIL_WHIP, MOVE_WITHDRAW, MOVE_WATER_GUN},
++        .heldItem = ITEM_ORAN_BERRY,
++        .moves = {MOVE_WATER_PULSE, MOVE_BITE, MOVE_RAPID_SPIN, MOVE_WITHDRAW},
+     },
+ };
+ 
+-static const struct TrainerMonNoItemCustomMoves sParty_RivalCeruleanBulbasaur[] = {
++static const struct TrainerMonItemCustomMoves sParty_RivalCeruleanBulbasaur[] = {
+     {
+         .iv = 255,
+         .lvl = 20,
+         .species = SPECIES_PIDGEOTTO,
+-        .moves = {MOVE_TACKLE, MOVE_SAND_ATTACK, MOVE_GUST, MOVE_QUICK_ATTACK},
++        .heldItem = ITEM_NONE,
++        .moves = {MOVE_WING_ATTACK, MOVE_QUICK_ATTACK, MOVE_SAND_ATTACK, MOVE_FEATHER_DANCE},
+     },
+     {
+         .iv = 255,
+         .lvl = 18,
+         .species = SPECIES_ABRA,
+-        .moves = {MOVE_TELEPORT, MOVE_NONE, MOVE_NONE, MOVE_NONE},
++        .heldItem = ITEM_NONE,
++        .moves = {MOVE_PSYSHOCK, MOVE_THUNDER_WAVE, MOVE_REFLECT, MOVE_NONE},
+     },
+     {
+         .iv = 255,
+         .lvl = 17,
+         .species = SPECIES_RATTATA,
+-        .moves = {MOVE_TACKLE, MOVE_TAIL_WHIP, MOVE_QUICK_ATTACK, MOVE_NONE},
++        .heldItem = ITEM_NONE,
++        .moves = {MOVE_HYPER_FANG, MOVE_QUICK_ATTACK, MOVE_BITE, MOVE_TAIL_WHIP},
+     },
+     {
+         .iv = 255,
+         .lvl = 21,
+         .species = SPECIES_BULBASAUR,
+-        .moves = {MOVE_SLEEP_POWDER, MOVE_POISON_POWDER, MOVE_VINE_WHIP, MOVE_LEECH_SEED},
++        .heldItem = ITEM_ORAN_BERRY,
++        .moves = {MOVE_RAZOR_LEAF, MOVE_SLEEP_POWDER, MOVE_POISON_POWDER, MOVE_LEECH_SEED},
+     },
+ };
+ 
+-static const struct TrainerMonNoItemCustomMoves sParty_RivalCeruleanCharmander[] = {
++static const struct TrainerMonItemCustomMoves sParty_RivalCeruleanCharmander[] = {
+     {
+         .iv = 255,
+         .lvl = 20,
+         .species = SPECIES_PIDGEOTTO,
+-        .moves = {MOVE_TACKLE, MOVE_SAND_ATTACK, MOVE_GUST, MOVE_QUICK_ATTACK},
++        .heldItem = ITEM_NONE,
++        .moves = {MOVE_WING_ATTACK, MOVE_QUICK_ATTACK, MOVE_SAND_ATTACK, MOVE_FEATHER_DANCE},
+     },
+     {
+         .iv = 255,
+         .lvl = 18,
+         .species = SPECIES_ABRA,
+-        .moves = {MOVE_TELEPORT, MOVE_NONE, MOVE_NONE, MOVE_NONE},
++        .heldItem = ITEM_NONE,
++        .moves = {MOVE_PSYSHOCK, MOVE_THUNDER_WAVE, MOVE_REFLECT, MOVE_NONE},
+     },
+     {
+         .iv = 255,
+         .lvl = 17,
+         .species = SPECIES_RATTATA,
+-        .moves = {MOVE_TACKLE, MOVE_TAIL_WHIP, MOVE_QUICK_ATTACK, MOVE_NONE},
++        .heldItem = ITEM_NONE,
++        .moves = {MOVE_HYPER_FANG, MOVE_QUICK_ATTACK, MOVE_BITE, MOVE_TAIL_WHIP},
+     },
+     {
+         .iv = 255,
+         .lvl = 21,
+         .species = SPECIES_CHARMANDER,
+-        .moves = {MOVE_METAL_CLAW, MOVE_EMBER, MOVE_GROWL, MOVE_SCRATCH},
++        .heldItem = ITEM_ORAN_BERRY,
++        .moves = {MOVE_FIRE_FANG, MOVE_DRAGON_BREATH, MOVE_METAL_CLAW, MOVE_SMOKESCREEN},
+     },
+ };
+ 
+@@ -4133,44 +4151,58 @@ static const struct TrainerMonNoItemDefaultMoves sParty_ScientistIvan[] = {
+     },
+ };
+ 
+-static const struct TrainerMonNoItemDefaultMoves sParty_BossGiovanni[] = {
++static const struct TrainerMonItemCustomMoves sParty_BossGiovanni[] = {
+     {
+         .iv = 255,
+         .lvl = 29,
+         .species = SPECIES_ONIX,
++        .heldItem = ITEM_NONE,
++        .moves = {MOVE_ROCK_SLIDE, MOVE_DIG, MOVE_CURSE, MOVE_STEALTH_ROCK},
+     },
+     {
+         .iv = 255,
+         .lvl = 28,
+         .species = SPECIES_RHYHORN,
++        .heldItem = ITEM_NONE,
++        .moves = {MOVE_BULLDOZE, MOVE_ROCK_SLIDE, MOVE_HORN_ATTACK, MOVE_SCARY_FACE},
+     },
+     {
+         .iv = 255,
+         .lvl = 33,
+         .species = SPECIES_KANGASKHAN,
++        .heldItem = ITEM_SITRUS_BERRY,
++        .moves = {MOVE_BODY_SLAM, MOVE_SUCKER_PUNCH, MOVE_BRICK_BREAK, MOVE_FAKE_OUT},
+     },
+ };
+ 
+-static const struct TrainerMonNoItemDefaultMoves sParty_BossGiovanni2[] = {
++static const struct TrainerMonItemCustomMoves sParty_BossGiovanni2[] = {
+     {
+         .iv = 255,
+         .lvl = 43,
+         .species = SPECIES_NIDORINO,
++        .heldItem = ITEM_NONE,
++        .moves = {MOVE_POISON_JAB, MOVE_DOUBLE_KICK, MOVE_SUCKER_PUNCH, MOVE_TOXIC_SPIKES},
+     },
+     {
+         .iv = 255,
+         .lvl = 40,
+         .species = SPECIES_KANGASKHAN,
++        .heldItem = ITEM_NONE,
++        .moves = {MOVE_BODY_SLAM, MOVE_SUCKER_PUNCH, MOVE_CRUNCH, MOVE_BRICK_BREAK},
+     },
+     {
+         .iv = 255,
+         .lvl = 43,
+         .species = SPECIES_RHYHORN,
++        .heldItem = ITEM_NONE,
++        .moves = {MOVE_EARTHQUAKE, MOVE_ROCK_SLIDE, MOVE_MEGAHORN, MOVE_SCARY_FACE},
+     },
+     {
+         .iv = 255,
+         .lvl = 47,
+         .species = SPECIES_NIDOQUEEN,
++        .heldItem = ITEM_SITRUS_BERRY,
++        .moves = {MOVE_EARTHQUAKE, MOVE_POISON_JAB, MOVE_ICE_BEAM, MOVE_TOXIC_SPIKES},
+     },
+ };
+ 
+@@ -4180,21 +4212,21 @@ static const struct TrainerMonItemCustomMoves sParty_LeaderGiovanni[] = {
+         .lvl = 49,
+         .species = SPECIES_SANDSLASH,
+         .heldItem = ITEM_NONE,
+-        .moves = {MOVE_EARTHQUAKE, MOVE_SLASH, MOVE_SAND_TOMB, MOVE_X_SCISSOR},
++        .moves = {MOVE_EARTHQUAKE, MOVE_X_SCISSOR, MOVE_ROCK_SLIDE, MOVE_SWORDS_DANCE},
+     },
+     {
+         .iv = 255,
+         .lvl = 49,
+         .species = SPECIES_DUGTRIO,
+         .heldItem = ITEM_NONE,
+-        .moves = {MOVE_EARTHQUAKE, MOVE_SUCKER_PUNCH, MOVE_SAND_ATTACK, MOVE_STONE_EDGE},
++        .moves = {MOVE_EARTHQUAKE, MOVE_SUCKER_PUNCH, MOVE_STONE_EDGE, MOVE_AERIAL_ACE},
+     },
+     {
+         .iv = 255,
+         .lvl = 50,
+         .species = SPECIES_NIDOQUEEN,
+         .heldItem = ITEM_NONE,
+-        .moves = {MOVE_EARTHQUAKE, MOVE_BODY_SLAM, MOVE_SUPERPOWER, MOVE_CRUNCH},
++        .moves = {MOVE_EARTHQUAKE, MOVE_ICE_BEAM, MOVE_POISON_JAB, MOVE_SUPERPOWER},
+     },
+     {
+         .iv = 255,
+@@ -4208,14 +4240,14 @@ static const struct TrainerMonItemCustomMoves sParty_LeaderGiovanni[] = {
+         .lvl = 51,
+         .species = SPECIES_MAROWAK,
+         .heldItem = ITEM_THICK_CLUB,
+-        .moves = {MOVE_BONEMERANG, MOVE_ROCK_SLIDE, MOVE_FOCUS_ENERGY, MOVE_HEADBUTT},
++        .moves = {MOVE_BONEMERANG, MOVE_ROCK_SLIDE, MOVE_AERIAL_ACE, MOVE_SWORDS_DANCE},
+     },
+     {
+         .iv = 255,
+         .lvl = 54,
+         .species = SPECIES_RHYDON,
+         .heldItem = ITEM_SOFT_SAND,
+-        .moves = {MOVE_EARTHQUAKE, MOVE_STONE_EDGE, MOVE_MEGAHORN, MOVE_SCARY_FACE},
++        .moves = {MOVE_EARTHQUAKE, MOVE_STONE_EDGE, MOVE_MEGAHORN, MOVE_THUNDER_FANG},
+     },
+ };
+ 
+@@ -5502,7 +5534,7 @@ static const struct TrainerMonItemCustomMoves sParty_EliteFourLorelei[] = {
+         .lvl = 60,
+         .species = SPECIES_DEWGONG,
+         .heldItem = ITEM_NONE,
+-        .moves = {MOVE_ICE_BEAM, MOVE_SURF, MOVE_AQUA_JET, MOVE_SAFEGUARD},
++        .moves = {MOVE_ICE_BEAM, MOVE_SURF, MOVE_TOXIC, MOVE_PROTECT},
+     },
+     {
+         .iv = 255,
+@@ -5541,28 +5573,28 @@ static const struct TrainerMonItemCustomMoves sParty_EliteFourBruno[] = {
+         .lvl = 59,
+         .species = SPECIES_STEELIX,
+         .heldItem = ITEM_NONE,
+-        .moves = {MOVE_EARTHQUAKE, MOVE_STONE_EDGE, MOVE_IRON_TAIL, MOVE_STEALTH_ROCK},
++        .moves = {MOVE_EARTHQUAKE, MOVE_STONE_EDGE, MOVE_THUNDER_FANG, MOVE_STEALTH_ROCK},
+     },
+     {
+         .iv = 255,
+         .lvl = 61,
+         .species = SPECIES_HITMONCHAN,
+         .heldItem = ITEM_NONE,
+-        .moves = {MOVE_DRAIN_PUNCH, MOVE_MACH_PUNCH, MOVE_ICE_PUNCH, MOVE_BULLET_PUNCH},
++        .moves = {MOVE_DRAIN_PUNCH, MOVE_MACH_PUNCH, MOVE_ICE_PUNCH, MOVE_THUNDER_PUNCH},
+     },
+     {
+         .iv = 255,
+         .lvl = 61,
+         .species = SPECIES_HITMONLEE,
+         .heldItem = ITEM_NONE,
+-        .moves = {MOVE_HI_JUMP_KICK, MOVE_ROCK_SLIDE, MOVE_BLAZE_KICK, MOVE_FAKE_OUT},
++        .moves = {MOVE_HI_JUMP_KICK, MOVE_ROCK_SLIDE, MOVE_BLAZE_KICK, MOVE_SUCKER_PUNCH},
+     },
+     {
+         .iv = 255,
+         .lvl = 62,
+         .species = SPECIES_STEELIX,
+         .heldItem = ITEM_NONE,
+-        .moves = {MOVE_ROCK_POLISH, MOVE_EARTHQUAKE, MOVE_STONE_EDGE, MOVE_IRON_TAIL},
++        .moves = {MOVE_ROCK_POLISH, MOVE_EARTHQUAKE, MOVE_IRON_TAIL, MOVE_CRUNCH},
+     },
+     {
+         .iv = 255,
+@@ -5581,35 +5613,35 @@ static const struct TrainerMonItemCustomMoves sParty_EliteFourAgatha[] = {
+         .lvl = 62,
+         .species = SPECIES_GENGAR,
+         .heldItem = ITEM_NONE,
+-        .moves = {MOVE_HEX, MOVE_WILL_O_WISP, MOVE_CONFUSE_RAY, MOVE_SLUDGE_BOMB},
++        .moves = {MOVE_HEX, MOVE_WILL_O_WISP, MOVE_SLUDGE_BOMB, MOVE_THUNDERBOLT},
+     },
+     {
+         .iv = 255,
+         .lvl = 62,
+         .species = SPECIES_CROBAT,
+         .heldItem = ITEM_NONE,
+-        .moves = {MOVE_POISON_FANG, MOVE_AIR_SLASH, MOVE_CONFUSE_RAY, MOVE_BITE},
++        .moves = {MOVE_BRAVE_BIRD, MOVE_POISON_FANG, MOVE_BITE, MOVE_CONFUSE_RAY},
+     },
+     {
+         .iv = 255,
+         .lvl = 61,
+         .species = SPECIES_GENGAR,
+         .heldItem = ITEM_NONE,
+-        .moves = {MOVE_HYPNOSIS, MOVE_DREAM_EATER, MOVE_HEX, MOVE_MEAN_LOOK},
++        .moves = {MOVE_HYPNOSIS, MOVE_SHADOW_BALL, MOVE_DARK_PULSE, MOVE_GIGA_DRAIN},
+     },
+     {
+         .iv = 255,
+         .lvl = 64,
+         .species = SPECIES_ARBOK,
+         .heldItem = ITEM_NONE,
+-        .moves = {MOVE_GUNK_SHOT, MOVE_GLARE, MOVE_SUCKER_PUNCH, MOVE_IRON_TAIL},
++        .moves = {MOVE_GUNK_SHOT, MOVE_EARTHQUAKE, MOVE_SUCKER_PUNCH, MOVE_GLARE},
+     },
+     {
+         .iv = 255,
+         .lvl = 67,
+         .species = SPECIES_GENGAR,
+         .heldItem = ITEM_SITRUS_BERRY,
+-        .moves = {MOVE_SHADOW_BALL, MOVE_SLUDGE_BOMB, MOVE_HYPNOSIS, MOVE_NASTY_PLOT},
++        .moves = {MOVE_SHADOW_BALL, MOVE_SLUDGE_BOMB, MOVE_THUNDERBOLT, MOVE_NASTY_PLOT},
+     },
+ };
+ 
+@@ -5620,28 +5652,28 @@ static const struct TrainerMonItemCustomMoves sParty_EliteFourLance[] = {
+         .lvl = 64,
+         .species = SPECIES_GYARADOS,
+         .heldItem = ITEM_NONE,
+-        .moves = {MOVE_WATERFALL, MOVE_CRUNCH, MOVE_DRAGON_DANCE, MOVE_IRON_TAIL},
++        .moves = {MOVE_WATERFALL, MOVE_CRUNCH, MOVE_DRAGON_DANCE, MOVE_EARTHQUAKE},
+     },
+     {
+         .iv = 255,
+         .lvl = 62,
+         .species = SPECIES_DRAGONITE,
+         .heldItem = ITEM_NONE,
+-        .moves = {MOVE_DRAGON_PULSE, MOVE_IRON_TAIL, MOVE_THUNDER_WAVE, MOVE_OUTRAGE},
++        .moves = {MOVE_OUTRAGE, MOVE_FIRE_PUNCH, MOVE_EARTHQUAKE, MOVE_THUNDER_WAVE},
+     },
+     {
+         .iv = 255,
+         .lvl = 62,
+         .species = SPECIES_DRAGONITE,
+         .heldItem = ITEM_NONE,
+-        .moves = {MOVE_AQUA_TAIL, MOVE_SAFEGUARD, MOVE_THUNDER_WAVE, MOVE_OUTRAGE},
++        .moves = {MOVE_DRAGON_PULSE, MOVE_FLAMETHROWER, MOVE_THUNDERBOLT, MOVE_ROOST},
+     },
+     {
+         .iv = 255,
+         .lvl = 67,
+         .species = SPECIES_AERODACTYL,
+         .heldItem = ITEM_NONE,
+-        .moves = {MOVE_STONE_EDGE, MOVE_AERIAL_ACE, MOVE_ICE_FANG, MOVE_CRUNCH},
++        .moves = {MOVE_STONE_EDGE, MOVE_AERIAL_ACE, MOVE_EARTHQUAKE, MOVE_ICE_FANG},
+     },
+     {
+         .iv = 255,
+@@ -5682,28 +5714,28 @@ static const struct TrainerMonItemCustomMoves sParty_LeaderMisty[] = {
+         .lvl = 19,
+         .species = SPECIES_PSYDUCK,
+         .heldItem = ITEM_NONE,
+-        .moves = {MOVE_CONFUSION, MOVE_WATER_GUN, MOVE_DISABLE, MOVE_SCRATCH},
++        .moves = {MOVE_WATER_PULSE, MOVE_CONFUSION, MOVE_DISABLE, MOVE_AERIAL_ACE},
+     },
+     {
+         .iv = 255,
+         .lvl = 19,
+         .species = SPECIES_GOLDEEN,
+         .heldItem = ITEM_NONE,
+-        .moves = {MOVE_HORN_ATTACK, MOVE_WATER_PULSE, MOVE_SUPERSONIC, MOVE_PECK},
++        .moves = {MOVE_HORN_ATTACK, MOVE_WATER_PULSE, MOVE_SUPERSONIC, MOVE_AGILITY},
+     },
+     {
+         .iv = 255,
+         .lvl = 20,
+         .species = SPECIES_STARYU,
+         .heldItem = ITEM_NONE,
+-        .moves = {MOVE_WATER_PULSE, MOVE_SWIFT, MOVE_RECOVER, MOVE_HARDEN},
++        .moves = {MOVE_WATER_PULSE, MOVE_PSYBEAM, MOVE_RECOVER, MOVE_THUNDER_WAVE},
+     },
+     {
+         .iv = 255,
+         .lvl = 23,
+         .species = SPECIES_STARMIE,
+         .heldItem = ITEM_SITRUS_BERRY,
+-        .moves = {MOVE_WATER_PULSE, MOVE_RECOVER, MOVE_RAPID_SPIN, MOVE_SWIFT},
++        .moves = {MOVE_WATER_PULSE, MOVE_PSYBEAM, MOVE_RECOVER, MOVE_RAPID_SPIN},
+     },
+ };
+ 
+@@ -5713,28 +5745,28 @@ static const struct TrainerMonItemCustomMoves sParty_LeaderLtSurge[] = {
+         .lvl = 24,
+         .species = SPECIES_VOLTORB,
+         .heldItem = ITEM_NONE,
+-        .moves = {MOVE_SONIC_BOOM, MOVE_SPARK, MOVE_SCREECH, MOVE_SELF_DESTRUCT},
++        .moves = {MOVE_SHOCK_WAVE, MOVE_SONIC_BOOM, MOVE_LIGHT_SCREEN, MOVE_SELF_DESTRUCT},
+     },
+     {
+         .iv = 255,
+         .lvl = 24,
+         .species = SPECIES_MAGNEMITE,
+         .heldItem = ITEM_NONE,
+-        .moves = {MOVE_SHOCK_WAVE, MOVE_SONIC_BOOM, MOVE_THUNDER_WAVE, MOVE_SUPERSONIC},
++        .moves = {MOVE_SHOCK_WAVE, MOVE_FLASH_CANNON, MOVE_THUNDER_WAVE, MOVE_SONIC_BOOM},
+     },
+     {
+         .iv = 255,
+         .lvl = 25,
+         .species = SPECIES_PIKACHU,
+         .heldItem = ITEM_NONE,
+-        .moves = {MOVE_SHOCK_WAVE, MOVE_QUICK_ATTACK, MOVE_DOUBLE_TEAM, MOVE_NUZZLE},
++        .moves = {MOVE_SHOCK_WAVE, MOVE_QUICK_ATTACK, MOVE_TRAILBLAZE, MOVE_NUZZLE},
+     },
+     {
+         .iv = 255,
+         .lvl = 28,
+         .species = SPECIES_RAICHU,
+-        .heldItem = ITEM_MAGNET,
+-        .moves = {MOVE_SHOCK_WAVE, MOVE_VOLT_SWITCH, MOVE_THUNDER_WAVE, MOVE_DOUBLE_KICK},
++        .heldItem = ITEM_SITRUS_BERRY,
++        .moves = {MOVE_DISCHARGE, MOVE_TRAILBLAZE, MOVE_BRICK_BREAK, MOVE_THUNDER_WAVE},
+     },
+ };
+ 
+@@ -5744,35 +5776,35 @@ static const struct TrainerMonItemCustomMoves sParty_LeaderErika[] = {
+         .lvl = 31,
+         .species = SPECIES_TANGELA,
+         .heldItem = ITEM_NONE,
+-        .moves = {MOVE_GIGA_DRAIN, MOVE_STUN_SPORE, MOVE_BIND, MOVE_POISON_POWDER},
++        .moves = {MOVE_GIGA_DRAIN, MOVE_ANCIENT_POWER, MOVE_STUN_SPORE, MOVE_LEECH_SEED},
+     },
+     {
+         .iv = 255,
+         .lvl = 31,
+         .species = SPECIES_WEEPINBELL,
+         .heldItem = ITEM_NONE,
+-        .moves = {MOVE_RAZOR_LEAF, MOVE_ACID, MOVE_SLEEP_POWDER, MOVE_WRAP},
++        .moves = {MOVE_RAZOR_LEAF, MOVE_POISON_JAB, MOVE_SLEEP_POWDER, MOVE_KNOCK_OFF},
+     },
+     {
+         .iv = 255,
+         .lvl = 32,
+         .species = SPECIES_EXEGGCUTE,
+         .heldItem = ITEM_NONE,
+-        .moves = {MOVE_HYPNOSIS, MOVE_STUN_SPORE, MOVE_CONFUSION, MOVE_LEECH_SEED},
++        .moves = {MOVE_EXTRASENSORY, MOVE_GIGA_DRAIN, MOVE_LEECH_SEED, MOVE_REFLECT},
+     },
+     {
+         .iv = 255,
+         .lvl = 33,
+         .species = SPECIES_VICTREEBEL,
+         .heldItem = ITEM_NONE,
+-        .moves = {MOVE_RAZOR_LEAF, MOVE_ACID, MOVE_SLEEP_POWDER, MOVE_WRAP},
++        .moves = {MOVE_LEAF_BLADE, MOVE_POISON_JAB, MOVE_SUCKER_PUNCH, MOVE_STUN_SPORE},
+     },
+     {
+         .iv = 255,
+         .lvl = 35,
+         .species = SPECIES_VILEPLUME,
+         .heldItem = ITEM_MIRACLE_SEED,
+-        .moves = {MOVE_GIGA_DRAIN, MOVE_SLUDGE_BOMB, MOVE_SLEEP_POWDER, MOVE_PETAL_DANCE},
++        .moves = {MOVE_GIGA_DRAIN, MOVE_SLUDGE_BOMB, MOVE_SLEEP_POWDER, MOVE_DAZZLING_GLEAM},
+     },
+ };
+ 
+@@ -5782,35 +5814,35 @@ static const struct TrainerMonItemCustomMoves sParty_LeaderKoga[] = {
+         .lvl = 40,
+         .species = SPECIES_KOFFING,
+         .heldItem = ITEM_NONE,
+-        .moves = {MOVE_SLUDGE, MOVE_SMOKESCREEN, MOVE_SELF_DESTRUCT, MOVE_TOXIC},
++        .moves = {MOVE_SLUDGE_BOMB, MOVE_DARK_PULSE, MOVE_WILL_O_WISP, MOVE_TOXIC_SPIKES},
+     },
+     {
+         .iv = 255,
+         .lvl = 40,
+         .species = SPECIES_MUK,
+         .heldItem = ITEM_NONE,
+-        .moves = {MOVE_VENOSHOCK, MOVE_MINIMIZE, MOVE_TOXIC, MOVE_ACID_ARMOR},
++        .moves = {MOVE_POISON_JAB, MOVE_SHADOW_PUNCH, MOVE_DRAIN_PUNCH, MOVE_CURSE},
+     },
+     {
+         .iv = 255,
+         .lvl = 41,
+         .species = SPECIES_VENOMOTH,
+         .heldItem = ITEM_NONE,
+-        .moves = {MOVE_PSYBEAM, MOVE_STUN_SPORE, MOVE_BUG_BUZZ, MOVE_SUPERSONIC},
++        .moves = {MOVE_BUG_BUZZ, MOVE_SLUDGE_BOMB, MOVE_QUIVER_DANCE, MOVE_STUN_SPORE},
+     },
+     {
+         .iv = 255,
+         .lvl = 41,
+         .species = SPECIES_GOLBAT,
+         .heldItem = ITEM_NONE,
+-        .moves = {MOVE_WING_ATTACK, MOVE_CONFUSE_RAY, MOVE_BITE, MOVE_LEECH_LIFE},
++        .moves = {MOVE_ACROBATICS, MOVE_POISON_FANG, MOVE_BITE, MOVE_CONFUSE_RAY},
+     },
+     {
+         .iv = 255,
+         .lvl = 45,
+         .species = SPECIES_WEEZING,
+         .heldItem = ITEM_POISON_BARB,
+-        .moves = {MOVE_VENOSHOCK, MOVE_TOXIC, MOVE_SMOKESCREEN, MOVE_SELF_DESTRUCT},
++        .moves = {MOVE_SLUDGE_BOMB, MOVE_SHADOW_BALL, MOVE_FLAMETHROWER, MOVE_WILL_O_WISP},
+     },
+ };
+ 
+@@ -5820,21 +5852,21 @@ static const struct TrainerMonItemCustomMoves sParty_LeaderBlaine[] = {
+         .lvl = 46,
+         .species = SPECIES_NINETALES,
+         .heldItem = ITEM_NONE,
+-        .moves = {MOVE_FLAMETHROWER, MOVE_CONFUSE_RAY, MOVE_WILL_O_WISP, MOVE_HEX},
++        .moves = {MOVE_FLAMETHROWER, MOVE_EXTRASENSORY, MOVE_WILL_O_WISP, MOVE_HEX},
+     },
+     {
+         .iv = 255,
+         .lvl = 46,
+         .species = SPECIES_RAPIDASH,
+         .heldItem = ITEM_NONE,
+-        .moves = {MOVE_FLARE_BLITZ, MOVE_STOMP, MOVE_AGILITY, MOVE_BOUNCE},
++        .moves = {MOVE_FLARE_BLITZ, MOVE_WILD_CHARGE, MOVE_DRILL_RUN, MOVE_AGILITY},
+     },
+     {
+         .iv = 255,
+         .lvl = 47,
+         .species = SPECIES_MAGMAR,
+         .heldItem = ITEM_NONE,
+-        .moves = {MOVE_FIRE_PUNCH, MOVE_THUNDER_PUNCH, MOVE_CONFUSE_RAY, MOVE_SMOKESCREEN},
++        .moves = {MOVE_FLAMETHROWER, MOVE_THUNDER_PUNCH, MOVE_FOCUS_BLAST, MOVE_CONFUSE_RAY},
+     },
+     {
+         .iv = 255,
+@@ -5858,28 +5890,28 @@ static const struct TrainerMonItemCustomMoves sParty_LeaderSabrina[] = {
+         .lvl = 42,
+         .species = SPECIES_KADABRA,
+         .heldItem = ITEM_NONE,
+-        .moves = {MOVE_PSYBEAM, MOVE_RECOVER, MOVE_REFLECT, MOVE_FUTURE_SIGHT},
++        .moves = {MOVE_PSYCHIC, MOVE_SHADOW_BALL, MOVE_RECOVER, MOVE_REFLECT},
+     },
+     {
+         .iv = 255,
+         .lvl = 42,
+         .species = SPECIES_MR_MIME,
+         .heldItem = ITEM_NONE,
+-        .moves = {MOVE_PSYBEAM, MOVE_DAZZLING_GLEAM, MOVE_LIGHT_SCREEN, MOVE_REFLECT},
++        .moves = {MOVE_PSYSHOCK, MOVE_DAZZLING_GLEAM, MOVE_LIGHT_SCREEN, MOVE_REFLECT},
+     },
+     {
+         .iv = 255,
+         .lvl = 43,
+         .species = SPECIES_HYPNO,
+         .heldItem = ITEM_NONE,
+-        .moves = {MOVE_PSYCHIC, MOVE_HYPNOSIS, MOVE_HEADBUTT, MOVE_POISON_GAS},
++        .moves = {MOVE_PSYCHIC, MOVE_FIRE_PUNCH, MOVE_DRAIN_PUNCH, MOVE_HYPNOSIS},
+     },
+     {
+         .iv = 255,
+         .lvl = 43,
+         .species = SPECIES_ESPEON,
+         .heldItem = ITEM_NONE,
+-        .moves = {MOVE_PSYCHIC, MOVE_QUICK_ATTACK, MOVE_SHADOW_BALL, MOVE_DAZZLING_GLEAM},
++        .moves = {MOVE_PSYCHIC, MOVE_SHADOW_BALL, MOVE_DAZZLING_GLEAM, MOVE_MORNING_SUN},
+     },
+     {
+         .iv = 255,
+@@ -5945,363 +5977,465 @@ static const struct TrainerMonNoItemDefaultMoves sParty_GentlemanWalter[] = {
+     },
+ };
+ 
+-static const struct TrainerMonNoItemDefaultMoves sParty_RivalSsAnneSquirtle[] = {
++static const struct TrainerMonItemCustomMoves sParty_RivalSsAnneSquirtle[] = {
+     {
+         .iv = 255,
+         .lvl = 22,
+         .species = SPECIES_PIDGEOTTO,
++        .heldItem = ITEM_NONE,
++        .moves = {MOVE_WING_ATTACK, MOVE_QUICK_ATTACK, MOVE_SAND_ATTACK, MOVE_FEATHER_DANCE},
+     },
+     {
+         .iv = 255,
+         .lvl = 18,
+         .species = SPECIES_RATICATE,
++        .heldItem = ITEM_NONE,
++        .moves = {MOVE_HYPER_FANG, MOVE_BITE, MOVE_QUICK_ATTACK, MOVE_FLAME_WHEEL},
+     },
+     {
+         .iv = 255,
+         .lvl = 21,
+         .species = SPECIES_KADABRA,
++        .heldItem = ITEM_NONE,
++        .moves = {MOVE_PSYBEAM, MOVE_SHOCK_WAVE, MOVE_REFLECT, MOVE_THUNDER_WAVE},
+     },
+     {
+         .iv = 255,
+         .lvl = 23,
+         .species = SPECIES_WARTORTLE,
++        .heldItem = ITEM_SITRUS_BERRY,
++        .moves = {MOVE_WATER_PULSE, MOVE_BITE, MOVE_RAPID_SPIN, MOVE_PROTECT},
+     },
+ };
+ 
+-static const struct TrainerMonNoItemDefaultMoves sParty_RivalSsAnneBulbasaur[] = {
++static const struct TrainerMonItemCustomMoves sParty_RivalSsAnneBulbasaur[] = {
+     {
+         .iv = 255,
+         .lvl = 22,
+         .species = SPECIES_PIDGEOTTO,
++        .heldItem = ITEM_NONE,
++        .moves = {MOVE_WING_ATTACK, MOVE_QUICK_ATTACK, MOVE_SAND_ATTACK, MOVE_FEATHER_DANCE},
+     },
+     {
+         .iv = 255,
+         .lvl = 18,
+         .species = SPECIES_RATICATE,
++        .heldItem = ITEM_NONE,
++        .moves = {MOVE_HYPER_FANG, MOVE_BITE, MOVE_QUICK_ATTACK, MOVE_FLAME_WHEEL},
+     },
+     {
+         .iv = 255,
+         .lvl = 21,
+         .species = SPECIES_KADABRA,
++        .heldItem = ITEM_NONE,
++        .moves = {MOVE_PSYBEAM, MOVE_SHOCK_WAVE, MOVE_REFLECT, MOVE_THUNDER_WAVE},
+     },
+     {
+         .iv = 255,
+         .lvl = 23,
+         .species = SPECIES_IVYSAUR,
++        .heldItem = ITEM_SITRUS_BERRY,
++        .moves = {MOVE_SEED_BOMB, MOVE_SLEEP_POWDER, MOVE_LEECH_SEED, MOVE_POISON_POWDER},
+     },
+ };
+ 
+-static const struct TrainerMonNoItemDefaultMoves sParty_RivalSsAnneCharmander[] = {
++static const struct TrainerMonItemCustomMoves sParty_RivalSsAnneCharmander[] = {
+     {
+         .iv = 255,
+         .lvl = 22,
+         .species = SPECIES_PIDGEOTTO,
++        .heldItem = ITEM_NONE,
++        .moves = {MOVE_WING_ATTACK, MOVE_QUICK_ATTACK, MOVE_SAND_ATTACK, MOVE_FEATHER_DANCE},
+     },
+     {
+         .iv = 255,
+         .lvl = 18,
+         .species = SPECIES_RATICATE,
++        .heldItem = ITEM_NONE,
++        .moves = {MOVE_HYPER_FANG, MOVE_BITE, MOVE_QUICK_ATTACK, MOVE_FLAME_WHEEL},
+     },
+     {
+         .iv = 255,
+         .lvl = 21,
+         .species = SPECIES_KADABRA,
++        .heldItem = ITEM_NONE,
++        .moves = {MOVE_PSYBEAM, MOVE_SHOCK_WAVE, MOVE_REFLECT, MOVE_THUNDER_WAVE},
+     },
+     {
+         .iv = 255,
+         .lvl = 23,
+         .species = SPECIES_CHARMELEON,
++        .heldItem = ITEM_SITRUS_BERRY,
++        .moves = {MOVE_FIRE_FANG, MOVE_DRAGON_BREATH, MOVE_METAL_CLAW, MOVE_SMOKESCREEN},
+     },
+ };
+ 
+-static const struct TrainerMonNoItemDefaultMoves sParty_RivalPokemonTowerSquirtle[] = {
++static const struct TrainerMonItemCustomMoves sParty_RivalPokemonTowerSquirtle[] = {
+     {
+         .iv = 255,
+         .lvl = 29,
+         .species = SPECIES_PIDGEOTTO,
++        .heldItem = ITEM_NONE,
++        .moves = {MOVE_WING_ATTACK, MOVE_QUICK_ATTACK, MOVE_STEEL_WING, MOVE_ROOST},
+     },
+     {
+         .iv = 255,
+         .lvl = 26,
+         .species = SPECIES_GROWLITHE,
++        .heldItem = ITEM_NONE,
++        .moves = {MOVE_FIRE_FANG, MOVE_BITE, MOVE_THUNDER_FANG, MOVE_ROAR},
+     },
+     {
+         .iv = 255,
+         .lvl = 25,
+         .species = SPECIES_EXEGGCUTE,
++        .heldItem = ITEM_NONE,
++        .moves = {MOVE_GIGA_DRAIN, MOVE_CONFUSION, MOVE_LEECH_SEED, MOVE_HYPNOSIS},
+     },
+     {
+         .iv = 255,
+         .lvl = 23,
+         .species = SPECIES_KADABRA,
++        .heldItem = ITEM_NONE,
++        .moves = {MOVE_PSYBEAM, MOVE_SHOCK_WAVE, MOVE_REFLECT, MOVE_RECOVER},
+     },
+     {
+         .iv = 255,
+         .lvl = 29,
+         .species = SPECIES_WARTORTLE,
++        .heldItem = ITEM_SITRUS_BERRY,
++        .moves = {MOVE_WATER_PULSE, MOVE_BITE, MOVE_ICE_SPINNER, MOVE_PROTECT},
+     },
+ };
+ 
+-static const struct TrainerMonNoItemDefaultMoves sParty_RivalPokemonTowerBulbasaur[] = {
++static const struct TrainerMonItemCustomMoves sParty_RivalPokemonTowerBulbasaur[] = {
+     {
+         .iv = 255,
+         .lvl = 29,
+         .species = SPECIES_PIDGEOTTO,
++        .heldItem = ITEM_NONE,
++        .moves = {MOVE_WING_ATTACK, MOVE_QUICK_ATTACK, MOVE_STEEL_WING, MOVE_ROOST},
+     },
+     {
+         .iv = 255,
+         .lvl = 26,
+         .species = SPECIES_GYARADOS,
++        .heldItem = ITEM_NONE,
++        .moves = {MOVE_WATERFALL, MOVE_BITE, MOVE_ICE_FANG, MOVE_SCARY_FACE},
+     },
+     {
+         .iv = 255,
+         .lvl = 25,
+         .species = SPECIES_GROWLITHE,
++        .heldItem = ITEM_NONE,
++        .moves = {MOVE_FIRE_FANG, MOVE_BITE, MOVE_THUNDER_FANG, MOVE_ROAR},
+     },
+     {
+         .iv = 255,
+         .lvl = 23,
+         .species = SPECIES_KADABRA,
++        .heldItem = ITEM_NONE,
++        .moves = {MOVE_PSYBEAM, MOVE_SHOCK_WAVE, MOVE_REFLECT, MOVE_RECOVER},
+     },
+     {
+         .iv = 255,
+         .lvl = 29,
+         .species = SPECIES_IVYSAUR,
++        .heldItem = ITEM_SITRUS_BERRY,
++        .moves = {MOVE_SEED_BOMB, MOVE_VENOSHOCK, MOVE_SLEEP_POWDER, MOVE_LEECH_SEED},
+     },
+ };
+ 
+-static const struct TrainerMonNoItemDefaultMoves sParty_RivalPokemonTowerCharmander[] = {
++static const struct TrainerMonItemCustomMoves sParty_RivalPokemonTowerCharmander[] = {
+     {
+         .iv = 255,
+         .lvl = 29,
+         .species = SPECIES_PIDGEOTTO,
++        .heldItem = ITEM_NONE,
++        .moves = {MOVE_WING_ATTACK, MOVE_QUICK_ATTACK, MOVE_STEEL_WING, MOVE_ROOST},
+     },
+     {
+         .iv = 255,
+         .lvl = 26,
+         .species = SPECIES_EXEGGCUTE,
++        .heldItem = ITEM_NONE,
++        .moves = {MOVE_GIGA_DRAIN, MOVE_CONFUSION, MOVE_LEECH_SEED, MOVE_HYPNOSIS},
+     },
+     {
+         .iv = 255,
+         .lvl = 25,
+         .species = SPECIES_GYARADOS,
++        .heldItem = ITEM_NONE,
++        .moves = {MOVE_WATERFALL, MOVE_BITE, MOVE_ICE_FANG, MOVE_SCARY_FACE},
+     },
+     {
+         .iv = 255,
+         .lvl = 23,
+         .species = SPECIES_KADABRA,
++        .heldItem = ITEM_NONE,
++        .moves = {MOVE_PSYBEAM, MOVE_SHOCK_WAVE, MOVE_REFLECT, MOVE_RECOVER},
+     },
+     {
+         .iv = 255,
+         .lvl = 29,
+         .species = SPECIES_CHARMELEON,
++        .heldItem = ITEM_SITRUS_BERRY,
++        .moves = {MOVE_FIRE_FANG, MOVE_DRAGON_BREATH, MOVE_SLASH, MOVE_ROCK_SLIDE},
+     },
+ };
+ 
+-static const struct TrainerMonNoItemDefaultMoves sParty_RivalSilphSquirtle[] = {
++static const struct TrainerMonItemCustomMoves sParty_RivalSilphSquirtle[] = {
+     {
+         .iv = 255,
+         .lvl = 43,
+         .species = SPECIES_PIDGEOT,
++        .heldItem = ITEM_NONE,
++        .moves = {MOVE_BRAVE_BIRD, MOVE_QUICK_ATTACK, MOVE_STEEL_WING, MOVE_ROOST},
+     },
+     {
+         .iv = 255,
+         .lvl = 44,
+         .species = SPECIES_GROWLITHE,
++        .heldItem = ITEM_NONE,
++        .moves = {MOVE_FIRE_FANG, MOVE_CRUNCH, MOVE_WILD_CHARGE, MOVE_ROAR},
+     },
+     {
+         .iv = 255,
+         .lvl = 40,
+         .species = SPECIES_EXEGGCUTE,
++        .heldItem = ITEM_NONE,
++        .moves = {MOVE_GIGA_DRAIN, MOVE_EXTRASENSORY, MOVE_HYPNOSIS, MOVE_SYNTHESIS},
+     },
+     {
+         .iv = 255,
+         .lvl = 40,
+         .species = SPECIES_ALAKAZAM,
++        .heldItem = ITEM_NONE,
++        .moves = {MOVE_PSYCHIC, MOVE_SHADOW_BALL, MOVE_ENERGY_BALL, MOVE_RECOVER},
+     },
+     {
+         .iv = 255,
+         .lvl = 46,
+         .species = SPECIES_BLASTOISE,
++        .heldItem = ITEM_SITRUS_BERRY,
++        .moves = {MOVE_SURF, MOVE_ICE_BEAM, MOVE_DARK_PULSE, MOVE_RAPID_SPIN},
+     },
+ };
+ 
+-static const struct TrainerMonNoItemDefaultMoves sParty_RivalSilphBulbasaur[] = {
++static const struct TrainerMonItemCustomMoves sParty_RivalSilphBulbasaur[] = {
+     {
+         .iv = 255,
+         .lvl = 43,
+         .species = SPECIES_PIDGEOT,
++        .heldItem = ITEM_NONE,
++        .moves = {MOVE_BRAVE_BIRD, MOVE_QUICK_ATTACK, MOVE_STEEL_WING, MOVE_ROOST},
+     },
+     {
+         .iv = 255,
+         .lvl = 44,
+         .species = SPECIES_GYARADOS,
++        .heldItem = ITEM_NONE,
++        .moves = {MOVE_WATERFALL, MOVE_CRUNCH, MOVE_DRAGON_DANCE, MOVE_EARTHQUAKE},
+     },
+     {
+         .iv = 255,
+         .lvl = 40,
+         .species = SPECIES_GROWLITHE,
++        .heldItem = ITEM_NONE,
++        .moves = {MOVE_FIRE_FANG, MOVE_CRUNCH, MOVE_WILD_CHARGE, MOVE_ROAR},
+     },
+     {
+         .iv = 255,
+         .lvl = 40,
+         .species = SPECIES_ALAKAZAM,
++        .heldItem = ITEM_NONE,
++        .moves = {MOVE_PSYCHIC, MOVE_SHADOW_BALL, MOVE_ENERGY_BALL, MOVE_RECOVER},
+     },
+     {
+         .iv = 255,
+         .lvl = 46,
+         .species = SPECIES_VENUSAUR,
++        .heldItem = ITEM_SITRUS_BERRY,
++        .moves = {MOVE_ENERGY_BALL, MOVE_SLUDGE_BOMB, MOVE_SLEEP_POWDER, MOVE_SYNTHESIS},
+     },
+ };
+ 
+-static const struct TrainerMonNoItemDefaultMoves sParty_RivalSilphCharmander[] = {
++static const struct TrainerMonItemCustomMoves sParty_RivalSilphCharmander[] = {
+     {
+         .iv = 255,
+         .lvl = 43,
+         .species = SPECIES_PIDGEOT,
++        .heldItem = ITEM_NONE,
++        .moves = {MOVE_BRAVE_BIRD, MOVE_QUICK_ATTACK, MOVE_STEEL_WING, MOVE_ROOST},
+     },
+     {
+         .iv = 255,
+         .lvl = 44,
+         .species = SPECIES_EXEGGCUTE,
++        .heldItem = ITEM_NONE,
++        .moves = {MOVE_GIGA_DRAIN, MOVE_EXTRASENSORY, MOVE_HYPNOSIS, MOVE_SYNTHESIS},
+     },
+     {
+         .iv = 255,
+         .lvl = 40,
+         .species = SPECIES_GYARADOS,
++        .heldItem = ITEM_NONE,
++        .moves = {MOVE_WATERFALL, MOVE_CRUNCH, MOVE_DRAGON_DANCE, MOVE_EARTHQUAKE},
+     },
+     {
+         .iv = 255,
+         .lvl = 40,
+         .species = SPECIES_ALAKAZAM,
++        .heldItem = ITEM_NONE,
++        .moves = {MOVE_PSYCHIC, MOVE_SHADOW_BALL, MOVE_ENERGY_BALL, MOVE_RECOVER},
+     },
+     {
+         .iv = 255,
+         .lvl = 46,
+         .species = SPECIES_CHARIZARD,
++        .heldItem = ITEM_SITRUS_BERRY,
++        .moves = {MOVE_FLAMETHROWER, MOVE_AIR_SLASH, MOVE_DRAGON_PULSE, MOVE_FOCUS_BLAST},
+     },
+ };
+ 
+ // FireRed QoL+Hard: late-game evolutions (tools/hack/trainer_evolutions.py)
+ // FireRed QoL+Hard: late-game stone and item evolutions (tools/hack/trainer_evolutions.py)
+-static const struct TrainerMonNoItemCustomMoves sParty_RivalRoute22LateSquirtle[] = {
++static const struct TrainerMonItemCustomMoves sParty_RivalRoute22LateSquirtle[] = {
+     {
+         .iv = 255,
+         .lvl = 54,
+         .species = SPECIES_PIDGEOT,
+-        .moves = {MOVE_FEATHER_DANCE, MOVE_WING_ATTACK, MOVE_GUST, MOVE_QUICK_ATTACK},
++        .heldItem = ITEM_NONE,
++        .moves = {MOVE_BRAVE_BIRD, MOVE_QUICK_ATTACK, MOVE_STEEL_WING, MOVE_ROOST},
+     },
+     {
+         .iv = 255,
+         .lvl = 52,
+         .species = SPECIES_RHYDON,
+-        .moves = {MOVE_TAKE_DOWN, MOVE_HORN_DRILL, MOVE_ROCK_BLAST, MOVE_FURY_ATTACK},
++        .heldItem = ITEM_NONE,
++        .moves = {MOVE_EARTHQUAKE, MOVE_STONE_EDGE, MOVE_MEGAHORN, MOVE_STEALTH_ROCK},
+     },
+     {
+         .iv = 255,
+         .lvl = 52,
+         .species = SPECIES_ARCANINE,
+-        .moves = {MOVE_FLAME_WHEEL, MOVE_TAKE_DOWN, MOVE_LEER, MOVE_AGILITY},
++        .heldItem = ITEM_NONE,
++        .moves = {MOVE_FLARE_BLITZ, MOVE_EXTREME_SPEED, MOVE_CRUNCH, MOVE_WILD_CHARGE},
+     },
+     {
+         .iv = 255,
+         .lvl = 52,
+         .species = SPECIES_EXEGGUTOR,
+-        .moves = {MOVE_SOLAR_BEAM, MOVE_SLEEP_POWDER, MOVE_POISON_POWDER, MOVE_STUN_SPORE},
++        .heldItem = ITEM_NONE,
++        .moves = {MOVE_ENERGY_BALL, MOVE_PSYCHIC, MOVE_HYPNOSIS, MOVE_LEECH_SEED},
+     },
+     {
+         .iv = 255,
+         .lvl = 54,
+         .species = SPECIES_ALAKAZAM,
+-        .moves = {MOVE_PSYCHIC, MOVE_CALM_MIND, MOVE_FUTURE_SIGHT, MOVE_DISABLE},
++        .heldItem = ITEM_NONE,
++        .moves = {MOVE_PSYCHIC, MOVE_SHADOW_BALL, MOVE_CALM_MIND, MOVE_RECOVER},
+     },
+     {
+         .iv = 255,
+         .lvl = 61,
+         .species = SPECIES_BLASTOISE,
+-        .moves = {MOVE_WATER_GUN, MOVE_RAIN_DANCE, MOVE_BITE, MOVE_RAPID_SPIN},
++        .heldItem = ITEM_SITRUS_BERRY,
++        .moves = {MOVE_SURF, MOVE_ICE_BEAM, MOVE_FLASH_CANNON, MOVE_RAPID_SPIN},
+     },
+ };
+ 
+ // FireRed QoL+Hard: late-game evolutions (tools/hack/trainer_evolutions.py)
+ // FireRed QoL+Hard: late-game stone and item evolutions (tools/hack/trainer_evolutions.py)
+-static const struct TrainerMonNoItemCustomMoves sParty_RivalRoute22LateBulbasaur[] = {
++static const struct TrainerMonItemCustomMoves sParty_RivalRoute22LateBulbasaur[] = {
+     {
+         .iv = 255,
+         .lvl = 54,
+         .species = SPECIES_PIDGEOT,
+-        .moves = {MOVE_FEATHER_DANCE, MOVE_WING_ATTACK, MOVE_GUST, MOVE_QUICK_ATTACK},
++        .heldItem = ITEM_NONE,
++        .moves = {MOVE_BRAVE_BIRD, MOVE_QUICK_ATTACK, MOVE_STEEL_WING, MOVE_ROOST},
+     },
+     {
+         .iv = 255,
+         .lvl = 52,
+         .species = SPECIES_RHYDON,
+-        .moves = {MOVE_TAKE_DOWN, MOVE_HORN_DRILL, MOVE_ROCK_BLAST, MOVE_FURY_ATTACK},
++        .heldItem = ITEM_NONE,
++        .moves = {MOVE_EARTHQUAKE, MOVE_STONE_EDGE, MOVE_MEGAHORN, MOVE_STEALTH_ROCK},
+     },
+     {
+         .iv = 255,
+         .lvl = 52,
+         .species = SPECIES_GYARADOS,
+-        .moves = {MOVE_HYDRO_PUMP, MOVE_TWISTER, MOVE_LEER, MOVE_RAIN_DANCE},
++        .heldItem = ITEM_NONE,
++        .moves = {MOVE_WATERFALL, MOVE_CRUNCH, MOVE_DRAGON_DANCE, MOVE_EARTHQUAKE},
+     },
+     {
+         .iv = 255,
+         .lvl = 52,
+         .species = SPECIES_ARCANINE,
+-        .moves = {MOVE_FLAME_WHEEL, MOVE_TAKE_DOWN, MOVE_LEER, MOVE_AGILITY},
++        .heldItem = ITEM_NONE,
++        .moves = {MOVE_FLARE_BLITZ, MOVE_EXTREME_SPEED, MOVE_CRUNCH, MOVE_WILD_CHARGE},
+     },
+     {
+         .iv = 255,
+         .lvl = 54,
+         .species = SPECIES_ALAKAZAM,
+-        .moves = {MOVE_PSYCHIC, MOVE_CALM_MIND, MOVE_FUTURE_SIGHT, MOVE_DISABLE},
++        .heldItem = ITEM_NONE,
++        .moves = {MOVE_PSYCHIC, MOVE_SHADOW_BALL, MOVE_CALM_MIND, MOVE_RECOVER},
+     },
+     {
+         .iv = 255,
+         .lvl = 61,
+         .species = SPECIES_VENUSAUR,
+-        .moves = {MOVE_RAZOR_LEAF, MOVE_SWEET_SCENT, MOVE_GROWTH, MOVE_SYNTHESIS},
++        .heldItem = ITEM_SITRUS_BERRY,
++        .moves = {MOVE_GIGA_DRAIN, MOVE_SLUDGE_BOMB, MOVE_SLEEP_POWDER, MOVE_EARTH_POWER},
+     },
+ };
+ 
+ // FireRed QoL+Hard: late-game evolutions (tools/hack/trainer_evolutions.py)
+ // FireRed QoL+Hard: late-game stone and item evolutions (tools/hack/trainer_evolutions.py)
+-static const struct TrainerMonNoItemCustomMoves sParty_RivalRoute22LateCharmander[] = {
++static const struct TrainerMonItemCustomMoves sParty_RivalRoute22LateCharmander[] = {
+     {
+         .iv = 255,
+         .lvl = 54,
+         .species = SPECIES_PIDGEOT,
+-        .moves = {MOVE_FEATHER_DANCE, MOVE_WING_ATTACK, MOVE_GUST, MOVE_QUICK_ATTACK},
++        .heldItem = ITEM_NONE,
++        .moves = {MOVE_BRAVE_BIRD, MOVE_QUICK_ATTACK, MOVE_STEEL_WING, MOVE_ROOST},
+     },
+     {
+         .iv = 255,
+         .lvl = 52,
+         .species = SPECIES_RHYDON,
+-        .moves = {MOVE_TAKE_DOWN, MOVE_HORN_DRILL, MOVE_ROCK_BLAST, MOVE_FURY_ATTACK},
++        .heldItem = ITEM_NONE,
++        .moves = {MOVE_EARTHQUAKE, MOVE_STONE_EDGE, MOVE_MEGAHORN, MOVE_STEALTH_ROCK},
+     },
+     {
+         .iv = 255,
+         .lvl = 52,
+         .species = SPECIES_EXEGGUTOR,
+-        .moves = {MOVE_SOLAR_BEAM, MOVE_SLEEP_POWDER, MOVE_POISON_POWDER, MOVE_STUN_SPORE},
++        .heldItem = ITEM_NONE,
++        .moves = {MOVE_ENERGY_BALL, MOVE_PSYCHIC, MOVE_HYPNOSIS, MOVE_LEECH_SEED},
+     },
+     {
+         .iv = 255,
+         .lvl = 52,
+         .species = SPECIES_GYARADOS,
+-        .moves = {MOVE_HYDRO_PUMP, MOVE_TWISTER, MOVE_LEER, MOVE_RAIN_DANCE},
++        .heldItem = ITEM_NONE,
++        .moves = {MOVE_WATERFALL, MOVE_CRUNCH, MOVE_DRAGON_DANCE, MOVE_EARTHQUAKE},
+     },
+     {
+         .iv = 255,
+         .lvl = 54,
+         .species = SPECIES_ALAKAZAM,
+-        .moves = {MOVE_PSYCHIC, MOVE_CALM_MIND, MOVE_FUTURE_SIGHT, MOVE_DISABLE},
++        .heldItem = ITEM_NONE,
++        .moves = {MOVE_PSYCHIC, MOVE_SHADOW_BALL, MOVE_CALM_MIND, MOVE_RECOVER},
+     },
+     {
+         .iv = 255,
+         .lvl = 61,
+         .species = SPECIES_CHARIZARD,
+-        .moves = {MOVE_FLAMETHROWER, MOVE_WING_ATTACK, MOVE_SLASH, MOVE_SCARY_FACE},
++        .heldItem = ITEM_SITRUS_BERRY,
++        .moves = {MOVE_FLAMETHROWER, MOVE_AIR_SLASH, MOVE_DRAGON_PULSE, MOVE_FOCUS_BLAST},
+     },
+ };
+ 
+@@ -10935,35 +11069,35 @@ static const struct TrainerMonItemCustomMoves sParty_EliteFourLorelei2[] = {
+         .lvl = 74,
+         .species = SPECIES_DEWGONG,
+         .heldItem = ITEM_NONE,
+-        .moves = {MOVE_ICE_BEAM, MOVE_SURF, MOVE_SIGNAL_BEAM, MOVE_DOUBLE_TEAM},
++        .moves = {MOVE_ICE_BEAM, MOVE_SURF, MOVE_TOXIC, MOVE_PROTECT},
+     },
+     {
+         .iv = 255,
+         .lvl = 72,
+         .species = SPECIES_CLOYSTER,
+         .heldItem = ITEM_NONE,
+-        .moves = {MOVE_ICE_BEAM, MOVE_SURF, MOVE_SUPERSONIC, MOVE_RAIN_DANCE},
++        .moves = {MOVE_SHELL_SMASH, MOVE_ICICLE_SPEAR, MOVE_LIQUIDATION, MOVE_ICE_SHARD},
+     },
+     {
+         .iv = 255,
+         .lvl = 72,
+         .species = SPECIES_PILOSWINE,
+         .heldItem = ITEM_NONE,
+-        .moves = {MOVE_BLIZZARD, MOVE_EARTHQUAKE, MOVE_DOUBLE_EDGE, MOVE_ROCK_SLIDE},
++        .moves = {MOVE_ICICLE_CRASH, MOVE_EARTHQUAKE, MOVE_STONE_EDGE, MOVE_ICE_SHARD},
+     },
+     {
+         .iv = 255,
+         .lvl = 76,
+         .species = SPECIES_JYNX,
+         .heldItem = ITEM_NONE,
+-        .moves = {MOVE_ICE_BEAM, MOVE_PSYCHIC, MOVE_LOVELY_KISS, MOVE_ATTRACT},
++        .moves = {MOVE_ICE_BEAM, MOVE_PSYCHIC, MOVE_LOVELY_KISS, MOVE_NASTY_PLOT},
+     },
+     {
+         .iv = 255,
+         .lvl = 76,
+         .species = SPECIES_LAPRAS,
+         .heldItem = ITEM_CHERI_BERRY,
+-        .moves = {MOVE_ICE_BEAM, MOVE_SURF, MOVE_PSYCHIC, MOVE_THUNDER},
++        .moves = {MOVE_ICE_BEAM, MOVE_SURF, MOVE_THUNDERBOLT, MOVE_PSYCHIC},
+     },
+ };
+ 
+@@ -10973,35 +11107,35 @@ static const struct TrainerMonItemCustomMoves sParty_EliteFourBruno2[] = {
+         .lvl = 75,
+         .species = SPECIES_STEELIX,
+         .heldItem = ITEM_NONE,
+-        .moves = {MOVE_EARTHQUAKE, MOVE_IRON_TAIL, MOVE_CRUNCH, MOVE_ROCK_TOMB},
++        .moves = {MOVE_EARTHQUAKE, MOVE_IRON_HEAD, MOVE_STONE_EDGE, MOVE_THUNDER_FANG},
+     },
+     {
+         .iv = 255,
+         .lvl = 75,
+         .species = SPECIES_HITMONCHAN,
+         .heldItem = ITEM_NONE,
+-        .moves = {MOVE_SKY_UPPERCUT, MOVE_MACH_PUNCH, MOVE_ROCK_SLIDE, MOVE_COUNTER},
++        .moves = {MOVE_DRAIN_PUNCH, MOVE_MACH_PUNCH, MOVE_ICE_PUNCH, MOVE_THUNDER_PUNCH},
+     },
+     {
+         .iv = 255,
+         .lvl = 75,
+         .species = SPECIES_HITMONLEE,
+         .heldItem = ITEM_NONE,
+-        .moves = {MOVE_MEGA_KICK, MOVE_FORESIGHT, MOVE_EARTHQUAKE, MOVE_ROCK_SLIDE},
++        .moves = {MOVE_HI_JUMP_KICK, MOVE_BLAZE_KICK, MOVE_STONE_EDGE, MOVE_SUCKER_PUNCH},
+     },
+     {
+         .iv = 255,
+         .lvl = 76,
+         .species = SPECIES_STEELIX,
+         .heldItem = ITEM_NONE,
+-        .moves = {MOVE_EARTHQUAKE, MOVE_IRON_TAIL, MOVE_CRUNCH, MOVE_DRAGON_BREATH},
++        .moves = {MOVE_ROCK_POLISH, MOVE_EARTHQUAKE, MOVE_IRON_TAIL, MOVE_CRUNCH},
+     },
+     {
+         .iv = 255,
+         .lvl = 78,
+         .species = SPECIES_MACHAMP,
+         .heldItem = ITEM_PERSIM_BERRY,
+-        .moves = {MOVE_CROSS_CHOP, MOVE_EARTHQUAKE, MOVE_BRICK_BREAK, MOVE_ROCK_SLIDE},
++        .moves = {MOVE_CLOSE_COMBAT, MOVE_KNOCK_OFF, MOVE_STONE_EDGE, MOVE_BULK_UP},
+     },
+ };
+ 
+@@ -11012,35 +11146,35 @@ static const struct TrainerMonItemCustomMoves sParty_EliteFourAgatha2[] = {
+         .lvl = 76,
+         .species = SPECIES_GENGAR,
+         .heldItem = ITEM_NONE,
+-        .moves = {MOVE_SHADOW_BALL, MOVE_PSYCHIC, MOVE_CONFUSE_RAY, MOVE_HYPNOSIS},
++        .moves = {MOVE_SHADOW_BALL, MOVE_SLUDGE_BOMB, MOVE_HYPNOSIS, MOVE_GIGA_DRAIN},
+     },
+     {
+         .iv = 255,
+         .lvl = 76,
+         .species = SPECIES_CROBAT,
+         .heldItem = ITEM_NONE,
+-        .moves = {MOVE_SLUDGE_BOMB, MOVE_AIR_CUTTER, MOVE_SHADOW_BALL, MOVE_CONFUSE_RAY},
++        .moves = {MOVE_BRAVE_BIRD, MOVE_CROSS_POISON, MOVE_U_TURN, MOVE_ROOST},
+     },
+     {
+         .iv = 255,
+         .lvl = 75,
+         .species = SPECIES_MISMAGIUS,
+         .heldItem = ITEM_NONE,
+-        .moves = {MOVE_SHADOW_BALL, MOVE_PSYCHIC, MOVE_THUNDERBOLT, MOVE_ATTRACT},
++        .moves = {MOVE_SHADOW_BALL, MOVE_DAZZLING_GLEAM, MOVE_THUNDERBOLT, MOVE_NASTY_PLOT},
+     },
+     {
+         .iv = 255,
+         .lvl = 78,
+         .species = SPECIES_ARBOK,
+         .heldItem = ITEM_NONE,
+-        .moves = {MOVE_SLUDGE_BOMB, MOVE_EARTHQUAKE, MOVE_GIGA_DRAIN, MOVE_DOUBLE_TEAM},
++        .moves = {MOVE_GUNK_SHOT, MOVE_EARTHQUAKE, MOVE_SUCKER_PUNCH, MOVE_GLARE},
+     },
+     {
+         .iv = 255,
+         .lvl = 80,
+         .species = SPECIES_GENGAR,
+         .heldItem = ITEM_CHESTO_BERRY,
+-        .moves = {MOVE_SHADOW_BALL, MOVE_PSYCHIC, MOVE_THUNDERBOLT, MOVE_SLUDGE_BOMB},
++        .moves = {MOVE_SHADOW_BALL, MOVE_SLUDGE_BOMB, MOVE_FOCUS_BLAST, MOVE_NASTY_PLOT},
+     },
+ };
+ 
+@@ -11050,35 +11184,35 @@ static const struct TrainerMonItemCustomMoves sParty_EliteFourLance2[] = {
+         .lvl = 78,
+         .species = SPECIES_GYARADOS,
+         .heldItem = ITEM_NONE,
+-        .moves = {MOVE_HYPER_BEAM, MOVE_DRAGON_DANCE, MOVE_EARTHQUAKE, MOVE_THUNDER_WAVE},
++        .moves = {MOVE_WATERFALL, MOVE_DRAGON_DANCE, MOVE_EARTHQUAKE, MOVE_CRUNCH},
+     },
+     {
+         .iv = 255,
+         .lvl = 76,
+         .species = SPECIES_DRAGONITE,
+         .heldItem = ITEM_NONE,
+-        .moves = {MOVE_IRON_TAIL, MOVE_EARTHQUAKE, MOVE_DRAGON_CLAW, MOVE_FLAMETHROWER},
++        .moves = {MOVE_DRAGON_DANCE, MOVE_OUTRAGE, MOVE_EARTHQUAKE, MOVE_FIRE_PUNCH},
+     },
+     {
+         .iv = 255,
+         .lvl = 76,
+         .species = SPECIES_KINGDRA,
+         .heldItem = ITEM_NONE,
+-        .moves = {MOVE_HYPER_BEAM, MOVE_DRAGON_DANCE, MOVE_SURF, MOVE_ICE_BEAM},
++        .moves = {MOVE_SURF, MOVE_DRAGON_PULSE, MOVE_ICE_BEAM, MOVE_RAIN_DANCE},
+     },
+     {
+         .iv = 255,
+         .lvl = 80,
+         .species = SPECIES_AERODACTYL,
+         .heldItem = ITEM_NONE,
+-        .moves = {MOVE_HYPER_BEAM, MOVE_ANCIENT_POWER, MOVE_AERIAL_ACE, MOVE_EARTHQUAKE},
++        .moves = {MOVE_STONE_EDGE, MOVE_EARTHQUAKE, MOVE_ICE_FANG, MOVE_AERIAL_ACE},
+     },
+     {
+         .iv = 255,
+         .lvl = 83,
+         .species = SPECIES_DRAGONITE,
+         .heldItem = ITEM_PERSIM_BERRY,
+-        .moves = {MOVE_HYPER_BEAM, MOVE_OUTRAGE, MOVE_THUNDERBOLT, MOVE_ICE_BEAM},
++        .moves = {MOVE_DRAGON_DANCE, MOVE_OUTRAGE, MOVE_EXTREME_SPEED, MOVE_EARTHQUAKE},
+     },
+ };
+ 
+@@ -11088,42 +11222,42 @@ static const struct TrainerMonItemCustomMoves sParty_ChampionRematchSquirtle[] =
+         .lvl = 83,
+         .species = SPECIES_HERACROSS,
+         .heldItem = ITEM_NONE,
+-        .moves = {MOVE_MEGAHORN, MOVE_EARTHQUAKE, MOVE_COUNTER, MOVE_ROCK_TOMB},
++        .moves = {MOVE_MEGAHORN, MOVE_CLOSE_COMBAT, MOVE_STONE_EDGE, MOVE_EARTHQUAKE},
+     },
+     {
+         .iv = 255,
+         .lvl = 84,
+         .species = SPECIES_ALAKAZAM,
+         .heldItem = ITEM_NONE,
+-        .moves = {MOVE_PSYCHIC, MOVE_SHADOW_BALL, MOVE_CALM_MIND, MOVE_REFLECT},
++        .moves = {MOVE_PSYCHIC, MOVE_SHADOW_BALL, MOVE_FOCUS_BLAST, MOVE_CALM_MIND},
+     },
+     {
+         .iv = 255,
+         .lvl = 83,
+         .species = SPECIES_TYRANITAR,
+         .heldItem = ITEM_NONE,
+-        .moves = {MOVE_CRUNCH, MOVE_EARTHQUAKE, MOVE_THUNDERBOLT, MOVE_AERIAL_ACE},
++        .moves = {MOVE_DRAGON_DANCE, MOVE_STONE_EDGE, MOVE_EARTHQUAKE, MOVE_CRUNCH},
+     },
+     {
+         .iv = 255,
+         .lvl = 84,
+         .species = SPECIES_ARCANINE,
+         .heldItem = ITEM_NONE,
+-        .moves = {MOVE_EXTREME_SPEED, MOVE_OVERHEAT, MOVE_AERIAL_ACE, MOVE_IRON_TAIL},
++        .moves = {MOVE_FLARE_BLITZ, MOVE_EXTREME_SPEED, MOVE_CRUNCH, MOVE_WILD_CHARGE},
+     },
+     {
+         .iv = 255,
+         .lvl = 84,
+         .species = SPECIES_EXEGGUTOR,
+         .heldItem = ITEM_NONE,
+-        .moves = {MOVE_GIGA_DRAIN, MOVE_PSYCHIC, MOVE_SLEEP_POWDER, MOVE_LIGHT_SCREEN},
++        .moves = {MOVE_ENERGY_BALL, MOVE_PSYCHIC, MOVE_HYPNOSIS, MOVE_LEECH_SEED},
+     },
+     {
+         .iv = 255,
+         .lvl = 86,
+         .species = SPECIES_BLASTOISE,
+         .heldItem = ITEM_SITRUS_BERRY,
+-        .moves = {MOVE_HYDRO_PUMP, MOVE_ICE_BEAM, MOVE_EARTHQUAKE, MOVE_RAIN_DANCE},
++        .moves = {MOVE_SHELL_SMASH, MOVE_HYDRO_PUMP, MOVE_ICE_BEAM, MOVE_DARK_PULSE},
+     },
+ };
+ 
+@@ -11133,42 +11267,42 @@ static const struct TrainerMonItemCustomMoves sParty_ChampionRematchBulbasaur[]
+         .lvl = 83,
+         .species = SPECIES_HERACROSS,
+         .heldItem = ITEM_NONE,
+-        .moves = {MOVE_MEGAHORN, MOVE_EARTHQUAKE, MOVE_COUNTER, MOVE_ROCK_TOMB},
++        .moves = {MOVE_MEGAHORN, MOVE_CLOSE_COMBAT, MOVE_STONE_EDGE, MOVE_EARTHQUAKE},
+     },
+     {
+         .iv = 255,
+         .lvl = 84,
+         .species = SPECIES_ALAKAZAM,
+         .heldItem = ITEM_NONE,
+-        .moves = {MOVE_PSYCHIC, MOVE_SHADOW_BALL, MOVE_CALM_MIND, MOVE_REFLECT},
++        .moves = {MOVE_PSYCHIC, MOVE_SHADOW_BALL, MOVE_FOCUS_BLAST, MOVE_CALM_MIND},
+     },
+     {
+         .iv = 255,
+         .lvl = 83,
+         .species = SPECIES_TYRANITAR,
+         .heldItem = ITEM_NONE,
+-        .moves = {MOVE_CRUNCH, MOVE_EARTHQUAKE, MOVE_THUNDERBOLT, MOVE_AERIAL_ACE},
++        .moves = {MOVE_DRAGON_DANCE, MOVE_STONE_EDGE, MOVE_EARTHQUAKE, MOVE_CRUNCH},
+     },
+     {
+         .iv = 255,
+         .lvl = 84,
+         .species = SPECIES_GYARADOS,
+         .heldItem = ITEM_NONE,
+-        .moves = {MOVE_HYDRO_PUMP, MOVE_DRAGON_DANCE, MOVE_EARTHQUAKE, MOVE_HYPER_BEAM},
++        .moves = {MOVE_WATERFALL, MOVE_DRAGON_DANCE, MOVE_EARTHQUAKE, MOVE_CRUNCH},
+     },
+     {
+         .iv = 255,
+         .lvl = 84,
+         .species = SPECIES_ARCANINE,
+         .heldItem = ITEM_NONE,
+-        .moves = {MOVE_EXTREME_SPEED, MOVE_OVERHEAT, MOVE_AERIAL_ACE, MOVE_IRON_TAIL},
++        .moves = {MOVE_FLARE_BLITZ, MOVE_EXTREME_SPEED, MOVE_CRUNCH, MOVE_WILD_CHARGE},
+     },
+     {
+         .iv = 255,
+         .lvl = 86,
+         .species = SPECIES_VENUSAUR,
+         .heldItem = ITEM_SITRUS_BERRY,
+-        .moves = {MOVE_SOLAR_BEAM, MOVE_SLUDGE_BOMB, MOVE_EARTHQUAKE, MOVE_SUNNY_DAY},
++        .moves = {MOVE_GIGA_DRAIN, MOVE_SLUDGE_BOMB, MOVE_SLEEP_POWDER, MOVE_EARTH_POWER},
+     },
+ };
+ 
+@@ -11178,42 +11312,42 @@ static const struct TrainerMonItemCustomMoves sParty_ChampionRematchCharmander[]
+         .lvl = 83,
+         .species = SPECIES_HERACROSS,
+         .heldItem = ITEM_NONE,
+-        .moves = {MOVE_MEGAHORN, MOVE_EARTHQUAKE, MOVE_COUNTER, MOVE_ROCK_TOMB},
++        .moves = {MOVE_MEGAHORN, MOVE_CLOSE_COMBAT, MOVE_STONE_EDGE, MOVE_EARTHQUAKE},
+     },
+     {
+         .iv = 255,
+         .lvl = 84,
+         .species = SPECIES_ALAKAZAM,
+         .heldItem = ITEM_NONE,
+-        .moves = {MOVE_PSYCHIC, MOVE_SHADOW_BALL, MOVE_CALM_MIND, MOVE_REFLECT},
++        .moves = {MOVE_PSYCHIC, MOVE_SHADOW_BALL, MOVE_FOCUS_BLAST, MOVE_CALM_MIND},
+     },
+     {
+         .iv = 255,
+         .lvl = 83,
+         .species = SPECIES_TYRANITAR,
+         .heldItem = ITEM_NONE,
+-        .moves = {MOVE_CRUNCH, MOVE_EARTHQUAKE, MOVE_THUNDERBOLT, MOVE_AERIAL_ACE},
++        .moves = {MOVE_DRAGON_DANCE, MOVE_STONE_EDGE, MOVE_EARTHQUAKE, MOVE_CRUNCH},
+     },
+     {
+         .iv = 255,
+         .lvl = 84,
+         .species = SPECIES_EXEGGUTOR,
+         .heldItem = ITEM_NONE,
+-        .moves = {MOVE_GIGA_DRAIN, MOVE_PSYCHIC, MOVE_SLEEP_POWDER, MOVE_LIGHT_SCREEN},
++        .moves = {MOVE_ENERGY_BALL, MOVE_PSYCHIC, MOVE_HYPNOSIS, MOVE_LEECH_SEED},
+     },
+     {
+         .iv = 255,
+         .lvl = 84,
+         .species = SPECIES_GYARADOS,
+         .heldItem = ITEM_NONE,
+-        .moves = {MOVE_HYDRO_PUMP, MOVE_DRAGON_DANCE, MOVE_EARTHQUAKE, MOVE_HYPER_BEAM},
++        .moves = {MOVE_WATERFALL, MOVE_DRAGON_DANCE, MOVE_EARTHQUAKE, MOVE_CRUNCH},
+     },
+     {
+         .iv = 255,
+         .lvl = 86,
+         .species = SPECIES_CHARIZARD,
+         .heldItem = ITEM_SITRUS_BERRY,
+-        .moves = {MOVE_FIRE_BLAST, MOVE_DRAGON_CLAW, MOVE_AERIAL_ACE, MOVE_EARTHQUAKE},
++        .moves = {MOVE_FLAMETHROWER, MOVE_AIR_SLASH, MOVE_DRAGON_PULSE, MOVE_FOCUS_BLAST},
+     },
+ };
+ 
+diff --git a/src/data/trainers.h b/src/data/trainers.h
+index 4bc11e1b6..7e1f88fd3 100644
+--- a/src/data/trainers.h
++++ b/src/data/trainers.h
+@@ -3290,7 +3290,7 @@ const struct Trainer gTrainers[] = {
+         .items = {},
+         .doubleBattle = FALSE,
+         .aiFlags = AI_SCRIPT_CHECK_BAD_MOVE | AI_SCRIPT_TRY_TO_FAINT | AI_SCRIPT_CHECK_VIABILITY,
+-        .party = NO_ITEM_CUSTOM_MOVES(sParty_RivalRoute22EarlySquirtle),
++        .party = ITEM_CUSTOM_MOVES(sParty_RivalRoute22EarlySquirtle),
+     },
+     [TRAINER_RIVAL_ROUTE22_EARLY_BULBASAUR] = {
+         .trainerClass = TRAINER_CLASS_RIVAL_EARLY,
+@@ -3300,7 +3300,7 @@ const struct Trainer gTrainers[] = {
+         .items = {},
+         .doubleBattle = FALSE,
+         .aiFlags = AI_SCRIPT_CHECK_BAD_MOVE | AI_SCRIPT_TRY_TO_FAINT | AI_SCRIPT_CHECK_VIABILITY,
+-        .party = NO_ITEM_CUSTOM_MOVES(sParty_RivalRoute22EarlyBulbasaur),
++        .party = ITEM_CUSTOM_MOVES(sParty_RivalRoute22EarlyBulbasaur),
+     },
+     [TRAINER_RIVAL_ROUTE22_EARLY_CHARMANDER] = {
+         .trainerClass = TRAINER_CLASS_RIVAL_EARLY,
+@@ -3310,7 +3310,7 @@ const struct Trainer gTrainers[] = {
+         .items = {},
+         .doubleBattle = FALSE,
+         .aiFlags = AI_SCRIPT_CHECK_BAD_MOVE | AI_SCRIPT_TRY_TO_FAINT | AI_SCRIPT_CHECK_VIABILITY,
+-        .party = NO_ITEM_CUSTOM_MOVES(sParty_RivalRoute22EarlyCharmander),
++        .party = ITEM_CUSTOM_MOVES(sParty_RivalRoute22EarlyCharmander),
+     },
+     [TRAINER_RIVAL_CERULEAN_SQUIRTLE] = {
+         .trainerClass = TRAINER_CLASS_RIVAL_EARLY,
+@@ -3320,7 +3320,7 @@ const struct Trainer gTrainers[] = {
+         .items = {},
+         .doubleBattle = FALSE,
+         .aiFlags = AI_SCRIPT_CHECK_BAD_MOVE | AI_SCRIPT_TRY_TO_FAINT | AI_SCRIPT_CHECK_VIABILITY,
+-        .party = NO_ITEM_CUSTOM_MOVES(sParty_RivalCeruleanSquirtle),
++        .party = ITEM_CUSTOM_MOVES(sParty_RivalCeruleanSquirtle),
+     },
+     [TRAINER_RIVAL_CERULEAN_BULBASAUR] = {
+         .trainerClass = TRAINER_CLASS_RIVAL_EARLY,
+@@ -3330,7 +3330,7 @@ const struct Trainer gTrainers[] = {
+         .items = {},
+         .doubleBattle = FALSE,
+         .aiFlags = AI_SCRIPT_CHECK_BAD_MOVE | AI_SCRIPT_TRY_TO_FAINT | AI_SCRIPT_CHECK_VIABILITY,
+-        .party = NO_ITEM_CUSTOM_MOVES(sParty_RivalCeruleanBulbasaur),
++        .party = ITEM_CUSTOM_MOVES(sParty_RivalCeruleanBulbasaur),
+     },
+     [TRAINER_RIVAL_CERULEAN_CHARMANDER] = {
+         .trainerClass = TRAINER_CLASS_RIVAL_EARLY,
+@@ -3340,7 +3340,7 @@ const struct Trainer gTrainers[] = {
+         .items = {},
+         .doubleBattle = FALSE,
+         .aiFlags = AI_SCRIPT_CHECK_BAD_MOVE | AI_SCRIPT_TRY_TO_FAINT | AI_SCRIPT_CHECK_VIABILITY,
+-        .party = NO_ITEM_CUSTOM_MOVES(sParty_RivalCeruleanCharmander),
++        .party = ITEM_CUSTOM_MOVES(sParty_RivalCeruleanCharmander),
+     },
+     [TRAINER_SCIENTIST_TED] = {
+         .trainerClass = TRAINER_CLASS_SCIENTIST,
+@@ -3480,7 +3480,7 @@ const struct Trainer gTrainers[] = {
+         .items = {},
+         .doubleBattle = FALSE,
+         .aiFlags = AI_SCRIPT_CHECK_BAD_MOVE | AI_SCRIPT_TRY_TO_FAINT | AI_SCRIPT_CHECK_VIABILITY,
+-        .party = NO_ITEM_DEFAULT_MOVES(sParty_BossGiovanni),
++        .party = ITEM_CUSTOM_MOVES(sParty_BossGiovanni),
+     },
+     [TRAINER_BOSS_GIOVANNI_2] = {
+         .trainerClass = TRAINER_CLASS_BOSS,
+@@ -3490,7 +3490,7 @@ const struct Trainer gTrainers[] = {
+         .items = {},
+         .doubleBattle = FALSE,
+         .aiFlags = AI_SCRIPT_CHECK_BAD_MOVE | AI_SCRIPT_TRY_TO_FAINT | AI_SCRIPT_CHECK_VIABILITY,
+-        .party = NO_ITEM_DEFAULT_MOVES(sParty_BossGiovanni2),
++        .party = ITEM_CUSTOM_MOVES(sParty_BossGiovanni2),
+     },
+     [TRAINER_LEADER_GIOVANNI] = {
+         .trainerClass = TRAINER_CLASS_LEADER,
+@@ -4260,7 +4260,7 @@ const struct Trainer gTrainers[] = {
+         .items = {},
+         .doubleBattle = FALSE,
+         .aiFlags = AI_SCRIPT_CHECK_BAD_MOVE | AI_SCRIPT_TRY_TO_FAINT | AI_SCRIPT_CHECK_VIABILITY,
+-        .party = NO_ITEM_DEFAULT_MOVES(sParty_RivalSsAnneSquirtle),
++        .party = ITEM_CUSTOM_MOVES(sParty_RivalSsAnneSquirtle),
+     },
+     [TRAINER_RIVAL_SS_ANNE_BULBASAUR] = {
+         .trainerClass = TRAINER_CLASS_RIVAL_LATE,
+@@ -4270,7 +4270,7 @@ const struct Trainer gTrainers[] = {
+         .items = {},
+         .doubleBattle = FALSE,
+         .aiFlags = AI_SCRIPT_CHECK_BAD_MOVE | AI_SCRIPT_TRY_TO_FAINT | AI_SCRIPT_CHECK_VIABILITY,
+-        .party = NO_ITEM_DEFAULT_MOVES(sParty_RivalSsAnneBulbasaur),
++        .party = ITEM_CUSTOM_MOVES(sParty_RivalSsAnneBulbasaur),
+     },
+     [TRAINER_RIVAL_SS_ANNE_CHARMANDER] = {
+         .trainerClass = TRAINER_CLASS_RIVAL_LATE,
+@@ -4280,7 +4280,7 @@ const struct Trainer gTrainers[] = {
+         .items = {},
+         .doubleBattle = FALSE,
+         .aiFlags = AI_SCRIPT_CHECK_BAD_MOVE | AI_SCRIPT_TRY_TO_FAINT | AI_SCRIPT_CHECK_VIABILITY,
+-        .party = NO_ITEM_DEFAULT_MOVES(sParty_RivalSsAnneCharmander),
++        .party = ITEM_CUSTOM_MOVES(sParty_RivalSsAnneCharmander),
+     },
+     [TRAINER_RIVAL_POKEMON_TOWER_SQUIRTLE] = {
+         .trainerClass = TRAINER_CLASS_RIVAL_LATE,
+@@ -4290,7 +4290,7 @@ const struct Trainer gTrainers[] = {
+         .items = {},
+         .doubleBattle = FALSE,
+         .aiFlags = AI_SCRIPT_CHECK_BAD_MOVE | AI_SCRIPT_TRY_TO_FAINT | AI_SCRIPT_CHECK_VIABILITY,
+-        .party = NO_ITEM_DEFAULT_MOVES(sParty_RivalPokemonTowerSquirtle),
++        .party = ITEM_CUSTOM_MOVES(sParty_RivalPokemonTowerSquirtle),
+     },
+     [TRAINER_RIVAL_POKEMON_TOWER_BULBASAUR] = {
+         .trainerClass = TRAINER_CLASS_RIVAL_LATE,
+@@ -4300,7 +4300,7 @@ const struct Trainer gTrainers[] = {
+         .items = {},
+         .doubleBattle = FALSE,
+         .aiFlags = AI_SCRIPT_CHECK_BAD_MOVE | AI_SCRIPT_TRY_TO_FAINT | AI_SCRIPT_CHECK_VIABILITY,
+-        .party = NO_ITEM_DEFAULT_MOVES(sParty_RivalPokemonTowerBulbasaur),
++        .party = ITEM_CUSTOM_MOVES(sParty_RivalPokemonTowerBulbasaur),
+     },
+     [TRAINER_RIVAL_POKEMON_TOWER_CHARMANDER] = {
+         .trainerClass = TRAINER_CLASS_RIVAL_LATE,
+@@ -4310,7 +4310,7 @@ const struct Trainer gTrainers[] = {
+         .items = {},
+         .doubleBattle = FALSE,
+         .aiFlags = AI_SCRIPT_CHECK_BAD_MOVE | AI_SCRIPT_TRY_TO_FAINT | AI_SCRIPT_CHECK_VIABILITY,
+-        .party = NO_ITEM_DEFAULT_MOVES(sParty_RivalPokemonTowerCharmander),
++        .party = ITEM_CUSTOM_MOVES(sParty_RivalPokemonTowerCharmander),
+     },
+     [TRAINER_RIVAL_SILPH_SQUIRTLE] = {
+         .trainerClass = TRAINER_CLASS_RIVAL_LATE,
+@@ -4320,7 +4320,7 @@ const struct Trainer gTrainers[] = {
+         .items = {},
+         .doubleBattle = FALSE,
+         .aiFlags = AI_SCRIPT_CHECK_BAD_MOVE | AI_SCRIPT_TRY_TO_FAINT | AI_SCRIPT_CHECK_VIABILITY,
+-        .party = NO_ITEM_DEFAULT_MOVES(sParty_RivalSilphSquirtle),
++        .party = ITEM_CUSTOM_MOVES(sParty_RivalSilphSquirtle),
+     },
+     [TRAINER_RIVAL_SILPH_BULBASAUR] = {
+         .trainerClass = TRAINER_CLASS_RIVAL_LATE,
+@@ -4330,7 +4330,7 @@ const struct Trainer gTrainers[] = {
+         .items = {},
+         .doubleBattle = FALSE,
+         .aiFlags = AI_SCRIPT_CHECK_BAD_MOVE | AI_SCRIPT_TRY_TO_FAINT | AI_SCRIPT_CHECK_VIABILITY,
+-        .party = NO_ITEM_DEFAULT_MOVES(sParty_RivalSilphBulbasaur),
++        .party = ITEM_CUSTOM_MOVES(sParty_RivalSilphBulbasaur),
+     },
+     [TRAINER_RIVAL_SILPH_CHARMANDER] = {
+         .trainerClass = TRAINER_CLASS_RIVAL_LATE,
+@@ -4340,7 +4340,7 @@ const struct Trainer gTrainers[] = {
+         .items = {},
+         .doubleBattle = FALSE,
+         .aiFlags = AI_SCRIPT_CHECK_BAD_MOVE | AI_SCRIPT_TRY_TO_FAINT | AI_SCRIPT_CHECK_VIABILITY,
+-        .party = NO_ITEM_DEFAULT_MOVES(sParty_RivalSilphCharmander),
++        .party = ITEM_CUSTOM_MOVES(sParty_RivalSilphCharmander),
+     },
+     [TRAINER_RIVAL_ROUTE22_LATE_SQUIRTLE] = {
+         .trainerClass = TRAINER_CLASS_RIVAL_LATE,
+@@ -4350,7 +4350,7 @@ const struct Trainer gTrainers[] = {
+         .items = {},
+         .doubleBattle = FALSE,
+         .aiFlags = AI_SCRIPT_CHECK_BAD_MOVE | AI_SCRIPT_TRY_TO_FAINT | AI_SCRIPT_CHECK_VIABILITY,
+-        .party = NO_ITEM_CUSTOM_MOVES(sParty_RivalRoute22LateSquirtle),
++        .party = ITEM_CUSTOM_MOVES(sParty_RivalRoute22LateSquirtle),
+     },
+     [TRAINER_RIVAL_ROUTE22_LATE_BULBASAUR] = {
+         .trainerClass = TRAINER_CLASS_RIVAL_LATE,
+@@ -4360,7 +4360,7 @@ const struct Trainer gTrainers[] = {
+         .items = {},
+         .doubleBattle = FALSE,
+         .aiFlags = AI_SCRIPT_CHECK_BAD_MOVE | AI_SCRIPT_TRY_TO_FAINT | AI_SCRIPT_CHECK_VIABILITY,
+-        .party = NO_ITEM_CUSTOM_MOVES(sParty_RivalRoute22LateBulbasaur),
++        .party = ITEM_CUSTOM_MOVES(sParty_RivalRoute22LateBulbasaur),
+     },
+     [TRAINER_RIVAL_ROUTE22_LATE_CHARMANDER] = {
+         .trainerClass = TRAINER_CLASS_RIVAL_LATE,
+@@ -4370,7 +4370,7 @@ const struct Trainer gTrainers[] = {
+         .items = {},
+         .doubleBattle = FALSE,
+         .aiFlags = AI_SCRIPT_CHECK_BAD_MOVE | AI_SCRIPT_TRY_TO_FAINT | AI_SCRIPT_CHECK_VIABILITY,
+-        .party = NO_ITEM_CUSTOM_MOVES(sParty_RivalRoute22LateCharmander),
++        .party = ITEM_CUSTOM_MOVES(sParty_RivalRoute22LateCharmander),
+     },
+     [TRAINER_CHAMPION_FIRST_SQUIRTLE] = {
+         .trainerClass = TRAINER_CLASS_CHAMPION,
+diff --git a/tools/hack/balance/README.md b/tools/hack/balance/README.md
+index 5d6f980ad..c12b958c2 100644
+--- a/tools/hack/balance/README.md
++++ b/tools/hack/balance/README.md
+@@ -100,7 +100,7 @@ The two `validate_` scripts need what `tools/hack/playtest/playtest.py` needs
+   | Lv. 14 Charmander (Ember) vs Brock | 0 of 20 | 0% |
+   | Lv. 18 Bulbasaur (Vine Whip) vs Brock | 12 of 20 (60%) | 49% |
+   | Lv. 22 Bulbasaur (Vine Whip) vs Brock | 20 of 20 | 100% |
+-  | Lv. 34 Pikachu (Thunder Shock) vs Misty | 9 of 20 (45%) | 44% |
++  | Lv. 34 Pikachu (Thunder Shock) vs Misty (R29) | 14 of 40 (35%) | 44% |
+ 
+   All four are within the emulator's sampling error. The Misty fight found a
+   real gap first (game 25%, bot 74%): the bosses' natures. Her Starmie's
+@@ -108,56 +108,67 @@ The two `validate_` scripts need what `tools/hack/playtest/playtest.py` needs
+ 
+ ## Results
+ 
+-100 runs each (R29). The tuned player plays by the no-items rule; the casual
+-player uses the bag.
++100 runs each (R30). The tuned player plays by the no-items rule; the casual
++player uses the bag. Each stop now includes its rival and Team Rocket fights
++(the rival's team matched to the player's starter), healed between fights.
+ 
+ | Boss | Tuned: win % | Tuned: deaths | Casual: reached | Casual: win % | Casual: deaths |
+ |---|---|---|---|---|---|
+-| Brock | 100% | 0.15 | 100 | 86% | 1.12 |
+-| Misty | 100% | 0.04 | 86 | 100% | 0.10 |
+-| Lt. Surge | 100% | 0.00 | 86 | 100% | 0.01 |
+-| Erika | 100% | 0.05 | 86 | 100% | 0.43 |
+-| Koga | 100% | 0.19 | 86 | 100% | 0.41 |
+-| Sabrina | 100% | 0.00 | 86 | 99% | 0.45 |
+-| Blaine | 100% | 0.00 | 85 | 100% | 0.39 |
+-| Giovanni | 100% | 0.02 | 85 | 100% | 0.15 |
+-| League | 100% | 0.26 | 85 | 94% | 1.79 |
+-| **Champion** | **100 of 100** | | | **80 of 100** | |
++| Brock (and Route 22 rival) | 100% | 0.12 | 100 | 84% | 1.23 |
++| Misty (and Cerulean rival) | 99% | 0.20 | 83 | 95% | 0.72 |
++| Lt. Surge (and S.S. Anne rival) | 100% | 0.05 | 79 | 97% | 0.47 |
++| Erika | 100% | 0.02 | 77 | 100% | 0.57 |
++| Koga (and Rocket Hideout, Pokémon Tower) | 100% | 0.35 | 77 | 100% | 0.53 |
++| Sabrina (and Silph Co.: rival, Giovanni) | 100% | 0.25 | 77 | 96% | 1.08 |
++| Blaine | 100% | 0.08 | 74 | 100% | 0.34 |
++| Giovanni | 100% | 0.00 | 74 | 100% | 0.23 |
++| League (and Route 22 rival) | 100% | 0.19 | 74 | 86% | 2.43 |
++| **Champion** | **99 of 100** | | | **64 of 100** | |
+ 
+ How hard each fight pushes the team (`pressure()` in `nuzlocke.py`): the share
+ of the team's HP lost by the end, a faint counting as all of it; a
+ *walkover* loses under 15% with nobody fainting, a *scare* loses over 60% or
+-a Pokémon.
+-
+-| Fight | Tuned: HP lost | Tuned: walkover | Casual: HP lost | Casual: walkover | Casual: scare |
+-|---|---|---|---|---|---|
+-| Brock | 9% | 91% | 35% | 38% | 35% |
+-| Misty | 7% | 87% | 15% | 60% | 8% |
+-| Lt. Surge | 3% | 99% | 8% | 93% | 1% |
+-| Erika | 6% | 92% | 18% | 42% | 41% |
+-| Koga | 11% | 66% | 17% | 42% | 37% |
+-| Sabrina | 11% | 88% | 29% | 24% | 33% |
+-| Blaine | 8% | 85% | 30% | 15% | 31% |
+-| Giovanni | 5% | 95% | 17% | 51% | 14% |
+-| Lorelei | 9% | 76% | 21% | 28% | 25% |
+-| Bruno | 8% | 88% | 15% | 52% | 5% |
+-| Agatha | 3% | 97% | 20% | 40% | 19% |
+-| Lance | 12% | 75% | 26% | 35% | 33% |
+-| Champion | 23% | 24% | 55% | 0% | 62% |
++a Pokémon. R29 → R30 (the boss moveset pass, `tools/hack/boss_movesets.py`):
++
++| Fight | Tuned: walkover | Casual: walkover | Casual: scare |
++|---|---|---|---|
++| Rival, Route 22 | 100% → 100% | 95% → 79% | 0% → 3% |
++| Brock | 87% → 84% | 35% → 41% | 38% → 35% |
++| Rival, Cerulean | 84% → 88% | 95% → 84% | 1% → 1% |
++| Misty | 73% → 35% | 48% → 24% | 6% → 33% |
++| Rival, S.S. Anne | 93% → 97% | 85% → 81% | 1% → 5% |
++| Lt. Surge | 98% → 87% | 89% → 58% | 6% → 19% |
++| Erika | 93% → 73% | 54% → 5% | 31% → 51% |
++| Giovanni, Rocket Hideout | 100% → 100% | 98% → 95% | 0% → 0% |
++| Rival, Pokémon Tower | 100% → 100% | 98% → 91% | 2% → 5% |
++| Koga | 62% → 15% | 23% → 29% | 53% → 45% |
++| Rival, Silph Co. | 65% → 33% | 5% → 1% | 15% → 22% |
++| Giovanni, Silph Co. | 95% → 77% | 46% → 16% | 5% → 12% |
++| Sabrina | 86% → 87% | 19% → 8% | 22% → 39% |
++| Blaine | 83% → 86% | 9% → 15% | 26% → 27% |
++| Giovanni | 95% → 93% | 47% → 34% | 20% → 22% |
++| Rival, Route 22 (late) | 99% → 98% | 75% → 51% | 4% → 9% |
++| Lorelei | 73% → 79% | 25% → 47% | 31% → 27% |
++| Bruno | 90% → 96% | 53% → 43% | 15% → 22% |
++| Agatha | 99% → 96% | 38% → 31% | 28% → 23% |
++| Lance | 76% → 87% | 65% → 45% | 21% → 27% |
++| Champion | 23% → 33% | 1% → 1% | 64% → 65% |
+ 
+ What it says:
+ 
+-- **With the tuner, the game rarely threatens a run.** Every boss is mostly a
+-  walkover; only the Champion makes the team work. The bot plays perfectly and
+-  keeps every Pokémon at the cap, so a real player will find it harder, but
+-  the margin is wide.
+-- **Without it, Brock is the only wall** (14 runs end there, mostly
+-  Charmander starts with poor catches), and the Champion is the real final
+-  test. Five runs end in the League.
+-- **The soft spots, for both players:** Lt. Surge (all Electric: one Ground
+-  Pokémon walls him), Giovanni (all Ground, weak to Water and Grass, and
+-  easier than Sabrina and Blaine before him), and Bruno and Agatha in the
+-  League (shared weaknesses: Fire/Water/Psychic, and Ground/Psychic).
++- **A player who uses the tuner still almost never loses a run** (99 of 100).
++  New movesets made Misty, Erika, Koga and the Silph fights work, but they
++  can't stop a counter that is faster and stronger: Lt. Surge, Agatha,
++  Giovanni and Bruno stay walkovers for the tuned team, because its counter
++  knocks each Pokémon out before the coverage move is used.
++- **For a casual player the curve is fuller:** Brock is still the main wall,
++  Misty now ends a few runs (her Starmie's Psybeam: with Swift she's back to
++  100% and 0.26 deaths), and the gyms after her each take a Pokémon now and
++  then. 64 of 100 casual runs become Champion (71 with R29's movesets).
++- **The emulator agrees on Misty's new moves only being a little harder** for
++  a lone Pokémon: Pikachu won 14 of 40 against the old sets, 11 of 40 against
++  the new; the bot gives 44% for both, so it runs about 10 points generous on
++  that fight.
+ 
+ The model still leans the player's way (perfect damage knowledge, every
+ Pokémon at the right level, no misplays). `power_gap.py` lists no open gaps;
+diff --git a/tools/hack/balance/nuzlocke.py b/tools/hack/balance/nuzlocke.py
+index 25f76f84b..b7202963d 100644
+--- a/tools/hack/balance/nuzlocke.py
++++ b/tools/hack/balance/nuzlocke.py
+@@ -51,6 +51,12 @@ from data import Data  # noqa: E402
+ from timeline import ORDER, Timeline  # noqa: E402
+ 
+ STARTERS = ["SPECIES_BULBASAUR", "SPECIES_CHARMANDER", "SPECIES_SQUIRTLE"]
++RIVAL_STARTER = {"SPECIES_BULBASAUR": "CHARMANDER", "SPECIES_CHARMANDER": "SQUIRTLE", "SPECIES_SQUIRTLE": "BULBASAUR"}
++
++
++def rival_tid(tid: str, starter: str) -> str:
++    """The rival's and Champion's teams depend on the player's starter: theirs is the one strong against it."""
++    return tid.replace("*", RIVAL_STARTER.get(starter, "SQUIRTLE"))
+ # Gifts and prizes, first available before this boss (one each).
+ GIFTS = {
+     "MISTY": ["SPECIES_MAGIKARP"],
+@@ -383,6 +389,7 @@ def run(d: Data, tl: Timeline, rng: random.Random, verbose=False):
+     if not TRADES:
+         TRADES.extend(trades(d))
+     box = [Mon(rng.choice(STARTERS), 0, rng)]
++    starter = box[0].species
+     core = []
+     used_sections, families = set(), {d.family_base(box[0].species)}
+     done = set()  # statics met and trades made
+@@ -422,7 +429,7 @@ def run(d: Data, tl: Timeline, rng: random.Random, verbose=False):
+             give = [m for m in box if m.alive and d.family_base(m.species) == d.family_base(asked)]
+             if give:
+                 done.add(("t", n))
+-                foes_now = [f for tid in stop.trainers for f in boss_team(d, tid)[0]]
++                foes_now = [f for tid in [rival_tid(t, starter) for t in stop.trainers] for f in boss_team(d, tid)[0]]
+                 lv = stop.cap - P["under_cap"]
+                 new = evolve(d, Mon(got, i), lv, stop, 1)
+                 old = evolve(d, give[0], lv, stop, i - give[0].since)
+@@ -442,8 +449,8 @@ def run(d: Data, tl: Timeline, rng: random.Random, verbose=False):
+             if m.alive:
+                 m.species = evolve(d, m, level, stop, i - m.since)
+         # the team for this stop: the core six, refilled after losses, plus one swap if clearly better
+-        first, _ = boss_team(d, stop.trainers[0])
+-        allfoes = [f for tid in stop.trainers for f in boss_team(d, tid)[0]]
++        first, _ = boss_team(d, rival_tid(stop.trainers[-1], starter))
++        allfoes = [f for tid in [rival_tid(t, starter) for t in stop.trainers] for f in boss_team(d, tid)[0]]
+         built = {id(m): build(d, m.species, level, stop, allfoes, m, utility=False) for m in box if m.alive}
+         sc = {k: score(d, b, allfoes) for k, b in built.items()}
+         core = [m for m in core if m.alive]
+@@ -456,7 +463,7 @@ def run(d: Data, tl: Timeline, rng: random.Random, verbose=False):
+                 core[core.index(worst)] = bench.pop(0)
+         bag = bag_for(stop)
+         fights = []
+-        for tid in stop.trainers:
++        for tid in [rival_tid(t, starter) for t in stop.trainers]:
+             foes, items = boss_team(d, tid)
+             team = [(m, build(d, m.species, level, stop, foes, m)) for m in core if m.alive]
+             equip(d, [b for _m, b in team], stop, foes)
+@@ -542,10 +549,26 @@ def main():
+     pressure(runs)
+ 
+ 
+-TRAINER_NAMES = {"TRAINER_ELITE_FOUR_LORELEI": "Lorelei", "TRAINER_ELITE_FOUR_BRUNO": "Bruno",
++TRAINER_NAMES = {"TRAINER_BOSS_GIOVANNI": "Rocket", "TRAINER_BOSS_GIOVANNI_2": "Silph G.",
++                 "TRAINER_ELITE_FOUR_LORELEI": "Lorelei", "TRAINER_ELITE_FOUR_BRUNO": "Bruno",
+                  "TRAINER_ELITE_FOUR_AGATHA": "Agatha", "TRAINER_ELITE_FOUR_LANCE": "Lance"}
+ 
+ 
++RIVAL_PLACES = {"ROUTE22_EARLY": "Rival Rt22", "CERULEAN": "Rival Cerul", "SS_ANNE": "Rival Anne",
++                "POKEMON_TOWER": "Rival Tower", "SILPH": "Rival Silph", "ROUTE22_LATE": "Rival Rt22L"}
++
++
++def fight_name(tid, boss):
++    if tid in TRAINER_NAMES:
++        return TRAINER_NAMES[tid]
++    if "CHAMPION" in tid:
++        return "Champion"
++    for k, v in RIVAL_PLACES.items():
++        if "RIVAL_" + k in tid:
++            return v
++    return boss.title().replace("_", " ")
++
++
+ def pressure(runs):
+     """How hard each fight pushed the team, over the runs that reached it: the share of the team's
+     HP lost by the end (a faint counts as all of it), deaths, turns, bag items used, and how often a
+@@ -554,16 +577,16 @@ def pressure(runs):
+     for results in runs:
+         for r in results:
+             for f in r.get("fights", []):
+-                name = TRAINER_NAMES.get(f["trainer"], "Champion" if "CHAMPION" in f["trainer"] else r["boss"])
++                name = fight_name(f["trainer"], r["boss"])
+                 per[name].append(f)
+-    print(f"\n{'Fight':<10}{'fights':>7}{'HP lost':>9}{'median':>8}{'deaths':>8}{'turns':>7}{'items':>7}"
++    print(f"\n{'Fight':<12}{'fights':>7}{'HP lost':>9}{'median':>8}{'deaths':>8}{'turns':>7}{'items':>7}"
+           f"{'walkover':>10}{'scare':>7}")
+     for name, fs in per.items():
+         lost = sorted(f["hp_lost"] for f in fs)
+         n = len(fs)
+         walk = sum(f["hp_lost"] < 0.15 and not f["deaths"] for f in fs)
+         scare = sum(f["hp_lost"] > 0.6 or f["deaths"] > 0 for f in fs)
+-        print(f"{name:<10}{n:>7}{100 * sum(lost) / n:>8.0f}%{100 * lost[n // 2]:>7.0f}%"
++        print(f"{name:<12}{n:>7}{100 * sum(lost) / n:>8.0f}%{100 * lost[n // 2]:>7.0f}%"
+               f"{sum(f['deaths'] for f in fs) / n:>8.2f}{sum(f['turns'] for f in fs) / n:>7.1f}"
+               f"{sum(f['items'] for f in fs) / n:>7.1f}{100 * walk / n:>9.0f}%{100 * scare / n:>6.0f}%")
+ 
+diff --git a/tools/hack/balance/timeline.py b/tools/hack/balance/timeline.py
+index ac8ca4428..6c3b5f500 100644
+--- a/tools/hack/balance/timeline.py
++++ b/tools/hack/balance/timeline.py
+@@ -35,12 +35,18 @@ STRETCHES = [
+                   "THREE_ISLAND", "BOND_BRIDGE", "BERRY_FOREST", "THREE_ISLE_PORT"], {"rock_smash"}),
+     ("LEAGUE", ["ROUTE_23", "KANTO_VICTORY_ROAD", "INDIGO_PLATEAU"], set()),
+ ]
++# Each stop's fights in order, healed between them. "*" is the rival's starter, the one strong against
++# the player's (nuzlocke.rival_tid fills it in).
+ BOSS_TRAINERS = {
+-    "BROCK": ["TRAINER_LEADER_BROCK"], "MISTY": ["TRAINER_LEADER_MISTY"], "LT_SURGE": ["TRAINER_LEADER_LT_SURGE"],
+-    "ERIKA": ["TRAINER_LEADER_ERIKA"], "KOGA": ["TRAINER_LEADER_KOGA"], "SABRINA": ["TRAINER_LEADER_SABRINA"],
++    "BROCK": ["TRAINER_RIVAL_ROUTE22_EARLY_*", "TRAINER_LEADER_BROCK"],
++    "MISTY": ["TRAINER_RIVAL_CERULEAN_*", "TRAINER_LEADER_MISTY"],
++    "LT_SURGE": ["TRAINER_RIVAL_SS_ANNE_*", "TRAINER_LEADER_LT_SURGE"],
++    "ERIKA": ["TRAINER_LEADER_ERIKA"],
++    "KOGA": ["TRAINER_BOSS_GIOVANNI", "TRAINER_RIVAL_POKEMON_TOWER_*", "TRAINER_LEADER_KOGA"],
++    "SABRINA": ["TRAINER_RIVAL_SILPH_*", "TRAINER_BOSS_GIOVANNI_2", "TRAINER_LEADER_SABRINA"],
+     "BLAINE": ["TRAINER_LEADER_BLAINE"], "GIOVANNI": ["TRAINER_LEADER_GIOVANNI"],
+-    "LEAGUE": ["TRAINER_ELITE_FOUR_LORELEI", "TRAINER_ELITE_FOUR_BRUNO", "TRAINER_ELITE_FOUR_AGATHA",
+-               "TRAINER_ELITE_FOUR_LANCE", "TRAINER_CHAMPION_FIRST_SQUIRTLE"],
++    "LEAGUE": ["TRAINER_RIVAL_ROUTE22_LATE_*", "TRAINER_ELITE_FOUR_LORELEI", "TRAINER_ELITE_FOUR_BRUNO",
++               "TRAINER_ELITE_FOUR_AGATHA", "TRAINER_ELITE_FOUR_LANCE", "TRAINER_CHAMPION_FIRST_*"],
+ }
+ GYM_MAPS = {"BROCK": "PewterCity_Gym", "MISTY": "CeruleanCity_Gym", "LT_SURGE": "VermilionCity_Gym",
+             "ERIKA": "CeladonCity_Gym", "KOGA": "FuchsiaCity_Gym", "SABRINA": "SaffronCity_Gym",
+diff --git a/tools/hack/boss_movesets.py b/tools/hack/boss_movesets.py
+new file mode 100644
+index 000000000..7fec8ae94
+--- /dev/null
++++ b/tools/hack/boss_movesets.py
+@@ -0,0 +1,197 @@
++#!/usr/bin/env python3
++"""Boss moveset pass (R30): every rival, Giovanni, Gym Leader and League fight gets a purposeful set.
++
++Each Pokemon gets its STAB on the right side of the physical/special split, a move for the
++Pokemon that counters its team, and a set-up, status or recovery move where it fits; filler
++(Bind, Wrap, Peck, Smokescreen, Attract, Double Team, Hyper Beam) is gone. Moves come from the
++species' own pool in this hack (level-up, TM, tutor, egg), with the strongest moves kept for
++later fights. The rivals and Giovanni's Team Rocket fights, which used the Gen 3 default
++moves, now have custom moves and held items.
++
++Left as they were: Brock, the Champion's first fight and the Peak teams.
++Re-running it is harmless (it sets the same moves again).
++    python3 tools/hack/boss_movesets.py
++"""
++import re
++
++D = {}
++
++def P(name, *mons):
++    D[name] = list(mons)
++
++S = "SITRUS_BERRY"
++O = "ORAN_BERRY"
++
++# ---- rivals ----
++for st, ace in (("Squirtle", ["TACKLE", "TAIL_WHIP", "WATER_GUN"]), ("Bulbasaur", ["TACKLE", "GROWL", "VINE_WHIP"]),
++                ("Charmander", ["SCRATCH", "GROWL", "EMBER"])):
++    P(f"RivalRoute22Early{st}", (["TACKLE", "SAND_ATTACK", "GUST"], None), (ace, None))
++P("RivalCeruleanSquirtle", (["WING_ATTACK", "QUICK_ATTACK", "SAND_ATTACK", "FEATHER_DANCE"], None),
++  (["PSYSHOCK", "THUNDER_WAVE", "REFLECT"], None), (["HYPER_FANG", "QUICK_ATTACK", "BITE", "TAIL_WHIP"], None),
++  (["WATER_PULSE", "BITE", "RAPID_SPIN", "WITHDRAW"], O))
++P("RivalCeruleanBulbasaur", (["WING_ATTACK", "QUICK_ATTACK", "SAND_ATTACK", "FEATHER_DANCE"], None),
++  (["PSYSHOCK", "THUNDER_WAVE", "REFLECT"], None), (["HYPER_FANG", "QUICK_ATTACK", "BITE", "TAIL_WHIP"], None),
++  (["RAZOR_LEAF", "SLEEP_POWDER", "POISON_POWDER", "LEECH_SEED"], O))
++P("RivalCeruleanCharmander", (["WING_ATTACK", "QUICK_ATTACK", "SAND_ATTACK", "FEATHER_DANCE"], None),
++  (["PSYSHOCK", "THUNDER_WAVE", "REFLECT"], None), (["HYPER_FANG", "QUICK_ATTACK", "BITE", "TAIL_WHIP"], None),
++  (["FIRE_FANG", "DRAGON_BREATH", "METAL_CLAW", "SMOKESCREEN"], O))
++anne = [(["WING_ATTACK", "QUICK_ATTACK", "SAND_ATTACK", "FEATHER_DANCE"], None),
++        (["HYPER_FANG", "BITE", "QUICK_ATTACK", "FLAME_WHEEL"], None),
++        (["PSYBEAM", "SHOCK_WAVE", "REFLECT", "THUNDER_WAVE"], None)]
++P("RivalSsAnneSquirtle", *anne, (["WATER_PULSE", "BITE", "RAPID_SPIN", "PROTECT"], S))
++P("RivalSsAnneBulbasaur", *anne, (["SEED_BOMB", "SLEEP_POWDER", "LEECH_SEED", "POISON_POWDER"], S))
++P("RivalSsAnneCharmander", *anne, (["FIRE_FANG", "DRAGON_BREATH", "METAL_CLAW", "SMOKESCREEN"], S))
++pidg = (["WING_ATTACK", "QUICK_ATTACK", "STEEL_WING", "ROOST"], None)
++growl = (["FIRE_FANG", "BITE", "THUNDER_FANG", "ROAR"], None)
++egg = (["GIGA_DRAIN", "CONFUSION", "LEECH_SEED", "HYPNOSIS"], None)
++gyara = (["WATERFALL", "BITE", "ICE_FANG", "SCARY_FACE"], None)
++kad = (["PSYBEAM", "SHOCK_WAVE", "REFLECT", "RECOVER"], None)
++P("RivalPokemonTowerSquirtle", pidg, growl, egg, kad, (["WATER_PULSE", "BITE", "ICE_SPINNER", "PROTECT"], S))
++P("RivalPokemonTowerBulbasaur", pidg, gyara, growl, kad, (["SEED_BOMB", "VENOSHOCK", "SLEEP_POWDER", "LEECH_SEED"], S))
++P("RivalPokemonTowerCharmander", pidg, egg, gyara, kad, (["FIRE_FANG", "DRAGON_BREATH", "SLASH", "ROCK_SLIDE"], S))
++pidg = (["BRAVE_BIRD", "QUICK_ATTACK", "STEEL_WING", "ROOST"], None)
++growl = (["FIRE_FANG", "CRUNCH", "WILD_CHARGE", "ROAR"], None)
++egg = (["GIGA_DRAIN", "EXTRASENSORY", "HYPNOSIS", "SYNTHESIS"], None)
++gyara = (["WATERFALL", "CRUNCH", "DRAGON_DANCE", "EARTHQUAKE"], None)
++kaz = (["PSYCHIC", "SHADOW_BALL", "ENERGY_BALL", "RECOVER"], None)
++P("RivalSilphSquirtle", pidg, growl, egg, kaz, (["SURF", "ICE_BEAM", "DARK_PULSE", "RAPID_SPIN"], S))
++P("RivalSilphBulbasaur", pidg, gyara, growl, kaz, (["ENERGY_BALL", "SLUDGE_BOMB", "SLEEP_POWDER", "SYNTHESIS"], S))
++P("RivalSilphCharmander", pidg, egg, gyara, kaz, (["FLAMETHROWER", "AIR_SLASH", "DRAGON_PULSE", "FOCUS_BLAST"], S))
++pidg = (["BRAVE_BIRD", "QUICK_ATTACK", "STEEL_WING", "ROOST"], None)
++rhy = (["EARTHQUAKE", "STONE_EDGE", "MEGAHORN", "STEALTH_ROCK"], None)
++arc = (["FLARE_BLITZ", "EXTREME_SPEED", "CRUNCH", "WILD_CHARGE"], None)
++exe = (["ENERGY_BALL", "PSYCHIC", "HYPNOSIS", "LEECH_SEED"], None)
++kaz = (["PSYCHIC", "SHADOW_BALL", "CALM_MIND", "RECOVER"], None)
++gyara = (["WATERFALL", "CRUNCH", "DRAGON_DANCE", "EARTHQUAKE"], None)
++P("RivalRoute22LateSquirtle", pidg, rhy, arc, exe, kaz, (["SURF", "ICE_BEAM", "FLASH_CANNON", "RAPID_SPIN"], S))
++P("RivalRoute22LateBulbasaur", pidg, rhy, gyara, arc, kaz, (["GIGA_DRAIN", "SLUDGE_BOMB", "SLEEP_POWDER", "EARTH_POWER"], S))
++P("RivalRoute22LateCharmander", pidg, rhy, exe, gyara, kaz, (["FLAMETHROWER", "AIR_SLASH", "DRAGON_PULSE", "FOCUS_BLAST"], S))
++
++# ---- Giovanni (Team Rocket) ----
++P("BossGiovanni", (["ROCK_SLIDE", "DIG", "CURSE", "STEALTH_ROCK"], None),
++  (["BULLDOZE", "ROCK_SLIDE", "HORN_ATTACK", "SCARY_FACE"], None),
++  (["BODY_SLAM", "SUCKER_PUNCH", "BRICK_BREAK", "FAKE_OUT"], S))
++P("BossGiovanni2", (["POISON_JAB", "DOUBLE_KICK", "SUCKER_PUNCH", "TOXIC_SPIKES"], None),
++  (["BODY_SLAM", "SUCKER_PUNCH", "CRUNCH", "BRICK_BREAK"], None),
++  (["EARTHQUAKE", "ROCK_SLIDE", "MEGAHORN", "SCARY_FACE"], None),
++  (["EARTHQUAKE", "POISON_JAB", "ICE_BEAM", "TOXIC_SPIKES"], S))
++
++# ---- gym leaders (Brock left as he is) ----
++P("LeaderMisty", (["WATER_PULSE", "CONFUSION", "DISABLE", "AERIAL_ACE"], None),
++  (["HORN_ATTACK", "WATER_PULSE", "SUPERSONIC", "AGILITY"], None),
++  (["WATER_PULSE", "PSYBEAM", "RECOVER", "THUNDER_WAVE"], None),
++  (["WATER_PULSE", "PSYBEAM", "RECOVER", "RAPID_SPIN"], None))
++P("LeaderLtSurge", (["SHOCK_WAVE", "SONIC_BOOM", "LIGHT_SCREEN", "SELF_DESTRUCT"], None),
++  (["SHOCK_WAVE", "FLASH_CANNON", "THUNDER_WAVE", "SONIC_BOOM"], None),
++  (["SHOCK_WAVE", "QUICK_ATTACK", "TRAILBLAZE", "NUZZLE"], None),
++  (["DISCHARGE", "TRAILBLAZE", "BRICK_BREAK", "THUNDER_WAVE"], S))
++P("LeaderErika", (["GIGA_DRAIN", "ANCIENT_POWER", "STUN_SPORE", "LEECH_SEED"], None),
++  (["RAZOR_LEAF", "POISON_JAB", "SLEEP_POWDER", "KNOCK_OFF"], None),
++  (["EXTRASENSORY", "GIGA_DRAIN", "LEECH_SEED", "REFLECT"], None),
++  (["LEAF_BLADE", "POISON_JAB", "SUCKER_PUNCH", "STUN_SPORE"], None),
++  (["GIGA_DRAIN", "SLUDGE_BOMB", "SLEEP_POWDER", "DAZZLING_GLEAM"], None))
++P("LeaderKoga", (["SLUDGE_BOMB", "DARK_PULSE", "WILL_O_WISP", "TOXIC_SPIKES"], None),
++  (["POISON_JAB", "SHADOW_PUNCH", "DRAIN_PUNCH", "CURSE"], None),
++  (["BUG_BUZZ", "SLUDGE_BOMB", "QUIVER_DANCE", "STUN_SPORE"], None),
++  (["ACROBATICS", "POISON_FANG", "BITE", "CONFUSE_RAY"], None),
++  (["SLUDGE_BOMB", "SHADOW_BALL", "FLAMETHROWER", "WILL_O_WISP"], None))
++P("LeaderSabrina", (["PSYCHIC", "SHADOW_BALL", "RECOVER", "REFLECT"], None),
++  (["PSYSHOCK", "DAZZLING_GLEAM", "LIGHT_SCREEN", "REFLECT"], None),
++  (["PSYCHIC", "FIRE_PUNCH", "DRAIN_PUNCH", "HYPNOSIS"], None),
++  (["PSYCHIC", "SHADOW_BALL", "DAZZLING_GLEAM", "MORNING_SUN"], None),
++  (["PSYCHIC", "RECOVER", "CALM_MIND", "DAZZLING_GLEAM"], None))
++P("LeaderBlaine", (["FLAMETHROWER", "EXTRASENSORY", "WILL_O_WISP", "HEX"], None),
++  (["FLARE_BLITZ", "WILD_CHARGE", "DRILL_RUN", "AGILITY"], None),
++  (["FLAMETHROWER", "THUNDER_PUNCH", "FOCUS_BLAST", "CONFUSE_RAY"], None),
++  (["FLAMETHROWER", "DARK_PULSE", "WILL_O_WISP", "SUCKER_PUNCH"], None),
++  (["FLAMETHROWER", "EXTREME_SPEED", "CRUNCH", "WILD_CHARGE"], None))
++P("LeaderGiovanni", (["EARTHQUAKE", "X_SCISSOR", "ROCK_SLIDE", "SWORDS_DANCE"], None),
++  (["EARTHQUAKE", "SUCKER_PUNCH", "STONE_EDGE", "AERIAL_ACE"], None),
++  (["EARTHQUAKE", "ICE_BEAM", "POISON_JAB", "SUPERPOWER"], None),
++  (["EARTHQUAKE", "MEGAHORN", "ICE_BEAM", "THUNDERBOLT"], None),
++  (["BONEMERANG", "ROCK_SLIDE", "AERIAL_ACE", "SWORDS_DANCE"], None),
++  (["EARTHQUAKE", "STONE_EDGE", "MEGAHORN", "THUNDER_FANG"], None))
++
++# ---- Elite Four and Champion (first time; the Champion's first fight is left as it is) ----
++P("EliteFourLorelei", (["ICE_BEAM", "SURF", "TOXIC", "PROTECT"], None), None, None, None, None)
++P("EliteFourBruno", (["EARTHQUAKE", "STONE_EDGE", "THUNDER_FANG", "STEALTH_ROCK"], None),
++  (["DRAIN_PUNCH", "MACH_PUNCH", "ICE_PUNCH", "THUNDER_PUNCH"], None),
++  (["HI_JUMP_KICK", "ROCK_SLIDE", "BLAZE_KICK", "SUCKER_PUNCH"], None),
++  (["ROCK_POLISH", "EARTHQUAKE", "IRON_TAIL", "CRUNCH"], None),
++  None)
++P("EliteFourAgatha", (["HEX", "WILL_O_WISP", "SLUDGE_BOMB", "THUNDERBOLT"], None),
++  (["BRAVE_BIRD", "POISON_FANG", "BITE", "CONFUSE_RAY"], None),
++  (["HYPNOSIS", "SHADOW_BALL", "DARK_PULSE", "GIGA_DRAIN"], None),
++  (["GUNK_SHOT", "EARTHQUAKE", "SUCKER_PUNCH", "GLARE"], None),
++  (["SHADOW_BALL", "SLUDGE_BOMB", "THUNDERBOLT", "NASTY_PLOT"], None))
++P("EliteFourLance", (["WATERFALL", "CRUNCH", "DRAGON_DANCE", "EARTHQUAKE"], None),
++  (["OUTRAGE", "FIRE_PUNCH", "EARTHQUAKE", "THUNDER_WAVE"], None),
++  (["DRAGON_PULSE", "FLAMETHROWER", "THUNDERBOLT", "ROOST"], None),
++  (["STONE_EDGE", "AERIAL_ACE", "EARTHQUAKE", "ICE_FANG"], None),
++  None)
++
++# ---- rematches (after the Champion) ----
++P("EliteFourLorelei2", (["ICE_BEAM", "SURF", "TOXIC", "PROTECT"], None),
++  (["SHELL_SMASH", "ICICLE_SPEAR", "LIQUIDATION", "ICE_SHARD"], None),
++  (["ICICLE_CRASH", "EARTHQUAKE", "STONE_EDGE", "ICE_SHARD"], None),
++  (["ICE_BEAM", "PSYCHIC", "LOVELY_KISS", "NASTY_PLOT"], None),
++  (["ICE_BEAM", "SURF", "THUNDERBOLT", "PSYCHIC"], None))
++P("EliteFourBruno2", (["EARTHQUAKE", "IRON_HEAD", "STONE_EDGE", "THUNDER_FANG"], None),
++  (["DRAIN_PUNCH", "MACH_PUNCH", "ICE_PUNCH", "THUNDER_PUNCH"], None),
++  (["HI_JUMP_KICK", "BLAZE_KICK", "STONE_EDGE", "SUCKER_PUNCH"], None),
++  (["ROCK_POLISH", "EARTHQUAKE", "IRON_TAIL", "CRUNCH"], None),
++  (["CLOSE_COMBAT", "KNOCK_OFF", "STONE_EDGE", "BULK_UP"], None))
++P("EliteFourAgatha2", (["SHADOW_BALL", "SLUDGE_BOMB", "HYPNOSIS", "GIGA_DRAIN"], None),
++  (["BRAVE_BIRD", "CROSS_POISON", "U_TURN", "ROOST"], None),
++  (["SHADOW_BALL", "DAZZLING_GLEAM", "THUNDERBOLT", "NASTY_PLOT"], None),
++  (["GUNK_SHOT", "EARTHQUAKE", "SUCKER_PUNCH", "GLARE"], None),
++  (["SHADOW_BALL", "SLUDGE_BOMB", "FOCUS_BLAST", "NASTY_PLOT"], None))
++P("EliteFourLance2", (["WATERFALL", "DRAGON_DANCE", "EARTHQUAKE", "CRUNCH"], None),
++  (["DRAGON_DANCE", "OUTRAGE", "EARTHQUAKE", "FIRE_PUNCH"], None),
++  (["SURF", "DRAGON_PULSE", "ICE_BEAM", "RAIN_DANCE"], None),
++  (["STONE_EDGE", "EARTHQUAKE", "ICE_FANG", "AERIAL_ACE"], None),
++  (["DRAGON_DANCE", "OUTRAGE", "EXTREME_SPEED", "EARTHQUAKE"], None))
++her = (["MEGAHORN", "CLOSE_COMBAT", "STONE_EDGE", "EARTHQUAKE"], None)
++kaz = (["PSYCHIC", "SHADOW_BALL", "FOCUS_BLAST", "CALM_MIND"], None)
++ttar = (["DRAGON_DANCE", "STONE_EDGE", "EARTHQUAKE", "CRUNCH"], None)
++arc = (["FLARE_BLITZ", "EXTREME_SPEED", "CRUNCH", "WILD_CHARGE"], None)
++exe = (["ENERGY_BALL", "PSYCHIC", "HYPNOSIS", "LEECH_SEED"], None)
++gyara = (["WATERFALL", "DRAGON_DANCE", "EARTHQUAKE", "CRUNCH"], None)
++P("ChampionRematchSquirtle", her, kaz, ttar, arc, exe, (["SHELL_SMASH", "HYDRO_PUMP", "ICE_BEAM", "DARK_PULSE"], None))
++P("ChampionRematchBulbasaur", her, kaz, ttar, gyara, arc, (["GIGA_DRAIN", "SLUDGE_BOMB", "SLEEP_POWDER", "EARTH_POWER"], None))
++P("ChampionRematchCharmander", her, kaz, ttar, exe, gyara, (["FLAMETHROWER", "AIR_SLASH", "DRAGON_PULSE", "FOCUS_BLAST"], None))
++
++
++def main():
++    pf, tf = "src/data/trainer_parties.h", "src/data/trainers.h"
++    src, tr = open(pf).read(), open(tf).read()
++    for name, mons in D.items():
++        m = re.search(r"static const struct (\w+) sParty_%s\[\] = \{(.*?)\n\};" % name, src, re.S)
++        blocks = re.findall(r"\{(.*?)\n    \}", m.group(2), re.S)
++        assert len(blocks) == len(mons), name
++        out = []
++        for blk, e in zip(blocks, mons):
++            iv = re.search(r"\.iv = (\d+)", blk).group(1)
++            lv = re.search(r"\.lvl = (\d+)", blk).group(1)
++            sp = re.search(r"\.species = (\w+)", blk).group(1)
++            it = re.search(r"\.heldItem = (\w+)", blk)
++            item = it.group(1) if it else "ITEM_NONE"
++            mv = re.search(r"\.moves = \{([^}]*)\}", blk)
++            moves = [x.strip() for x in mv.group(1).split(",")] if mv else None
++            if e is not None:
++                moves = ["MOVE_" + x for x in e[0]]
++                if e[1] is not None:
++                    item = "ITEM_" + e[1] if e[1] else "ITEM_NONE"
++            moves = (moves + ["MOVE_NONE"] * 4)[:4]
++            out.append(f"    {{\n        .iv = {iv},\n        .lvl = {lv},\n        .species = {sp},\n"
++                       f"        .heldItem = {item},\n        .moves = {{{', '.join(moves)}}},\n    }},")
++        src = (src[:m.start()] + f"static const struct TrainerMonItemCustomMoves sParty_{name}[] = {{\n"
++               + "\n".join(out) + "\n};" + src[m.end():])
++        tr = re.sub(r"\.party = \w+\(sParty_%s\)" % name, f".party = ITEM_CUSTOM_MOVES(sParty_{name})", tr)
++    open(pf, "w").write(src)
++    open(tf, "w").write(tr)
++    print(f"{len(D)} parties set.")
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/tools/hack/playtest/playtest.py b/tools/hack/playtest/playtest.py
+index bc7ac8c42..b608351ba 100644
+--- a/tools/hack/playtest/playtest.py
++++ b/tools/hack/playtest/playtest.py
+@@ -153,7 +153,7 @@ CHECKS = {
+         body="wait 120\npress U 12\nwait 300\n" + mash(12, 90) + "BATTLE_PEEK\n" + mash(60, 90),
+         expect=[("tower_foes", 2, 1), ("level", 0, 100)]),
+     "misty": dict(
+-        scenario={"party": [["VENUSAUR", 40, ["GIGA_DRAIN"]]] * 2,
++        scenario={"party": [["RAICHU", 45, ["THUNDERBOLT"]]] * 2,
+                   "set": ["FLAG_SYS_POKEDEX_GET", "FLAG_BADGE01_GET", "TRAINER_FLAGS_START + TRAINER_SWIMMER_MALE_LUIS",
+                           "TRAINER_FLAGS_START + TRAINER_PICNICKER_DIANA"],
+                   "warp": ["MAP_CERULEAN_CITY_GYM", 8, 7]},
+-- 
+2.43.0
+

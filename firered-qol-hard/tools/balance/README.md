@@ -1,4 +1,4 @@
-# Balance bot (first version)
+# Balance bot
 
 A model of a careful Nuzlocke player going through FireRed QoL + Hard's
 bosses, built from the hack's own source data, following the lessons from
@@ -8,8 +8,8 @@ the HeartGold hack's testing bots (`playtest/BOT_LESSONS.md` there).
 |---|---|
 | `data.py` | The hack's data, read from this source tree: species, moves, learnsets, evolutions, encounters, trainers, items, level caps |
 | `timeline.py` | What's reachable before each boss: map sections (so wild tables, item balls, gifts and shops), rods and Surf, badges, the level cap, TMs and items |
-| `calc.py` | Stats and damage as the hack computes them (Gen 3 formula, modern move data, Fairy) |
-| `battle.py` | A damage-race battle with careful switching, and the bosses' status, setup and healing moves |
+| `calc.py` | Stats and damage as the hack computes them, in the game's order: Gen 3 formula, modern move data, Fairy, badge boosts, held items, abilities, weather, screens, crits, accuracy, Hidden Power and the variable-power moves |
+| `battle.py` | Whole battles: status, set-up, field and hazard moves, Protect, Substitute, Baton Pass, Encore, Roar, Trick Room, weather and screens, held items and berries, the bag, Gen 3 switching for the bosses |
 | `nuzlocke.py` | Whole Nuzlocke runs over many seeds: encounters, gifts, evolutions, a tuned core six, every boss in order |
 | `power_gap.py` | The power-gap ledger: every player tool and whether the bot uses it; exit code = open gaps |
 | `validate_damage.py` | One real hit per boss in the emulator, checked against the bot's 16 damage rolls |
@@ -50,42 +50,57 @@ The two `validate_` scripts need what `tools/hack/playtest/playtest.py` needs
   - `tuned` (the default) uses what the hack offers: the team tuner's 31 IVs,
     nature and any of the species' abilities; level-up, egg, TM and tutor
     moves (the original tutors once their maps are open, the modern tutor by
-    its badge tiers); one of each held item reachable by then (Leftovers,
-    Sitrus Berry, the type boosters from the Game Corner); every Pokémon at
-    the level cap.
-  - `casual` uses none of that: average IVs, a neutral nature, half the EVs,
-    the first ability, level-up and TM moves only, no held items, two levels
-    under the cap.
-- **Battles:** the player attacks with the move most likely to knock out,
-  switches when the boss sends in something it matches badly against, and
-  switches out of a knockout. The bosses use their status and setup moves,
-  Recover, their bag's healing items, Leftovers and Sitrus Berries, and
-  switch by Gen 3's own rules (to an absorbing ability, or to a Pokémon that
-  is immune to or resists the last move and hits back super effectively),
-  sending in their most suitable Pokémon after a faint. Intimidate works on
-  both sides.
+    its badge tiers); held items reachable by then; every Pokémon at the
+    level cap. It plays by the **no items in battle** rule.
+  - `casual` uses none of the tuner or tutors: average IVs, a neutral nature,
+    half the EVs, the first ability, level-up and TM moves only, two levels
+    under the cap, and friendship 140 for Return. It **does** use the bag in
+    battle (Potions, status heals, X items), a few of each per stop.
+  - `--items on|off` overrides the bag rule; `--give ITEM@BOSS` adds an item
+    from that boss on, for what-ifs (`--give ITEM_TM10@BROCK`: Hidden Power is
+    placed nowhere in the game, so it's otherwise Unown's only).
+- **Catches:** besides the first encounter per area, the static Pokémon
+  (Snorlax once the Poké Flute is in hand, Electrode, Hypno) and the in-game
+  trades, taken only when the received Pokémon scores better. Catching is
+  thrown ball by ball, with the best ball on sale.
+- **Choosing moves:** each Pokémon's four moves are picked against the boss's
+  whole team (simulated), including Hidden Power's type from its IVs and up
+  to two utility moves (status, set-up, screens, hazards, Protect and so on)
+  when they win more often than another attack.
+- **Battles:** each turn the player picks the move with the best value
+  (a knockout, a set-up it can use safely, a status move on a healthy foe, a
+  heal when it's needed), an item from the bag, or a switch when the boss
+  sends in something it matches badly against. The bosses use their status,
+  set-up, screen, weather and hazard moves, Recover, their bag's healing
+  items and held berries, and switch by Gen 3's own rules (to an absorbing
+  ability, or to a Pokémon that is immune to or resists the last move and
+  hits back super effectively), sending in their most suitable Pokémon after
+  a faint. Abilities and held items work on both sides.
 
 ## Checked against the real game
 
 - **Damage:** `validate_damage.py` lands one hit on each of the 13 bosses'
-  leads in the emulator and reads the HP lost from `gBattleMons`. All 13
-  match the bot's damage rolls, computed from the battle's own stats, and
+  leads, plus three more cases (Hidden Power, and the badge boosts), in the
+  emulator and reads the HP lost from `gBattleMons`. All 16 match the bot's damage rolls, computed from the battle's own stats, and
   every lead's stats and ability match the bot's own copy of it (bosses'
   natures and abilities come from a hash of the trainer's and species'
   names, which `data.trainer_personalities()` repeats):
   physical and special moves (the split, Dark as physical), STAB, 4×, 2× and
   resisted hits, Charcoal and Thick Club, Thick Fat, Intimidate's −1 and
-  Fairy.
+  Fairy. Hidden Power with IVs of 30 does 19 (Fighting, 70). The badge
+  cases are weaker evidence: a ×1.1 boost moves the 16 rolls less than they
+  spread, so one hit can't separate them (Bone Club did 86 and Water Gun 83;
+  the bot says 81–96 with the badges, 73–86 without).
 - **Whole fights:** `validate_fights.py` plays the same one-Pokémon fight
-  12 times in the emulator (a different frame each time, so different random
-  numbers) and 400 times in the bot, 20 tries each:
+  20 times in the emulator (a different frame each time, so different random
+  numbers) and 400 times in the bot:
 
   | Fight | Game | Bot |
   |---|---|---|
   | Lv. 14 Charmander (Ember) vs Brock | 0 of 20 | 0% |
-  | Lv. 18 Bulbasaur (Vine Whip) vs Brock | 12 of 20 (60%) | 46% |
+  | Lv. 18 Bulbasaur (Vine Whip) vs Brock | 12 of 20 (60%) | 49% |
   | Lv. 22 Bulbasaur (Vine Whip) vs Brock | 20 of 20 | 100% |
-  | Lv. 34 Pikachu (Thunder Shock) vs Misty | 9 of 20 (45%) | 42% |
+  | Lv. 34 Pikachu (Thunder Shock) vs Misty (R29) | 14 of 40 (35%) | 44% |
 
   All four are within the emulator's sampling error. The Misty fight found a
   real gap first (game 25%, bot 74%): the bosses' natures. Her Starmie's
@@ -93,38 +108,68 @@ The two `validate_` scripts need what `tools/hack/playtest/playtest.py` needs
 
 ## Results
 
-100 runs each (R29):
+100 runs each (R30). The tuned player plays by the no-items rule; the casual
+player uses the bag. Each stop now includes its rival and Team Rocket fights
+(the rival's team matched to the player's starter), healed between fights.
 
 | Boss | Tuned: win % | Tuned: deaths | Casual: reached | Casual: win % | Casual: deaths |
 |---|---|---|---|---|---|
-| Brock | 99% | 0.20 | 100 | 50% | 2.73 |
-| Misty | 100% | 0.01 | 50 | 96% | 0.58 |
-| Lt. Surge | 100% | 0.00 | 48 | 100% | 0.00 |
-| Erika | 100% | 0.05 | 48 | 100% | 0.17 |
-| Koga | 100% | 0.11 | 48 | 100% | 0.52 |
-| Sabrina | 100% | 0.24 | 48 | 98% | 0.98 |
-| Blaine | 100% | 0.07 | 47 | 94% | 1.74 |
-| Giovanni | 100% | 0.01 | 44 | 100% | 1.11 |
-| League | 99% | 1.37 | 44 | 45% | 4.66 |
-| **Champion** | **98 of 100** | | | **20 of 100** | |
+| Brock (and Route 22 rival) | 100% | 0.12 | 100 | 84% | 1.23 |
+| Misty (and Cerulean rival) | 99% | 0.20 | 83 | 95% | 0.72 |
+| Lt. Surge (and S.S. Anne rival) | 100% | 0.05 | 79 | 97% | 0.47 |
+| Erika | 100% | 0.02 | 77 | 100% | 0.57 |
+| Koga (and Rocket Hideout, Pokémon Tower) | 100% | 0.35 | 77 | 100% | 0.53 |
+| Sabrina (and Silph Co.: rival, Giovanni) | 100% | 0.25 | 77 | 96% | 1.08 |
+| Blaine | 100% | 0.08 | 74 | 100% | 0.34 |
+| Giovanni | 100% | 0.00 | 74 | 100% | 0.23 |
+| League (and Route 22 rival) | 100% | 0.19 | 74 | 86% | 2.43 |
+| **Champion** | **99 of 100** | | | **64 of 100** | |
+
+How hard each fight pushes the team (`pressure()` in `nuzlocke.py`): the share
+of the team's HP lost by the end, a faint counting as all of it; a
+*walkover* loses under 15% with nobody fainting, a *scare* loses over 60% or
+a Pokémon. R29 → R30 (the boss moveset pass, `tools/hack/boss_movesets.py`):
+
+| Fight | Tuned: walkover | Casual: walkover | Casual: scare |
+|---|---|---|---|
+| Rival, Route 22 | 100% → 100% | 95% → 79% | 0% → 3% |
+| Brock | 87% → 84% | 35% → 41% | 38% → 35% |
+| Rival, Cerulean | 84% → 88% | 95% → 84% | 1% → 1% |
+| Misty | 73% → 35% | 48% → 24% | 6% → 33% |
+| Rival, S.S. Anne | 93% → 97% | 85% → 81% | 1% → 5% |
+| Lt. Surge | 98% → 87% | 89% → 58% | 6% → 19% |
+| Erika | 93% → 73% | 54% → 5% | 31% → 51% |
+| Giovanni, Rocket Hideout | 100% → 100% | 98% → 95% | 0% → 0% |
+| Rival, Pokémon Tower | 100% → 100% | 98% → 91% | 2% → 5% |
+| Koga | 62% → 15% | 23% → 29% | 53% → 45% |
+| Rival, Silph Co. | 65% → 33% | 5% → 1% | 15% → 22% |
+| Giovanni, Silph Co. | 95% → 77% | 46% → 16% | 5% → 12% |
+| Sabrina | 86% → 87% | 19% → 8% | 22% → 39% |
+| Blaine | 83% → 86% | 9% → 15% | 26% → 27% |
+| Giovanni | 95% → 93% | 47% → 34% | 20% → 22% |
+| Rival, Route 22 (late) | 99% → 98% | 75% → 51% | 4% → 9% |
+| Lorelei | 73% → 79% | 25% → 47% | 31% → 27% |
+| Bruno | 90% → 96% | 53% → 43% | 15% → 22% |
+| Agatha | 99% → 96% | 38% → 31% | 28% → 23% |
+| Lance | 76% → 87% | 65% → 45% | 21% → 27% |
+| Champion | 23% → 33% | 1% → 1% | 64% → 65% |
 
 What it says:
 
-- **A player who uses the hack's tools almost never loses a run** (98 of
-  100 became Champion). The League takes one or two Pokémon, Brock and
-  Sabrina sometimes one. The tuner,
-  the tutors and held items are most of the difference: the same model
-  without them wins 20 runs in 100.
-- **Brock is the wall for a player who doesn't use them,** and it depends on
-  the starter: a casual Squirtle beats him almost always, a casual
-  Charmander almost never (the emulator agrees: 0 wins in 20 for a Lv. 14
-  Charmander alone). The tuner fixes it at once (egg moves, Dragon Pulse for
-  Charmander), but only if the player knows to use it before Brock.
-- **After Brock, the League** is where casual runs end (24 of the 44 that
-  get there), then Blaine.
+- **A player who uses the tuner still almost never loses a run** (99 of 100).
+  New movesets made Misty, Erika, Koga and the Silph fights work, but they
+  can't stop a counter that is faster and stronger: Lt. Surge, Agatha,
+  Giovanni and Bruno stay walkovers for the tuned team, because its counter
+  knocks each Pokémon out before the coverage move is used.
+- **For a casual player the curve is fuller:** Brock is still the main wall,
+  Misty now ends a few runs (her Starmie's Psybeam: with Swift she's back to
+  100% and 0.26 deaths), and the gyms after her each take a Pokémon now and
+  then. 64 of 100 casual runs become Champion (71 with R29's movesets).
+- **The emulator agrees on Misty's new moves only being a little harder** for
+  a lone Pokémon: Pikachu won 14 of 40 against the old sets, 11 of 40 against
+  the new; the bot gives 44% for both, so it runs about 10 points generous on
+  that fight.
 
-The model still leans the player's way in places (perfect damage knowledge,
-every Pokémon at the right level, no misplays) and the boss's way in others
-(the player never uses items, status or setup moves, and has no Hidden Power,
-static Pokémon or trades). `power_gap.py` lists 6 open gaps; weather,
-screens and entry hazards aren't modelled for either side.
+The model still leans the player's way (perfect damage knowledge, every
+Pokémon at the right level, no misplays). `power_gap.py` lists no open gaps;
+Baton Pass and U-turn are partial.

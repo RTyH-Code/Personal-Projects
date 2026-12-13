@@ -153,7 +153,7 @@ CHECKS = {
         body="wait 120\npress U 12\nwait 300\n" + mash(12, 90) + "BATTLE_PEEK\n" + mash(60, 90),
         expect=[("tower_foes", 2, 1), ("level", 0, 100)]),
     "misty": dict(
-        scenario={"party": [["VENUSAUR", 40, ["GIGA_DRAIN"]]] * 2,
+        scenario={"party": [["RAICHU", 45, ["THUNDERBOLT"]]] * 2,
                   "set": ["FLAG_SYS_POKEDEX_GET", "FLAG_BADGE01_GET", "TRAINER_FLAGS_START + TRAINER_SWIMMER_MALE_LUIS",
                           "TRAINER_FLAGS_START + TRAINER_PICNICKER_DIANA"],
                   "warp": ["MAP_CERULEAN_CITY_GYM", 8, 7]},

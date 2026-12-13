@@ -4,7 +4,7 @@
 
 A quality-of-life, modernization and difficulty hack built on the pret/pokefirered decompilation.
 
-## What's new (releases 10–29)
+## What's new (releases 10–30)
 Coming back after a while? Here's the short version. Every detail is in
 [CHANGELOG.md](CHANGELOG.md), and the full feature list follows below.
 
@@ -20,6 +20,9 @@ Coming back after a while? Here's the short version. Every detail is in
   type, moves (level-up and egg moves), and your PC boxes. Release 29 fixes
   a crash when picking a hidden ability.
 - **Main game:**
+  - Purposeful movesets for every rival, Giovanni, the Gym Leaders (Brock
+    aside) and the Elite Four, each with an answer to its team's counter
+    (30).
   - The Safari Zone is an ordinary area: free, no step limit, normal
     battles and your own Poké Balls (26).
   - Game Corner prizes for money; friendship three times as fast; faster
@@ -561,11 +564,28 @@ How the cap works with each way of gaining levels:
   again each time the battery recharges (100 steps).
 - Regular trainers have at least ~18 IVs. The Elite Four, Champion, Rival and Giovanni have max IVs.
 - Every trainer uses the smart battle AI.
-- From Lt. Surge on, the Gym Leaders, Elite Four and Champion use some of
-  the newer moves, so their teams keep up with what you can now learn.
-  - Examples: Nuzzle, Volt Switch, Venoshock, Dazzling Gleam, Hex, Flare
-    Blitz, Stone Edge, Shell Smash, Close Combat, Stealth Rock, Hurricane.
-  - Brock and Misty are unchanged, and no levels changed.
+- **Boss movesets:** every rival battle, Giovanni's Team Rocket battles, the
+  Gym Leaders (except Brock), the Elite Four and their rematches have
+  purposeful sets instead of their Gen 3 level-up moves:
+  - **Each Pokémon's own type** on the right side of the physical/special
+    split, at a power that suits the fight (Water Pulse and Psybeam for
+    Misty, Flamethrower and Shadow Ball by Koga, Close Combat in the
+    rematches).
+  - **An answer to its team's counter,** so one Pokémon can't sweep a whole
+    gym: Lt. Surge's Raichu has Trailblaze and Brick Break for Ground and
+    Rock types, Giovanni's Nidoqueen Ice Beam and Rhydon Thunder Fang for
+    Grass and Water types, Agatha's Gengar Dark Pulse, Giga Drain and
+    Thunderbolt, Bruno's Steelix Thunder Fang for Water types.
+  - **Set-up, status or recovery** where it fits (Quiver Dance on Koga's
+    Venomoth, Swords Dance on Giovanni's Sandslash and Marowak, Recover,
+    Will-O-Wisp, screens).
+  - **Gone from these teams:** filler such as Bind, Wrap, Peck, Teleport,
+    Attract, Double Team and Hyper Beam.
+  - **Held items:** the rival's starter and Giovanni's ace in his Team
+    Rocket battles now hold an Oran or Sitrus Berry, and Lt. Surge's Raichu
+    holds a Sitrus Berry instead of a Magnet.
+  - **Unchanged:** levels, team members, Brock, the Champion's first battle
+    and the post-game Peak trainers.
 - The AI won't waste turns on later moves that would do nothing, such as
   hazards that are already up, Tailwind or Trick Room while they're active,
   or set-up moves at +2.
@@ -692,9 +712,9 @@ There are two patches, one per game revision; both produce the same hacked ROM.
 2. Apply the matching patch with Rom Patcher JS or Floating IPS.
 3. Play the patched ROM in any GBA emulator, such as mGBA.
 
-Patched ROM SHA-1: `9e454879e9bc4655c62a6e725ad8af5b39fa135b`
+Patched ROM SHA-1: `39c40f29201d22ec2e04519ea5b9d32dd79a55bc`
 
-Current release: **29**. See [CHANGELOG.md](CHANGELOG.md) for what changed in each release.
+Current release: **30**. See [CHANGELOG.md](CHANGELOG.md) for what changed in each release.
 Saves made on release 7 or later carry over to this release. Older saves need a new game.
 
 ## Building from source
