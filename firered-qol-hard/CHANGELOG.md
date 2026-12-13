@@ -8,6 +8,32 @@ made it, so you can see exactly what changed.
 previous release keeps working. In short, saves made on **release 7 or later**
 carry over to the current release. Older saves need a new game.
 
+## Release 34 (2026-12-08)
+Pull requests: [#91](https://github.com/RTyH-Code/Personal-Projects/pull/91)
+
+The second batch of rebuilt boss teams, and the first with natures and EVs.
+- **Natures, EVs and abilities:** from Koga on, every boss Pokémon has a
+  chosen nature and a full 510 EVs spread like a player's, and some have a
+  chosen ability (Weezing's Levitate, Venomoth's Tinted Lens, Muk's Poison
+  Touch, Alakazam's Magic Guard, Nidoking's Sheer Force...).
+- **Erika** (5): every Pokémon holds an item. Weepinbell's Razor Leaf,
+  Exeggcute's Extrasensory and Victreebel's Leaf Blade, which they couldn't
+  learn yet, are gone.
+- **Koga** (5): Koffing, Muk, Venomoth, Golbat and Weezing, now tuned.
+  Golbat's Confuse Ray (not learnable at Lv. 37) became Taunt.
+- **Sabrina** (6): Mr. Mime, Hypno, Jynx, Slowbro and Exeggutor at Lv.
+  41–43, and Alakazam at Lv. 47 with Calm Mind. Kadabra and Espeon left
+  (Kanto's Jynx in place of Johto's Espeon).
+- **Giovanni:** items at the Game Corner. At Silph Co., Nidoking and Rhydon
+  in place of Nidorino and Rhyhorn, tuned.
+- **The rival:** items and legal moves in the Pokémon Tower (his Kadabra is
+  Lv. 25, was 23). At Silph Co. his Growlithe and Exeggcute have evolved,
+  and his team is tuned. Gyarados has Aqua Tail, not Dragon Dance.
+- **Guide:** [TRAINERS.md](guide/TRAINERS.md) shows each boss Pokémon's
+  nature, EVs and chosen ability, and lists every rival battle and both
+  Giovanni battles in full, by the starter you chose.
+- **Saves:** release 33 saves carry over.
+
 ## Release 33 (2026-12-08)
 Pull requests: [#90](https://github.com/RTyH-Code/Personal-Projects/pull/90)
 

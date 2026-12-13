@@ -352,6 +352,22 @@ CHECKS = {
               "press R 6\nwait 40\npress A 6\nwait 40\npress A 6\nwait 400\npress A 6\nwait 120\n"
               "press U 6\nwait 30\npress U 12\nwait 60\npress A 6\nwait 150\n" + mash(6, 120) + "BATTLE_PEEK\n" + mash(10)),
         expect=[("foe", "SPECIES_PERSIAN", 56)]),
+    "boss_build": dict(
+        # Koga's party as the battle code builds it (R34): each Pokemon's chosen nature, EVs
+        # and ability. It's built into the player's party so the usual reads apply; the
+        # stats are the balance bot's (calc.stats), so this also checks the bot.
+        scenario={"party": [], "warp": ["MAP_PALLET_TOWN_PLAYERS_HOUSE_1F", 4, 4],
+                  "patch": [["src/battle_main.c", "static u8 CreateNPCTrainerParty(", "u8 CreateNPCTrainerParty("]],
+                  "code": ["{ u8 CreateNPCTrainerParty(struct Pokemon *party, u16 trainerNum); extern u32 gBattleTypeFlags;",
+                           "  gBattleTypeFlags = 1 << 3; // BATTLE_TYPE_TRAINER",
+                           "  gPlayerPartyCount = CreateNPCTrainerParty(gPlayerParty, TRAINER_LEADER_KOGA);",
+                           "  gBattleTypeFlags = 0; }"]},
+        body="wait 150\n",
+        expect=[("party_count", None, 5),
+                ("nature", 0, 5), ("ability_slot", 0, 0), ("stats", 0, (108, 55, 117, 41, 59, 48)),
+                ("nature", 1, 3), ("ability_slot", 1, 2), ("stats", 1, (155, 125, 70, 52, 55, 88)),
+                ("nature", 2, 15), ("ability_slot", 2, 1), ("stats", 2, (110, 57, 60, 106, 116, 71)),
+                ("nature", 4, 15), ("stats", 4, (142, 81, 116, 66, 124, 75)), ("iv", (4, 3), 31)]),
     "brock": dict(
         scenario={"party": [["BLASTOISE", 36, ["SURF"]]], "set": ["FLAG_SYS_POKEDEX_GET"],
                   "warp": ["MAP_PEWTER_CITY_GYM", 6, 6]},
@@ -530,6 +546,9 @@ def check(name, spec, workdir, outdir):
             _, sub = mon_substructs(r["party"], what)
             m = int.from_bytes(sub["M"][4:8], "little")
             got = 2 if (int.from_bytes(sub["M"][8:12], "little") >> 30) & 1 else (m >> 31) & 1
+        elif kind == "stats":
+            m = r["party"][100 * what + 0x58:100 * what + 0x64]  # max HP, Attack, Defense, Speed, Sp. Atk, Sp. Def
+            got = tuple(m[2 * i] | (m[2 * i + 1] << 8) for i in range(6))
         elif kind == "alive":
             got = int((r["party"][100 * what + 0x56] | (r["party"][100 * what + 0x57] << 8)) > 0)
         elif kind == "party_count":

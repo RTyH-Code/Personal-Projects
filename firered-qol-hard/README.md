@@ -4,7 +4,7 @@
 
 A quality-of-life, modernization and difficulty hack built on the pret/pokefirered decompilation.
 
-## What's new (releases 10–33)
+## What's new (releases 10–34)
 Coming back after a while? Here's the short version. Every detail is in
 [CHANGELOG.md](CHANGELOG.md), and the full feature list follows below.
 
@@ -27,7 +27,9 @@ Coming back after a while? Here's the short version. Every detail is in
     Giovanni (Champion's ace Lv. 64, the League's level cap) (32).
   - Rebuilt boss teams, the HeartGold QoL+Hard way: teams that grow, a held
     item on every Pokémon, only moves it can learn at its level. Brock,
-    Misty, Lt. Surge and the rival's first three battles so far (33).
+    Misty, Lt. Surge and the rival's first three battles (33); Erika, Koga,
+    Sabrina, Giovanni and the mid-game rivals, with natures, EVs and chosen
+    abilities from Koga on (34).
   - Purposeful movesets for every rival, Giovanni, the Gym Leaders (Brock
     aside) and the Elite Four, each with an answer to its team's counter
     (30).
@@ -562,14 +564,32 @@ How the cap works with each way of gaining levels:
     like, never Quick Claw, Bright Powder, Focus Band or King's Rock).
   - Every move is one the Pokémon can learn at its level: level-up, a TM or
     HM, a tutor or an egg move.
+  - From Koga on, every boss Pokémon also has a chosen nature, EVs (a
+    full 510, spread like a player's) and sometimes a chosen ability, such
+    as Weezing's Levitate, Venomoth's Tinted Lens or Alakazam's Magic Guard.
   - They're built for a player who uses the team tuner (IVs, nature, EVs,
     egg and tutor moves, all from the start), not softened for one who
     doesn't.
-  - **Done so far:** Brock, Misty, Lt. Surge and the rival's first three
+  - **Release 33:** Brock, Misty, Lt. Surge and the rival's first three
     battles. Misty's Starmie lost Psybeam and Recover (learned at 28 and 55)
     for Power Gem, Swift and Thunder Wave. Voltorb's Sonic Boom and
     Self-Destruct gave way to Swift and Screech, and Magnemite now sets up
     Reflect alongside Voltorb's Light Screen.
+  - **Release 34:** Erika, Koga, Sabrina, Giovanni at the Game Corner and at
+    Silph Co., and the rival in the Pokémon Tower and at Silph Co.
+    - Sabrina has six: Mr. Mime, Hypno, Jynx, Slowbro, Exeggutor and
+      Alakazam (Kadabra and Espeon left; Johto's Espeon gave way to
+      Kanto's Jynx). Only Alakazam (Lv. 47, Calm Mind) sets up; the rest
+      are Lv. 41–43. Six tuned Pokémon at the cap made her the hardest
+      fight in the game, so Jynx has Fake Out, not Nasty Plot, and the
+      Silph Co. rival's Gyarados has Aqua Tail, not Dragon Dance.
+    - At Silph Co., Giovanni's Nidorino and Rhyhorn have evolved
+      (Nidoking, Rhydon), and so have the rival's Growlithe and Exeggcute
+      (Arcanine, Exeggutor).
+    - Moves they couldn't yet learn are gone: Weepinbell's Razor Leaf,
+      Exeggcute's Extrasensory, Victreebel's Leaf Blade, Golbat's Confuse
+      Ray, Rhyhorn's Megahorn, the rival's Pidgeotto's Wing Attack and
+      Kadabra's Recover. The rival's Kadabra is Lv. 25 (was 23).
 - Every other trainer's levels are scaled by 1.15x.
 - Wild Pokémon from the Erika stretch on are also 1.15x higher, so training
   on them keeps pace with the trainers. This covers Routes 7–21, Rock Tunnel,
@@ -742,9 +762,9 @@ There are two patches, one per game revision; both produce the same hacked ROM.
 2. Apply the matching patch with Rom Patcher JS or Floating IPS.
 3. Play the patched ROM in any GBA emulator, such as mGBA.
 
-Patched ROM SHA-1: `db273636392d5d2acb13a3253afba6a9875aa9fc`
+Patched ROM SHA-1: `cb7b2e1f754acd44d4457275b4fafec3975f1a01`
 
-Current release: **33**. See [CHANGELOG.md](CHANGELOG.md) for what changed in each release.
+Current release: **34**. See [CHANGELOG.md](CHANGELOG.md) for what changed in each release.
 Saves made on release 7 or later carry over to this release. Older saves need a new game.
 
 ## Building from source

@@ -12,7 +12,12 @@ The rules (see HACK_NOTES.md, Trainers):
 - Every move is one the Pokemon can learn at its level: level-up, a TM/HM, a move tutor
   (the original ones or the hack's modern tutor) or an egg move.
 
-TEAMS maps a party label to [(species, level, item, [moves])]; it replaces the whole party,
+From Koga on (as from HeartGold's fifth gym) bosses also get a nature and EVs, and may get a
+chosen ability: a fifth entry, dict(nature="ADAMANT", evs=dict(atk=252, spe=252, hp=4),
+ability="INTIMIDATE"). EVs follow the game's limits (255 a stat, 510 in all); the ability must
+be one of the species' three.
+
+TEAMS maps a party label to [(species, level, item, [moves], {extras})]; it replaces the whole party,
 which becomes a TrainerMonItemCustomMoves party (trainers.h is updated to match). Batches are
 added release by release; re-running is harmless. --check only validates.
 """
@@ -24,6 +29,7 @@ R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(R, "tools", "hack", "balance"))
 from data import Data  # noqa: E402
 
+STATS = ("hp", "atk", "defn", "spe", "spa", "spd")  # the order of TrainerMonItemCustomMoves.evs
 LUCK = {"QUICK_CLAW", "BRIGHT_POWDER", "FOCUS_BAND", "KINGS_ROCK", "LAX_INCENSE"}
 
 TEAMS = {}
@@ -78,6 +84,109 @@ team("LeaderLtSurge",
 
 
 # ---------------------------------------------------------------- checks and writing
+
+# ---------------------------------------------------------------- batch 2 (R34): Erika, Koga, Sabrina, Giovanni, mid rivals
+def ev(**kw):
+    """An EV spread, e.g. ev(spa=252, spe=252, hp=4)."""
+    return kw
+
+
+def tuned(nature, evs, ability=None):
+    out = dict(nature=nature, evs=evs)
+    if ability:
+        out["ability"] = ability
+    return out
+
+
+team("LeaderErika",
+     ("TANGELA", 31, "SITRUS_BERRY", ["GIGA_DRAIN", "ANCIENT_POWER", "LEECH_SEED", "PROTECT"]),
+     ("WEEPINBELL", 31, "POISON_BARB", ["SEED_BOMB", "ACID_SPRAY", "KNOCK_OFF", "STUN_SPORE"]),
+     ("EXEGGCUTE", 32, "ORAN_BERRY", ["GIGA_DRAIN", "PSYSHOCK", "LEECH_SEED", "REFLECT"]),
+     ("VICTREEBEL", 33, "MIRACLE_SEED", ["SEED_BOMB", "POISON_JAB", "SUCKER_PUNCH", "SWORDS_DANCE"]),
+     ("VILEPLUME", 35, "SITRUS_BERRY", ["GIGA_DRAIN", "SLUDGE_BOMB", "SLEEP_POWDER", "MOONBLAST"]))
+
+# Natures and EVs from Koga on (HeartGold QoL+Hard gives them from its fifth gym).
+team("LeaderKoga",
+     ("KOFFING", 36, "SITRUS_BERRY", ["SLUDGE_BOMB", "DARK_PULSE", "WILL_O_WISP", "TOXIC_SPIKES"],
+      tuned("BOLD", ev(hp=252, defn=252, spd=4), "LEVITATE")),
+     ("MUK", 36, "LEFTOVERS", ["POISON_JAB", "SHADOW_PUNCH", "DRAIN_PUNCH", "CURSE"],
+      tuned("ADAMANT", ev(hp=252, atk=252, defn=4), "POISON_TOUCH")),
+     ("VENOMOTH", 37, "SILVER_POWDER", ["BUG_BUZZ", "SLUDGE_BOMB", "QUIVER_DANCE", "STUN_SPORE"],
+      tuned("MODEST", ev(spa=252, spe=252, hp=4), "TINTED_LENS")),
+     ("GOLBAT", 37, "ORAN_BERRY", ["ACROBATICS", "POISON_FANG", "BITE", "TAUNT"],
+      tuned("JOLLY", ev(atk=252, spe=252, hp=4), "INNER_FOCUS")),
+     ("WEEZING", 41, "POISON_BARB", ["SLUDGE_BOMB", "SHADOW_BALL", "FLAMETHROWER", "WILL_O_WISP"],
+      tuned("MODEST", ev(hp=252, spa=252, spd=4), "LEVITATE")))
+
+team("LeaderSabrina",
+     ("MR_MIME", 41, "LEFTOVERS", ["PSYSHOCK", "DAZZLING_GLEAM", "LIGHT_SCREEN", "REFLECT"],
+      tuned("TIMID", ev(spa=252, spe=252, hp=4), "FILTER")),
+     ("HYPNO", 41, "SITRUS_BERRY", ["PSYCHIC", "FIRE_PUNCH", "DRAIN_PUNCH", "THUNDER_WAVE"],
+      tuned("CALM", ev(hp=252, spd=252, defn=4), "INSOMNIA")),
+     ("JYNX", 42, "NEVER_MELT_ICE", ["ICE_BEAM", "PSYSHOCK", "FOCUS_BLAST", "FAKE_OUT"],
+      tuned("TIMID", ev(spa=252, spe=252, hp=4))),
+     ("SLOWBRO", 42, "LEFTOVERS", ["SCALD", "PSYCHIC", "SLACK_OFF", "THUNDER_WAVE"],
+      tuned("BOLD", ev(hp=252, defn=252, spd=4), "REGENERATOR")),
+     ("EXEGGUTOR", 43, "SITRUS_BERRY", ["ENERGY_BALL", "PSYCHIC", "SLUDGE_BOMB", "LEECH_SEED"],
+      tuned("MODEST", ev(hp=252, spa=252, spd=4), "HARVEST")),
+     ("ALAKAZAM", 47, "TWISTED_SPOON", ["PSYCHIC", "SHADOW_BALL", "DAZZLING_GLEAM", "CALM_MIND"],
+      tuned("TIMID", ev(spa=252, spe=252, hp=4), "MAGIC_GUARD")))
+
+# Team Rocket's Giovanni: the Game Corner hideout (before Koga), then Silph Co.
+team("BossGiovanni",
+     ("ONIX", 29, "HARD_STONE", ["ROCK_SLIDE", "DIG", "CURSE", "STEALTH_ROCK"]),
+     ("RHYHORN", 28, "ORAN_BERRY", ["BULLDOZE", "ROCK_SLIDE", "HORN_ATTACK", "SCARY_FACE"]),
+     ("KANGASKHAN", 33, "SITRUS_BERRY", ["BODY_SLAM", "SUCKER_PUNCH", "BRICK_BREAK", "FAKE_OUT"]))
+
+team("BossGiovanni2",
+     ("NIDOKING", 43, "SOFT_SAND", ["EARTH_POWER", "SLUDGE_BOMB", "ICE_BEAM", "THUNDERBOLT"],
+      tuned("MODEST", ev(spa=252, spe=252, hp=4), "SHEER_FORCE")),
+     ("KANGASKHAN", 40, "SITRUS_BERRY", ["BODY_SLAM", "SUCKER_PUNCH", "CRUNCH", "FAKE_OUT"],
+      tuned("ADAMANT", ev(atk=252, spe=252, hp=4), "SCRAPPY")),
+     ("RHYDON", 43, "HARD_STONE", ["EARTHQUAKE", "ROCK_SLIDE", "ICE_FANG", "SWORDS_DANCE"],
+      tuned("ADAMANT", ev(hp=252, atk=252, defn=4), "LIGHTNING_ROD")),
+     ("NIDOQUEEN", 47, "SITRUS_BERRY", ["EARTH_POWER", "SLUDGE_BOMB", "ICE_BEAM", "TOXIC_SPIKES"],
+      tuned("MODEST", ev(hp=252, spa=252, spd=4), "SHEER_FORCE")))
+
+# The rival in the Pokemon Tower (before Koga: no natures yet). Shared Pokemon first.
+TOWER = {"PIDGEOTTO": ("SHARP_BEAK", ["AERIAL_ACE", "QUICK_ATTACK", "STEEL_WING", "ROOST"]),
+         "GROWLITHE": ("CHARCOAL", ["FIRE_FANG", "BITE", "THUNDER_FANG", "ROAR"]),
+         "EXEGGCUTE": ("ORAN_BERRY", ["GIGA_DRAIN", "CONFUSION", "LEECH_SEED", "HYPNOSIS"]),
+         "GYARADOS": ("ORAN_BERRY", ["WATERFALL", "BITE", "ICE_FANG", "SCARY_FACE"]),
+         "KADABRA": ("TWISTED_SPOON", ["PSYBEAM", "SHOCK_WAVE", "REFLECT", "CALM_MIND"])}
+for st, order, ace in (
+        ("Squirtle", (("PIDGEOTTO", 29), ("GROWLITHE", 26), ("EXEGGCUTE", 25), ("KADABRA", 25)),
+         ("WARTORTLE", 29, "SITRUS_BERRY", ["WATER_PULSE", "BITE", "ICE_SPINNER", "PROTECT"])),
+        ("Bulbasaur", (("PIDGEOTTO", 29), ("GYARADOS", 26), ("GROWLITHE", 25), ("KADABRA", 25)),
+         ("IVYSAUR", 29, "SITRUS_BERRY", ["SEED_BOMB", "VENOSHOCK", "SLEEP_POWDER", "LEECH_SEED"])),
+        ("Charmander", (("PIDGEOTTO", 29), ("EXEGGCUTE", 26), ("GYARADOS", 25), ("KADABRA", 25)),
+         ("CHARMELEON", 29, "SITRUS_BERRY", ["FIRE_FANG", "DRAGON_BREATH", "SLASH", "ROCK_SLIDE"]))):
+    team(f"RivalPokemonTower{st}", *[(sp, lv) + TOWER[sp] for sp, lv in order], ace)
+
+# The rival in Silph Co. (Sabrina's stretch: natures and EVs). Growlithe and Exeggcute have evolved.
+SILPH = {"PIDGEOT": ("SHARP_BEAK", ["BRAVE_BIRD", "QUICK_ATTACK", "STEEL_WING", "ROOST"],
+                     tuned("JOLLY", ev(atk=252, spe=252, hp=4))),
+         "ARCANINE": ("CHARCOAL", ["FLARE_BLITZ", "CRUNCH", "WILD_CHARGE", "EXTREME_SPEED"],
+                      tuned("ADAMANT", ev(atk=252, spe=252, hp=4), "INTIMIDATE")),
+         "EXEGGUTOR": ("MIRACLE_SEED", ["ENERGY_BALL", "EXTRASENSORY", "LEECH_SEED", "SYNTHESIS"],
+                       tuned("MODEST", ev(hp=252, spa=252, spd=4))),
+         "GYARADOS": ("LEFTOVERS", ["WATERFALL", "CRUNCH", "AQUA_TAIL", "EARTHQUAKE"],
+                      tuned("ADAMANT", ev(atk=252, spe=252, hp=4), "INTIMIDATE")),
+         "ALAKAZAM": ("TWISTED_SPOON", ["PSYCHIC", "SHADOW_BALL", "ENERGY_BALL", "RECOVER"],
+                      tuned("TIMID", ev(spa=252, spe=252, hp=4), "MAGIC_GUARD"))}
+for st, order, ace in (
+        ("Squirtle", (("PIDGEOT", 43), ("ARCANINE", 44), ("EXEGGUTOR", 40), ("ALAKAZAM", 40)),
+         ("BLASTOISE", 46, "SITRUS_BERRY", ["SURF", "ICE_BEAM", "DARK_PULSE", "RAPID_SPIN"],
+          tuned("MODEST", ev(hp=252, spa=252, spd=4)))),
+        ("Bulbasaur", (("PIDGEOT", 43), ("GYARADOS", 44), ("ARCANINE", 40), ("ALAKAZAM", 40)),
+         ("VENUSAUR", 46, "SITRUS_BERRY", ["ENERGY_BALL", "SLUDGE_BOMB", "SLEEP_POWDER", "SYNTHESIS"],
+          tuned("MODEST", ev(hp=252, spa=252, spd=4)))),
+        ("Charmander", (("PIDGEOT", 43), ("EXEGGUTOR", 44), ("GYARADOS", 40), ("ALAKAZAM", 40)),
+         ("CHARIZARD", 46, "SITRUS_BERRY", ["FLAMETHROWER", "AIR_SLASH", "DRAGON_PULSE", "FOCUS_BLAST"],
+          tuned("TIMID", ev(spa=252, spe=252, hp=4))))):
+    team(f"RivalSilph{st}", *[(sp, lv) + SILPH[sp] for sp, lv in order], ace)
+
+
 def pool(d, sp, level):
     """Every move SPECIES_X can know at this level, and how."""
     out = {}
@@ -105,7 +214,15 @@ def check(d):
     items = set(re.findall(r"#define (ITEM_\w+)\s", d.read("include/constants/items.h")))
     bad = []
     for label, mons in TEAMS.items():
-        for sp, lv, item, moves in mons:
+        for sp, lv, item, moves, *extra in mons:
+            ex = extra[0] if extra else {}
+            if set(ex) - {"nature", "evs", "ability"}:
+                bad.append(f"{label}: {sp} has unknown extras {sorted(set(ex) - {'nature', 'evs', 'ability'})}")
+            if "nature" in ex and ex["nature"] not in d.natures:
+                bad.append(f"{label}: {sp} has unknown nature {ex['nature']}")
+            evs = ex.get("evs", {})
+            if set(evs) - set(STATS) or any(not 0 <= v <= 255 for v in evs.values()) or sum(evs.values()) > 510:
+                bad.append(f"{label}: {sp} EVs {evs}")
             if "SPECIES_" + sp not in d.species:
                 bad.append(f"{label}: unknown species {sp}")
                 continue
@@ -115,6 +232,8 @@ def check(d):
                 bad.append(f"{label}: {sp} holds a luck item ({item})")
             if len(moves) != len(set(moves)) or not 1 <= len(moves) <= 4:
                 bad.append(f"{label}: {sp} moves {moves}")
+            if "ability" in ex and "ABILITY_" + ex["ability"] not in d.species["SPECIES_" + sp]["ability_slots"]:
+                bad.append(f"{label}: {sp} can't have {ex['ability']}")
             can = pool(d, "SPECIES_" + sp, lv)
             for m in moves:
                 if "MOVE_" + m not in can:
@@ -127,10 +246,19 @@ def write(d):
     s = open(p, encoding="utf-8").read()
     for label, mons in TEAMS.items():
         body = []
-        for sp, lv, item, moves in mons:
+        for sp, lv, item, moves, *extra in mons:
+            ex = extra[0] if extra else {}
             mv = ", ".join("MOVE_" + m for m in moves + ["NONE"] * (4 - len(moves)))
             body += ["    {", "        .iv = 255,", f"        .lvl = {lv},", f"        .species = SPECIES_{sp},",
-                     f"        .heldItem = ITEM_{item},", f"        .moves = {{{mv}}},", "    },"]
+                     f"        .heldItem = ITEM_{item},", f"        .moves = {{{mv}}},"]
+            if "nature" in ex:
+                body.append(f"        .nature = NATURE_{ex['nature']} + 1,")
+            if "evs" in ex:
+                body.append("        .evs = {%s}," % ", ".join(str(ex["evs"].get(k, 0)) for k in STATS))
+            if "ability" in ex:
+                slot = d.species["SPECIES_" + sp]["ability_slots"].index("ABILITY_" + ex["ability"])
+                body.append(f"        .abilityNum = {slot + 1},")
+            body.append("    },")
         new = f"static const struct TrainerMonItemCustomMoves sParty_{label}[] = {{\n" + "\n".join(body) + "\n};"
         s, n = re.subn(r"static const struct \w+ sParty_%s\[\] = \{.*?\n\};" % label, lambda m: new, s, flags=re.S)
         assert n == 1, label
