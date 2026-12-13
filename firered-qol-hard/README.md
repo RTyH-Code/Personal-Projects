@@ -4,7 +4,7 @@
 
 A quality-of-life, modernization and difficulty hack built on the pret/pokefirered decompilation.
 
-## What's new (releases 10–32)
+## What's new (releases 10–33)
 Coming back after a while? Here's the short version. Every detail is in
 [CHANGELOG.md](CHANGELOG.md), and the full feature list follows below.
 
@@ -19,11 +19,15 @@ Coming back after a while? Here's the short version. Every detail is in
 - **Team tuner (25, 27, 29):** a scientist beside the nurse in every Pokémon
   Center, free from the start: nature, ability, IVs and EVs, Hidden Power's
   type, moves (level-up and egg moves), and your PC boxes. Release 29 fixes
-  a crash when picking a hidden ability.
+  a crash when picking a hidden ability. From release 33 it also teaches
+  every tutor move, FireRed's and the modern tutor's, by badge tier.
 - **Main game:**
   - Double Exp. and an even level curve: a team that doesn't grind stays
     within about 3 levels of each boss, and the League sits closer to
     Giovanni (Champion's ace Lv. 64, the League's level cap) (32).
+  - Rebuilt boss teams, the HeartGold QoL+Hard way: teams that grow, a held
+    item on every Pokémon, only moves it can learn at its level. Brock,
+    Misty, Lt. Surge and the rival's first three battles so far (33).
   - Purposeful movesets for every rival, Giovanni, the Gym Leaders (Brock
     aside) and the Elite Four, each with an answer to its team's counter
     (30).
@@ -202,9 +206,18 @@ often as you like. Pick what to tune, then the Pokémon:
 - **Hidden Power:** says its type and power, then sets it to any of the 16
   types from a list. It moves the fewest IVs it can, by one point each, so
   the power stays the same.
-- **Moves:** remembers moves: level-up moves up to its level and its egg
-  moves. Once you're Champion, it's everything it can learn, as at the Move
-  Maniac.
+- **Moves:** teaches, free, level-up moves up to its level, its egg moves
+  (no breeding needed), and every tutor move it can learn, FireRed's and the
+  modern tutor's, so you don't have to go to each tutor (or teach it only
+  once). Stronger tutor moves need badges, with the modern tutor's rule:
+  - From the start: Thunder Wave, Counter, Seismic Toss, Mimic, Metronome.
+  - 3 badges: Mega Punch, Body Slam, Rock Slide, Swords Dance, Soft-Boiled,
+    Substitute.
+  - 5 badges: Mega Kick, Double-Edge, Dream Eater, Explosion, and Frenzy
+    Plant, Blast Burn and Hydro Cannon.
+
+  TMs are reusable, so TM moves come from the TMs you have. Once you're
+  Champion, it's everything it can learn, as at the Move Maniac.
 - **PC boxes:** opens your PC from the tuner. A Pokémon's SUMMARY opens on
   its stats page, where START edits its IVs and EVs, boxed or not. For the
   rest, move it into your party there, then pick what to tune.
@@ -539,6 +552,24 @@ How the cap works with each way of gaining levels:
 
 ### Trainers
 - Every Gym Leader has a new, larger team with max IVs, better moves and a held item.
+- **Boss teams, the HeartGold QoL+Hard way** (`tools/hack/boss_teams.py`, being
+  rebuilt batch by batch from release 33):
+  - Kanto Pokémon first; another region's only where the type has nothing in
+    Kanto.
+  - Teams grow: Brock 3, Misty 4, Lt. Surge 4, Erika 5, Koga 5, then six for
+    Sabrina, Blaine, Giovanni, the Elite Four and the Champion.
+  - Every Pokémon holds a dependable item (berries, type boosters and the
+    like, never Quick Claw, Bright Powder, Focus Band or King's Rock).
+  - Every move is one the Pokémon can learn at its level: level-up, a TM or
+    HM, a tutor or an egg move.
+  - They're built for a player who uses the team tuner (IVs, nature, EVs,
+    egg and tutor moves, all from the start), not softened for one who
+    doesn't.
+  - **Done so far:** Brock, Misty, Lt. Surge and the rival's first three
+    battles. Misty's Starmie lost Psybeam and Recover (learned at 28 and 55)
+    for Power Gem, Swift and Thunder Wave. Voltorb's Sonic Boom and
+    Self-Destruct gave way to Swift and Screech, and Magnemite now sets up
+    Reflect alongside Voltorb's Light Screen.
 - Every other trainer's levels are scaled by 1.15x.
 - Wild Pokémon from the Erika stretch on are also 1.15x higher, so training
   on them keeps pace with the trainers. This covers Routes 7–21, Rock Tunnel,
@@ -587,7 +618,7 @@ How the cap works with each way of gaining levels:
   Gym Leaders (except Brock), the Elite Four and their rematches have
   purposeful sets instead of their Gen 3 level-up moves:
   - **Each Pokémon's own type** on the right side of the physical/special
-    split, at a power that suits the fight (Water Pulse and Psybeam for
+    split, at a power that suits the fight (Water Pulse for
     Misty, Flamethrower and Shadow Ball by Koga, Close Combat in the
     rematches).
   - **An answer to its team's counter,** so one Pokémon can't sweep a whole
@@ -711,9 +742,9 @@ There are two patches, one per game revision; both produce the same hacked ROM.
 2. Apply the matching patch with Rom Patcher JS or Floating IPS.
 3. Play the patched ROM in any GBA emulator, such as mGBA.
 
-Patched ROM SHA-1: `7effd8e739046fa75180d73f95b01ddf34eb56a9`
+Patched ROM SHA-1: `db273636392d5d2acb13a3253afba6a9875aa9fc`
 
-Current release: **32**. See [CHANGELOG.md](CHANGELOG.md) for what changed in each release.
+Current release: **33**. See [CHANGELOG.md](CHANGELOG.md) for what changed in each release.
 Saves made on release 7 or later carry over to this release. Older saves need a new game.
 
 ## Building from source

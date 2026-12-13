@@ -133,6 +133,14 @@ class Data:
         return out
 
     @cached_property
+    def tuner_tutor_badges(self) -> dict:
+        """The team tuner's FireRed tutor moves: MOVE_Y -> badges needed (sHackClassicTutorBadges)."""
+        body = re.search(r"sHackClassicTutorBadges\[[^]]*\] = \{(.*?)\};", self.read("src/pokemon.c"), re.S).group(1)
+        need = {f"MOVE_{t}": int(n) for t, n in re.findall(r"\[TUTOR_MOVE_(\w+)\]\s*=\s*(\d+)", body)}
+        moves = {m for ms in self.tutor_moves.values() for m in ms}
+        return {m: need.get(m, 0) for m in moves}
+
+    @cached_property
     def modern_tutor(self) -> dict:
         """The hack's modern tutor (Viridian): SPECIES_X -> {MOVE_Y: badges needed}."""
         text = self.read("src/data/pokemon/hack_tutor_learnsets.h")

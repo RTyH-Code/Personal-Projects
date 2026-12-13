@@ -208,7 +208,10 @@ def learnable(d: Data, sp: str, level: int, stop) -> set:
     for pre in d.family(sp):
         if d.family_base(pre) == pre:
             moves |= set(d.egg_moves.get(pre, []))
-    moves |= d.tutor_moves.get(sp, set()) & stop.tutors
+    # The team tuner teaches every FireRed tutor move its badges allow (and the
+    # tutors themselves teach theirs wherever the player has reached).
+    moves |= {m for m in d.tutor_moves.get(sp, set())
+              if m in stop.tutors or stop.badges >= d.tuner_tutor_badges.get(m, 99)}
     moves |= {m for m, need in d.modern_tutor.get(sp, {}).items() if stop.badges >= need}
     return moves
 

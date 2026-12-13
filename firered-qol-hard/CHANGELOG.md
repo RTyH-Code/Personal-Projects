@@ -8,6 +8,33 @@ made it, so you can see exactly what changed.
 previous release keeps working. In short, saves made on **release 7 or later**
 carry over to the current release. Older saves need a new game.
 
+## Release 33 (2026-12-08)
+Pull requests: [#90](https://github.com/RTyH-Code/Personal-Projects/pull/90)
+
+The boss teams start being rebuilt the HeartGold QoL+Hard way, and the team
+tuner gets the tutor moves, so bosses can stay hard for a player who uses it.
+- **Team tuner:** MOVES now teaches every tutor move the Pokémon can learn,
+  FireRed's and the modern tutor's, as often as you like, with the modern
+  tutor's badge tiers:
+  - From the start: Thunder Wave, Counter, Seismic Toss, Mimic, Metronome.
+  - 3 badges: Mega Punch, Body Slam, Rock Slide, Swords Dance, Soft-Boiled,
+    Substitute.
+  - 5 badges: Mega Kick, Double-Edge, Dream Eater, Explosion, Frenzy Plant,
+    Blast Burn, Hydro Cannon.
+- **Rebuilt teams** for Brock, Misty, Lt. Surge and the rival's first three
+  battles (Route 22, Cerulean, S.S. Anne):
+  - Teams grow: Brock 3, Misty 4, Lt. Surge 4.
+  - Every Pokémon holds an item (Oran or Sitrus Berry, or a type booster:
+    Hard Stone, Mystic Water, Magnet, Sharp Beak). No Quick Claw, Bright
+    Powder, Focus Band or King's Rock.
+  - Every move is one the Pokémon can learn at its level. Misty's Starmie
+    trades Psybeam and Recover for Power Gem, Swift and Thunder Wave;
+    Voltorb's Sonic Boom and Self-Destruct become Swift and Screech.
+  - Brock: Geodude, Rhyhorn (Hard Stone) and Onix (Curse), all with Rock
+    Tomb. Misty: Psyduck, Goldeen, Staryu, Starmie. Lt. Surge: Voltorb,
+    Magnemite, Pikachu, Raichu.
+- **Saves:** release 32 saves carry over.
+
 ## Release 32 (2026-12-08)
 Pull requests: [#89](https://github.com/RTyH-Code/Personal-Projects/pull/89)
 

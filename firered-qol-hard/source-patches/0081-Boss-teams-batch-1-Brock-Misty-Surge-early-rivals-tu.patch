@@ -1,0 +1,722 @@
+From f6ff26681671ed3a0381694a1bef2094222b4926 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 8 Dec 2026 06:47:38 +0000
+Subject: [PATCH 81/82] Boss teams batch 1 (Brock, Misty, Surge, early rivals);
+ tuner teaches tutor moves by badge tier (R33)
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01JQmLEZftLdDmGYX3wiQ71G
+---
+ HACK_NOTES.md                  |  38 +++++++-
+ include/hack_version.h         |   2 +-
+ src/data/trainer_parties.h     |  96 ++++++++++----------
+ src/pokemon.c                  |  47 ++++++++--
+ tools/hack/balance/data.py     |   8 ++
+ tools/hack/balance/nuzlocke.py |   5 +-
+ tools/hack/boss_movesets.py    |   2 +
+ tools/hack/boss_teams.py       | 159 +++++++++++++++++++++++++++++++++
+ 8 files changed, 295 insertions(+), 62 deletions(-)
+ create mode 100644 tools/hack/boss_teams.py
+
+diff --git a/HACK_NOTES.md b/HACK_NOTES.md
+index ad4e6b24e..9f2c89665 100644
+--- a/HACK_NOTES.md
++++ b/HACK_NOTES.md
+@@ -147,9 +147,18 @@ often as you like. Pick what to tune, then the Pokémon:
+ - **Hidden Power:** says its type and power, then sets it to any of the 16
+   types from a list. It moves the fewest IVs it can, by one point each, so
+   the power stays the same.
+-- **Moves:** remembers moves: level-up moves up to its level and its egg
+-  moves. Once you're Champion, it's everything it can learn, as at the Move
+-  Maniac.
++- **Moves:** teaches, free, level-up moves up to its level, its egg moves
++  (no breeding needed), and every tutor move it can learn, FireRed's and the
++  modern tutor's, so you don't have to go to each tutor (or teach it only
++  once). Stronger tutor moves need badges, with the modern tutor's rule:
++  - From the start: Thunder Wave, Counter, Seismic Toss, Mimic, Metronome.
++  - 3 badges: Mega Punch, Body Slam, Rock Slide, Swords Dance, Soft-Boiled,
++    Substitute.
++  - 5 badges: Mega Kick, Double-Edge, Dream Eater, Explosion, and Frenzy
++    Plant, Blast Burn and Hydro Cannon.
++
++  TMs are reusable, so TM moves come from the TMs you have. Once you're
++  Champion, it's everything it can learn, as at the Move Maniac.
+ - **PC boxes:** opens your PC from the tuner. A Pokémon's SUMMARY opens on
+   its stats page, where START edits its IVs and EVs, boxed or not. For the
+   rest, move it into your party there, then pick what to tune.
+@@ -484,6 +493,24 @@ How the cap works with each way of gaining levels:
+ 
+ ### Trainers
+ - Every Gym Leader has a new, larger team with max IVs, better moves and a held item.
++- **Boss teams, the HeartGold QoL+Hard way** (`tools/hack/boss_teams.py`, being
++  rebuilt batch by batch from release 33):
++  - Kanto Pokémon first; another region's only where the type has nothing in
++    Kanto.
++  - Teams grow: Brock 3, Misty 4, Lt. Surge 4, Erika 5, Koga 5, then six for
++    Sabrina, Blaine, Giovanni, the Elite Four and the Champion.
++  - Every Pokémon holds a dependable item (berries, type boosters and the
++    like, never Quick Claw, Bright Powder, Focus Band or King's Rock).
++  - Every move is one the Pokémon can learn at its level: level-up, a TM or
++    HM, a tutor or an egg move.
++  - They're built for a player who uses the team tuner (IVs, nature, EVs,
++    egg and tutor moves, all from the start), not softened for one who
++    doesn't.
++  - **Done so far:** Brock, Misty, Lt. Surge and the rival's first three
++    battles. Misty's Starmie lost Psybeam and Recover (learned at 28 and 55)
++    for Power Gem, Swift and Thunder Wave. Voltorb's Sonic Boom and
++    Self-Destruct gave way to Swift and Screech, and Magnemite now sets up
++    Reflect alongside Voltorb's Light Screen.
+ - Every other trainer's levels are scaled by 1.15x.
+ - Wild Pokémon from the Erika stretch on are also 1.15x higher, so training
+   on them keeps pace with the trainers. This covers Routes 7–21, Rock Tunnel,
+@@ -532,7 +559,7 @@ How the cap works with each way of gaining levels:
+   Gym Leaders (except Brock), the Elite Four and their rematches have
+   purposeful sets instead of their Gen 3 level-up moves:
+   - **Each Pokémon's own type** on the right side of the physical/special
+-    split, at a power that suits the fight (Water Pulse and Psybeam for
++    split, at a power that suits the fight (Water Pulse for
+     Misty, Flamethrower and Shadow Ball by Koga, Close Combat in the
+     rematches).
+   - **An answer to its team's counter,** so one Pokémon can't sweep a whole
+@@ -653,6 +680,9 @@ Each script runs once against the original pret data:
+ - `add_species.py <showdown>/data <expansion> NAME`: adds a later Pokémon in
+   an unused species slot, with its graphics, cry, Pokédex entry and evolution item.
+ - `balance.py`: modern boss movesets.
++- `boss_movesets.py`: purposeful boss sets (R30).
++- `boss_teams.py`: whole boss teams built the HeartGold QoL+Hard way, checked for legal
++  moves and items (R33 on; run after `boss_movesets.py`).
+ - `validate.py`: checks the game data for missing or inconsistent entries,
+   including that every Trainer
+   Tower team is fully evolved with no repeated species or item, and no
+diff --git a/include/hack_version.h b/include/hack_version.h
+index 18a8a768b..293692b6b 100644
+--- a/include/hack_version.h
++++ b/include/hack_version.h
+@@ -3,6 +3,6 @@
+ 
+ // FireRed QoL+Hard release number, shown in the Options menu. Bump it with
+ // each release (see CHANGELOG.md in the Personal-Projects repository).
+-#define HACK_RELEASE_STRING "R32"
++#define HACK_RELEASE_STRING "R33"
+ 
+ #endif // GUARD_HACK_VERSION_H
+diff --git a/src/data/trainer_parties.h b/src/data/trainer_parties.h
+index b03c866c6..2882073af 100644
+--- a/src/data/trainer_parties.h
++++ b/src/data/trainer_parties.h
+@@ -3780,14 +3780,14 @@ static const struct TrainerMonItemCustomMoves sParty_RivalRoute22EarlySquirtle[]
+         .iv = 255,
+         .lvl = 10,
+         .species = SPECIES_PIDGEY,
+-        .heldItem = ITEM_NONE,
++        .heldItem = ITEM_ORAN_BERRY,
+         .moves = {MOVE_TACKLE, MOVE_SAND_ATTACK, MOVE_GUST, MOVE_NONE},
+     },
+     {
+         .iv = 255,
+         .lvl = 10,
+         .species = SPECIES_SQUIRTLE,
+-        .heldItem = ITEM_NONE,
++        .heldItem = ITEM_ORAN_BERRY,
+         .moves = {MOVE_TACKLE, MOVE_TAIL_WHIP, MOVE_WATER_GUN, MOVE_NONE},
+     },
+ };
+@@ -3797,14 +3797,14 @@ static const struct TrainerMonItemCustomMoves sParty_RivalRoute22EarlyBulbasaur[
+         .iv = 255,
+         .lvl = 10,
+         .species = SPECIES_PIDGEY,
+-        .heldItem = ITEM_NONE,
++        .heldItem = ITEM_ORAN_BERRY,
+         .moves = {MOVE_TACKLE, MOVE_SAND_ATTACK, MOVE_GUST, MOVE_NONE},
+     },
+     {
+         .iv = 255,
+         .lvl = 10,
+         .species = SPECIES_BULBASAUR,
+-        .heldItem = ITEM_NONE,
++        .heldItem = ITEM_ORAN_BERRY,
+         .moves = {MOVE_TACKLE, MOVE_GROWL, MOVE_VINE_WHIP, MOVE_NONE},
+     },
+ };
+@@ -3814,14 +3814,14 @@ static const struct TrainerMonItemCustomMoves sParty_RivalRoute22EarlyCharmander
+         .iv = 255,
+         .lvl = 10,
+         .species = SPECIES_PIDGEY,
+-        .heldItem = ITEM_NONE,
++        .heldItem = ITEM_ORAN_BERRY,
+         .moves = {MOVE_TACKLE, MOVE_SAND_ATTACK, MOVE_GUST, MOVE_NONE},
+     },
+     {
+         .iv = 255,
+         .lvl = 10,
+         .species = SPECIES_CHARMANDER,
+-        .heldItem = ITEM_NONE,
++        .heldItem = ITEM_ORAN_BERRY,
+         .moves = {MOVE_SCRATCH, MOVE_GROWL, MOVE_EMBER, MOVE_NONE},
+     },
+ };
+@@ -3831,21 +3831,21 @@ static const struct TrainerMonItemCustomMoves sParty_RivalCeruleanSquirtle[] = {
+         .iv = 255,
+         .lvl = 20,
+         .species = SPECIES_PIDGEOTTO,
+-        .heldItem = ITEM_NONE,
+-        .moves = {MOVE_WING_ATTACK, MOVE_QUICK_ATTACK, MOVE_SAND_ATTACK, MOVE_FEATHER_DANCE},
++        .heldItem = ITEM_SHARP_BEAK,
++        .moves = {MOVE_AERIAL_ACE, MOVE_QUICK_ATTACK, MOVE_SAND_ATTACK, MOVE_WHIRLWIND},
+     },
+     {
+         .iv = 255,
+         .lvl = 18,
+         .species = SPECIES_ABRA,
+-        .heldItem = ITEM_NONE,
++        .heldItem = ITEM_ORAN_BERRY,
+         .moves = {MOVE_PSYSHOCK, MOVE_THUNDER_WAVE, MOVE_REFLECT, MOVE_NONE},
+     },
+     {
+         .iv = 255,
+         .lvl = 17,
+         .species = SPECIES_RATTATA,
+-        .heldItem = ITEM_NONE,
++        .heldItem = ITEM_ORAN_BERRY,
+         .moves = {MOVE_HYPER_FANG, MOVE_QUICK_ATTACK, MOVE_BITE, MOVE_TAIL_WHIP},
+     },
+     {
+@@ -3862,21 +3862,21 @@ static const struct TrainerMonItemCustomMoves sParty_RivalCeruleanBulbasaur[] =
+         .iv = 255,
+         .lvl = 20,
+         .species = SPECIES_PIDGEOTTO,
+-        .heldItem = ITEM_NONE,
+-        .moves = {MOVE_WING_ATTACK, MOVE_QUICK_ATTACK, MOVE_SAND_ATTACK, MOVE_FEATHER_DANCE},
++        .heldItem = ITEM_SHARP_BEAK,
++        .moves = {MOVE_AERIAL_ACE, MOVE_QUICK_ATTACK, MOVE_SAND_ATTACK, MOVE_WHIRLWIND},
+     },
+     {
+         .iv = 255,
+         .lvl = 18,
+         .species = SPECIES_ABRA,
+-        .heldItem = ITEM_NONE,
++        .heldItem = ITEM_ORAN_BERRY,
+         .moves = {MOVE_PSYSHOCK, MOVE_THUNDER_WAVE, MOVE_REFLECT, MOVE_NONE},
+     },
+     {
+         .iv = 255,
+         .lvl = 17,
+         .species = SPECIES_RATTATA,
+-        .heldItem = ITEM_NONE,
++        .heldItem = ITEM_ORAN_BERRY,
+         .moves = {MOVE_HYPER_FANG, MOVE_QUICK_ATTACK, MOVE_BITE, MOVE_TAIL_WHIP},
+     },
+     {
+@@ -3893,21 +3893,21 @@ static const struct TrainerMonItemCustomMoves sParty_RivalCeruleanCharmander[] =
+         .iv = 255,
+         .lvl = 20,
+         .species = SPECIES_PIDGEOTTO,
+-        .heldItem = ITEM_NONE,
+-        .moves = {MOVE_WING_ATTACK, MOVE_QUICK_ATTACK, MOVE_SAND_ATTACK, MOVE_FEATHER_DANCE},
++        .heldItem = ITEM_SHARP_BEAK,
++        .moves = {MOVE_AERIAL_ACE, MOVE_QUICK_ATTACK, MOVE_SAND_ATTACK, MOVE_WHIRLWIND},
+     },
+     {
+         .iv = 255,
+         .lvl = 18,
+         .species = SPECIES_ABRA,
+-        .heldItem = ITEM_NONE,
++        .heldItem = ITEM_ORAN_BERRY,
+         .moves = {MOVE_PSYSHOCK, MOVE_THUNDER_WAVE, MOVE_REFLECT, MOVE_NONE},
+     },
+     {
+         .iv = 255,
+         .lvl = 17,
+         .species = SPECIES_RATTATA,
+-        .heldItem = ITEM_NONE,
++        .heldItem = ITEM_ORAN_BERRY,
+         .moves = {MOVE_HYPER_FANG, MOVE_QUICK_ATTACK, MOVE_BITE, MOVE_TAIL_WHIP},
+     },
+     {
+@@ -3915,7 +3915,7 @@ static const struct TrainerMonItemCustomMoves sParty_RivalCeruleanCharmander[] =
+         .lvl = 21,
+         .species = SPECIES_CHARMANDER,
+         .heldItem = ITEM_ORAN_BERRY,
+-        .moves = {MOVE_FIRE_FANG, MOVE_DRAGON_BREATH, MOVE_METAL_CLAW, MOVE_SMOKESCREEN},
++        .moves = {MOVE_FIRE_FANG, MOVE_DRAGON_BREATH, MOVE_SLASH, MOVE_SMOKESCREEN},
+     },
+ };
+ 
+@@ -5689,22 +5689,22 @@ static const struct TrainerMonItemCustomMoves sParty_LeaderBrock[] = {
+         .iv = 255,
+         .lvl = 13,
+         .species = SPECIES_GEODUDE,
+-        .heldItem = ITEM_NONE,
+-        .moves = {MOVE_ROCK_THROW, MOVE_DEFENSE_CURL, MOVE_TACKLE, MOVE_MUD_SPORT},
++        .heldItem = ITEM_ORAN_BERRY,
++        .moves = {MOVE_ROCK_TOMB, MOVE_BULLDOZE, MOVE_DEFENSE_CURL, MOVE_TACKLE},
+     },
+     {
+         .iv = 255,
+         .lvl = 13,
+         .species = SPECIES_RHYHORN,
+-        .heldItem = ITEM_NONE,
+-        .moves = {MOVE_HORN_ATTACK, MOVE_TAIL_WHIP, MOVE_ROCK_TOMB, MOVE_STOMP},
++        .heldItem = ITEM_HARD_STONE,
++        .moves = {MOVE_ROCK_TOMB, MOVE_BULLDOZE, MOVE_TAIL_WHIP, MOVE_TACKLE},
+     },
+     {
+         .iv = 255,
+         .lvl = 16,
+         .species = SPECIES_ONIX,
+         .heldItem = ITEM_ORAN_BERRY,
+-        .moves = {MOVE_ROCK_TOMB, MOVE_BIND, MOVE_SCREECH, MOVE_TACKLE},
++        .moves = {MOVE_ROCK_TOMB, MOVE_DRAGON_BREATH, MOVE_CURSE, MOVE_TACKLE},
+     },
+ };
+ 
+@@ -5713,29 +5713,29 @@ static const struct TrainerMonItemCustomMoves sParty_LeaderMisty[] = {
+         .iv = 255,
+         .lvl = 19,
+         .species = SPECIES_PSYDUCK,
+-        .heldItem = ITEM_NONE,
++        .heldItem = ITEM_ORAN_BERRY,
+         .moves = {MOVE_WATER_PULSE, MOVE_CONFUSION, MOVE_DISABLE, MOVE_AERIAL_ACE},
+     },
+     {
+         .iv = 255,
+-        .lvl = 19,
++        .lvl = 20,
+         .species = SPECIES_GOLDEEN,
+-        .heldItem = ITEM_NONE,
++        .heldItem = ITEM_MYSTIC_WATER,
+         .moves = {MOVE_HORN_ATTACK, MOVE_WATER_PULSE, MOVE_SUPERSONIC, MOVE_AGILITY},
+     },
+     {
+         .iv = 255,
+         .lvl = 20,
+         .species = SPECIES_STARYU,
+-        .heldItem = ITEM_NONE,
+-        .moves = {MOVE_WATER_PULSE, MOVE_PSYBEAM, MOVE_RECOVER, MOVE_THUNDER_WAVE},
++        .heldItem = ITEM_ORAN_BERRY,
++        .moves = {MOVE_WATER_PULSE, MOVE_SWIFT, MOVE_THUNDER_WAVE, MOVE_RAPID_SPIN},
+     },
+     {
+         .iv = 255,
+         .lvl = 23,
+         .species = SPECIES_STARMIE,
+         .heldItem = ITEM_SITRUS_BERRY,
+-        .moves = {MOVE_WATER_PULSE, MOVE_PSYBEAM, MOVE_RECOVER, MOVE_RAPID_SPIN},
++        .moves = {MOVE_WATER_PULSE, MOVE_POWER_GEM, MOVE_SWIFT, MOVE_THUNDER_WAVE},
+     },
+ };
+ 
+@@ -5744,21 +5744,21 @@ static const struct TrainerMonItemCustomMoves sParty_LeaderLtSurge[] = {
+         .iv = 255,
+         .lvl = 24,
+         .species = SPECIES_VOLTORB,
+-        .heldItem = ITEM_NONE,
+-        .moves = {MOVE_SHOCK_WAVE, MOVE_SONIC_BOOM, MOVE_LIGHT_SCREEN, MOVE_SELF_DESTRUCT},
++        .heldItem = ITEM_ORAN_BERRY,
++        .moves = {MOVE_SHOCK_WAVE, MOVE_SWIFT, MOVE_LIGHT_SCREEN, MOVE_SCREECH},
+     },
+     {
+         .iv = 255,
+         .lvl = 24,
+         .species = SPECIES_MAGNEMITE,
+-        .heldItem = ITEM_NONE,
+-        .moves = {MOVE_SHOCK_WAVE, MOVE_FLASH_CANNON, MOVE_THUNDER_WAVE, MOVE_SONIC_BOOM},
++        .heldItem = ITEM_MAGNET,
++        .moves = {MOVE_SHOCK_WAVE, MOVE_FLASH_CANNON, MOVE_THUNDER_WAVE, MOVE_REFLECT},
+     },
+     {
+         .iv = 255,
+         .lvl = 25,
+         .species = SPECIES_PIKACHU,
+-        .heldItem = ITEM_NONE,
++        .heldItem = ITEM_MAGNET,
+         .moves = {MOVE_SHOCK_WAVE, MOVE_QUICK_ATTACK, MOVE_TRAILBLAZE, MOVE_NUZZLE},
+     },
+     {
+@@ -5982,21 +5982,21 @@ static const struct TrainerMonItemCustomMoves sParty_RivalSsAnneSquirtle[] = {
+         .iv = 255,
+         .lvl = 22,
+         .species = SPECIES_PIDGEOTTO,
+-        .heldItem = ITEM_NONE,
+-        .moves = {MOVE_WING_ATTACK, MOVE_QUICK_ATTACK, MOVE_SAND_ATTACK, MOVE_FEATHER_DANCE},
++        .heldItem = ITEM_SHARP_BEAK,
++        .moves = {MOVE_AERIAL_ACE, MOVE_TWISTER, MOVE_QUICK_ATTACK, MOVE_SAND_ATTACK},
+     },
+     {
+         .iv = 255,
+         .lvl = 18,
+         .species = SPECIES_RATICATE,
+-        .heldItem = ITEM_NONE,
++        .heldItem = ITEM_ORAN_BERRY,
+         .moves = {MOVE_HYPER_FANG, MOVE_BITE, MOVE_QUICK_ATTACK, MOVE_FLAME_WHEEL},
+     },
+     {
+         .iv = 255,
+         .lvl = 21,
+         .species = SPECIES_KADABRA,
+-        .heldItem = ITEM_NONE,
++        .heldItem = ITEM_ORAN_BERRY,
+         .moves = {MOVE_PSYBEAM, MOVE_SHOCK_WAVE, MOVE_REFLECT, MOVE_THUNDER_WAVE},
+     },
+     {
+@@ -6013,21 +6013,21 @@ static const struct TrainerMonItemCustomMoves sParty_RivalSsAnneBulbasaur[] = {
+         .iv = 255,
+         .lvl = 22,
+         .species = SPECIES_PIDGEOTTO,
+-        .heldItem = ITEM_NONE,
+-        .moves = {MOVE_WING_ATTACK, MOVE_QUICK_ATTACK, MOVE_SAND_ATTACK, MOVE_FEATHER_DANCE},
++        .heldItem = ITEM_SHARP_BEAK,
++        .moves = {MOVE_AERIAL_ACE, MOVE_TWISTER, MOVE_QUICK_ATTACK, MOVE_SAND_ATTACK},
+     },
+     {
+         .iv = 255,
+         .lvl = 18,
+         .species = SPECIES_RATICATE,
+-        .heldItem = ITEM_NONE,
++        .heldItem = ITEM_ORAN_BERRY,
+         .moves = {MOVE_HYPER_FANG, MOVE_BITE, MOVE_QUICK_ATTACK, MOVE_FLAME_WHEEL},
+     },
+     {
+         .iv = 255,
+         .lvl = 21,
+         .species = SPECIES_KADABRA,
+-        .heldItem = ITEM_NONE,
++        .heldItem = ITEM_ORAN_BERRY,
+         .moves = {MOVE_PSYBEAM, MOVE_SHOCK_WAVE, MOVE_REFLECT, MOVE_THUNDER_WAVE},
+     },
+     {
+@@ -6044,21 +6044,21 @@ static const struct TrainerMonItemCustomMoves sParty_RivalSsAnneCharmander[] = {
+         .iv = 255,
+         .lvl = 22,
+         .species = SPECIES_PIDGEOTTO,
+-        .heldItem = ITEM_NONE,
+-        .moves = {MOVE_WING_ATTACK, MOVE_QUICK_ATTACK, MOVE_SAND_ATTACK, MOVE_FEATHER_DANCE},
++        .heldItem = ITEM_SHARP_BEAK,
++        .moves = {MOVE_AERIAL_ACE, MOVE_TWISTER, MOVE_QUICK_ATTACK, MOVE_SAND_ATTACK},
+     },
+     {
+         .iv = 255,
+         .lvl = 18,
+         .species = SPECIES_RATICATE,
+-        .heldItem = ITEM_NONE,
++        .heldItem = ITEM_ORAN_BERRY,
+         .moves = {MOVE_HYPER_FANG, MOVE_BITE, MOVE_QUICK_ATTACK, MOVE_FLAME_WHEEL},
+     },
+     {
+         .iv = 255,
+         .lvl = 21,
+         .species = SPECIES_KADABRA,
+-        .heldItem = ITEM_NONE,
++        .heldItem = ITEM_ORAN_BERRY,
+         .moves = {MOVE_PSYBEAM, MOVE_SHOCK_WAVE, MOVE_REFLECT, MOVE_THUNDER_WAVE},
+     },
+     {
+@@ -6066,7 +6066,7 @@ static const struct TrainerMonItemCustomMoves sParty_RivalSsAnneCharmander[] = {
+         .lvl = 23,
+         .species = SPECIES_CHARMELEON,
+         .heldItem = ITEM_SITRUS_BERRY,
+-        .moves = {MOVE_FIRE_FANG, MOVE_DRAGON_BREATH, MOVE_METAL_CLAW, MOVE_SMOKESCREEN},
++        .moves = {MOVE_FIRE_FANG, MOVE_DRAGON_BREATH, MOVE_SLASH, MOVE_SMOKESCREEN},
+     },
+ };
+ 
+diff --git a/src/pokemon.c b/src/pokemon.c
+index 08486f2d4..4bbf9d90a 100644
+--- a/src/pokemon.c
++++ b/src/pokemon.c
+@@ -6198,17 +6198,24 @@ bool8 Hack_IsTunerSummary(void)
+ 
+ static u8 AddRelearnerMove(u16 *moves, u8 count, const u16 *known, u16 move);
+ 
++static u8 Hack_CountBadges(void)
++{
++    u8 i, badges = 0;
++
++    for (i = 0; i < 8; i++)
++        if (FlagGet(FLAG_BADGE01_GET + i))
++            badges++;
++    return badges;
++}
++
+ // Moves from later games the modern tutor teaches; stronger ones need badges.
+ static u8 Hack_GetModernTutorMoves(struct Pokemon *mon, u16 *moves, u8 count, const u16 *known, bool8 gated)
+ {
+     static const u8 badgesNeeded[] = {0, 3, 5};
+     u16 species = GetMonData(mon, MON_DATA_SPECIES, NULL);
+-    u8 badges = 0;
++    u8 badges = Hack_CountBadges();
+     u16 i;
+ 
+-    for (i = 0; i < 8; i++)
+-        if (FlagGet(FLAG_BADGE01_GET + i))
+-            badges++;
+     for (i = 0; i < HACK_TUTOR_MOVE_COUNT; i++)
+         if ((sHackTutorLearnsets[species][i / 8] & (1 << (i % 8)))
+          && (!gated || badges >= badgesNeeded[sHackTutorTier[i]]))
+@@ -6258,22 +6265,46 @@ static u8 AddEggMoves(u16 species, u16 *moves, u8 count, const u16 *known)
+     return count;
+ }
+ 
+-// The team tuner's list: level-up moves up to the Pokemon's level, and its
+-// family's egg moves.
++// Badges the team tuner needs before it teaches each FireRed tutor move, by the
++// modern tutor's rule: 70+ power or strong set-up/utility needs 3, 90+ needs 5.
++static const u8 sHackClassicTutorBadges[TUTOR_MOVE_HYDRO_CANNON + 1] = {
++    [TUTOR_MOVE_MEGA_PUNCH]    = 3,
++    [TUTOR_MOVE_SWORDS_DANCE]  = 3,
++    [TUTOR_MOVE_MEGA_KICK]     = 5,
++    [TUTOR_MOVE_BODY_SLAM]     = 3,
++    [TUTOR_MOVE_DOUBLE_EDGE]   = 5,
++    [TUTOR_MOVE_SOFT_BOILED]   = 3,
++    [TUTOR_MOVE_DREAM_EATER]   = 5,
++    [TUTOR_MOVE_EXPLOSION]     = 5,
++    [TUTOR_MOVE_ROCK_SLIDE]    = 3,
++    [TUTOR_MOVE_SUBSTITUTE]    = 3,
++    [TUTOR_MOVE_FRENZY_PLANT]  = 5,
++    [TUTOR_MOVE_BLAST_BURN]    = 5,
++    [TUTOR_MOVE_HYDRO_CANNON]  = 5,
++};
++
++// The team tuner's list: level-up moves up to the Pokemon's level, its
++// family's egg moves, and every tutor move (FireRed's and the modern tutor's)
++// its badges allow, so no breeding or tutor trips are needed.
+ static u8 GetTunerRelearnerMoves(struct Pokemon *mon, u16 *moves)
+ {
+     u16 known[MAX_MON_MOVES];
+     u16 species = GetMonData(mon, MON_DATA_SPECIES, NULL);
+     u8 level = GetMonData(mon, MON_DATA_LEVEL, NULL);
+     u16 i;
+-    u8 count = 0;
++    u8 count = 0, badges;
+ 
+     for (i = 0; i < MAX_MON_MOVES; i++)
+         known[i] = GetMonData(mon, MON_DATA_MOVE1 + i, NULL);
+     for (i = 0; i < MAX_LEVEL_UP_MOVES && gLevelUpLearnsets[species][i] != LEVEL_UP_END; i++)
+         if ((gLevelUpLearnsets[species][i] & LEVEL_UP_MOVE_LV) <= (level << 9))
+             count = AddRelearnerMove(moves, count, known, gLevelUpLearnsets[species][i] & LEVEL_UP_MOVE_ID);
+-    return AddEggMoves(species, moves, count, known);
++    count = AddEggMoves(species, moves, count, known);
++    badges = Hack_CountBadges();
++    for (i = 0; i <= TUTOR_MOVE_HYDRO_CANNON; i++)
++        if (badges >= sHackClassicTutorBadges[i] && Hack_CanLearnTutorMove(species, i))
++            count = AddRelearnerMove(moves, count, known, Hack_GetTutorMove(i));
++    return Hack_GetModernTutorMoves(mon, moves, count, known, TRUE);
+ }
+ 
+ static u8 GetFullRelearnerMoves(struct Pokemon *mon, u16 *moves)
+diff --git a/tools/hack/balance/data.py b/tools/hack/balance/data.py
+index 61b086c42..6cfe0aefd 100644
+--- a/tools/hack/balance/data.py
++++ b/tools/hack/balance/data.py
+@@ -132,6 +132,14 @@ class Data:
+             out[sp] = set(re.findall(r"TUTOR\((MOVE_\w+)\)", body))
+         return out
+ 
++    @cached_property
++    def tuner_tutor_badges(self) -> dict:
++        """The team tuner's FireRed tutor moves: MOVE_Y -> badges needed (sHackClassicTutorBadges)."""
++        body = re.search(r"sHackClassicTutorBadges\[[^]]*\] = \{(.*?)\};", self.read("src/pokemon.c"), re.S).group(1)
++        need = {f"MOVE_{t}": int(n) for t, n in re.findall(r"\[TUTOR_MOVE_(\w+)\]\s*=\s*(\d+)", body)}
++        moves = {m for ms in self.tutor_moves.values() for m in ms}
++        return {m: need.get(m, 0) for m in moves}
++
+     @cached_property
+     def modern_tutor(self) -> dict:
+         """The hack's modern tutor (Viridian): SPECIES_X -> {MOVE_Y: badges needed}."""
+diff --git a/tools/hack/balance/nuzlocke.py b/tools/hack/balance/nuzlocke.py
+index 7d38cbc07..1242d3d38 100644
+--- a/tools/hack/balance/nuzlocke.py
++++ b/tools/hack/balance/nuzlocke.py
+@@ -208,7 +208,10 @@ def learnable(d: Data, sp: str, level: int, stop) -> set:
+     for pre in d.family(sp):
+         if d.family_base(pre) == pre:
+             moves |= set(d.egg_moves.get(pre, []))
+-    moves |= d.tutor_moves.get(sp, set()) & stop.tutors
++    # The team tuner teaches every FireRed tutor move its badges allow (and the
++    # tutors themselves teach theirs wherever the player has reached).
++    moves |= {m for m in d.tutor_moves.get(sp, set())
++              if m in stop.tutors or stop.badges >= d.tuner_tutor_badges.get(m, 99)}
+     moves |= {m for m, need in d.modern_tutor.get(sp, {}).items() if stop.badges >= need}
+     return moves
+ 
+diff --git a/tools/hack/boss_movesets.py b/tools/hack/boss_movesets.py
+index d163c7b66..12d4be8bb 100644
+--- a/tools/hack/boss_movesets.py
++++ b/tools/hack/boss_movesets.py
+@@ -9,6 +9,8 @@ later fights. The rivals and Giovanni's Team Rocket fights, which used the Gen 3
+ moves, now have custom moves and held items.
+ 
+ Left as they were: Brock and the Champion's first fight.
++From R33, tools/hack/boss_teams.py rebuilds whole boss teams batch by batch and takes precedence:
++run it after this script.
+ Re-running it is harmless (it sets the same moves again).
+     python3 tools/hack/boss_movesets.py
+ """
+diff --git a/tools/hack/boss_teams.py b/tools/hack/boss_teams.py
+new file mode 100644
+index 000000000..23ad81955
+--- /dev/null
++++ b/tools/hack/boss_teams.py
+@@ -0,0 +1,159 @@
++#!/usr/bin/env python3
++"""Boss teams, built the HeartGold QoL+Hard way (R33 on).
++
++    python3 tools/hack/boss_teams.py [--check]
++
++The rules (see HACK_NOTES.md, Trainers):
++- Kanto Pokemon first; another region's only where the leader's type has nothing in Kanto.
++- Teams grow: Brock 3, Misty 4, Lt. Surge 4, Erika 5, Koga 5, then six for Sabrina, Blaine,
++  Giovanni, each of the Elite Four and the Champion.
++- Every Pokemon holds an item and has a chosen set. Items are dependable ones (berries,
++  type boosters, Leftovers...), not luck (Quick Claw, Bright Powder, Focus Band, King's Rock).
++- Every move is one the Pokemon can learn at its level: level-up, a TM/HM, a move tutor
++  (the original ones or the hack's modern tutor) or an egg move.
++
++TEAMS maps a party label to [(species, level, item, [moves])]; it replaces the whole party,
++which becomes a TrainerMonItemCustomMoves party (trainers.h is updated to match). Batches are
++added release by release; re-running is harmless. --check only validates.
++"""
++import os
++import re
++import sys
++
++R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
++sys.path.insert(0, os.path.join(R, "tools", "hack", "balance"))
++from data import Data  # noqa: E402
++
++LUCK = {"QUICK_CLAW", "BRIGHT_POWDER", "FOCUS_BAND", "KINGS_ROCK", "LAX_INCENSE"}
++
++TEAMS = {}
++
++
++def team(label, *mons):
++    TEAMS[label] = list(mons)
++
++
++# ---------------------------------------------------------------- batch 1 (R33): Brock, Misty, Lt. Surge, early rivals
++for st, ace in (("Squirtle", ("SQUIRTLE", ["TACKLE", "TAIL_WHIP", "WATER_GUN"])),
++                ("Bulbasaur", ("BULBASAUR", ["TACKLE", "GROWL", "VINE_WHIP"])),
++                ("Charmander", ("CHARMANDER", ["SCRATCH", "GROWL", "EMBER"]))):
++    team(f"RivalRoute22Early{st}",
++         ("PIDGEY", 10, "ORAN_BERRY", ["TACKLE", "SAND_ATTACK", "GUST"]),
++         (ace[0], 10, "ORAN_BERRY", ace[1]))
++
++team("LeaderBrock",
++     ("GEODUDE", 13, "ORAN_BERRY", ["ROCK_TOMB", "BULLDOZE", "DEFENSE_CURL", "TACKLE"]),
++     ("RHYHORN", 13, "HARD_STONE", ["ROCK_TOMB", "BULLDOZE", "TAIL_WHIP", "TACKLE"]),
++     ("ONIX", 16, "ORAN_BERRY", ["ROCK_TOMB", "DRAGON_BREATH", "CURSE", "TACKLE"]))
++
++CERULEAN = [("PIDGEOTTO", 20, "SHARP_BEAK", ["AERIAL_ACE", "QUICK_ATTACK", "SAND_ATTACK", "WHIRLWIND"]),
++            ("ABRA", 18, "ORAN_BERRY", ["PSYSHOCK", "THUNDER_WAVE", "REFLECT"]),
++            ("RATTATA", 17, "ORAN_BERRY", ["HYPER_FANG", "QUICK_ATTACK", "BITE", "TAIL_WHIP"])]
++team("RivalCeruleanSquirtle", *CERULEAN, ("SQUIRTLE", 21, "ORAN_BERRY", ["WATER_PULSE", "BITE", "RAPID_SPIN", "WITHDRAW"]))
++team("RivalCeruleanBulbasaur", *CERULEAN,
++     ("BULBASAUR", 21, "ORAN_BERRY", ["RAZOR_LEAF", "SLEEP_POWDER", "POISON_POWDER", "LEECH_SEED"]))
++team("RivalCeruleanCharmander", *CERULEAN,
++     ("CHARMANDER", 21, "ORAN_BERRY", ["FIRE_FANG", "DRAGON_BREATH", "SLASH", "SMOKESCREEN"]))
++
++team("LeaderMisty",
++     ("PSYDUCK", 19, "ORAN_BERRY", ["WATER_PULSE", "CONFUSION", "DISABLE", "AERIAL_ACE"]),
++     ("GOLDEEN", 20, "MYSTIC_WATER", ["HORN_ATTACK", "WATER_PULSE", "SUPERSONIC", "AGILITY"]),
++     ("STARYU", 20, "ORAN_BERRY", ["WATER_PULSE", "SWIFT", "THUNDER_WAVE", "RAPID_SPIN"]),
++     ("STARMIE", 23, "SITRUS_BERRY", ["WATER_PULSE", "POWER_GEM", "SWIFT", "THUNDER_WAVE"]))
++
++ANNE = [("PIDGEOTTO", 22, "SHARP_BEAK", ["AERIAL_ACE", "TWISTER", "QUICK_ATTACK", "SAND_ATTACK"]),
++        ("RATICATE", 18, "ORAN_BERRY", ["HYPER_FANG", "BITE", "QUICK_ATTACK", "FLAME_WHEEL"]),
++        ("KADABRA", 21, "ORAN_BERRY", ["PSYBEAM", "SHOCK_WAVE", "REFLECT", "THUNDER_WAVE"])]
++team("RivalSsAnneSquirtle", *ANNE, ("WARTORTLE", 23, "SITRUS_BERRY", ["WATER_PULSE", "BITE", "RAPID_SPIN", "PROTECT"]))
++team("RivalSsAnneBulbasaur", *ANNE,
++     ("IVYSAUR", 23, "SITRUS_BERRY", ["SEED_BOMB", "SLEEP_POWDER", "LEECH_SEED", "POISON_POWDER"]))
++team("RivalSsAnneCharmander", *ANNE,
++     ("CHARMELEON", 23, "SITRUS_BERRY", ["FIRE_FANG", "DRAGON_BREATH", "SLASH", "SMOKESCREEN"]))
++
++team("LeaderLtSurge",
++     ("VOLTORB", 24, "ORAN_BERRY", ["SHOCK_WAVE", "SWIFT", "LIGHT_SCREEN", "SCREECH"]),
++     ("MAGNEMITE", 24, "MAGNET", ["SHOCK_WAVE", "FLASH_CANNON", "THUNDER_WAVE", "REFLECT"]),
++     ("PIKACHU", 25, "MAGNET", ["SHOCK_WAVE", "QUICK_ATTACK", "TRAILBLAZE", "NUZZLE"]),
++     ("RAICHU", 28, "SITRUS_BERRY", ["DISCHARGE", "TRAILBLAZE", "BRICK_BREAK", "THUNDER_WAVE"]))
++
++
++# ---------------------------------------------------------------- checks and writing
++def pool(d, sp, level):
++    """Every move SPECIES_X can know at this level, and how."""
++    out = {}
++    chain, s = [], sp
++    while s:
++        chain.append(s)
++        s = d.pre_evolution.get(s)
++    for s in chain:
++        for lv, m in d.level_up.get(s, []):
++            if lv <= level:
++                out.setdefault(m, "level-up" if s == sp else "level-up as " + s[8:].title())
++    for tm in d.tmhm.get(sp, set()):
++        if tm in d.tm_moves:
++            out.setdefault(d.tm_moves[tm], tm[5:])
++    for m in d.tutor_moves.get(sp, set()):
++        out.setdefault(m, "tutor")
++    for m in d.modern_tutor.get(sp, {}):
++        out.setdefault(m, "modern tutor")
++    for m in d.egg_moves.get(d.family_base(sp), []):
++        out.setdefault(m, "egg")
++    return out
++
++
++def check(d):
++    items = set(re.findall(r"#define (ITEM_\w+)\s", d.read("include/constants/items.h")))
++    bad = []
++    for label, mons in TEAMS.items():
++        for sp, lv, item, moves in mons:
++            if "SPECIES_" + sp not in d.species:
++                bad.append(f"{label}: unknown species {sp}")
++                continue
++            if "ITEM_" + item not in items:
++                bad.append(f"{label}: {sp} holds unknown item {item}")
++            if item in LUCK:
++                bad.append(f"{label}: {sp} holds a luck item ({item})")
++            if len(moves) != len(set(moves)) or not 1 <= len(moves) <= 4:
++                bad.append(f"{label}: {sp} moves {moves}")
++            can = pool(d, "SPECIES_" + sp, lv)
++            for m in moves:
++                if "MOVE_" + m not in can:
++                    bad.append(f"{label}: Lv. {lv} {sp} can't learn {m}")
++    return bad
++
++
++def write(d):
++    p = os.path.join(R, "src/data/trainer_parties.h")
++    s = open(p, encoding="utf-8").read()
++    for label, mons in TEAMS.items():
++        body = []
++        for sp, lv, item, moves in mons:
++            mv = ", ".join("MOVE_" + m for m in moves + ["NONE"] * (4 - len(moves)))
++            body += ["    {", "        .iv = 255,", f"        .lvl = {lv},", f"        .species = SPECIES_{sp},",
++                     f"        .heldItem = ITEM_{item},", f"        .moves = {{{mv}}},", "    },"]
++        new = f"static const struct TrainerMonItemCustomMoves sParty_{label}[] = {{\n" + "\n".join(body) + "\n};"
++        s, n = re.subn(r"static const struct \w+ sParty_%s\[\] = \{.*?\n\};" % label, lambda m: new, s, flags=re.S)
++        assert n == 1, label
++    open(p, "w", encoding="utf-8").write(s)
++    p = os.path.join(R, "src/data/trainers.h")
++    s = open(p, encoding="utf-8").read()
++    for label in TEAMS:
++        s, n = re.subn(r"\.party = \w+\(sParty_%s\)" % label, f".party = ITEM_CUSTOM_MOVES(sParty_{label})", s)
++        assert n >= 1, label
++    open(p, "w", encoding="utf-8").write(s)
++
++
++def main():
++    d = Data(R)
++    bad = check(d)
++    for b in bad:
++        print(b)
++    if bad:
++        sys.exit(1)
++    if "--check" not in sys.argv:
++        write(d)
++    print(f"{len(TEAMS)} parties {'checked' if '--check' in sys.argv else 'written'}")
++
++
++if __name__ == "__main__":
++    main()
+-- 
+2.43.0
+

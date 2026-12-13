@@ -9,6 +9,8 @@ later fights. The rivals and Giovanni's Team Rocket fights, which used the Gen 3
 moves, now have custom moves and held items.
 
 Left as they were: Brock and the Champion's first fight.
+From R33, tools/hack/boss_teams.py rebuilds whole boss teams batch by batch and takes precedence:
+run it after this script.
 Re-running it is harmless (it sets the same moves again).
     python3 tools/hack/boss_movesets.py
 """
