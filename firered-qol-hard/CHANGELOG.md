@@ -8,6 +8,21 @@ made it, so you can see exactly what changed.
 previous release keeps working. In short, saves made on **release 7 or later**
 carry over to the current release. Older saves need a new game.
 
+## Release 35 (2026-12-09)
+Pull requests: [#92](https://github.com/RTyH-Code/Personal-Projects/pull/92)
+
+The third batch of rebuilt boss teams: six Pokémon each, every one with an
+item, a nature and EVs.
+- **Blaine:** all Kanto: Ninetales, Rapidash (Flash Fire), Flareon, Magmar,
+  Charizard and Arcanine (Lv. 51, Intimidate). Houndoom left.
+- **Giovanni:** Sandslash, Dugtrio, Nidoqueen, Nidoking and Marowak (Lv.
+  48–50) and Rhydon (Lv. 54, Lightning Rod). Rhydon's Megahorn, which it
+  can't learn, became Ice Fang.
+- **The rival on Route 22, before the League:** same Pokémon and moves, now
+  with items, natures and EVs. Rhydon's Megahorn became Drill Run and
+  Exeggutor's Hypnosis became Synthesis.
+- **Saves:** release 34 saves carry over.
+
 ## Release 34 (2026-12-08)
 Pull requests: [#91](https://github.com/RTyH-Code/Personal-Projects/pull/91)
 

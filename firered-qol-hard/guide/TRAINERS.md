@@ -69,24 +69,25 @@ From Koga on, boss Pokémon have a nature and EVs. **Ability** is shown where on
 
 ### Blaine
 
-| Pokémon | Lv | Item | Moves |
-|---|---|---|---|
-| Ninetales | 46 | — | Flamethrower, Extrasensory, Will-O-Wisp, Hex |
-| Rapidash | 46 | — | Flare Blitz, Wild Charge, Drill Run, Agility |
-| Magmar | 47 | — | Flamethrower, Thunder Punch, Focus Blast, Confuse Ray |
-| Houndoom | 47 | — | Flamethrower, Dark Pulse, Will-O-Wisp, Sucker Punch |
-| Arcanine | 51 | Charcoal | Flamethrower, Extreme Speed, Crunch, Wild Charge |
+| Pokémon | Lv | Item | Nature | Ability | EVs | Moves |
+|---|---|---|---|---|---|---|
+| Ninetales | 46 | Sitrus Berry | Timid | — | 4 HP / 252 Spe / 252 SpA | Flamethrower, Extrasensory, Will-O-Wisp, Hex |
+| Rapidash | 46 | Charcoal | Jolly | Flash Fire | 4 HP / 252 Atk / 252 Spe | Flare Blitz, Wild Charge, Drill Run, Agility |
+| Flareon | 46 | Leftovers | Adamant | — | 252 HP / 252 Atk / 4 Def | Flare Blitz, Quick Attack, Bite, Iron Tail |
+| Magmar | 47 | Sitrus Berry | Modest | — | 4 HP / 252 Spe / 252 SpA | Flamethrower, Thunder Punch, Focus Blast, Confuse Ray |
+| Charizard | 47 | Sitrus Berry | Timid | — | 4 HP / 252 Spe / 252 SpA | Flamethrower, Air Slash, Dragon Pulse, Roost |
+| Arcanine | 51 | Charcoal | Adamant | Intimidate | 4 HP / 252 Atk / 252 Spe | Flare Blitz, Extreme Speed, Crunch, Wild Charge |
 
 ### Giovanni
 
-| Pokémon | Lv | Item | Moves |
-|---|---|---|---|
-| Sandslash | 49 | — | Earthquake, X-Scissor, Rock Slide, Swords Dance |
-| Dugtrio | 49 | — | Earthquake, Sucker Punch, Stone Edge, Aerial Ace |
-| Nidoqueen | 50 | — | Earthquake, Ice Beam, Poison Jab, Superpower |
-| Nidoking | 50 | — | Earthquake, Megahorn, Ice Beam, Thunderbolt |
-| Marowak | 51 | Thick Club | Bonemerang, Rock Slide, Aerial Ace, Swords Dance |
-| Rhydon | 54 | Soft Sand | Earthquake, Stone Edge, Megahorn, Thunder Fang |
+| Pokémon | Lv | Item | Nature | Ability | EVs | Moves |
+|---|---|---|---|---|---|---|
+| Sandslash | 48 | Soft Sand | Jolly | — | 4 HP / 252 Atk / 252 Spe | Earthquake, X-Scissor, Rock Slide, Swords Dance |
+| Dugtrio | 48 | Sitrus Berry | Jolly | — | 4 HP / 252 Atk / 252 Spe | Earthquake, Sucker Punch, Stone Edge, Aerial Ace |
+| Nidoqueen | 49 | Leftovers | Modest | Sheer Force | 252 HP / 252 SpA / 4 SpD | Earth Power, Ice Beam, Sludge Bomb, Stealth Rock |
+| Nidoking | 50 | Sitrus Berry | Modest | Sheer Force | 4 HP / 252 Spe / 252 SpA | Earth Power, Sludge Bomb, Ice Beam, Thunderbolt |
+| Marowak | 50 | Hard Stone | Adamant | — | 252 HP / 252 Atk / 4 Def | Bonemerang, Rock Slide, Aerial Ace, Swords Dance |
+| Rhydon | 54 | Soft Sand | Adamant | Lightning Rod | 252 HP / 252 Atk / 4 Def | Earthquake, Stone Edge, Ice Fang, Thunder Fang |
 
 ## Your rival and Team Rocket's Giovanni
 
@@ -264,36 +265,36 @@ In story order. The rival's team depends on the starter you chose.
 
 ### Rival, Route 22, before the League (you chose Bulbasaur)
 
-| Pokémon | Lv | Item | Moves |
-|---|---|---|---|
-| Pidgeot | 50 | — | Brave Bird, Quick Attack, Steel Wing, Roost |
-| Rhydon | 48 | — | Earthquake, Stone Edge, Megahorn, Stealth Rock |
-| Exeggutor | 48 | — | Energy Ball, Psychic, Hypnosis, Leech Seed |
-| Gyarados | 48 | — | Waterfall, Crunch, Dragon Dance, Earthquake |
-| Alakazam | 50 | — | Psychic, Shadow Ball, Calm Mind, Recover |
-| Charizard | 57 | Sitrus Berry | Flamethrower, Air Slash, Dragon Pulse, Focus Blast |
+| Pokémon | Lv | Item | Nature | Ability | EVs | Moves |
+|---|---|---|---|---|---|---|
+| Pidgeot | 50 | Sharp Beak | Jolly | — | 4 HP / 252 Atk / 252 Spe | Brave Bird, Quick Attack, Steel Wing, Roost |
+| Rhydon | 48 | Leftovers | Adamant | — | 252 HP / 252 Atk / 4 Def | Earthquake, Stone Edge, Drill Run, Stealth Rock |
+| Exeggutor | 48 | Scope Lens | Modest | — | 252 HP / 4 Def / 252 SpA | Energy Ball, Psychic, Synthesis, Leech Seed |
+| Gyarados | 48 | Twisted Spoon | Jolly | — | 4 HP / 252 Atk / 252 Spe | Waterfall, Crunch, Dragon Dance, Earthquake |
+| Alakazam | 50 | Sitrus Berry | Timid | — | 4 HP / 252 Spe / 252 SpA | Psychic, Shadow Ball, Calm Mind, Recover |
+| Charizard | 57 | Charcoal | Timid | — | 4 HP / 252 Spe / 252 SpA | Flamethrower, Air Slash, Dragon Pulse, Focus Blast |
 
 ### Rival, Route 22, before the League (you chose Charmander)
 
-| Pokémon | Lv | Item | Moves |
-|---|---|---|---|
-| Pidgeot | 50 | — | Brave Bird, Quick Attack, Steel Wing, Roost |
-| Rhydon | 48 | — | Earthquake, Stone Edge, Megahorn, Stealth Rock |
-| Arcanine | 48 | — | Flare Blitz, Extreme Speed, Crunch, Wild Charge |
-| Exeggutor | 48 | — | Energy Ball, Psychic, Hypnosis, Leech Seed |
-| Alakazam | 50 | — | Psychic, Shadow Ball, Calm Mind, Recover |
-| Blastoise | 57 | Sitrus Berry | Surf, Ice Beam, Flash Cannon, Rapid Spin |
+| Pokémon | Lv | Item | Nature | Ability | EVs | Moves |
+|---|---|---|---|---|---|---|
+| Pidgeot | 50 | Sharp Beak | Jolly | — | 4 HP / 252 Atk / 252 Spe | Brave Bird, Quick Attack, Steel Wing, Roost |
+| Rhydon | 48 | Leftovers | Adamant | — | 252 HP / 252 Atk / 4 Def | Earthquake, Stone Edge, Drill Run, Stealth Rock |
+| Arcanine | 48 | Scope Lens | Jolly | — | 4 HP / 252 Atk / 252 Spe | Flare Blitz, Extreme Speed, Crunch, Wild Charge |
+| Exeggutor | 48 | Twisted Spoon | Modest | — | 252 HP / 4 Def / 252 SpA | Energy Ball, Psychic, Synthesis, Leech Seed |
+| Alakazam | 50 | Sitrus Berry | Timid | — | 4 HP / 252 Spe / 252 SpA | Psychic, Shadow Ball, Calm Mind, Recover |
+| Blastoise | 57 | Mystic Water | Modest | — | 252 HP / 4 Def / 252 SpA | Surf, Ice Beam, Flash Cannon, Rapid Spin |
 
 ### Rival, Route 22, before the League (you chose Squirtle)
 
-| Pokémon | Lv | Item | Moves |
-|---|---|---|---|
-| Pidgeot | 50 | — | Brave Bird, Quick Attack, Steel Wing, Roost |
-| Rhydon | 48 | — | Earthquake, Stone Edge, Megahorn, Stealth Rock |
-| Gyarados | 48 | — | Waterfall, Crunch, Dragon Dance, Earthquake |
-| Arcanine | 48 | — | Flare Blitz, Extreme Speed, Crunch, Wild Charge |
-| Alakazam | 50 | — | Psychic, Shadow Ball, Calm Mind, Recover |
-| Venusaur | 57 | Sitrus Berry | Giga Drain, Sludge Bomb, Sleep Powder, Earth Power |
+| Pokémon | Lv | Item | Nature | Ability | EVs | Moves |
+|---|---|---|---|---|---|---|
+| Pidgeot | 50 | Sharp Beak | Jolly | — | 4 HP / 252 Atk / 252 Spe | Brave Bird, Quick Attack, Steel Wing, Roost |
+| Rhydon | 48 | Leftovers | Adamant | — | 252 HP / 252 Atk / 4 Def | Earthquake, Stone Edge, Drill Run, Stealth Rock |
+| Gyarados | 48 | Scope Lens | Jolly | — | 4 HP / 252 Atk / 252 Spe | Waterfall, Crunch, Dragon Dance, Earthquake |
+| Arcanine | 48 | Twisted Spoon | Jolly | — | 4 HP / 252 Atk / 252 Spe | Flare Blitz, Extreme Speed, Crunch, Wild Charge |
+| Alakazam | 50 | Sitrus Berry | Timid | — | 4 HP / 252 Spe / 252 SpA | Psychic, Shadow Ball, Calm Mind, Recover |
+| Venusaur | 57 | Miracle Seed | Timid | — | 4 HP / 252 Spe / 252 SpA | Giga Drain, Sludge Bomb, Sleep Powder, Earth Power |
 
 ## Elite Four and Champion
 
@@ -911,9 +912,9 @@ Includes the rival's earlier battles; which team you face depends on your starte
 | Rival (your rival) | Pidgey Lv10, Squirtle Lv10 — items: Pidgey @ Oran Berry, Squirtle @ Oran Berry |
 | Rival (your rival) | Pidgey Lv10, Bulbasaur Lv10 — items: Pidgey @ Oran Berry, Bulbasaur @ Oran Berry |
 | Rival (your rival) | Pidgey Lv10, Charmander Lv10 — items: Pidgey @ Oran Berry, Charmander @ Oran Berry |
-| Rival (your rival) | Pidgeot Lv50, Rhydon Lv48, Arcanine Lv48, Exeggutor Lv48, Alakazam Lv50, Blastoise Lv57 — items: Blastoise @ Sitrus Berry |
-| Rival (your rival) | Pidgeot Lv50, Rhydon Lv48, Gyarados Lv48, Arcanine Lv48, Alakazam Lv50, Venusaur Lv57 — items: Venusaur @ Sitrus Berry |
-| Rival (your rival) | Pidgeot Lv50, Rhydon Lv48, Exeggutor Lv48, Gyarados Lv48, Alakazam Lv50, Charizard Lv57 — items: Charizard @ Sitrus Berry |
+| Rival (your rival) | Pidgeot Lv50, Rhydon Lv48, Arcanine Lv48, Exeggutor Lv48, Alakazam Lv50, Blastoise Lv57 — items: Pidgeot @ Sharp Beak, Rhydon @ Leftovers, Arcanine @ Scope Lens, Exeggutor @ Twisted Spoon, Alakazam @ Sitrus Berry, Blastoise @ Mystic Water |
+| Rival (your rival) | Pidgeot Lv50, Rhydon Lv48, Gyarados Lv48, Arcanine Lv48, Alakazam Lv50, Venusaur Lv57 — items: Pidgeot @ Sharp Beak, Rhydon @ Leftovers, Gyarados @ Scope Lens, Arcanine @ Twisted Spoon, Alakazam @ Sitrus Berry, Venusaur @ Miracle Seed |
+| Rival (your rival) | Pidgeot Lv50, Rhydon Lv48, Exeggutor Lv48, Gyarados Lv48, Alakazam Lv50, Charizard Lv57 — items: Pidgeot @ Sharp Beak, Rhydon @ Leftovers, Exeggutor @ Scope Lens, Gyarados @ Twisted Spoon, Alakazam @ Sitrus Berry, Charizard @ Charcoal |
 
 ### Route 24
 
