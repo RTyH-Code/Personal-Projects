@@ -248,7 +248,7 @@ class Data:
             nm = re.search(r'\.trainerName = _\("([^"]*)"\)', body)
             items = re.search(r"\.items = \{([^}]*)\}", body)
             out[tid] = dict(cls=cls.group(1) if cls else "", name=nm.group(1) if nm else tid,
-                            party=parties[p.group(1)], peak="PEAK_PARTY" in body,
+                            party=parties[p.group(1)],
                             double="doubleBattle = TRUE" in body, female="F_TRAINER_FEMALE" in body,
                             items=[x for x in re.findall(r"ITEM_\w+", items.group(1)) if x != "ITEM_NONE"] if items else [])
         return out

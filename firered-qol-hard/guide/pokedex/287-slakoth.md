@@ -54,7 +54,7 @@ Height 0.8 m (2′07″) · Weight 24 kg (52.9 lbs)
 
 ## Where to find it
 
-- **Viridian Forest**: Grass / cave Lv 5 (10%)
+- **Viridian Forest**: Grass / cave Lv 10 (10%)
 - Breeding: hatches from an Egg left by a Slakoth or Vigoroth or Slaking at the Four Island Day Care
 
 ## Moves

@@ -8,6 +8,57 @@ made it, so you can see exactly what changed.
 previous release keeps working. In short, saves made on **release 7 or later**
 carry over to the current release. Older saves need a new game.
 
+## Release 32 (2026-12-08)
+Pull requests: [#89](https://github.com/RTyH-Code/Personal-Projects/pull/89)
+
+The first step of a rebalance modelled on HeartGold QoL+Hard: get the level
+curve right before rebuilding the boss teams.
+- **Double Exp.:** every battle gives twice the Exp. A team that doesn't grind
+  now stays within about 3 levels of each boss's average from Misty to the
+  Champion. Before, it fell 10 levels behind by Koga and 14–20 behind by the
+  League. Level caps still apply.
+- **Koga:** his team is 4 levels lower (his ace is Lv. 41, was 45), so the
+  levels rise evenly from Erika to Sabrina.
+- **The League** sits closer to Giovanni (Lv. 54), and the gap from the first
+  room to the last is smaller:
+  - Elite Four aces: Lv. 60, 61, 62 and 63 (were 62, 64, 67 and 69).
+  - Champion's ace: Lv. 64 (was 72). This is also the level cap for the whole
+    League.
+  - The rival on Route 22 tops out at Lv. 57 (was 61).
+  - The Elite Four and Champion rematches keep their levels.
+- **Before Brock:** Route 2 and Route 22 wild Pokémon are Lv. 6–9 and
+  Viridian Forest's Lv. 8–11 (were Lv. 2–5 and 3–6).
+- **Tools:**
+  - `balance/level_curve.py` (ported from HeartGold QoL+Hard) works out
+    the level a team reaches by each boss without grinding.
+  - Two new playtest checks confirm its Exp. numbers in the emulator.
+  - The balance bot has a new "curve" player: tuned, but at those levels
+    instead of at the cap.
+  - Results, 100 runs each:
+    - Tuned at the cap: Champion in 99 runs.
+    - Curve: 35. It wins every run from Lt. Surge to Giovanni. Lance and the
+      Champion end 12 runs; Brock and Misty end more, but the model is
+      harsh there (it spreads early Exp. over six Pokémon).
+    - Casual: 51 (was 64). The League is harder now that the Elite Four sit
+      closer to the Champion's level cap.
+- **Saves:** release 31 saves carry over.
+
+## Release 31 (2026-12-08)
+Pull requests: [#89](https://github.com/RTyH-Code/Personal-Projects/pull/89)
+
+- **Peak trainers removed** while the base game is rebalanced:
+  - The post-game Lv. 100 Gym Leader rematches, Elite Four round 3, their
+    rewards and the League official at the Indigo Plateau are gone.
+  - Gym Leaders go back to their normal post-game chat.
+  - The guide's peak trainer page is gone too.
+  - The Special Candy, the Trainer Tower record bonus and the trader are
+    unchanged.
+- **"No items in battle" covers trainers:** with the rule on, trainers don't
+  use items from their bag either, so there are no Full Restores or Hyper
+  Potions from bosses. Held items still work.
+- **Saves:** release 30 saves carry over. A save with the old peak challenge
+  switched on just ignores it.
+
 ## Release 30 (2026-12-07)
 Pull requests: [#88](https://github.com/RTyH-Code/Personal-Projects/pull/88)
 

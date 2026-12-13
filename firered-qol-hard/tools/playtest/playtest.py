@@ -8,6 +8,7 @@ presses, then reads the save block to confirm the milestone happened:
   boot        new game -> challenge menu in your room -> START ADVENTURE
   wild_exp    a wild battle gives Exp. and stops at the level cap (16)
   trainer     a Viridian Forest trainer battle is won and recorded
+  exp_trainer, exp_brock  trainer Exp. matches the level-curve model
   nuzlocke    Nuzlocke: the first catch in an area works, the second is refused
   gym_double  a gym double battle (Psychic Johan) is won
   tower_*     Trainer Tower 1F in the Single, Double and Knockout challenges:
@@ -16,16 +17,12 @@ presses, then reads the save block to confirm the milestone happened:
   misty, surge  their real gym scripts: battle won, badge awarded
   berry_shop  buy a Cheri Berry at the Celadon 2F berry stand (it lands in the Berry Pouch)
   held_item_shop  buy Leftovers at the post-game Trainer Tower lobby shop
-  peak_reward a peak Gym Leader win gives an item from the reward pool
   tower_prize the Trainer Tower prize is given again on a second clear
-  league_reward  a peak Champion win gives an item from the League reward pool
   tower_record   a new Trainer Tower record time gives the bonus prize
   trader      the Trainer Tower lobby trader swaps 3 Star Pieces for a Master Ball
   trader_limit  ... but only once per Trainer Tower clear
   trader_ppup   ... and 3 PP Ups for a PP Max
-  peak_champion the peak (round 3) Champion's battle loads with a Lv. 100 team
   nuzlocke_blackout    Nuzlocke: losing an ordinary trainer battle ends the run
-  nuzlocke_exhibition  Nuzlocke: losing to a peak trainer doesn't (exhibition battle)
   nuzlocke_poison  Nuzlocke: a field-poison black-out after a Trainer Tower loss still ends the run
   exp_share   Party Exp. Share: the Pokemon that didn't battle levels up too
   tuner_*     the team tuner in the Viridian Pokemon Center: a nature, an egg move, an IV
@@ -89,6 +86,10 @@ def gentleman(script):
     return [GENTLEMAN[0], GENTLEMAN[1], script + "\n\tend\n\nViridianCity_PokemonCenter_1F_EventScript_Youngster"]
 
 
+# A battle the gentleman starts only once, however often the test presses A afterwards.
+ONCE = "\tgoto_if_set FLAG_HIDE_SAFFRON_ROCKETS, ViridianCity_PokemonCenter_1F_EventScript_Youngster\n\tsetflag FLAG_HIDE_SAFFRON_ROCKETS\n"
+
+
 def mash(n, wait=120):
     return "".join(f"press A 6\nwait {wait}\n" for _ in range(n))
 
@@ -112,6 +113,19 @@ CHECKS = {
                   "patch": [gentleman("\ttrainerbattle_no_intro TRAINER_BUG_CATCHER_RICK, ViridianCity_PokemonCenter_1F_Text_FeelFreeToUsePC")]},
         body=TALK_LEFT + mash(40, 90),
         expect=[("flag", "TRAINER_FLAGS_START + TRAINER_BUG_CATCHER_RICK", 1)]),
+    "exp_trainer": dict(
+        # Exp. from a trainer matches tools/hack/balance/level_curve.py: Bug Catcher Rick's Lv. 7
+        # Weedle and Caterpie give a Lv. 30 Mewtwo (slow, 33,750 Exp.) 84 between them (double Exp.).
+        scenario={"party": [["MEWTWO", 30, ["CONFUSION"]]], "warp": VIRIDIAN,
+                  "patch": [gentleman(ONCE + "\ttrainerbattle_no_intro TRAINER_BUG_CATCHER_RICK, ViridianCity_PokemonCenter_1F_Text_FeelFreeToUsePC")]},
+        body=TALK_LEFT + mash(40, 90),
+        expect=[("exp", 0, 33834)]),
+    "exp_brock": dict(
+        # ... and Brock's Geodude 13, Rhyhorn 13 and Onix 16 give it 1,164 (level_curve.py).
+        scenario={"party": [["MEWTWO", 30, ["PSYCHIC"]]], "warp": VIRIDIAN,
+                  "patch": [gentleman(ONCE + "\ttrainerbattle_no_intro TRAINER_LEADER_BROCK, ViridianCity_PokemonCenter_1F_Text_FeelFreeToUsePC")]},
+        body=TALK_LEFT + mash(50, 90),
+        expect=[("exp", 0, 34914)]),
     "nuzlocke": dict(
         scenario={"party": [["MEWTWO", 50, ["CONFUSION"]]], "items": [["MASTER_BALL", 3]],
                   "set": ["FLAG_HACK_NUZLOCKE", "FLAG_SYS_POKEDEX_GET"], "warp": VIRIDIAN,
@@ -178,12 +192,6 @@ CHECKS = {
         body=("wait 150\npress U 2\nwait 30\npress A 6\nwait 120\npress A 6\nwait 120\n" + "press D 6\nwait 10\n" * 9 +
               "press A 6\nwait 60\npress A 6\nwait 60\npress A 6\nwait 90\npress A 6\nwait 90\npress B 6\nwait 60\npress B 6\nwait 90\n" + mash(3)),
         expect=[("bag_has", "ITEM_LEFTOVERS", 1)]),
-    "peak_reward": dict(
-        # The reward a peak Gym Leader gives after a win (the script the gyms call).
-        scenario={"party": [["PIDGEY", 10]], "warp": VIRIDIAN,
-                  "patch": [gentleman("\tlock\n\tcall Hack_EventScript_PeakReward\n\trelease")]},
-        body=TALK_LEFT + mash(8),
-        expect=[("bag_any", ["ITEM_NUGGET", "ITEM_PP_UP", "ITEM_PP_MAX", "ITEM_STAR_PIECE"], 1)]),
     "tower_prize": dict(
         # The Trainer Tower prize, twice: every clear now gives one.
         scenario={"party": [["PIDGEY", 10]], "warp": VIRIDIAN,
@@ -192,12 +200,6 @@ CHECKS = {
         body=TALK_LEFT + mash(4),
         expect=[("bag_any", ["ITEM_UP_GRADE", "ITEM_NUGGET", "ITEM_PP_UP", "ITEM_PP_MAX", "ITEM_BIG_PEARL", "ITEM_STAR_PIECE"], 1),
                 ("var", "VAR_0x402A", 0)]),
-    "league_reward": dict(
-        # The reward for a peak (round 3) Champion win.
-        scenario={"party": [["PIDGEY", 10]], "warp": VIRIDIAN,
-                  "patch": [gentleman("\tlock\n\tcall Hack_EventScript_PeakLeagueReward\n\trelease")]},
-        body=TALK_LEFT + mash(8),
-        expect=[("bag_any", ["ITEM_MASTER_BALL", "ITEM_PP_MAX", "ITEM_STAR_PIECE", "ITEM_NUGGET"], 1)]),
     "tower_record": dict(
         # A new Trainer Tower record time: the roof script's record check gives the bonus prize.
         scenario={"party": [["PIDGEY", 10]], "warp": VIRIDIAN,
@@ -221,24 +223,12 @@ CHECKS = {
         scenario={"party": [["PIDGEY", 10]], "items": [["PP_UP", 3]], "warp": ["MAP_TRAINER_TOWER_LOBBY", 3, 12]},
         body=TALK_LEFT + mash(5) + "press D 6\nwait 20\npress D 6\nwait 20\n" + mash(5) + "press B 6\nwait 90\npress A 6\nwait 120\n",
         expect=[("bag_has", "ITEM_PP_MAX", 1), ("bag_has", "ITEM_PP_UP", 0)]),
-    "peak_champion": dict(
-        # The peak (round 3) Champion's battle loads: a Lv. 100 Pidgeot leads.
-        scenario={"party": [["MAGIKARP", 5, ["SPLASH"]]], "warp": VIRIDIAN,
-                  "patch": [gentleman("\ttrainerbattle_no_intro TRAINER_PEAK_CHAMPION_SQUIRTLE, ViridianCity_PokemonCenter_1F_Text_FeelFreeToUsePC")]},
-        body=TALK_LEFT + mash(4, 120) + "BATTLE_PEEK\n" + mash(30, 90),
-        expect=[("foe", "SPECIES_PIDGEOT", 100)]),
     "nuzlocke_blackout": dict(
         # Nuzlocke: losing an ordinary trainer battle ends the run.
         scenario={"party": [["MAGIKARP", 5, ["SPLASH"]]], "set": ["FLAG_HACK_NUZLOCKE", "FLAG_SYS_POKEDEX_GET"], "warp": VIRIDIAN,
                   "patch": [gentleman("\ttrainerbattle_no_intro TRAINER_LEADER_BROCK, ViridianCity_PokemonCenter_1F_Text_FeelFreeToUsePC")]},
         body=TALK_LEFT + mash(40, 90),
         expect=[("flag", "FLAG_HACK_NUZLOCKE", 0)]),  # the "run over" flag is cleared once its message shows
-    "nuzlocke_exhibition": dict(
-        # Nuzlocke: losing to a peak trainer (an exhibition battle) doesn't count.
-        scenario={"party": [["MAGIKARP", 5, ["SPLASH"]]], "set": ["FLAG_HACK_NUZLOCKE", "FLAG_SYS_POKEDEX_GET"], "warp": VIRIDIAN,
-                  "patch": [gentleman("\ttrainerbattle_no_intro TRAINER_PEAK_BROCK, ViridianCity_PokemonCenter_1F_Text_FeelFreeToUsePC")]},
-        body=TALK_LEFT + mash(40, 90),
-        expect=[("flag", "FLAG_HACK_NUZLOCKE", 1), ("alive", 0, 1)]),
     "nuzlocke_poison": dict(
         # Nuzlocke: lose in the Trainer Tower (an exhibition battle, no black-out),
         # then black out from field poison. The run must end. (The test makes the
@@ -490,6 +480,20 @@ def run(rom, body, outdir, name):
     return keyed
 
 
+SUB_ORDER = ["GAEM", "GAME", "GEAM", "GEMA", "GMAE", "GMEA", "AGEM", "AGME", "AEGM", "AEMG", "AMGE", "AMEG",
+             "EGAM", "EGMA", "EAGM", "EAMG", "EMGA", "EMAG", "MGAE", "MGEA", "MAGE", "MAEG", "MEGA", "MEAG"]
+
+
+def party_exp(party, slot):
+    """A party Pokemon's Exp. (in the encrypted growth substructure)."""
+    mon = party[100 * slot:100 * slot + 100]
+    pid = int.from_bytes(mon[0:4], "little")
+    key = pid ^ int.from_bytes(mon[4:8], "little")
+    g = SUB_ORDER[pid % 24].index("G")
+    word = int.from_bytes(mon[32 + 12 * g + 4:32 + 12 * g + 8], "little")
+    return word ^ key
+
+
 def check(name, spec, workdir, outdir):
     rom = build(name, spec["scenario"], workdir)
     r = run(rom, spec["body"], outdir, name)
@@ -545,6 +549,8 @@ def check(name, spec, workdir, outdir):
             ids = {ITEMS[w] for w in what}
             got = int(any(r["bag"][i] | (r["bag"][i + 1] << 8) in ids for i in range(0, len(r["bag"]), 4)))
             what = "/".join(w[5:] for w in what)
+        elif kind == "exp":
+            got = party_exp(r["party"], what)
         elif kind == "foe":
             b = r["battle"] or bytes(4 * 0x58)
             got = (b[0x58] | (b[0x59] << 8), b[0x58 + 0x2A])

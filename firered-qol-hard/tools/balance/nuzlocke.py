@@ -25,8 +25,8 @@ would, from the hack's own data:
   sets its type to the best one for the boss; a casual player has whatever
   type its random IVs give.
 - Badges: the player's stat boosts (Boulder, Thunder, Soul, Volcano).
-- Items in battle: under the no-items rule (the tuned player's default) none;
-  otherwise a bag of the healing, status and X items for sale or found by
+- Items in battle: under the no-items rule (the tuned player's default) none,
+  for the player or the boss (R31: the rule covers trainers too); otherwise a bag of the healing, status and X items for sale or found by
   then (BAG), stocked before each boss and once for the whole League.
 - Battles: battle.py, with both sides' status, set-up and field moves. A
   Pokemon that faints is gone for good; a run ends when a whole team faints.
@@ -151,8 +151,12 @@ def evolve(d: Data, mon: Mon, level: int, stop, held_for: int) -> str:
 # The player being modelled. "tuned" (the default) uses everything the hack offers; "casual"
 # is a player who doesn't use the tuner, tutors or held items and trails the cap by two levels.
 # items: whether items may be used in battle (a serious run plays by the no-items rule).
+# "curve" is the tuned player at the level a team reaches without grinding (level_curve.py: the
+# lowest of an even team of six, medium slow), never above the cap; as HeartGold QoL+Hard's
+# "bosses at a player's levels".
 PROFILE = {"tuned": dict(ivs=31, nature=True, ev_rate=8, extras=True, under_cap=0, items=False),
-           "casual": dict(ivs=15, nature=False, ev_rate=4, extras=False, under_cap=2, items=True)}
+           "casual": dict(ivs=15, nature=False, ev_rate=4, extras=False, under_cap=2, items=True),
+           "curve": dict(ivs=31, nature=True, ev_rate=8, extras=True, under_cap=0, items=False, curve=True)}
 P = dict(PROFILE["tuned"])
 P["name"] = "tuned"
 
@@ -171,6 +175,27 @@ def bag_for(stop) -> dict | None:
         return None
     n = 2 if stop.boss == "LEAGUE" else 1
     return {i: c * n for i, c in BAG.items() if i in stop.items}
+
+
+_CURVE = {}
+
+
+def player_level(d: Data, stop) -> int:
+    """The team's level at this stop: the cap (less under_cap), or with the curve profile the
+    level a team reaches without grinding, on arrival at the stop's first fight."""
+    level = stop.cap - P["under_cap"]
+    if not P.get("curve"):
+        return level
+    if not _CURVE:
+        import level_curve
+        import timeline as _tl
+        plan = level_curve.stretches(d)
+        rows = level_curve.run(plan, d, level_curve.GROWTH["medium slow"], "even")
+        i = 0
+        for b in _tl.ORDER:
+            _CURVE[b] = rows[i][0]
+            i += len(_tl.BOSS_TRAINERS[b])
+    return min(level, _CURVE[stop.boss])
 
 
 def learnable(d: Data, sp: str, level: int, stop) -> set:
@@ -430,7 +455,7 @@ def run(d: Data, tl: Timeline, rng: random.Random, verbose=False):
             if give:
                 done.add(("t", n))
                 foes_now = [f for tid in [rival_tid(t, starter) for t in stop.trainers] for f in boss_team(d, tid)[0]]
-                lv = stop.cap - P["under_cap"]
+                lv = player_level(d, stop)
                 new = evolve(d, Mon(got, i), lv, stop, 1)
                 old = evolve(d, give[0], lv, stop, i - give[0].since)
                 if score(d, build(d, new, lv, stop, foes_now, utility=False), foes_now) > \
@@ -443,7 +468,7 @@ def run(d: Data, tl: Timeline, rng: random.Random, verbose=False):
                 families.add(d.family_base(sp))
         # the bosses at this stop, one after another (the League is five in a row)
         alive_before = sum(m.alive for m in box)
-        level = stop.cap - P["under_cap"]
+        level = player_level(d, stop)
         lost = False
         for m in box:
             if m.alive:
@@ -465,6 +490,8 @@ def run(d: Data, tl: Timeline, rng: random.Random, verbose=False):
         fights = []
         for tid in [rival_tid(t, starter) for t in stop.trainers]:
             foes, items = boss_team(d, tid)
+            if not P["items"]:
+                items = []  # the no-items rule stops trainers' bag items too
             team = [(m, build(d, m.species, level, stop, foes, m)) for m in core if m.alive]
             equip(d, [b for _m, b in team], stop, foes)
             left = sum(bag.values()) if bag else 0

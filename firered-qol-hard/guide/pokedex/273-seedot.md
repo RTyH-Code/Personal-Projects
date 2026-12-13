@@ -58,7 +58,7 @@ Height 0.5 m (1′08″) · Weight 4 kg (8.8 lbs)
 
 ## Where to find it
 
-- **Viridian Forest**: Grass / cave Lv 3 (10%)
+- **Viridian Forest**: Grass / cave Lv 8 (10%)
 - Breeding: hatches from an Egg left by a Seedot or Nuzleaf or Shiftry at the Four Island Day Care
 
 ## Moves

@@ -8,7 +8,7 @@ species' own pool in this hack (level-up, TM, tutor, egg), with the strongest mo
 later fights. The rivals and Giovanni's Team Rocket fights, which used the Gen 3 default
 moves, now have custom moves and held items.
 
-Left as they were: Brock, the Champion's first fight and the Peak teams.
+Left as they were: Brock and the Champion's first fight.
 Re-running it is harmless (it sets the same moves again).
     python3 tools/hack/boss_movesets.py
 """

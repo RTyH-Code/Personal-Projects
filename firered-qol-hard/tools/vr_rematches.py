@@ -6,15 +6,14 @@ evolved where the new level allows) in an unused Ruby/Sapphire trainer slot,
 and registers it with the VS Seeker. Rematches can be repeated, so Victory
 Road becomes a place to train for the Elite Four.
 
-Runs once against the hack's data (after peak_trainers.py); it refuses to run
-twice.
+Runs once against the hack's data; it refuses to run twice.
 """
 import glob, os, re, sys
 
 R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 os.chdir(R)
 LEVEL_BOOST = 8
-# Unused RS trainer slots (not used by the peak trainers or as hack flags).
+# Unused RS trainer slots (not used as hack flags).
 SLOTS = ['TRAINER_RS_TUBER_F', 'TRAINER_RS_TUBER_M', 'TRAINER_KINDLER', 'TRAINER_RS_CAMPER',
          'TRAINER_BUG_MANIAC', 'TRAINER_RS_PSYCHIC_M', 'TRAINER_RS_PSYCHIC_F', 'TRAINER_RS_GENTLEMAN',
          'TRAINER_SCHOOL_KID_M', 'TRAINER_SCHOOL_KID_F', 'TRAINER_SR_AND_JR', 'TRAINER_POKEFAN_M',

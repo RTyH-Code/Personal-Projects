@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Post-game held items: the Trainer Tower lobby shop (Seven Island, which you
 can only reach after the Elite Four) also sells the held items competitive
-teams use, so you can build teams for the Trainer Tower and the peak trainers.
+teams use, so you can build teams for the Trainer Tower.
 Prices are set to match (most were placeholder values). Runs once.
 """
 import json, os, sys

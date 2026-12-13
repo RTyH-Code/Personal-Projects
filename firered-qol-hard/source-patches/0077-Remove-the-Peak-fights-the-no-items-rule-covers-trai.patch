@@ -1,0 +1,2925 @@
+From 135e58bf501786245ef43468eedc92be00572cda Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 7 Dec 2026 16:46:50 +0000
+Subject: [PATCH 77/79] Remove the Peak fights; the no-items rule covers
+ trainers (R31)
+
+- Delete the post-game Peak trainers: Gym Leader rematches, Elite Four
+  round 3, their rewards, the Indigo Plateau official, the Peak stat
+  builder, flag, macro and constants. The 15 borrowed Ruby/Sapphire slots
+  get their original data back. Special Candy, the Trainer Tower record
+  bonus and the trader move to hack_postgame.inc.
+- With "No items in battle" on, trainers don't use bag items either
+  (held items still work). The balance bot models this.
+- Tools, guide generator, validator, playtest and notes updated.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01JQmLEZftLdDmGYX3wiQ71G
+---
+ HACK_NOTES.md                                 |  49 +-
+ data/event_scripts.s                          |   2 +-
+ data/maps/CeladonCity_Gym/scripts.inc         |  13 -
+ data/maps/CeruleanCity_Gym/scripts.inc        |  13 -
+ data/maps/CinnabarIsland_Gym/scripts.inc      |  13 -
+ data/maps/FuchsiaCity_Gym/scripts.inc         |  13 -
+ .../IndigoPlateau_PokemonCenter_1F/map.json   |  14 -
+ .../scripts.inc                               |  31 -
+ data/maps/PewterCity_Gym/scripts.inc          |  13 -
+ .../PokemonLeague_AgathasRoom/scripts.inc     |   9 +-
+ .../maps/PokemonLeague_BrunosRoom/scripts.inc |   9 +-
+ .../PokemonLeague_ChampionsRoom/scripts.inc   |  30 +-
+ .../maps/PokemonLeague_LancesRoom/scripts.inc |   9 +-
+ .../PokemonLeague_LoreleisRoom/scripts.inc    |   9 +-
+ data/maps/SaffronCity_Gym/scripts.inc         |  13 -
+ data/maps/VermilionCity_Gym/scripts.inc       |  13 -
+ data/maps/ViridianCity_Gym/scripts.inc        |  13 -
+ ...ck_peak_trainers.inc => hack_postgame.inc} | 108 +--
+ data/scripts/hall_of_fame.inc                 |   3 -
+ include/battle.h                              |   1 -
+ include/constants/flags.h                     |   2 +-
+ include/constants/opponents.h                 |  17 -
+ include/constants/trainers.h                  |   1 -
+ include/hack_version.h                        |   2 +-
+ src/battle_ai_switch_items.c                  |   5 +
+ src/battle_main.c                             |  51 +-
+ src/data/trainer_parties.h                    | 661 ------------------
+ src/data/trainers.h                           | 166 ++---
+ src/hack_challenge.c                          |  14 +-
+ tools/hack/balance.py                         | 119 +---
+ tools/hack/balance/data.py                    |   2 +-
+ tools/hack/balance/nuzlocke.py                |   6 +-
+ tools/hack/boss_movesets.py                   |   2 +-
+ tools/hack/fairy.py                           |   4 -
+ tools/hack/held_item_shop.py                  |   2 +-
+ tools/hack/peak_trainers.py                   | 389 -----------
+ tools/hack/playtest/playtest.py               |  28 -
+ tools/hack/spoiler_guide.py                   | 165 +----
+ tools/hack/validate.py                        |  19 +-
+ tools/hack/vr_rematches.py                    |   5 +-
+ 40 files changed, 139 insertions(+), 1899 deletions(-)
+ rename data/scripts/{hack_peak_trainers.inc => hack_postgame.inc} (57%)
+ delete mode 100644 tools/hack/peak_trainers.py
+
+diff --git a/HACK_NOTES.md b/HACK_NOTES.md
+index 31c763760..bd253b340 100644
+--- a/HACK_NOTES.md
++++ b/HACK_NOTES.md
+@@ -401,7 +401,7 @@ START ADVENTURE:
+ |---|---|
+ | Nuzlocke mode | The core Nuzlocke rules below. |
+ | Level caps | The level caps described in the next section. |
+-| No items in battle | You can't use items from the Bag in battle. Poké Balls still work. |
++| No items in battle | You can't use items from the Bag in battle, and neither can trainers (no Full Restores or Hyper Potions). Poké Balls and held items still work. |
+ | Set battle style | No free switch after you knock out a foe. The battle style option is locked to Set. |
+ | Party Exp. Share | Not a challenge: your whole team gets Exp. (see below). |
+ 
+@@ -439,11 +439,9 @@ Lv. 5 Pokémon 75.
+   catch).
+ - **Blacking out ends the run:** the Nuzlocke rules are lifted and the game
+   carries on as a normal playthrough.
+-- **Exhibition battles don't count:** in the Trainer Tower and against the
+-  Lv. 100 peak trainers (Gym Leader rematches and Elite Four round 3),
+-  Pokémon that faint aren't lost (they're left with 1 HP), and losing
+-  doesn't end the run. If you black out in one, the game tells you the run
+-  goes on.
++- **Exhibition battles don't count:** in the Trainer Tower, Pokémon that
++  faint aren't lost (they're left with 1 HP), and losing doesn't end the
++  run.
+ 
+ ### Optional level caps
+ Talk to the scientist in the Viridian City Pokémon Center to turn level caps on
+@@ -536,8 +534,8 @@ How the cap works with each way of gaining levels:
+   - **Held items:** the rival's starter and Giovanni's ace in his Team
+     Rocket battles now hold an Oran or Sitrus Berry, and Lt. Surge's Raichu
+     holds a Sitrus Berry instead of a Magnet.
+-  - **Unchanged:** levels, team members, Brock, the Champion's first battle
+-    and the post-game Peak trainers.
++  - **Unchanged:** levels, team members, Brock and the Champion's first
++    battle.
+ - The AI won't waste turns on later moves that would do nothing, such as
+   hazards that are already up, Tailwind or Trick Room while they're active,
+   or set-up moves at +2.
+@@ -564,26 +562,6 @@ How the cap works with each way of gaining levels:
+     Electirizer, Magmarizer, Dubious Disc, Reaper Cloth, Peat Block and
+     Black Augurite) appear there once you have 5 badges.
+ 
+-## Post-game peak trainers
+-- **Gym Leader rematches:** once you're Champion, talk to any Gym Leader
+-  for a rematch, as many times as you like. Each one fields six Lv. 100
+-  Pokémon that fit their type, with modern moves and some of the later
+-  evolutions, e.g. Brock: Golem, Omastar, Kabutops, Probopass, Rhyperior
+-  and Tyranitar.
+-- **Elite Four round 3:** a League official (gentleman) in the Indigo Plateau
+-  Pokémon Center switches the "peak" challenge on or off. When it's on,
+-  the Elite Four and Champion each use six Lv. 100 Pokémon.
+-- **Peak Pokémon:** they have perfect IVs, a nature that boosts the side
+-  their moves use (physical or special), 252 EVs in that attack stat, and
+-  252 in Speed (or in HP for slow Pokémon). Each peak trainer carries Full
+-  Restores.
+-- **Gym rematch rewards:** each time you beat a Gym Leader's rematch, they
+-  give you a Nugget (35%), PP Up (25%), PP Max (15%) or Star Piece (25%).
+-- **Elite Four round 3 rewards:** each peak Elite Four member gives the
+-  same reward as a Gym Leader rematch. Each time you beat the peak Champion, the
+-  League gives you a Master Ball (20%), 3 PP Max (30%), 3 Star Pieces (25%)
+-  or 5 Nuggets (25%).
+-
+ ## Trainer Tower (Seven Island)
+ Every Trainer Tower trainer now uses competitive sets, built the way real
+ teams are:
+@@ -641,7 +619,7 @@ teams are:
+ 
+ ## True endgame (after beating the round 2 Champion)
+ The Champion's rematch (round 2) unlocks once the Sevii Islands story is
+-done. The first time you beat it, or the peak round 3, you get:
++done. The first time you beat it, you get:
+ - **Special Candy:** a key item that works like a Rare Candy but is never
+   used up. Use it as often as you like.
+ - **Free vitamins:** HP Up, Protein, Iron, Calcium, Zinc and Carbos cost
+@@ -658,16 +636,15 @@ Each script runs once against the original pret data:
+ - `encounters.py`: wild placements. It checks that all 386 Pokémon are obtainable.
+ - `legendaries.py`: legendary events, flags and the Hall of Fame tickets.
+ - `evo_moves.py`: later level-up moves for stone evolutions (run after `modernize.py`).
+-- `peak_trainers.py`: peak teams, gym rematches and the Elite Four round 3.
+ - `add_species.py <showdown>/data <expansion> NAME`: adds a later Pokémon in
+   an unused species slot, with its graphics, cry, Pokédex entry and evolution item.
+-- `balance.py`: modern boss movesets, peak teams with the later evolutions.
++- `balance.py`: modern boss movesets.
+ - `validate.py`: checks the game data for missing or inconsistent entries,
+-  including that every peak team is six Lv. 100 Pokémon, every Trainer
++  including that every Trainer
+   Tower team is fully evolved with no repeated species or item, and no
+   Lv. 50+ trainer Pokémon is left unevolved (level-up or classic
+   stone/item/trade/friendship evolutions; any evolution at Lv. 75+).
+-- `playtest/playtest.py [check ...]`: automated playtest. It runs 37 milestone
++- `playtest/playtest.py [check ...]`: automated playtest. It runs 33 milestone
+   checks in a headless mGBA:
+   - The boot menu.
+   - A wild battle stopping at the level cap.
+@@ -682,10 +659,8 @@ Each script runs once against the original pret data:
+     that your team gets its real level back afterwards.
+   - The Trainer Tower prize, the record bonus and the lobby trader (its
+     Master Ball limit and the PP Up trade too).
+-  - The peak Champion's battle.
+-  - The Gym Leader rematch and Elite Four round 3 rewards.
+-  - Nuzlocke blackouts: an ordinary loss ends the run, a peak trainer loss
+-    doesn't, and a field-poison black-out after a Trainer Tower loss does.
++  - Nuzlocke blackouts: an ordinary loss ends the run, and so does a
++    field-poison black-out after a Trainer Tower loss.
+   - Party Exp. Share.
+   - The team tuner: a nature, an egg move, an IV set and a hidden ability,
+     and the ordinary summary screen no longer editing.
+diff --git a/data/event_scripts.s b/data/event_scripts.s
+index 8729e6b32..e37906bcf 100644
+--- a/data/event_scripts.s
++++ b/data/event_scripts.s
+@@ -1359,7 +1359,7 @@ Text_TestMsg::
+ 	.include "data/scripts/trainer_tower.inc"
+ 	.include "data/scripts/test.inc"
+ 	.include "data/scripts/hack_legendaries.inc"
+-	.include "data/scripts/hack_peak_trainers.inc"
++	.include "data/scripts/hack_postgame.inc"
+ 	.include "data/scripts/hack_team_tuner.inc"
+ 	.include "data/text/save.inc"
+ 	.include "data/text/new_game_intro.inc"
+diff --git a/data/maps/CeladonCity_Gym/scripts.inc b/data/maps/CeladonCity_Gym/scripts.inc
+index c66cfffcd..ec078ba5c 100644
+--- a/data/maps/CeladonCity_Gym/scripts.inc
++++ b/data/maps/CeladonCity_Gym/scripts.inc
+@@ -5,7 +5,6 @@ CeladonCity_Gym_EventScript_Erika::
+ 	famechecker FAMECHECKER_ERIKA, FCPICKSTATE_COLORED, UpdatePickStateFromSpecialVar8005
+ 	trainerbattle_single TRAINER_LEADER_ERIKA, CeladonCity_Gym_Text_ErikaIntro, CeladonCity_Gym_Text_ErikaDefeat, CeladonCity_Gym_EventScript_DefeatedErika, NO_MUSIC
+ 	goto_if_unset FLAG_GOT_TM19_FROM_ERIKA, CeladonCity_Gym_EventScript_GiveTM19
+-	goto_if_set FLAG_SYS_GAME_CLEAR, CeladonCity_Gym_EventScript_PeakRematch
+ 	famechecker FAMECHECKER_ERIKA, 4
+ 	msgbox CeladonCity_Gym_Text_ErikaPostBattle
+ 	release
+@@ -83,15 +82,3 @@ CeladonCity_Gym_EventScript_GymStatuePostVictory::
+ 	msgbox CeladonCity_Gym_Text_GymStatuePlayerWon
+ 	releaseall
+ 	end
+-
+-@ FireRed QoL+Hard: post-game peak rematch
+-CeladonCity_Gym_EventScript_PeakRematch::
+-	msgbox Hack_Text_PeakRematchOffer, MSGBOX_YESNO
+-	goto_if_eq VAR_RESULT, NO, Hack_EventScript_PeakRematchDeclined
+-	msgbox Hack_Text_PeakRematchStart
+-	cleartrainerflag TRAINER_PEAK_ERIKA
+-	trainerbattle_no_intro TRAINER_PEAK_ERIKA, Hack_Text_PeakRematchDefeat
+-	call Hack_EventScript_PeakReward
+-	msgbox Hack_Text_PeakRematchAfter
+-	release
+-	end
+diff --git a/data/maps/CeruleanCity_Gym/scripts.inc b/data/maps/CeruleanCity_Gym/scripts.inc
+index 643c302ef..8cb2b6e05 100644
+--- a/data/maps/CeruleanCity_Gym/scripts.inc
++++ b/data/maps/CeruleanCity_Gym/scripts.inc
+@@ -5,7 +5,6 @@ CeruleanCity_Gym_EventScript_Misty::
+ 	famechecker FAMECHECKER_MISTY, FCPICKSTATE_COLORED, UpdatePickStateFromSpecialVar8005
+ 	trainerbattle_single TRAINER_LEADER_MISTY, CeruleanCity_Gym_Text_MistyIntro, CeruleanCity_Gym_Text_MistyDefeat, CeruleanCity_Gym_EventScript_MistyDefeated, NO_MUSIC
+ 	goto_if_unset FLAG_GOT_TM03_FROM_MISTY, CeruleanCity_Gym_EventScript_GiveTM03
+-	goto_if_set FLAG_SYS_GAME_CLEAR, CeruleanCity_Gym_EventScript_PeakRematch
+ 	msgbox CeruleanCity_Gym_Text_ExplainTM03
+ 	release
+ 	end
+@@ -69,15 +68,3 @@ CeruleanCity_Gym_EventScript_GymStatuePostVictory::
+ 	msgbox CeruleanCity_Gym_Text_GymStatuePlayerWon
+ 	releaseall
+ 	end
+-
+-@ FireRed QoL+Hard: post-game peak rematch
+-CeruleanCity_Gym_EventScript_PeakRematch::
+-	msgbox Hack_Text_PeakRematchOffer, MSGBOX_YESNO
+-	goto_if_eq VAR_RESULT, NO, Hack_EventScript_PeakRematchDeclined
+-	msgbox Hack_Text_PeakRematchStart
+-	cleartrainerflag TRAINER_PEAK_MISTY
+-	trainerbattle_no_intro TRAINER_PEAK_MISTY, Hack_Text_PeakRematchDefeat
+-	call Hack_EventScript_PeakReward
+-	msgbox Hack_Text_PeakRematchAfter
+-	release
+-	end
+diff --git a/data/maps/CinnabarIsland_Gym/scripts.inc b/data/maps/CinnabarIsland_Gym/scripts.inc
+index f325ab523..19bdcfeca 100644
+--- a/data/maps/CinnabarIsland_Gym/scripts.inc
++++ b/data/maps/CinnabarIsland_Gym/scripts.inc
+@@ -49,7 +49,6 @@ CinnabarIsland_Gym_EventScript_Blaine::
+ 	famechecker FAMECHECKER_BLAINE, FCPICKSTATE_COLORED, UpdatePickStateFromSpecialVar8005
+ 	trainerbattle_single TRAINER_LEADER_BLAINE, CinnabarIsland_Gym_Text_BlaineIntro, CinnabarIsland_Gym_Text_BlaineDefeat, CinnabarIsland_Gym_EventScript_DefeatedBlaine, NO_MUSIC
+ 	goto_if_unset FLAG_GOT_TM38_FROM_BLAINE, CinnabarIsland_Gym_EventScript_GiveTM38
+-	goto_if_set FLAG_SYS_GAME_CLEAR, CinnabarIsland_Gym_EventScript_PeakRematch
+ 	msgbox CinnabarIsland_Gym_Text_BlainePostBattle
+ 	release
+ 	end
+@@ -709,15 +708,3 @@ CinnabarIsland_Gym_EventScript_OpenDoor6::
+ 	setmetatile  6, 10, METATILE_CinnabarGym_Floor, 0
+ 	setmetatile  7, 10, METATILE_CinnabarGym_Floor_ShadeDiagonal, 0
+ 	return
+-
+-@ FireRed QoL+Hard: post-game peak rematch
+-CinnabarIsland_Gym_EventScript_PeakRematch::
+-	msgbox Hack_Text_PeakRematchOffer, MSGBOX_YESNO
+-	goto_if_eq VAR_RESULT, NO, Hack_EventScript_PeakRematchDeclined
+-	msgbox Hack_Text_PeakRematchStart
+-	cleartrainerflag TRAINER_PEAK_BLAINE
+-	trainerbattle_no_intro TRAINER_PEAK_BLAINE, Hack_Text_PeakRematchDefeat
+-	call Hack_EventScript_PeakReward
+-	msgbox Hack_Text_PeakRematchAfter
+-	release
+-	end
+diff --git a/data/maps/FuchsiaCity_Gym/scripts.inc b/data/maps/FuchsiaCity_Gym/scripts.inc
+index d10178305..3c4e80142 100644
+--- a/data/maps/FuchsiaCity_Gym/scripts.inc
++++ b/data/maps/FuchsiaCity_Gym/scripts.inc
+@@ -6,7 +6,6 @@ FuchsiaCity_Gym_EventScript_Koga::
+ 	trainerbattle_single TRAINER_LEADER_KOGA, FuchsiaCity_Gym_Text_KogaIntro, FuchsiaCity_Gym_Text_KogaDefeat, FuchsiaCity_Gym_EventScript_DefeatedKoga, NO_MUSIC
+ 	goto_if_unset FLAG_GOT_TM06_FROM_KOGA, FuchsiaCity_Gym_EventScript_GiveTM06
+ 	goto_if_unset FLAG_HACK_GOT_LUCKY_EGG, FuchsiaCity_Gym_EventScript_GiveLuckyEgg
+-	goto_if_set FLAG_SYS_GAME_CLEAR, FuchsiaCity_Gym_EventScript_PeakRematch
+ 	msgbox FuchsiaCity_Gym_Text_KogaPostBattle
+ 	release
+ 	end
+@@ -106,15 +105,3 @@ FuchsiaCity_Gym_EventScript_GymStatuePostVictory::
+ 	msgbox FuchsiaCity_Gym_Text_GymStatuePlayerWon
+ 	releaseall
+ 	end
+-
+-@ FireRed QoL+Hard: post-game peak rematch
+-FuchsiaCity_Gym_EventScript_PeakRematch::
+-	msgbox Hack_Text_PeakRematchOffer, MSGBOX_YESNO
+-	goto_if_eq VAR_RESULT, NO, Hack_EventScript_PeakRematchDeclined
+-	msgbox Hack_Text_PeakRematchStart
+-	cleartrainerflag TRAINER_PEAK_KOGA
+-	trainerbattle_no_intro TRAINER_PEAK_KOGA, Hack_Text_PeakRematchDefeat
+-	call Hack_EventScript_PeakReward
+-	msgbox Hack_Text_PeakRematchAfter
+-	release
+-	end
+diff --git a/data/maps/IndigoPlateau_PokemonCenter_1F/map.json b/data/maps/IndigoPlateau_PokemonCenter_1F/map.json
+index dac1739fb..a4338dbaf 100644
+--- a/data/maps/IndigoPlateau_PokemonCenter_1F/map.json
++++ b/data/maps/IndigoPlateau_PokemonCenter_1F/map.json
+@@ -129,20 +129,6 @@
+       "script": "IndigoPlateau_PokemonCenter_1F_EventScript_PokemonJournal",
+       "flag": "FLAG_HIDE_POSTGAME_GOSSIPERS"
+     },
+-    {
+-      "type": "object",
+-      "graphics_id": "OBJ_EVENT_GFX_GENTLEMAN",
+-      "x": 7,
+-      "y": 4,
+-      "elevation": 3,
+-      "movement_type": "MOVEMENT_TYPE_FACE_DOWN",
+-      "movement_range_x": 1,
+-      "movement_range_y": 1,
+-      "trainer_type": "TRAINER_TYPE_NONE",
+-      "trainer_sight_or_berry_tree_id": "0",
+-      "script": "IndigoPlateau_PokemonCenter_1F_EventScript_PeakOfficial",
+-      "flag": "0"
+-    },
+     {
+       "type": "object",
+       "graphics_id": "OBJ_EVENT_GFX_OLD_WOMAN",
+diff --git a/data/maps/IndigoPlateau_PokemonCenter_1F/scripts.inc b/data/maps/IndigoPlateau_PokemonCenter_1F/scripts.inc
+index 93c687284..2ec99bd28 100644
+--- a/data/maps/IndigoPlateau_PokemonCenter_1F/scripts.inc
++++ b/data/maps/IndigoPlateau_PokemonCenter_1F/scripts.inc
+@@ -69,37 +69,6 @@ IndigoPlateau_PokemonCenter_1F_EventScript_Nurse::
+ 	release
+ 	end
+ 
+-@ FireRed QoL+Hard: toggles the peak (round 3) Elite Four challenge
+-IndigoPlateau_PokemonCenter_1F_EventScript_PeakOfficial::
+-	lock
+-	faceplayer
+-	goto_if_unset FLAG_SYS_GAME_CLEAR, IndigoPlateau_PokemonCenter_1F_EventScript_PeakNotChampion
+-	goto_if_set FLAG_HACK_PEAK_LEAGUE, IndigoPlateau_PokemonCenter_1F_EventScript_PeakIsOn
+-	msgbox Hack_Text_PeakOfficialOffOffer, MSGBOX_YESNO
+-	goto_if_eq VAR_RESULT, NO, IndigoPlateau_PokemonCenter_1F_EventScript_PeakOfficialDone
+-	setflag FLAG_HACK_PEAK_LEAGUE
+-	msgbox Hack_Text_PeakOfficialNowOn
+-	release
+-	end
+-
+-IndigoPlateau_PokemonCenter_1F_EventScript_PeakIsOn::
+-	msgbox Hack_Text_PeakOfficialOnOffer, MSGBOX_YESNO
+-	goto_if_eq VAR_RESULT, NO, IndigoPlateau_PokemonCenter_1F_EventScript_PeakOfficialDone
+-	clearflag FLAG_HACK_PEAK_LEAGUE
+-	msgbox Hack_Text_PeakOfficialNowOff
+-	release
+-	end
+-
+-IndigoPlateau_PokemonCenter_1F_EventScript_PeakNotChampion::
+-	msgbox Hack_Text_PeakOfficialNotChampion
+-	release
+-	end
+-
+-IndigoPlateau_PokemonCenter_1F_EventScript_PeakOfficialDone::
+-	msgbox Hack_Text_PeakOfficialDone
+-	release
+-	end
+-
+ @ FireRed QoL+Hard: changes a Pokémon's nature or ability (after becoming Champion)
+ IndigoPlateau_PokemonCenter_1F_EventScript_NatureCoach::
+ 	lock
+diff --git a/data/maps/PewterCity_Gym/scripts.inc b/data/maps/PewterCity_Gym/scripts.inc
+index e6304ee2a..dfc7ed92d 100644
+--- a/data/maps/PewterCity_Gym/scripts.inc
++++ b/data/maps/PewterCity_Gym/scripts.inc
+@@ -5,7 +5,6 @@ PewterCity_Gym_EventScript_Brock::
+ 	famechecker FAMECHECKER_BROCK, FCPICKSTATE_COLORED, UpdatePickStateFromSpecialVar8005
+ 	trainerbattle_single TRAINER_LEADER_BROCK, PewterCity_Gym_Text_BrockIntro, PewterCity_Gym_Text_BrockDefeat, PewterCity_Gym_EventScript_DefeatedBrock, NO_MUSIC
+ 	goto_if_unset FLAG_GOT_TM39_FROM_BROCK, PewterCity_Gym_EventScript_GiveTM39
+-	goto_if_set FLAG_SYS_GAME_CLEAR, PewterCity_Gym_EventScript_PeakRematch
+ 	msgbox PewterCity_Gym_Text_BrockPostBattle
+ 	release
+ 	end
+@@ -81,15 +80,3 @@ PewterCity_Gym_EventScript_GymStatuePostVictory::
+ 	msgbox PewterCity_Gym_Text_GymStatuePlayerWon
+ 	releaseall
+ 	end
+-
+-@ FireRed QoL+Hard: post-game peak rematch
+-PewterCity_Gym_EventScript_PeakRematch::
+-	msgbox Hack_Text_PeakRematchOffer, MSGBOX_YESNO
+-	goto_if_eq VAR_RESULT, NO, Hack_EventScript_PeakRematchDeclined
+-	msgbox Hack_Text_PeakRematchStart
+-	cleartrainerflag TRAINER_PEAK_BROCK
+-	trainerbattle_no_intro TRAINER_PEAK_BROCK, Hack_Text_PeakRematchDefeat
+-	call Hack_EventScript_PeakReward
+-	msgbox Hack_Text_PeakRematchAfter
+-	release
+-	end
+diff --git a/data/maps/PokemonLeague_AgathasRoom/scripts.inc b/data/maps/PokemonLeague_AgathasRoom/scripts.inc
+index 928c59d65..d1ce04f7e 100644
+--- a/data/maps/PokemonLeague_AgathasRoom/scripts.inc
++++ b/data/maps/PokemonLeague_AgathasRoom/scripts.inc
+@@ -87,15 +87,8 @@ PokemonLeague_AgathasRoom_EventScript_DefeatedAgatha::
+ 	release
+ 	end
+ 
+-@ FireRed QoL+Hard: round 3 (peak) when chosen at the Indigo Plateau
++@ FireRed QoL+Hard: the round 2 rematch after the first Hall of Fame
+ PokemonLeague_AgathasRoom_EventScript_HackChooseBattle::
+-	goto_if_set FLAG_HACK_PEAK_LEAGUE, PokemonLeague_AgathasRoom_EventScript_HackPeakBattle
+ 	call_if_unset FLAG_SYS_CAN_LINK_WITH_RS, PokemonLeague_AgathasRoom_EventScript_Battle
+ 	call_if_set FLAG_SYS_CAN_LINK_WITH_RS, PokemonLeague_AgathasRoom_EventScript_Rematch
+ 	return
+-
+-PokemonLeague_AgathasRoom_EventScript_HackPeakBattle::
+-	cleartrainerflag TRAINER_PEAK_AGATHA
+-	trainerbattle_no_intro TRAINER_PEAK_AGATHA, PokemonLeague_AgathasRoom_Text_Defeat
+-	call Hack_EventScript_PeakReward
+-	return
+diff --git a/data/maps/PokemonLeague_BrunosRoom/scripts.inc b/data/maps/PokemonLeague_BrunosRoom/scripts.inc
+index 0a6b43b8c..f157508b3 100644
+--- a/data/maps/PokemonLeague_BrunosRoom/scripts.inc
++++ b/data/maps/PokemonLeague_BrunosRoom/scripts.inc
+@@ -111,15 +111,8 @@ PokemonLeague_BrunosRoom_EventScript_BrunoLookAwayDown::
+ 	waitmovement 0
+ 	return
+ 
+-@ FireRed QoL+Hard: round 3 (peak) when chosen at the Indigo Plateau
++@ FireRed QoL+Hard: the round 2 rematch after the first Hall of Fame
+ PokemonLeague_BrunosRoom_EventScript_HackChooseBattle::
+-	goto_if_set FLAG_HACK_PEAK_LEAGUE, PokemonLeague_BrunosRoom_EventScript_HackPeakBattle
+ 	call_if_unset FLAG_SYS_CAN_LINK_WITH_RS, PokemonLeague_BrunosRoom_EventScript_Battle
+ 	call_if_set FLAG_SYS_CAN_LINK_WITH_RS, PokemonLeague_BrunosRoom_EventScript_Rematch
+ 	return
+-
+-PokemonLeague_BrunosRoom_EventScript_HackPeakBattle::
+-	cleartrainerflag TRAINER_PEAK_BRUNO
+-	trainerbattle_no_intro TRAINER_PEAK_BRUNO, PokemonLeague_BrunosRoom_Text_Defeat
+-	call Hack_EventScript_PeakReward
+-	return
+diff --git a/data/maps/PokemonLeague_ChampionsRoom/scripts.inc b/data/maps/PokemonLeague_ChampionsRoom/scripts.inc
+index 47cc549a4..901c88bea 100644
+--- a/data/maps/PokemonLeague_ChampionsRoom/scripts.inc
++++ b/data/maps/PokemonLeague_ChampionsRoom/scripts.inc
+@@ -15,19 +15,16 @@ PokemonLeague_ChampionsRoom_OnResume::
+ PokemonLeague_ChampionsRoom_EventScript_CheckStopTriggerSquirtle::
+ 	goto_if_defeated TRAINER_CHAMPION_FIRST_SQUIRTLE, PokemonLeague_ChampionsRoom_EventScript_StopSceneTrigger
+ 	goto_if_defeated TRAINER_CHAMPION_REMATCH_SQUIRTLE, PokemonLeague_ChampionsRoom_EventScript_StopSceneTrigger
+-	goto_if_defeated TRAINER_PEAK_CHAMPION_SQUIRTLE, PokemonLeague_ChampionsRoom_EventScript_StopSceneTrigger
+ 	return
+ 
+ PokemonLeague_ChampionsRoom_EventScript_CheckStopTriggerBulbasaur::
+ 	goto_if_defeated TRAINER_CHAMPION_FIRST_BULBASAUR, PokemonLeague_ChampionsRoom_EventScript_StopSceneTrigger
+ 	goto_if_defeated TRAINER_CHAMPION_REMATCH_BULBASAUR, PokemonLeague_ChampionsRoom_EventScript_StopSceneTrigger
+-	goto_if_defeated TRAINER_PEAK_CHAMPION_BULBASAUR, PokemonLeague_ChampionsRoom_EventScript_StopSceneTrigger
+ 	return
+ 
+ PokemonLeague_ChampionsRoom_EventScript_CheckStopTriggerCharmander::
+ 	goto_if_defeated TRAINER_CHAMPION_FIRST_CHARMANDER, PokemonLeague_ChampionsRoom_EventScript_StopSceneTrigger
+ 	goto_if_defeated TRAINER_CHAMPION_REMATCH_CHARMANDER, PokemonLeague_ChampionsRoom_EventScript_StopSceneTrigger
+-	goto_if_defeated TRAINER_PEAK_CHAMPION_CHARMANDER, PokemonLeague_ChampionsRoom_EventScript_StopSceneTrigger
+ 	return
+ 
+ PokemonLeague_ChampionsRoom_EventScript_StopSceneTrigger::
+@@ -66,7 +63,6 @@ PokemonLeague_ChampionsRoom_EventScript_EnterRoom::
+ 	setflag FLAG_TEMP_4
+ 	msgbox PokemonLeague_ChampionsRoom_Text_PostBattle
+ 	call_if_set FLAG_SYS_CAN_LINK_WITH_RS, PokemonLeague_ChampionsRoom_EventScript_HackGiveSpecialCandy
+-	call_if_set FLAG_HACK_PEAK_LEAGUE, Hack_EventScript_PeakLeagueReward
+ 	playbgm MUS_SLOW_PALLET, 0
+ 	addobject LOCALID_CHAMPIONS_ROOM_PROF_OAK
+ 	msgbox PokemonLeague_ChampionsRoom_Text_OakPlayer
+@@ -229,35 +225,13 @@ PokemonLeague_ChampionsRoom_Movement_RivalWatchOakEnter::
+ 	walk_in_place_faster_left
+ 	step_end
+ 
+-@ FireRed QoL+Hard: round 3 (peak) when chosen at the Indigo Plateau
++@ FireRed QoL+Hard: the round 2 rematch after the first Hall of Fame
+ PokemonLeague_ChampionsRoom_EventScript_HackChooseBattle::
+-	goto_if_set FLAG_HACK_PEAK_LEAGUE, PokemonLeague_ChampionsRoom_EventScript_HackPeakBattle
+ 	call_if_unset FLAG_SYS_CAN_LINK_WITH_RS, PokemonLeague_ChampionsRoom_EventScript_Battle
+ 	call_if_set FLAG_SYS_CAN_LINK_WITH_RS, PokemonLeague_ChampionsRoom_EventScript_Rematch
+ 	return
+ 
+-PokemonLeague_ChampionsRoom_EventScript_HackPeakBattle::
+-	call_if_eq VAR_STARTER_MON, 2, PokemonLeague_ChampionsRoom_EventScript_HackPeakSquirtle
+-	call_if_eq VAR_STARTER_MON, 1, PokemonLeague_ChampionsRoom_EventScript_HackPeakBulbasaur
+-	call_if_eq VAR_STARTER_MON, 0, PokemonLeague_ChampionsRoom_EventScript_HackPeakCharmander
+-	return
+-
+-PokemonLeague_ChampionsRoom_EventScript_HackPeakSquirtle::
+-	cleartrainerflag TRAINER_PEAK_CHAMPION_SQUIRTLE
+-	trainerbattle_no_intro TRAINER_PEAK_CHAMPION_SQUIRTLE, PokemonLeague_ChampionsRoom_Text_Defeat
+-	return
+-
+-PokemonLeague_ChampionsRoom_EventScript_HackPeakBulbasaur::
+-	cleartrainerflag TRAINER_PEAK_CHAMPION_BULBASAUR
+-	trainerbattle_no_intro TRAINER_PEAK_CHAMPION_BULBASAUR, PokemonLeague_ChampionsRoom_Text_Defeat
+-	return
+-
+-PokemonLeague_ChampionsRoom_EventScript_HackPeakCharmander::
+-	cleartrainerflag TRAINER_PEAK_CHAMPION_CHARMANDER
+-	trainerbattle_no_intro TRAINER_PEAK_CHAMPION_CHARMANDER, PokemonLeague_ChampionsRoom_Text_Defeat
+-	return
+-
+-@ FireRed QoL+Hard: beating the round 2 (or peak) Champion unlocks the true endgame
++@ FireRed QoL+Hard: beating the round 2 Champion unlocks the true endgame
+ PokemonLeague_ChampionsRoom_EventScript_HackGiveSpecialCandy::
+ 	goto_if_set FLAG_HACK_TRUE_ENDGAME, EventScript_Return
+ 	msgbox Hack_Text_SpecialCandyGift
+diff --git a/data/maps/PokemonLeague_LancesRoom/scripts.inc b/data/maps/PokemonLeague_LancesRoom/scripts.inc
+index 88a17518d..3a6b0c2cb 100644
+--- a/data/maps/PokemonLeague_LancesRoom/scripts.inc
++++ b/data/maps/PokemonLeague_LancesRoom/scripts.inc
+@@ -163,15 +163,8 @@ PokemonLeague_LancesRoom_Movement_LanceMoveOutOfWayRight::
+ 	walk_in_place_faster_left
+ 	step_end
+ 
+-@ FireRed QoL+Hard: round 3 (peak) when chosen at the Indigo Plateau
++@ FireRed QoL+Hard: the round 2 rematch after the first Hall of Fame
+ PokemonLeague_LancesRoom_EventScript_HackChooseBattle::
+-	goto_if_set FLAG_HACK_PEAK_LEAGUE, PokemonLeague_LancesRoom_EventScript_HackPeakBattle
+ 	call_if_unset FLAG_SYS_CAN_LINK_WITH_RS, PokemonLeague_LancesRoom_EventScript_Battle
+ 	call_if_set FLAG_SYS_CAN_LINK_WITH_RS, PokemonLeague_LancesRoom_EventScript_Rematch
+ 	return
+-
+-PokemonLeague_LancesRoom_EventScript_HackPeakBattle::
+-	cleartrainerflag TRAINER_PEAK_LANCE
+-	trainerbattle_no_intro TRAINER_PEAK_LANCE, PokemonLeague_LancesRoom_Text_Defeat
+-	call Hack_EventScript_PeakReward
+-	return
+diff --git a/data/maps/PokemonLeague_LoreleisRoom/scripts.inc b/data/maps/PokemonLeague_LoreleisRoom/scripts.inc
+index 3adc8e73b..f118c5ce9 100644
+--- a/data/maps/PokemonLeague_LoreleisRoom/scripts.inc
++++ b/data/maps/PokemonLeague_LoreleisRoom/scripts.inc
+@@ -91,15 +91,8 @@ PokemonLeague_LoreleisRoom_EventScript_DefeatedLorelei::
+ 	release
+ 	end
+ 
+-@ FireRed QoL+Hard: round 3 (peak) when chosen at the Indigo Plateau
++@ FireRed QoL+Hard: the round 2 rematch after the first Hall of Fame
+ PokemonLeague_LoreleisRoom_EventScript_HackChooseBattle::
+-	goto_if_set FLAG_HACK_PEAK_LEAGUE, PokemonLeague_LoreleisRoom_EventScript_HackPeakBattle
+ 	call_if_unset FLAG_SYS_CAN_LINK_WITH_RS, PokemonLeague_LoreleisRoom_EventScript_Battle
+ 	call_if_set FLAG_SYS_CAN_LINK_WITH_RS, PokemonLeague_LoreleisRoom_EventScript_Rematch
+ 	return
+-
+-PokemonLeague_LoreleisRoom_EventScript_HackPeakBattle::
+-	cleartrainerflag TRAINER_PEAK_LORELEI
+-	trainerbattle_no_intro TRAINER_PEAK_LORELEI, PokemonLeague_LoreleisRoom_Text_Defeat
+-	call Hack_EventScript_PeakReward
+-	return
+diff --git a/data/maps/SaffronCity_Gym/scripts.inc b/data/maps/SaffronCity_Gym/scripts.inc
+index 09546a903..c9c5ec280 100644
+--- a/data/maps/SaffronCity_Gym/scripts.inc
++++ b/data/maps/SaffronCity_Gym/scripts.inc
+@@ -5,7 +5,6 @@ SaffronCity_Gym_EventScript_Sabrina::
+ 	famechecker FAMECHECKER_SABRINA, FCPICKSTATE_COLORED, UpdatePickStateFromSpecialVar8005
+ 	trainerbattle_single TRAINER_LEADER_SABRINA, SaffronCity_Gym_Text_SabrinaIntro, SaffronCity_Gym_Text_SabrinaDefeat, SaffronCity_Gym_EventScript_DefeatedSabrina, NO_MUSIC
+ 	goto_if_unset FLAG_GOT_TM04_FROM_SABRINA, SaffronCity_Gym_EventScript_GiveTM04
+-	goto_if_set FLAG_SYS_GAME_CLEAR, SaffronCity_Gym_EventScript_PeakRematch
+ 	msgbox SaffronCity_Gym_Text_ExplainTM04
+ 	release
+ 	end
+@@ -95,15 +94,3 @@ SaffronCity_Gym_EventScript_GymStatuePostVictory::
+ 	msgbox SaffronCity_Gym_Text_GymStatuePlayerWon
+ 	releaseall
+ 	end
+-
+-@ FireRed QoL+Hard: post-game peak rematch
+-SaffronCity_Gym_EventScript_PeakRematch::
+-	msgbox Hack_Text_PeakRematchOffer, MSGBOX_YESNO
+-	goto_if_eq VAR_RESULT, NO, Hack_EventScript_PeakRematchDeclined
+-	msgbox Hack_Text_PeakRematchStart
+-	cleartrainerflag TRAINER_PEAK_SABRINA
+-	trainerbattle_no_intro TRAINER_PEAK_SABRINA, Hack_Text_PeakRematchDefeat
+-	call Hack_EventScript_PeakReward
+-	msgbox Hack_Text_PeakRematchAfter
+-	release
+-	end
+diff --git a/data/maps/VermilionCity_Gym/scripts.inc b/data/maps/VermilionCity_Gym/scripts.inc
+index f92990407..695b9df39 100644
+--- a/data/maps/VermilionCity_Gym/scripts.inc
++++ b/data/maps/VermilionCity_Gym/scripts.inc
+@@ -207,7 +207,6 @@ VermilionCity_Gym_EventScript_LtSurge::
+ 	famechecker FAMECHECKER_LTSURGE, FCPICKSTATE_COLORED, UpdatePickStateFromSpecialVar8005
+ 	trainerbattle_single TRAINER_LEADER_LT_SURGE, VermilionCity_Gym_Text_LtSurgeIntro, VermilionCity_Gym_Text_LtSurgeDefeat, VermilionCity_Gym_EventScript_DefeatedLtSurge, NO_MUSIC
+ 	goto_if_unset FLAG_GOT_TM34_FROM_SURGE, VermilionCity_Gym_EventScript_GiveTM34
+-	goto_if_set FLAG_SYS_GAME_CLEAR, VermilionCity_Gym_EventScript_PeakRematch
+ 	msgbox VermilionCity_Gym_Text_LtSurgePostBattle
+ 	release
+ 	end
+@@ -287,15 +286,3 @@ VermilionCity_Gym_EventScript_GymStatuePostVictory::
+ 	msgbox VermilionCity_Gym_Text_GymStatuePlayerWon
+ 	releaseall
+ 	end
+-
+-@ FireRed QoL+Hard: post-game peak rematch
+-VermilionCity_Gym_EventScript_PeakRematch::
+-	msgbox Hack_Text_PeakRematchOffer, MSGBOX_YESNO
+-	goto_if_eq VAR_RESULT, NO, Hack_EventScript_PeakRematchDeclined
+-	msgbox Hack_Text_PeakRematchStart
+-	cleartrainerflag TRAINER_PEAK_LT_SURGE
+-	trainerbattle_no_intro TRAINER_PEAK_LT_SURGE, Hack_Text_PeakRematchDefeat
+-	call Hack_EventScript_PeakReward
+-	msgbox Hack_Text_PeakRematchAfter
+-	release
+-	end
+diff --git a/data/maps/ViridianCity_Gym/scripts.inc b/data/maps/ViridianCity_Gym/scripts.inc
+index 7a77b3593..a02e0abee 100644
+--- a/data/maps/ViridianCity_Gym/scripts.inc
++++ b/data/maps/ViridianCity_Gym/scripts.inc
+@@ -5,7 +5,6 @@ ViridianCity_Gym_EventScript_Giovanni::
+ 	famechecker FAMECHECKER_GIOVANNI, FCPICKSTATE_COLORED, UpdatePickStateFromSpecialVar8005
+ 	trainerbattle_single TRAINER_LEADER_GIOVANNI, ViridianCity_Gym_Text_GiovanniIntro, ViridianCity_Gym_Text_GiovanniDefeat, ViridianCity_Gym_EventScript_DefeatedGiovanni, NO_MUSIC
+ 	goto_if_unset FLAG_GOT_TM26_FROM_GIOVANNI, ViridianCity_Gym_EventScript_GiveTM26
+-	goto_if_set FLAG_SYS_GAME_CLEAR, ViridianCity_Gym_EventScript_PeakRematch
+ 	msgbox ViridianCity_Gym_Text_GiovanniPostBattle
+ 	closemessage
+ 	fadescreen FADE_TO_BLACK
+@@ -104,15 +103,3 @@ ViridianCity_Gym_EventScript_GymStatuePostVictory::
+ 	msgbox ViridianCity_Gym_Text_GymStatuePlayerWon
+ 	releaseall
+ 	end
+-
+-@ FireRed QoL+Hard: post-game peak rematch
+-ViridianCity_Gym_EventScript_PeakRematch::
+-	msgbox Hack_Text_PeakRematchOffer, MSGBOX_YESNO
+-	goto_if_eq VAR_RESULT, NO, Hack_EventScript_PeakRematchDeclined
+-	msgbox Hack_Text_PeakRematchStart
+-	cleartrainerflag TRAINER_PEAK_GIOVANNI
+-	trainerbattle_no_intro TRAINER_PEAK_GIOVANNI, Hack_Text_PeakRematchDefeat
+-	call Hack_EventScript_PeakReward
+-	msgbox Hack_Text_PeakRematchAfter
+-	release
+-	end
+diff --git a/data/scripts/hack_peak_trainers.inc b/data/scripts/hack_postgame.inc
+similarity index 57%
+rename from data/scripts/hack_peak_trainers.inc
+rename to data/scripts/hack_postgame.inc
+index 0d40ffa54..4e21ba4db 100644
+--- a/data/scripts/hack_peak_trainers.inc
++++ b/data/scripts/hack_postgame.inc
+@@ -1,58 +1,4 @@
+-@ FireRed QoL+Hard: shared peak trainer texts (generated by tools/hack/peak_trainers.py)
+-
+-Hack_EventScript_PeakRematchDeclined::
+-	msgbox Hack_Text_PeakRematchDeclined
+-	release
+-	end
+-
+-Hack_Text_PeakRematchOffer::
+-	.string "So you've become the CHAMPION!\p"
+-	.string "Want to face my team at its absolute\n"
+-	.string "peak? Six POKéMON at Lv. 100,\l"
+-	.string "and I won't hold anything back!$"
+-
+-Hack_Text_PeakRematchStart::
+-	.string "Then show me what a CHAMPION\n"
+-	.string "can do!$"
+-
+-Hack_Text_PeakRematchDefeat::
+-	.string "Incredible…\n"
+-	.string "You really are the CHAMPION.$"
+-
+-Hack_Text_PeakRematchAfter::
+-	.string "Come back any time.\n"
+-	.string "I'll be ready for another round!$"
+-
+-Hack_Text_PeakRematchDeclined::
+-	.string "Whenever you're ready, CHAMPION.$"
+-
+-Hack_Text_PeakOfficialNotChampion::
+-	.string "I'm a POKéMON LEAGUE official.\p"
+-	.string "Once you become CHAMPION, I can\n"
+-	.string "arrange a very special challenge.$"
+-
+-Hack_Text_PeakOfficialOffOffer::
+-	.string "Welcome back, CHAMPION!\p"
+-	.string "I can arrange the PEAK challenge:\n"
+-	.string "the ELITE FOUR and CHAMPION with\l"
+-	.string "six Lv. 100 POKéMON each.\p"
+-	.string "Would you like to take it on?$"
+-
+-Hack_Text_PeakOfficialOnOffer::
+-	.string "The PEAK challenge is currently on.\p"
+-	.string "Would you like to go back to the\n"
+-	.string "regular ELITE FOUR?$"
+-
+-Hack_Text_PeakOfficialNowOn::
+-	.string "The PEAK challenge is on!\n"
+-	.string "Good luck, CHAMPION!$"
+-
+-Hack_Text_PeakOfficialNowOff::
+-	.string "The regular ELITE FOUR are\n"
+-	.string "waiting for you.$"
+-
+-Hack_Text_PeakOfficialDone::
+-	.string "Talk to me any time to switch.$"
++@ FireRed QoL+Hard: post-game texts and scripts (Special Candy, Trainer Tower record bonus, trader)
+ 
+ Hack_Text_SpecialCandyGift::
+ 	.string "…Hey. You beat me at my very best.\p"
+@@ -67,58 +13,6 @@ Hack_Text_SpecialCandyExplain::
+ 	.string "like you. One is enough to max out\l"
+ 	.string "a stat's training!$"
+ 
+-@ FireRed QoL+Hard: a reward for each peak Gym Leader win
+-Hack_EventScript_PeakReward::
+-	msgbox Hack_Text_PeakReward
+-	random 100
+-	goto_if_lt VAR_RESULT, 35, Hack_EventScript_PeakRewardNugget
+-	goto_if_lt VAR_RESULT, 60, Hack_EventScript_PeakRewardPPUp
+-	goto_if_lt VAR_RESULT, 75, Hack_EventScript_PeakRewardPPMax
+-	giveitem ITEM_STAR_PIECE
+-	return
+-
+-Hack_EventScript_PeakRewardNugget::
+-	giveitem ITEM_NUGGET
+-	return
+-
+-Hack_EventScript_PeakRewardPPUp::
+-	giveitem ITEM_PP_UP
+-	return
+-
+-Hack_EventScript_PeakRewardPPMax::
+-	giveitem ITEM_PP_MAX
+-	return
+-
+-Hack_Text_PeakReward::
+-	.string "That was a real battle!\n"
+-	.string "Here, you've earned this.$"
+-
+-@ FireRed QoL+Hard: a bigger reward for each peak (round 3) Champion win
+-Hack_EventScript_PeakLeagueReward::
+-	msgbox Hack_Text_PeakLeagueReward
+-	random 100
+-	goto_if_lt VAR_RESULT, 20, Hack_EventScript_PeakLeagueMasterBall
+-	goto_if_lt VAR_RESULT, 50, Hack_EventScript_PeakLeaguePPMax
+-	goto_if_lt VAR_RESULT, 75, Hack_EventScript_PeakLeagueStarPiece
+-	giveitem ITEM_NUGGET, 5
+-	return
+-
+-Hack_EventScript_PeakLeagueMasterBall::
+-	giveitem ITEM_MASTER_BALL
+-	return
+-
+-Hack_EventScript_PeakLeaguePPMax::
+-	giveitem ITEM_PP_MAX, 3
+-	return
+-
+-Hack_EventScript_PeakLeagueStarPiece::
+-	giveitem ITEM_STAR_PIECE, 3
+-	return
+-
+-Hack_Text_PeakLeagueReward::
+-	.string "The LEAGUE has a prize for anyone\n"
+-	.string "who beats us at our very best.$"
+-
+ @ FireRed QoL+Hard: a bonus prize for a new Trainer Tower record
+ Hack_EventScript_TowerRecordBonus::
+ 	msgbox Hack_Text_TowerRecordBonus
+diff --git a/data/scripts/hall_of_fame.inc b/data/scripts/hall_of_fame.inc
+index f34f33df1..6168df2d7 100644
+--- a/data/scripts/hall_of_fame.inc
++++ b/data/scripts/hall_of_fame.inc
+@@ -34,8 +34,5 @@ EventScript_ResetEliteFour::
+ 	cleartrainerflag TRAINER_CHAMPION_REMATCH_SQUIRTLE
+ 	cleartrainerflag TRAINER_CHAMPION_REMATCH_BULBASAUR
+ 	cleartrainerflag TRAINER_CHAMPION_REMATCH_CHARMANDER
+-	cleartrainerflag TRAINER_PEAK_CHAMPION_SQUIRTLE
+-	cleartrainerflag TRAINER_PEAK_CHAMPION_BULBASAUR
+-	cleartrainerflag TRAINER_PEAK_CHAMPION_CHARMANDER
+ 	setvar VAR_MAP_SCENE_POKEMON_LEAGUE, 0
+ 	return
+diff --git a/include/battle.h b/include/battle.h
+index 9b5575e1d..a5d0e2a85 100644
+--- a/include/battle.h
++++ b/include/battle.h
+@@ -103,7 +103,6 @@ struct TrainerMonItemCustomMoves
+ #define NO_ITEM_DEFAULT_MOVES(party) { .NoItemDefaultMoves = party }, .partySize = ARRAY_COUNT(party), .partyFlags = 0
+ #define NO_ITEM_CUSTOM_MOVES(party) { .NoItemCustomMoves = party }, .partySize = ARRAY_COUNT(party), .partyFlags = F_TRAINER_PARTY_CUSTOM_MOVESET
+ #define ITEM_DEFAULT_MOVES(party) { .ItemDefaultMoves = party }, .partySize = ARRAY_COUNT(party), .partyFlags = F_TRAINER_PARTY_HELD_ITEM
+-#define PEAK_PARTY(party) { .ItemCustomMoves = party }, .partySize = ARRAY_COUNT(party), .partyFlags = F_TRAINER_PARTY_CUSTOM_MOVESET | F_TRAINER_PARTY_HELD_ITEM | F_TRAINER_PARTY_PEAK
+ #define ITEM_CUSTOM_MOVES(party) { .ItemCustomMoves = party }, .partySize = ARRAY_COUNT(party), .partyFlags = F_TRAINER_PARTY_CUSTOM_MOVESET | F_TRAINER_PARTY_HELD_ITEM
+ 
+ union TrainerMonPtr
+diff --git a/include/constants/flags.h b/include/constants/flags.h
+index 844439d25..b4ba3a59c 100644
+--- a/include/constants/flags.h
++++ b/include/constants/flags.h
+@@ -1320,7 +1320,7 @@
+ #define TRAINER_FLAGS_END        (TRAINER_FLAGS_START + MAX_TRAINERS_COUNT - 1) // 0x7FF
+ 
+ // FireRed QoL+Hard: legendary encounter flags (see tools/hack/legendaries.py)
+-#define FLAG_HACK_PEAK_LEAGUE            (TRAINER_FLAGS_START + TRAINER_RS_COOLTRAINER_M)
++// TRAINER_RS_COOLTRAINER_M's flag held the old peak League toggle (removed in R31); old saves may have it set.
+ #define FLAG_HACK_NUZLOCKE               (TRAINER_FLAGS_START + TRAINER_RICH_BOY)     // Nuzlocke mode on
+ #define FLAG_HACK_NO_BATTLE_ITEMS        (TRAINER_FLAGS_START + TRAINER_RS_POKEMANIAC) // challenge: no bag items in battle
+ #define FLAG_HACK_SET_ONLY               (TRAINER_FLAGS_START + TRAINER_RS_SWIMMER_M)  // challenge: battle style locked to Set
+diff --git a/include/constants/opponents.h b/include/constants/opponents.h
+index 46a55bb04..57cdb88d0 100644
+--- a/include/constants/opponents.h
++++ b/include/constants/opponents.h
+@@ -755,23 +755,6 @@
+ #define MAX_TRAINERS_COUNT                       768
+ 
+ 
+-// FireRed QoL+Hard: peak (post-game Lv. 100) trainers in unused RS slots
+-#define TRAINER_PEAK_BROCK                TRAINER_LEADER_ROXANNE
+-#define TRAINER_PEAK_MISTY                TRAINER_LEADER_BRAWLY
+-#define TRAINER_PEAK_LT_SURGE             TRAINER_LEADER_WATTSON
+-#define TRAINER_PEAK_ERIKA                TRAINER_LEADER_TATE_LIZA
+-#define TRAINER_PEAK_KOGA                 TRAINER_LEADER_FLANNERY
+-#define TRAINER_PEAK_SABRINA              TRAINER_LEADER_NORMAN
+-#define TRAINER_PEAK_BLAINE               TRAINER_LEADER_WINONA
+-#define TRAINER_PEAK_GIOVANNI             TRAINER_LEADER_WALLACE
+-#define TRAINER_PEAK_LORELEI              TRAINER_ELITE_FOUR_SIDNEY
+-#define TRAINER_PEAK_BRUNO                TRAINER_ELITE_FOUR_PHOEBE
+-#define TRAINER_PEAK_AGATHA               TRAINER_ELITE_FOUR_GLACIA
+-#define TRAINER_PEAK_LANCE                TRAINER_ELITE_FOUR_DRAKE
+-#define TRAINER_PEAK_CHAMPION_SQUIRTLE    TRAINER_RS_CHAMPION
+-#define TRAINER_PEAK_CHAMPION_BULBASAUR   TRAINER_WALLY
+-#define TRAINER_PEAK_CHAMPION_CHARMANDER  TRAINER_BRENDAN
+-
+ // FireRed QoL+Hard: Victory Road VS Seeker rematches (tools/hack/vr_rematches.py)
+ #define TRAINER_HACK_VR_COOLTRAINER_NAOMI        TRAINER_RS_TUBER_F
+ #define TRAINER_HACK_VR_COOLTRAINER_ROLANDO      TRAINER_RS_TUBER_M
+diff --git a/include/constants/trainers.h b/include/constants/trainers.h
+index 70c749687..70e8b4bc7 100644
+--- a/include/constants/trainers.h
++++ b/include/constants/trainers.h
+@@ -446,6 +446,5 @@
+ // Pokémon.
+ #define F_TRAINER_PARTY_CUSTOM_MOVESET (1 << 0)
+ #define F_TRAINER_PARTY_HELD_ITEM      (1 << 1)
+-#define F_TRAINER_PARTY_PEAK           (1 << 7) // max IVs, matching nature, 252/252 EVs
+ 
+ #endif  // GUARD_CONSTANTS_TRAINERS_H
+diff --git a/include/hack_version.h b/include/hack_version.h
+index 6b4737f9e..b872e56bb 100644
+--- a/include/hack_version.h
++++ b/include/hack_version.h
+@@ -3,6 +3,6 @@
+ 
+ // FireRed QoL+Hard release number, shown in the Options menu. Bump it with
+ // each release (see CHANGELOG.md in the Personal-Projects repository).
+-#define HACK_RELEASE_STRING "R30"
++#define HACK_RELEASE_STRING "R31"
+ 
+ #endif // GUARD_HACK_VERSION_H
+diff --git a/src/battle_ai_switch_items.c b/src/battle_ai_switch_items.c
+index 73c013cfa..dd9323ccc 100644
+--- a/src/battle_ai_switch_items.c
++++ b/src/battle_ai_switch_items.c
+@@ -2,6 +2,7 @@
+ #include "battle.h"
+ #include "battle_anim.h"
+ #include "battle_controllers.h"
++#include "hack_challenge.h"
+ #include "random.h"
+ #include "util.h"
+ #include "constants/abilities.h"
+@@ -565,6 +566,10 @@ static bool8 ShouldUseItem(void)
+     u8 validMons = 0;
+     bool8 shouldUse = FALSE;
+ 
++    // FireRed QoL+Hard: the "no items in battle" rule applies to trainers too
++    // (held items still work).
++    if (Hack_NoBattleItems())
++        return FALSE;
+     for (i = 0; i < PARTY_SIZE; ++i)
+         if (GetMonData(&gEnemyParty[i], MON_DATA_HP) != 0
+          && GetMonData(&gEnemyParty[i], MON_DATA_SPECIES_OR_EGG) != SPECIES_NONE
+diff --git a/src/battle_main.c b/src/battle_main.c
+index 0fb06a96a..7266d1d93 100644
+--- a/src/battle_main.c
++++ b/src/battle_main.c
+@@ -1549,52 +1549,6 @@ static void SpriteCB_UnusedDebugSprite_Step(struct Sprite *sprite)
+     }
+ }
+ 
+-// FireRed QoL+Hard: peak trainers' Pokemon have max IVs, a nature that boosts
+-// the side (physical/special) their moves use, and 252/252 EVs.
+-static void CreatePeakTrainerMon(struct Pokemon *mon, u16 species, u8 level, const u16 *moves)
+-{
+-    s32 physical = 0, special = 0;
+-    bool8 usePhysical, speedNature, speedEvs;
+-    u8 i, nature;
+-    u8 full = MAX_PER_STAT_EVS < 252 ? MAX_PER_STAT_EVS : 252;
+-    u8 rest = 6;
+-
+-    for (i = 0; i < MAX_MON_MOVES; i++)
+-    {
+-        if (gBattleMoves[moves[i]].power == 0)
+-            continue;
+-        if (gBattleMoves[moves[i]].split == SPLIT_PHYSICAL)
+-            physical++;
+-        else if (gBattleMoves[moves[i]].split == SPLIT_SPECIAL)
+-            special++;
+-    }
+-    if (physical != special)
+-        usePhysical = (physical > special);
+-    else
+-        usePhysical = (gSpeciesInfo[species].baseAttack >= gSpeciesInfo[species].baseSpAttack);
+-    speedNature = (gSpeciesInfo[species].baseSpeed >= 80);
+-    speedEvs = (gSpeciesInfo[species].baseSpeed >= 50);
+-
+-    if (usePhysical)
+-        nature = speedNature ? NATURE_JOLLY : NATURE_ADAMANT;
+-    else
+-        nature = speedNature ? NATURE_TIMID : NATURE_MODEST;
+-
+-    CreateMonWithNature(mon, species, level, MAX_PER_STAT_IVS, nature);
+-    SetMonData(mon, usePhysical ? MON_DATA_ATK_EV : MON_DATA_SPATK_EV, &full);
+-    if (speedEvs)
+-    {
+-        SetMonData(mon, MON_DATA_SPEED_EV, &full);
+-        SetMonData(mon, MON_DATA_HP_EV, &rest);
+-    }
+-    else
+-    {
+-        SetMonData(mon, MON_DATA_HP_EV, &full);
+-        SetMonData(mon, usePhysical ? MON_DATA_DEF_EV : MON_DATA_SPDEF_EV, &rest);
+-    }
+-    CalculateMonStats(mon);
+-}
+-
+ static u8 CreateNPCTrainerParty(struct Pokemon *party, u16 trainerNum)
+ {
+     u32 nameHash = 0;
+@@ -1677,10 +1631,7 @@ static u8 CreateNPCTrainerParty(struct Pokemon *party, u16 trainerNum)
+ 
+                 personalityValue += nameHash << 8;
+                 fixedIV = partyData[i].iv * MAX_PER_STAT_IVS / 255;
+-                if (gTrainers[trainerNum].partyFlags & F_TRAINER_PARTY_PEAK)
+-                    CreatePeakTrainerMon(&party[i], partyData[i].species, partyData[i].lvl, partyData[i].moves);
+-                else
+-                    CreateMon(&party[i], Hack_RematchSpecies(partyData[i].species, partyData[i].lvl), Hack_RematchLevel(partyData[i].lvl), fixedIV, TRUE, personalityValue, OT_ID_RANDOM_NO_SHINY, 0);
++                CreateMon(&party[i], Hack_RematchSpecies(partyData[i].species, partyData[i].lvl), Hack_RematchLevel(partyData[i].lvl), fixedIV, TRUE, personalityValue, OT_ID_RANDOM_NO_SHINY, 0);
+                 SetMonData(&party[i], MON_DATA_HELD_ITEM, &partyData[i].heldItem);
+ 
+                 for (j = 0; j < MAX_MON_MOVES; j++)
+diff --git a/src/data/trainer_parties.h b/src/data/trainer_parties.h
+index c08284ac8..2a583e619 100644
+--- a/src/data/trainer_parties.h
++++ b/src/data/trainer_parties.h
+@@ -11364,667 +11364,6 @@ static const struct TrainerMonNoItemDefaultMoves sParty_CueBallPaxton[] = {
+     },
+ };
+ 
+-// FireRed QoL+Hard: peak trainers (see tools/hack/peak_trainers.py)
+-static const struct TrainerMonItemCustomMoves sParty_PeakBrock[] = {
+-    {
+-        .iv = 255,
+-        .lvl = 100,
+-        .species = SPECIES_GOLEM,
+-        .heldItem = ITEM_CHOICE_BAND,
+-        .moves = {MOVE_EARTHQUAKE, MOVE_STONE_EDGE, MOVE_EXPLOSION, MOVE_DOUBLE_EDGE},
+-    },
+-    {
+-        .iv = 255,
+-        .lvl = 100,
+-        .species = SPECIES_OMASTAR,
+-        .heldItem = ITEM_MYSTIC_WATER,
+-        .moves = {MOVE_SHELL_SMASH, MOVE_HYDRO_PUMP, MOVE_ICE_BEAM, MOVE_EARTH_POWER},
+-    },
+-    {
+-        .iv = 255,
+-        .lvl = 100,
+-        .species = SPECIES_KABUTOPS,
+-        .heldItem = ITEM_SCOPE_LENS,
+-        .moves = {MOVE_STONE_EDGE, MOVE_WATERFALL, MOVE_X_SCISSOR, MOVE_SWORDS_DANCE},
+-    },
+-    {
+-        .iv = 255,
+-        .lvl = 100,
+-        .species = SPECIES_PROBOPASS,
+-        .heldItem = ITEM_LEFTOVERS,
+-        .moves = {MOVE_POWER_GEM, MOVE_EARTH_POWER, MOVE_FLASH_CANNON, MOVE_STEALTH_ROCK},
+-    },
+-    {
+-        .iv = 255,
+-        .lvl = 100,
+-        .species = SPECIES_RHYPERIOR,
+-        .heldItem = ITEM_QUICK_CLAW,
+-        .moves = {MOVE_EARTHQUAKE, MOVE_STONE_EDGE, MOVE_MEGAHORN, MOVE_ROCK_POLISH},
+-    },
+-    {
+-        .iv = 255,
+-        .lvl = 100,
+-        .species = SPECIES_TYRANITAR,
+-        .heldItem = ITEM_LEFTOVERS,
+-        .moves = {MOVE_DRAGON_DANCE, MOVE_STONE_EDGE, MOVE_EARTHQUAKE, MOVE_CRUNCH},
+-    },
+-};
+-static const struct TrainerMonItemCustomMoves sParty_PeakMisty[] = {
+-    {
+-        .iv = 255,
+-        .lvl = 100,
+-        .species = SPECIES_GOLDUCK,
+-        .heldItem = ITEM_MYSTIC_WATER,
+-        .moves = {MOVE_HYDRO_PUMP, MOVE_ICE_BEAM, MOVE_PSYSHOCK, MOVE_CALM_MIND},
+-    },
+-    {
+-        .iv = 255,
+-        .lvl = 100,
+-        .species = SPECIES_LAPRAS,
+-        .heldItem = ITEM_LEFTOVERS,
+-        .moves = {MOVE_ICE_BEAM, MOVE_SURF, MOVE_THUNDERBOLT, MOVE_CONFUSE_RAY},
+-    },
+-    {
+-        .iv = 255,
+-        .lvl = 100,
+-        .species = SPECIES_VAPOREON,
+-        .heldItem = ITEM_LEFTOVERS,
+-        .moves = {MOVE_SCALD, MOVE_ICE_BEAM, MOVE_WISH, MOVE_PROTECT},
+-    },
+-    {
+-        .iv = 255,
+-        .lvl = 100,
+-        .species = SPECIES_MILOTIC,
+-        .heldItem = ITEM_LEFTOVERS,
+-        .moves = {MOVE_SCALD, MOVE_ICE_BEAM, MOVE_RECOVER, MOVE_TOXIC},
+-    },
+-    {
+-        .iv = 255,
+-        .lvl = 100,
+-        .species = SPECIES_GYARADOS,
+-        .heldItem = ITEM_LUM_BERRY,
+-        .moves = {MOVE_DRAGON_DANCE, MOVE_WATERFALL, MOVE_EARTHQUAKE, MOVE_CRUNCH},
+-    },
+-    {
+-        .iv = 255,
+-        .lvl = 100,
+-        .species = SPECIES_STARMIE,
+-        .heldItem = ITEM_LEFTOVERS,
+-        .moves = {MOVE_SCALD, MOVE_PSYSHOCK, MOVE_THUNDERBOLT, MOVE_RECOVER},
+-    },
+-};
+-static const struct TrainerMonItemCustomMoves sParty_PeakLtSurge[] = {
+-    {
+-        .iv = 255,
+-        .lvl = 100,
+-        .species = SPECIES_ELECTRODE,
+-        .heldItem = ITEM_MAGNET,
+-        .moves = {MOVE_THUNDERBOLT, MOVE_VOLT_SWITCH, MOVE_EXPLOSION, MOVE_TAUNT},
+-    },
+-    {
+-        .iv = 255,
+-        .lvl = 100,
+-        .species = SPECIES_MAGNEZONE,
+-        .heldItem = ITEM_LEFTOVERS,
+-        .moves = {MOVE_THUNDERBOLT, MOVE_FLASH_CANNON, MOVE_VOLT_SWITCH, MOVE_THUNDER_WAVE},
+-    },
+-    {
+-        .iv = 255,
+-        .lvl = 100,
+-        .species = SPECIES_AMPHAROS,
+-        .heldItem = ITEM_LEFTOVERS,
+-        .moves = {MOVE_THUNDERBOLT, MOVE_DRAGON_PULSE, MOVE_FOCUS_BLAST, MOVE_THUNDER_WAVE},
+-    },
+-    {
+-        .iv = 255,
+-        .lvl = 100,
+-        .species = SPECIES_ELECTIVIRE,
+-        .heldItem = ITEM_MAGNET,
+-        .moves = {MOVE_WILD_CHARGE, MOVE_ICE_PUNCH, MOVE_CROSS_CHOP, MOVE_EARTHQUAKE},
+-    },
+-    {
+-        .iv = 255,
+-        .lvl = 100,
+-        .species = SPECIES_JOLTEON,
+-        .heldItem = ITEM_MAGNET,
+-        .moves = {MOVE_THUNDERBOLT, MOVE_SHADOW_BALL, MOVE_VOLT_SWITCH, MOVE_AGILITY},
+-    },
+-    {
+-        .iv = 255,
+-        .lvl = 100,
+-        .species = SPECIES_RAICHU,
+-        .heldItem = ITEM_LEFTOVERS,
+-        .moves = {MOVE_THUNDERBOLT, MOVE_SURF, MOVE_FOCUS_BLAST, MOVE_NASTY_PLOT},
+-    },
+-};
+-static const struct TrainerMonItemCustomMoves sParty_PeakErika[] = {
+-    {
+-        .iv = 255,
+-        .lvl = 100,
+-        .species = SPECIES_BRELOOM,
+-        .heldItem = ITEM_QUICK_CLAW,
+-        .moves = {MOVE_SPORE, MOVE_SEED_BOMB, MOVE_MACH_PUNCH, MOVE_DRAIN_PUNCH},
+-    },
+-    {
+-        .iv = 255,
+-        .lvl = 100,
+-        .species = SPECIES_VICTREEBEL,
+-        .heldItem = ITEM_MIRACLE_SEED,
+-        .moves = {MOVE_POWER_WHIP, MOVE_SLUDGE_BOMB, MOVE_SLEEP_POWDER, MOVE_SWORDS_DANCE},
+-    },
+-    {
+-        .iv = 255,
+-        .lvl = 100,
+-        .species = SPECIES_EXEGGUTOR,
+-        .heldItem = ITEM_LEFTOVERS,
+-        .moves = {MOVE_GIGA_DRAIN, MOVE_PSYCHIC, MOVE_SLEEP_POWDER, MOVE_EXPLOSION},
+-    },
+-    {
+-        .iv = 255,
+-        .lvl = 100,
+-        .species = SPECIES_TANGROWTH,
+-        .heldItem = ITEM_LEFTOVERS,
+-        .moves = {MOVE_POWER_WHIP, MOVE_EARTHQUAKE, MOVE_SLEEP_POWDER, MOVE_KNOCK_OFF},
+-    },
+-    {
+-        .iv = 255,
+-        .lvl = 100,
+-        .species = SPECIES_SCEPTILE,
+-        .heldItem = ITEM_MIRACLE_SEED,
+-        .moves = {MOVE_LEAF_BLADE, MOVE_EARTHQUAKE, MOVE_DRAGON_CLAW, MOVE_SWORDS_DANCE},
+-    },
+-    {
+-        .iv = 255,
+-        .lvl = 100,
+-        .species = SPECIES_ROSERADE,
+-        .heldItem = ITEM_LEFTOVERS,
+-        .moves = {MOVE_LEAF_STORM, MOVE_SLUDGE_BOMB, MOVE_SPIKES, MOVE_SHADOW_BALL},
+-    },
+-};
+-static const struct TrainerMonItemCustomMoves sParty_PeakKoga[] = {
+-    {
+-        .iv = 255,
+-        .lvl = 100,
+-        .species = SPECIES_TENTACRUEL,
+-        .heldItem = ITEM_LEFTOVERS,
+-        .moves = {MOVE_SCALD, MOVE_SLUDGE_BOMB, MOVE_TOXIC_SPIKES, MOVE_RAPID_SPIN},
+-    },
+-    {
+-        .iv = 255,
+-        .lvl = 100,
+-        .species = SPECIES_VENOMOTH,
+-        .heldItem = ITEM_SILVER_POWDER,
+-        .moves = {MOVE_QUIVER_DANCE, MOVE_BUG_BUZZ, MOVE_SLUDGE_BOMB, MOVE_SLEEP_POWDER},
+-    },
+-    {
+-        .iv = 255,
+-        .lvl = 100,
+-        .species = SPECIES_MUK,
+-        .heldItem = ITEM_LEFTOVERS,
+-        .moves = {MOVE_GUNK_SHOT, MOVE_SHADOW_SNEAK, MOVE_DRAIN_PUNCH, MOVE_CURSE},
+-    },
+-    {
+-        .iv = 255,
+-        .lvl = 100,
+-        .species = SPECIES_NIDOKING,
+-        .heldItem = ITEM_LEFTOVERS,
+-        .moves = {MOVE_EARTH_POWER, MOVE_SLUDGE_WAVE, MOVE_ICE_BEAM, MOVE_THUNDERBOLT},
+-    },
+-    {
+-        .iv = 255,
+-        .lvl = 100,
+-        .species = SPECIES_GENGAR,
+-        .heldItem = ITEM_LEFTOVERS,
+-        .moves = {MOVE_SHADOW_BALL, MOVE_SLUDGE_BOMB, MOVE_FOCUS_BLAST, MOVE_DESTINY_BOND},
+-    },
+-    {
+-        .iv = 255,
+-        .lvl = 100,
+-        .species = SPECIES_WEEZING,
+-        .heldItem = ITEM_LEFTOVERS,
+-        .moves = {MOVE_SLUDGE_BOMB, MOVE_FIRE_BLAST, MOVE_WILL_O_WISP, MOVE_TOXIC_SPIKES},
+-    },
+-};
+-static const struct TrainerMonItemCustomMoves sParty_PeakSabrina[] = {
+-    {
+-        .iv = 255,
+-        .lvl = 100,
+-        .species = SPECIES_MR_MIME,
+-        .heldItem = ITEM_LEFTOVERS,
+-        .moves = {MOVE_PSYCHIC, MOVE_DAZZLING_GLEAM, MOVE_CALM_MIND, MOVE_SUBSTITUTE},
+-    },
+-    {
+-        .iv = 255,
+-        .lvl = 100,
+-        .species = SPECIES_GALLADE,
+-        .heldItem = ITEM_SCOPE_LENS,
+-        .moves = {MOVE_CLOSE_COMBAT, MOVE_PSYCHO_CUT, MOVE_NIGHT_SLASH, MOVE_SWORDS_DANCE},
+-    },
+-    {
+-        .iv = 255,
+-        .lvl = 100,
+-        .species = SPECIES_GARDEVOIR,
+-        .heldItem = ITEM_LEFTOVERS,
+-        .moves = {MOVE_MOONBLAST, MOVE_PSYCHIC, MOVE_CALM_MIND, MOVE_HYPNOSIS},
+-    },
+-    {
+-        .iv = 255,
+-        .lvl = 100,
+-        .species = SPECIES_METAGROSS,
+-        .heldItem = ITEM_CHOICE_BAND,
+-        .moves = {MOVE_METEOR_MASH, MOVE_EARTHQUAKE, MOVE_ZEN_HEADBUTT, MOVE_BULLET_PUNCH},
+-    },
+-    {
+-        .iv = 255,
+-        .lvl = 100,
+-        .species = SPECIES_ESPEON,
+-        .heldItem = ITEM_LEFTOVERS,
+-        .moves = {MOVE_PSYCHIC, MOVE_DAZZLING_GLEAM, MOVE_CALM_MIND, MOVE_MORNING_SUN},
+-    },
+-    {
+-        .iv = 255,
+-        .lvl = 100,
+-        .species = SPECIES_ALAKAZAM,
+-        .heldItem = ITEM_TWISTED_SPOON,
+-        .moves = {MOVE_PSYCHIC, MOVE_SHADOW_BALL, MOVE_FOCUS_BLAST, MOVE_CALM_MIND},
+-    },
+-};
+-static const struct TrainerMonItemCustomMoves sParty_PeakBlaine[] = {
+-    {
+-        .iv = 255,
+-        .lvl = 100,
+-        .species = SPECIES_RAPIDASH,
+-        .heldItem = ITEM_LEFTOVERS,
+-        .moves = {MOVE_FLARE_BLITZ, MOVE_WILD_CHARGE, MOVE_DRILL_RUN, MOVE_AGILITY},
+-    },
+-    {
+-        .iv = 255,
+-        .lvl = 100,
+-        .species = SPECIES_NINETALES,
+-        .heldItem = ITEM_LEFTOVERS,
+-        .moves = {MOVE_FLAMETHROWER, MOVE_EXTRASENSORY, MOVE_NASTY_PLOT, MOVE_WILL_O_WISP},
+-    },
+-    {
+-        .iv = 255,
+-        .lvl = 100,
+-        .species = SPECIES_MAGMORTAR,
+-        .heldItem = ITEM_CHARCOAL,
+-        .moves = {MOVE_FLAMETHROWER, MOVE_THUNDERBOLT, MOVE_FOCUS_BLAST, MOVE_PSYCHIC},
+-    },
+-    {
+-        .iv = 255,
+-        .lvl = 100,
+-        .species = SPECIES_HOUNDOOM,
+-        .heldItem = ITEM_BLACK_GLASSES,
+-        .moves = {MOVE_FLAMETHROWER, MOVE_DARK_PULSE, MOVE_NASTY_PLOT, MOVE_SLUDGE_BOMB},
+-    },
+-    {
+-        .iv = 255,
+-        .lvl = 100,
+-        .species = SPECIES_BLAZIKEN,
+-        .heldItem = ITEM_CHARCOAL,
+-        .moves = {MOVE_CLOSE_COMBAT, MOVE_FLARE_BLITZ, MOVE_STONE_EDGE, MOVE_SWORDS_DANCE},
+-    },
+-    {
+-        .iv = 255,
+-        .lvl = 100,
+-        .species = SPECIES_ARCANINE,
+-        .heldItem = ITEM_LEFTOVERS,
+-        .moves = {MOVE_FLARE_BLITZ, MOVE_EXTREME_SPEED, MOVE_CRUNCH, MOVE_WILD_CHARGE},
+-    },
+-};
+-static const struct TrainerMonItemCustomMoves sParty_PeakGiovanni[] = {
+-    {
+-        .iv = 255,
+-        .lvl = 100,
+-        .species = SPECIES_DUGTRIO,
+-        .heldItem = ITEM_CHOICE_BAND,
+-        .moves = {MOVE_EARTHQUAKE, MOVE_STONE_EDGE, MOVE_SUCKER_PUNCH, MOVE_AERIAL_ACE},
+-    },
+-    {
+-        .iv = 255,
+-        .lvl = 100,
+-        .species = SPECIES_SANDSLASH,
+-        .heldItem = ITEM_QUICK_CLAW,
+-        .moves = {MOVE_EARTHQUAKE, MOVE_STONE_EDGE, MOVE_SWORDS_DANCE, MOVE_X_SCISSOR},
+-    },
+-    {
+-        .iv = 255,
+-        .lvl = 100,
+-        .species = SPECIES_MAROWAK,
+-        .heldItem = ITEM_THICK_CLUB,
+-        .moves = {MOVE_EARTHQUAKE, MOVE_STONE_EDGE, MOVE_DOUBLE_EDGE, MOVE_SWORDS_DANCE},
+-    },
+-    {
+-        .iv = 255,
+-        .lvl = 100,
+-        .species = SPECIES_NIDOQUEEN,
+-        .heldItem = ITEM_LEFTOVERS,
+-        .moves = {MOVE_EARTH_POWER, MOVE_ICE_BEAM, MOVE_SLUDGE_WAVE, MOVE_STEALTH_ROCK},
+-    },
+-    {
+-        .iv = 255,
+-        .lvl = 100,
+-        .species = SPECIES_NIDOKING,
+-        .heldItem = ITEM_LEFTOVERS,
+-        .moves = {MOVE_EARTH_POWER, MOVE_SLUDGE_WAVE, MOVE_ICE_BEAM, MOVE_THUNDERBOLT},
+-    },
+-    {
+-        .iv = 255,
+-        .lvl = 100,
+-        .species = SPECIES_RHYPERIOR,
+-        .heldItem = ITEM_QUICK_CLAW,
+-        .moves = {MOVE_EARTHQUAKE, MOVE_STONE_EDGE, MOVE_MEGAHORN, MOVE_SWORDS_DANCE},
+-    },
+-};
+-static const struct TrainerMonItemCustomMoves sParty_PeakLorelei[] = {
+-    {
+-        .iv = 255,
+-        .lvl = 100,
+-        .species = SPECIES_MAMOSWINE,
+-        .heldItem = ITEM_NEVER_MELT_ICE,
+-        .moves = {MOVE_EARTHQUAKE, MOVE_ICICLE_CRASH, MOVE_ICE_SHARD, MOVE_STONE_EDGE},
+-    },
+-    {
+-        .iv = 255,
+-        .lvl = 100,
+-        .species = SPECIES_CLOYSTER,
+-        .heldItem = ITEM_NEVER_MELT_ICE,
+-        .moves = {MOVE_SHELL_SMASH, MOVE_ICICLE_SPEAR, MOVE_LIQUIDATION, MOVE_ICE_SHARD},
+-    },
+-    {
+-        .iv = 255,
+-        .lvl = 100,
+-        .species = SPECIES_JYNX,
+-        .heldItem = ITEM_NEVER_MELT_ICE,
+-        .moves = {MOVE_ICE_BEAM, MOVE_PSYCHIC, MOVE_LOVELY_KISS, MOVE_NASTY_PLOT},
+-    },
+-    {
+-        .iv = 255,
+-        .lvl = 100,
+-        .species = SPECIES_WALREIN,
+-        .heldItem = ITEM_LEFTOVERS,
+-        .moves = {MOVE_ICE_BEAM, MOVE_SURF, MOVE_BODY_SLAM, MOVE_REST},
+-    },
+-    {
+-        .iv = 255,
+-        .lvl = 100,
+-        .species = SPECIES_FROSLASS,
+-        .heldItem = ITEM_QUICK_CLAW,
+-        .moves = {MOVE_ICE_BEAM, MOVE_SHADOW_BALL, MOVE_WILL_O_WISP, MOVE_SPIKES},
+-    },
+-    {
+-        .iv = 255,
+-        .lvl = 100,
+-        .species = SPECIES_LAPRAS,
+-        .heldItem = ITEM_LEFTOVERS,
+-        .moves = {MOVE_ICE_BEAM, MOVE_SURF, MOVE_THUNDERBOLT, MOVE_CONFUSE_RAY},
+-    },
+-};
+-static const struct TrainerMonItemCustomMoves sParty_PeakBruno[] = {
+-    {
+-        .iv = 255,
+-        .lvl = 100,
+-        .species = SPECIES_HITMONTOP,
+-        .heldItem = ITEM_LEFTOVERS,
+-        .moves = {MOVE_CLOSE_COMBAT, MOVE_RAPID_SPIN, MOVE_SUCKER_PUNCH, MOVE_STONE_EDGE},
+-    },
+-    {
+-        .iv = 255,
+-        .lvl = 100,
+-        .species = SPECIES_HITMONCHAN,
+-        .heldItem = ITEM_BLACK_BELT,
+-        .moves = {MOVE_DRAIN_PUNCH, MOVE_ICE_PUNCH, MOVE_THUNDER_PUNCH, MOVE_BULLET_PUNCH},
+-    },
+-    {
+-        .iv = 255,
+-        .lvl = 100,
+-        .species = SPECIES_HITMONLEE,
+-        .heldItem = ITEM_SCOPE_LENS,
+-        .moves = {MOVE_HI_JUMP_KICK, MOVE_BLAZE_KICK, MOVE_STONE_EDGE, MOVE_BULK_UP},
+-    },
+-    {
+-        .iv = 255,
+-        .lvl = 100,
+-        .species = SPECIES_ANNIHILAPE,
+-        .heldItem = ITEM_LEFTOVERS,
+-        .moves = {MOVE_CLOSE_COMBAT, MOVE_SHADOW_CLAW, MOVE_BULK_UP, MOVE_U_TURN},
+-    },
+-    {
+-        .iv = 255,
+-        .lvl = 100,
+-        .species = SPECIES_HERACROSS,
+-        .heldItem = ITEM_CHOICE_BAND,
+-        .moves = {MOVE_MEGAHORN, MOVE_CLOSE_COMBAT, MOVE_STONE_EDGE, MOVE_EARTHQUAKE},
+-    },
+-    {
+-        .iv = 255,
+-        .lvl = 100,
+-        .species = SPECIES_MACHAMP,
+-        .heldItem = ITEM_LEFTOVERS,
+-        .moves = {MOVE_CLOSE_COMBAT, MOVE_KNOCK_OFF, MOVE_STONE_EDGE, MOVE_BULLET_PUNCH},
+-    },
+-};
+-static const struct TrainerMonItemCustomMoves sParty_PeakAgatha[] = {
+-    {
+-        .iv = 255,
+-        .lvl = 100,
+-        .species = SPECIES_SABLEYE,
+-        .heldItem = ITEM_LEFTOVERS,
+-        .moves = {MOVE_KNOCK_OFF, MOVE_SHADOW_CLAW, MOVE_FOUL_PLAY, MOVE_RECOVER},
+-    },
+-    {
+-        .iv = 255,
+-        .lvl = 100,
+-        .species = SPECIES_MISMAGIUS,
+-        .heldItem = ITEM_LEFTOVERS,
+-        .moves = {MOVE_SHADOW_BALL, MOVE_DAZZLING_GLEAM, MOVE_NASTY_PLOT, MOVE_THUNDERBOLT},
+-    },
+-    {
+-        .iv = 255,
+-        .lvl = 100,
+-        .species = SPECIES_DUSKNOIR,
+-        .heldItem = ITEM_LEFTOVERS,
+-        .moves = {MOVE_SHADOW_SNEAK, MOVE_ICE_PUNCH, MOVE_EARTHQUAKE, MOVE_WILL_O_WISP},
+-    },
+-    {
+-        .iv = 255,
+-        .lvl = 100,
+-        .species = SPECIES_BANETTE,
+-        .heldItem = ITEM_SPELL_TAG,
+-        .moves = {MOVE_KNOCK_OFF, MOVE_SHADOW_CLAW, MOVE_WILL_O_WISP, MOVE_SHADOW_SNEAK},
+-    },
+-    {
+-        .iv = 255,
+-        .lvl = 100,
+-        .species = SPECIES_CROBAT,
+-        .heldItem = ITEM_SHARP_BEAK,
+-        .moves = {MOVE_BRAVE_BIRD, MOVE_CROSS_POISON, MOVE_U_TURN, MOVE_ROOST},
+-    },
+-    {
+-        .iv = 255,
+-        .lvl = 100,
+-        .species = SPECIES_GENGAR,
+-        .heldItem = ITEM_LEFTOVERS,
+-        .moves = {MOVE_SHADOW_BALL, MOVE_SLUDGE_BOMB, MOVE_FOCUS_BLAST, MOVE_NASTY_PLOT},
+-    },
+-};
+-static const struct TrainerMonItemCustomMoves sParty_PeakLance[] = {
+-    {
+-        .iv = 255,
+-        .lvl = 100,
+-        .species = SPECIES_KINGDRA,
+-        .heldItem = ITEM_MYSTIC_WATER,
+-        .moves = {MOVE_HYDRO_PUMP, MOVE_DRACO_METEOR, MOVE_ICE_BEAM, MOVE_RAIN_DANCE},
+-    },
+-    {
+-        .iv = 255,
+-        .lvl = 100,
+-        .species = SPECIES_AERODACTYL,
+-        .heldItem = ITEM_SCOPE_LENS,
+-        .moves = {MOVE_STONE_EDGE, MOVE_EARTHQUAKE, MOVE_ICE_FANG, MOVE_DOUBLE_EDGE},
+-    },
+-    {
+-        .iv = 255,
+-        .lvl = 100,
+-        .species = SPECIES_ALTARIA,
+-        .heldItem = ITEM_LEFTOVERS,
+-        .moves = {MOVE_DRAGON_DANCE, MOVE_DRAGON_CLAW, MOVE_EARTHQUAKE, MOVE_ROOST},
+-    },
+-    {
+-        .iv = 255,
+-        .lvl = 100,
+-        .species = SPECIES_FLYGON,
+-        .heldItem = ITEM_SOFT_SAND,
+-        .moves = {MOVE_EARTHQUAKE, MOVE_DRAGON_CLAW, MOVE_U_TURN, MOVE_FIRE_BLAST},
+-    },
+-    {
+-        .iv = 255,
+-        .lvl = 100,
+-        .species = SPECIES_SALAMENCE,
+-        .heldItem = ITEM_CHOICE_BAND,
+-        .moves = {MOVE_OUTRAGE, MOVE_EARTHQUAKE, MOVE_FIRE_FANG, MOVE_AERIAL_ACE},
+-    },
+-    {
+-        .iv = 255,
+-        .lvl = 100,
+-        .species = SPECIES_DRAGONITE,
+-        .heldItem = ITEM_LEFTOVERS,
+-        .moves = {MOVE_DRAGON_DANCE, MOVE_OUTRAGE, MOVE_EXTREME_SPEED, MOVE_EARTHQUAKE},
+-    },
+-};
+-static const struct TrainerMonItemCustomMoves sParty_PeakChampionSquirtle[] = {
+-    {
+-        .iv = 255,
+-        .lvl = 100,
+-        .species = SPECIES_PIDGEOT,
+-        .heldItem = ITEM_SHARP_BEAK,
+-        .moves = {MOVE_BRAVE_BIRD, MOVE_U_TURN, MOVE_ROOST, MOVE_QUICK_ATTACK},
+-    },
+-    {
+-        .iv = 255,
+-        .lvl = 100,
+-        .species = SPECIES_ALAKAZAM,
+-        .heldItem = ITEM_TWISTED_SPOON,
+-        .moves = {MOVE_PSYCHIC, MOVE_SHADOW_BALL, MOVE_FOCUS_BLAST, MOVE_CALM_MIND},
+-    },
+-    {
+-        .iv = 255,
+-        .lvl = 100,
+-        .species = SPECIES_TYRANITAR,
+-        .heldItem = ITEM_LEFTOVERS,
+-        .moves = {MOVE_DRAGON_DANCE, MOVE_STONE_EDGE, MOVE_EARTHQUAKE, MOVE_CRUNCH},
+-    },
+-    {
+-        .iv = 255,
+-        .lvl = 100,
+-        .species = SPECIES_EXEGGUTOR,
+-        .heldItem = ITEM_LEFTOVERS,
+-        .moves = {MOVE_ENERGY_BALL, MOVE_PSYCHIC, MOVE_SLEEP_POWDER, MOVE_EXPLOSION},
+-    },
+-    {
+-        .iv = 255,
+-        .lvl = 100,
+-        .species = SPECIES_ARCANINE,
+-        .heldItem = ITEM_CHARCOAL,
+-        .moves = {MOVE_FLARE_BLITZ, MOVE_EXTREME_SPEED, MOVE_CRUNCH, MOVE_WILD_CHARGE},
+-    },
+-    {
+-        .iv = 255,
+-        .lvl = 100,
+-        .species = SPECIES_BLASTOISE,
+-        .heldItem = ITEM_LEFTOVERS,
+-        .moves = {MOVE_SHELL_SMASH, MOVE_HYDRO_PUMP, MOVE_ICE_BEAM, MOVE_DARK_PULSE},
+-    },
+-};
+-static const struct TrainerMonItemCustomMoves sParty_PeakChampionBulbasaur[] = {
+-    {
+-        .iv = 255,
+-        .lvl = 100,
+-        .species = SPECIES_PIDGEOT,
+-        .heldItem = ITEM_SHARP_BEAK,
+-        .moves = {MOVE_BRAVE_BIRD, MOVE_U_TURN, MOVE_ROOST, MOVE_QUICK_ATTACK},
+-    },
+-    {
+-        .iv = 255,
+-        .lvl = 100,
+-        .species = SPECIES_ALAKAZAM,
+-        .heldItem = ITEM_TWISTED_SPOON,
+-        .moves = {MOVE_PSYCHIC, MOVE_SHADOW_BALL, MOVE_FOCUS_BLAST, MOVE_CALM_MIND},
+-    },
+-    {
+-        .iv = 255,
+-        .lvl = 100,
+-        .species = SPECIES_TYRANITAR,
+-        .heldItem = ITEM_LEFTOVERS,
+-        .moves = {MOVE_DRAGON_DANCE, MOVE_STONE_EDGE, MOVE_EARTHQUAKE, MOVE_CRUNCH},
+-    },
+-    {
+-        .iv = 255,
+-        .lvl = 100,
+-        .species = SPECIES_GYARADOS,
+-        .heldItem = ITEM_LEFTOVERS,
+-        .moves = {MOVE_DRAGON_DANCE, MOVE_WATERFALL, MOVE_EARTHQUAKE, MOVE_CRUNCH},
+-    },
+-    {
+-        .iv = 255,
+-        .lvl = 100,
+-        .species = SPECIES_ARCANINE,
+-        .heldItem = ITEM_CHARCOAL,
+-        .moves = {MOVE_FLARE_BLITZ, MOVE_EXTREME_SPEED, MOVE_CRUNCH, MOVE_WILD_CHARGE},
+-    },
+-    {
+-        .iv = 255,
+-        .lvl = 100,
+-        .species = SPECIES_VENUSAUR,
+-        .heldItem = ITEM_LEFTOVERS,
+-        .moves = {MOVE_GIGA_DRAIN, MOVE_SLUDGE_BOMB, MOVE_SLEEP_POWDER, MOVE_EARTH_POWER},
+-    },
+-};
+-static const struct TrainerMonItemCustomMoves sParty_PeakChampionCharmander[] = {
+-    {
+-        .iv = 255,
+-        .lvl = 100,
+-        .species = SPECIES_PIDGEOT,
+-        .heldItem = ITEM_SHARP_BEAK,
+-        .moves = {MOVE_BRAVE_BIRD, MOVE_U_TURN, MOVE_ROOST, MOVE_QUICK_ATTACK},
+-    },
+-    {
+-        .iv = 255,
+-        .lvl = 100,
+-        .species = SPECIES_ALAKAZAM,
+-        .heldItem = ITEM_TWISTED_SPOON,
+-        .moves = {MOVE_PSYCHIC, MOVE_SHADOW_BALL, MOVE_FOCUS_BLAST, MOVE_CALM_MIND},
+-    },
+-    {
+-        .iv = 255,
+-        .lvl = 100,
+-        .species = SPECIES_TYRANITAR,
+-        .heldItem = ITEM_LEFTOVERS,
+-        .moves = {MOVE_DRAGON_DANCE, MOVE_STONE_EDGE, MOVE_EARTHQUAKE, MOVE_CRUNCH},
+-    },
+-    {
+-        .iv = 255,
+-        .lvl = 100,
+-        .species = SPECIES_EXEGGUTOR,
+-        .heldItem = ITEM_LEFTOVERS,
+-        .moves = {MOVE_ENERGY_BALL, MOVE_PSYCHIC, MOVE_SLEEP_POWDER, MOVE_EXPLOSION},
+-    },
+-    {
+-        .iv = 255,
+-        .lvl = 100,
+-        .species = SPECIES_GYARADOS,
+-        .heldItem = ITEM_LEFTOVERS,
+-        .moves = {MOVE_DRAGON_DANCE, MOVE_WATERFALL, MOVE_EARTHQUAKE, MOVE_CRUNCH},
+-    },
+-    {
+-        .iv = 255,
+-        .lvl = 100,
+-        .species = SPECIES_CHARIZARD,
+-        .heldItem = ITEM_CHARCOAL,
+-        .moves = {MOVE_FLAMETHROWER, MOVE_AIR_SLASH, MOVE_DRAGON_PULSE, MOVE_FOCUS_BLAST},
+-    },
+-};
+ 
+ // FireRed QoL+Hard: Victory Road rematch teams
+ // FireRed QoL+Hard: late-game evolutions (tools/hack/trainer_evolutions.py)
+diff --git a/src/data/trainers.h b/src/data/trainers.h
+index 7e1f88fd3..c3c05429a 100644
+--- a/src/data/trainers.h
++++ b/src/data/trainers.h
+@@ -243,54 +243,54 @@ const struct Trainer gTrainers[] = {
+         .party = NO_ITEM_CUSTOM_MOVES(sParty_CooltrainerGeorgeVR),
+     },
+     [TRAINER_ELITE_FOUR_SIDNEY] = {
+-        .trainerClass = TRAINER_CLASS_ELITE_FOUR,
++        .trainerClass = TRAINER_CLASS_RS_ELITE_FOUR,
+         .encounterMusic_gender = TRAINER_ENCOUNTER_MUSIC_ELITE_FOUR,
+-        .trainerPic = TRAINER_PIC_ELITE_FOUR_LORELEI,
+-        .trainerName = _("LORELEI"),
+-        .items = {ITEM_FULL_RESTORE, ITEM_FULL_RESTORE},
++        .trainerPic = TRAINER_PIC_ELITE_FOUR_SIDNEY,
++        .trainerName = _("SIDNEY"),
++        .items = {},
+         .doubleBattle = FALSE,
+         .aiFlags = AI_SCRIPT_CHECK_BAD_MOVE | AI_SCRIPT_TRY_TO_FAINT | AI_SCRIPT_CHECK_VIABILITY,
+-        .party = PEAK_PARTY(sParty_PeakLorelei),
++        .party = NO_ITEM_DEFAULT_MOVES(sParty_EliteFourSidney),
+     },
+     [TRAINER_ELITE_FOUR_PHOEBE] = {
+-        .trainerClass = TRAINER_CLASS_ELITE_FOUR,
++        .trainerClass = TRAINER_CLASS_RS_ELITE_FOUR,
+         .encounterMusic_gender = TRAINER_ENCOUNTER_MUSIC_ELITE_FOUR,
+-        .trainerPic = TRAINER_PIC_ELITE_FOUR_BRUNO,
+-        .trainerName = _("BRUNO"),
+-        .items = {ITEM_FULL_RESTORE, ITEM_FULL_RESTORE},
++        .trainerPic = TRAINER_PIC_ELITE_FOUR_PHOEBE,
++        .trainerName = _("PHOEBE"),
++        .items = {},
+         .doubleBattle = FALSE,
+         .aiFlags = AI_SCRIPT_CHECK_BAD_MOVE | AI_SCRIPT_TRY_TO_FAINT | AI_SCRIPT_CHECK_VIABILITY,
+-        .party = PEAK_PARTY(sParty_PeakBruno),
++        .party = NO_ITEM_DEFAULT_MOVES(sParty_EliteFourPhoebe),
+     },
+     [TRAINER_LEADER_ROXANNE] = {
+-        .trainerClass = TRAINER_CLASS_LEADER,
+-        .encounterMusic_gender = TRAINER_ENCOUNTER_MUSIC_MALE,
+-        .trainerPic = TRAINER_PIC_LEADER_BROCK,
+-        .trainerName = _("BROCK"),
+-        .items = {ITEM_FULL_RESTORE, ITEM_FULL_RESTORE},
++        .trainerClass = TRAINER_CLASS_RS_LEADER,
++        .encounterMusic_gender = TRAINER_ENCOUNTER_MUSIC_FEMALE,
++        .trainerPic = TRAINER_PIC_LEADER_ROXANNE,
++        .trainerName = _("ROXANNE"),
++        .items = {},
+         .doubleBattle = FALSE,
+         .aiFlags = AI_SCRIPT_CHECK_BAD_MOVE | AI_SCRIPT_TRY_TO_FAINT | AI_SCRIPT_CHECK_VIABILITY,
+-        .party = PEAK_PARTY(sParty_PeakBrock),
++        .party = NO_ITEM_DEFAULT_MOVES(sParty_LeaderRoxanne),
+     },
+     [TRAINER_LEADER_BRAWLY] = {
+-        .trainerClass = TRAINER_CLASS_LEADER,
+-        .encounterMusic_gender = TRAINER_ENCOUNTER_MUSIC_FEMALE | F_TRAINER_FEMALE,
+-        .trainerPic = TRAINER_PIC_LEADER_MISTY,
+-        .trainerName = _("MISTY"),
+-        .items = {ITEM_FULL_RESTORE, ITEM_FULL_RESTORE},
++        .trainerClass = TRAINER_CLASS_RS_LEADER,
++        .encounterMusic_gender = TRAINER_ENCOUNTER_MUSIC_MALE,
++        .trainerPic = TRAINER_PIC_LEADER_BRAWLY,
++        .trainerName = _("BRAWLY"),
++        .items = {},
+         .doubleBattle = FALSE,
+         .aiFlags = AI_SCRIPT_CHECK_BAD_MOVE | AI_SCRIPT_TRY_TO_FAINT | AI_SCRIPT_CHECK_VIABILITY,
+-        .party = PEAK_PARTY(sParty_PeakMisty),
++        .party = NO_ITEM_DEFAULT_MOVES(sParty_LeaderBrawly),
+     },
+     [TRAINER_LEADER_TATE_LIZA] = {
+-        .trainerClass = TRAINER_CLASS_LEADER,
+-        .encounterMusic_gender = TRAINER_ENCOUNTER_MUSIC_FEMALE | F_TRAINER_FEMALE,
+-        .trainerPic = TRAINER_PIC_LEADER_ERIKA,
+-        .trainerName = _("ERIKA"),
+-        .items = {ITEM_FULL_RESTORE, ITEM_FULL_RESTORE},
+-        .doubleBattle = FALSE,
++        .trainerClass = TRAINER_CLASS_RS_LEADER,
++        .encounterMusic_gender = TRAINER_ENCOUNTER_MUSIC_FEMALE,
++        .trainerPic = TRAINER_PIC_LEADER_TATE_AND_LIZA,
++        .trainerName = _("TATE&LIZA"),
++        .items = {},
++        .doubleBattle = TRUE,
+         .aiFlags = AI_SCRIPT_CHECK_BAD_MOVE | AI_SCRIPT_TRY_TO_FAINT | AI_SCRIPT_CHECK_VIABILITY,
+-        .party = PEAK_PARTY(sParty_PeakErika),
++        .party = NO_ITEM_DEFAULT_MOVES(sParty_LeaderTateLiza),
+     },
+     [TRAINER_SCHOOL_KID_M] = { // FireRed QoL+Hard: COOLTRAINER_COLBY Victory Road rematch
+         .trainerClass = TRAINER_CLASS_COOLTRAINER,
+@@ -373,14 +373,14 @@ const struct Trainer gTrainers[] = {
+         .party = NO_ITEM_DEFAULT_MOVES(sParty_RSYoungster),
+     },
+     [TRAINER_RS_CHAMPION] = {
+-        .trainerClass = TRAINER_CLASS_CHAMPION,
++        .trainerClass = TRAINER_CLASS_RS_CHAMPION,
+         .encounterMusic_gender = TRAINER_ENCOUNTER_MUSIC_MALE,
+-        .trainerPic = TRAINER_PIC_CHAMPION_RIVAL,
+-        .trainerName = _("TERRY"),
+-        .items = {ITEM_FULL_RESTORE, ITEM_FULL_RESTORE, ITEM_FULL_RESTORE, ITEM_FULL_RESTORE},
++        .trainerPic = TRAINER_PIC_CHAMPION_STEVEN,
++        .trainerName = _(""),
++        .items = {},
+         .doubleBattle = FALSE,
+         .aiFlags = AI_SCRIPT_CHECK_BAD_MOVE | AI_SCRIPT_TRY_TO_FAINT | AI_SCRIPT_CHECK_VIABILITY,
+-        .party = PEAK_PARTY(sParty_PeakChampionSquirtle),
++        .party = NO_ITEM_DEFAULT_MOVES(sParty_RSChampion),
+     },
+     [TRAINER_RS_FISHERMAN] = {
+         .trainerClass = TRAINER_CLASS_RS_FISHERMAN,
+@@ -573,24 +573,24 @@ const struct Trainer gTrainers[] = {
+         .party = NO_ITEM_DEFAULT_MOVES(sParty_Collector),
+     },
+     [TRAINER_WALLY] = {
+-        .trainerClass = TRAINER_CLASS_CHAMPION,
++        .trainerClass = TRAINER_CLASS_PKMN_TRAINER,
+         .encounterMusic_gender = TRAINER_ENCOUNTER_MUSIC_MALE,
+-        .trainerPic = TRAINER_PIC_CHAMPION_RIVAL,
+-        .trainerName = _("TERRY"),
+-        .items = {ITEM_FULL_RESTORE, ITEM_FULL_RESTORE, ITEM_FULL_RESTORE, ITEM_FULL_RESTORE},
++        .trainerPic = TRAINER_PIC_WALLY,
++        .trainerName = _(""),
++        .items = {},
+         .doubleBattle = FALSE,
+         .aiFlags = AI_SCRIPT_CHECK_BAD_MOVE | AI_SCRIPT_TRY_TO_FAINT | AI_SCRIPT_CHECK_VIABILITY,
+-        .party = PEAK_PARTY(sParty_PeakChampionBulbasaur),
++        .party = NO_ITEM_DEFAULT_MOVES(sParty_Wally),
+     },
+     [TRAINER_BRENDAN] = {
+-        .trainerClass = TRAINER_CLASS_CHAMPION,
++        .trainerClass = TRAINER_CLASS_PKMN_TRAINER,
+         .encounterMusic_gender = TRAINER_ENCOUNTER_MUSIC_MALE,
+-        .trainerPic = TRAINER_PIC_CHAMPION_RIVAL,
+-        .trainerName = _("TERRY"),
+-        .items = {ITEM_FULL_RESTORE, ITEM_FULL_RESTORE, ITEM_FULL_RESTORE, ITEM_FULL_RESTORE},
++        .trainerPic = TRAINER_PIC_RS_BRENDAN_1,
++        .trainerName = _(""),
++        .items = {},
+         .doubleBattle = FALSE,
+         .aiFlags = AI_SCRIPT_CHECK_BAD_MOVE | AI_SCRIPT_TRY_TO_FAINT | AI_SCRIPT_CHECK_VIABILITY,
+-        .party = PEAK_PARTY(sParty_PeakChampionCharmander),
++        .party = NO_ITEM_DEFAULT_MOVES(sParty_Brendan),
+     },
+     [TRAINER_BRENDAN_2] = {
+         .trainerClass = TRAINER_CLASS_PKMN_TRAINER,
+@@ -813,74 +813,74 @@ const struct Trainer gTrainers[] = {
+         .party = NO_ITEM_DEFAULT_MOVES(sParty_MagmaAdminCourtney),
+     },
+     [TRAINER_LEADER_WATTSON] = {
+-        .trainerClass = TRAINER_CLASS_LEADER,
++        .trainerClass = TRAINER_CLASS_RS_LEADER,
+         .encounterMusic_gender = TRAINER_ENCOUNTER_MUSIC_MALE,
+-        .trainerPic = TRAINER_PIC_LEADER_LT_SURGE,
+-        .trainerName = _("LT. SURGE"),
+-        .items = {ITEM_FULL_RESTORE, ITEM_FULL_RESTORE},
++        .trainerPic = TRAINER_PIC_LEADER_WATTSON,
++        .trainerName = _("WATTSON"),
++        .items = {},
+         .doubleBattle = FALSE,
+         .aiFlags = AI_SCRIPT_CHECK_BAD_MOVE | AI_SCRIPT_TRY_TO_FAINT | AI_SCRIPT_CHECK_VIABILITY,
+-        .party = PEAK_PARTY(sParty_PeakLtSurge),
++        .party = NO_ITEM_DEFAULT_MOVES(sParty_LeaderWattson),
+     },
+     [TRAINER_LEADER_FLANNERY] = {
+-        .trainerClass = TRAINER_CLASS_LEADER,
+-        .encounterMusic_gender = TRAINER_ENCOUNTER_MUSIC_MALE,
+-        .trainerPic = TRAINER_PIC_LEADER_KOGA,
+-        .trainerName = _("KOGA"),
+-        .items = {ITEM_FULL_RESTORE, ITEM_FULL_RESTORE},
++        .trainerClass = TRAINER_CLASS_RS_LEADER,
++        .encounterMusic_gender = TRAINER_ENCOUNTER_MUSIC_FEMALE,
++        .trainerPic = TRAINER_PIC_LEADER_FLANNERY,
++        .trainerName = _("FLANNERY"),
++        .items = {},
+         .doubleBattle = FALSE,
+         .aiFlags = AI_SCRIPT_CHECK_BAD_MOVE | AI_SCRIPT_TRY_TO_FAINT | AI_SCRIPT_CHECK_VIABILITY,
+-        .party = PEAK_PARTY(sParty_PeakKoga),
++        .party = NO_ITEM_DEFAULT_MOVES(sParty_LeaderFlannery),
+     },
+     [TRAINER_LEADER_NORMAN] = {
+-        .trainerClass = TRAINER_CLASS_LEADER,
+-        .encounterMusic_gender = TRAINER_ENCOUNTER_MUSIC_FEMALE | F_TRAINER_FEMALE,
+-        .trainerPic = TRAINER_PIC_LEADER_SABRINA,
+-        .trainerName = _("SABRINA"),
+-        .items = {ITEM_FULL_RESTORE, ITEM_FULL_RESTORE},
++        .trainerClass = TRAINER_CLASS_RS_LEADER,
++        .encounterMusic_gender = TRAINER_ENCOUNTER_MUSIC_MALE,
++        .trainerPic = TRAINER_PIC_LEADER_NORMAN,
++        .trainerName = _("NORMAN"),
++        .items = {},
+         .doubleBattle = FALSE,
+         .aiFlags = AI_SCRIPT_CHECK_BAD_MOVE | AI_SCRIPT_TRY_TO_FAINT | AI_SCRIPT_CHECK_VIABILITY,
+-        .party = PEAK_PARTY(sParty_PeakSabrina),
++        .party = NO_ITEM_DEFAULT_MOVES(sParty_LeaderNorman),
+     },
+     [TRAINER_LEADER_WINONA] = {
+-        .trainerClass = TRAINER_CLASS_LEADER,
+-        .encounterMusic_gender = TRAINER_ENCOUNTER_MUSIC_MALE,
+-        .trainerPic = TRAINER_PIC_LEADER_BLAINE,
+-        .trainerName = _("BLAINE"),
+-        .items = {ITEM_FULL_RESTORE, ITEM_FULL_RESTORE},
++        .trainerClass = TRAINER_CLASS_RS_LEADER,
++        .encounterMusic_gender = TRAINER_ENCOUNTER_MUSIC_FEMALE,
++        .trainerPic = TRAINER_PIC_LEADER_WINONA,
++        .trainerName = _("WINONA"),
++        .items = {},
+         .doubleBattle = FALSE,
+         .aiFlags = AI_SCRIPT_CHECK_BAD_MOVE | AI_SCRIPT_TRY_TO_FAINT | AI_SCRIPT_CHECK_VIABILITY,
+-        .party = PEAK_PARTY(sParty_PeakBlaine),
++        .party = NO_ITEM_DEFAULT_MOVES(sParty_LeaderWinona),
+     },
+     [TRAINER_LEADER_WALLACE] = {
+-        .trainerClass = TRAINER_CLASS_LEADER,
+-        .encounterMusic_gender = TRAINER_ENCOUNTER_MUSIC_AQUA,
+-        .trainerPic = TRAINER_PIC_LEADER_GIOVANNI,
+-        .trainerName = _("GIOVANNI"),
+-        .items = {ITEM_FULL_RESTORE, ITEM_FULL_RESTORE},
++        .trainerClass = TRAINER_CLASS_RS_LEADER,
++        .encounterMusic_gender = TRAINER_ENCOUNTER_MUSIC_MALE,
++        .trainerPic = TRAINER_PIC_LEADER_WALLACE,
++        .trainerName = _("WALLACE"),
++        .items = {},
+         .doubleBattle = FALSE,
+         .aiFlags = AI_SCRIPT_CHECK_BAD_MOVE | AI_SCRIPT_TRY_TO_FAINT | AI_SCRIPT_CHECK_VIABILITY,
+-        .party = PEAK_PARTY(sParty_PeakGiovanni),
++        .party = NO_ITEM_DEFAULT_MOVES(sParty_LeaderWallace),
+     },
+     [TRAINER_ELITE_FOUR_GLACIA] = {
+-        .trainerClass = TRAINER_CLASS_ELITE_FOUR,
++        .trainerClass = TRAINER_CLASS_RS_ELITE_FOUR,
+         .encounterMusic_gender = TRAINER_ENCOUNTER_MUSIC_ELITE_FOUR,
+-        .trainerPic = TRAINER_PIC_ELITE_FOUR_AGATHA,
+-        .trainerName = _("AGATHA"),
+-        .items = {ITEM_FULL_RESTORE, ITEM_FULL_RESTORE},
++        .trainerPic = TRAINER_PIC_ELITE_FOUR_GLACIA,
++        .trainerName = _("GLACIA"),
++        .items = {},
+         .doubleBattle = FALSE,
+         .aiFlags = AI_SCRIPT_CHECK_BAD_MOVE | AI_SCRIPT_TRY_TO_FAINT | AI_SCRIPT_CHECK_VIABILITY,
+-        .party = PEAK_PARTY(sParty_PeakAgatha),
++        .party = NO_ITEM_DEFAULT_MOVES(sParty_EliteFourGlacia),
+     },
+     [TRAINER_ELITE_FOUR_DRAKE] = {
+-        .trainerClass = TRAINER_CLASS_ELITE_FOUR,
++        .trainerClass = TRAINER_CLASS_RS_ELITE_FOUR,
+         .encounterMusic_gender = TRAINER_ENCOUNTER_MUSIC_ELITE_FOUR,
+-        .trainerPic = TRAINER_PIC_ELITE_FOUR_LANCE,
+-        .trainerName = _("LANCE"),
+-        .items = {ITEM_FULL_RESTORE, ITEM_FULL_RESTORE},
++        .trainerPic = TRAINER_PIC_ELITE_FOUR_DRAKE,
++        .trainerName = _("DRAKE"),
++        .items = {},
+         .doubleBattle = FALSE,
+         .aiFlags = AI_SCRIPT_CHECK_BAD_MOVE | AI_SCRIPT_TRY_TO_FAINT | AI_SCRIPT_CHECK_VIABILITY,
+-        .party = PEAK_PARTY(sParty_PeakLance),
++        .party = NO_ITEM_DEFAULT_MOVES(sParty_EliteFourDrake),
+     },
+     [TRAINER_YOUNGSTER_BEN] = {
+         .trainerClass = TRAINER_CLASS_YOUNGSTER,
+diff --git a/src/hack_challenge.c b/src/hack_challenge.c
+index b9c81f70b..1e19967b3 100644
+--- a/src/hack_challenge.c
++++ b/src/hack_challenge.c
+@@ -51,16 +51,10 @@ bool8 Hack_NuzlockeBoxMonDead(struct BoxPokemon *boxMon)
+     return Hack_NuzlockeActive() && (GetBoxMonData(boxMon, MON_DATA_UNUSED_RIBBONS) & DEAD_BIT);
+ }
+ 
+-// Exhibition battles don't count for the Nuzlocke rules: the Trainer Tower
+-// and the Lv. 100 peak trainers (gym rematches and Elite Four round 3).
++// Exhibition battles don't count for the Nuzlocke rules: the Trainer Tower.
+ bool8 Hack_ExhibitionBattle(void)
+ {
+-    if (gBattleTypeFlags & BATTLE_TYPE_TRAINER_TOWER)
+-        return TRUE;
+-    if ((gBattleTypeFlags & BATTLE_TYPE_TRAINER) && gTrainerBattleOpponent_A < MAX_TRAINERS_COUNT
+-     && (gTrainers[gTrainerBattleOpponent_A].partyFlags & F_TRAINER_PARTY_PEAK))
+-        return TRUE;
+-    return FALSE;
++    return (gBattleTypeFlags & BATTLE_TYPE_TRAINER_TOWER) != 0;
+ }
+ 
+ // A Pokémon that has fainted can't be healed or revived by anything. In battle
+@@ -82,7 +76,7 @@ void Hack_NuzlockeBattleEnd(void)
+     u8 i;
+     u16 hp = 1;
+ 
+-    // Only a loss that whites out counts (peak trainers). A Trainer Tower loss
++    // Only a loss that whites out counts (no exhibition does now). A Trainer Tower loss
+     // sends you back to the lobby instead, so it must not linger and excuse a
+     // later field-poison white-out.
+     sExhibitionLoss = Hack_ExhibitionBattle() && gBattleOutcome != B_OUTCOME_WON
+@@ -236,7 +230,7 @@ static const u8 sText_Cursor[]    = _("▶");
+ 
+ static const u8 sDesc_Nuzlocke[]  = _("Only the first POKéMON in each area\ncan be caught. Fainted ones are lost.");
+ static const u8 sDesc_LevelCaps[] = _("Your POKéMON can't out-level the next\nGYM LEADER's strongest POKéMON.");
+-static const u8 sDesc_NoItems[]   = _("No items from the BAG in battle.\nPOKé BALLS can still be thrown.");
++static const u8 sDesc_NoItems[]   = _("Nobody uses BAG items in battle.\nPOKé BALLS can still be thrown.");
+ static const u8 sDesc_SetOnly[]   = _("No free switch after you knock out\na foe. Locks the battle style option.");
+ static const u8 sDesc_ExpShare[]  = _("Your whole team gets EXP. Those that\ndidn't battle get half.");
+ static const u8 sDesc_Done[]      = _("Start with these rules. LEVEL CAPS and\nEXP. SHARE can change later (VIRIDIAN).");
+diff --git a/tools/hack/balance.py b/tools/hack/balance.py
+index e22c23ea3..4177218d4 100644
+--- a/tools/hack/balance.py
++++ b/tools/hack/balance.py
+@@ -7,16 +7,13 @@ other tools/hack scripts):
+ 1. Boss movesets: the gym leaders, Elite Four and Champion get modern moves
+    (the player can now learn them too). Early gyms are only lightly touched;
+    levels and held items don't change.
+-2. Peak (post-game) teams get modern sets, and the later evolutions where
+-   they fit a leader's theme.
+-3. Every move given is checked against what that species can learn in this
++2. Every move given is checked against what that species can learn in this
+    hack (level-up, TM/HM, tutor, egg or the modern tutor); problems are printed.
+ """
+ import re
+ import sys
+ 
+ # party label: {species: [moves] or [[moves], [moves]] for repeated species}
+-#   or for peak teams: [(species, item, [moves]), ...] replacing the whole team
+ STORY = {
+     "sParty_LeaderLtSurge": {"PIKACHU": ["SHOCK_WAVE", "QUICK_ATTACK", "DOUBLE_TEAM", "NUZZLE"],
+                              "RAICHU": ["SHOCK_WAVE", "VOLT_SWITCH", "THUNDER_WAVE", "DOUBLE_KICK"]},
+@@ -68,105 +65,6 @@ CHAMPION = {"PIDGEOT": ["HURRICANE", "STEEL_WING", "ROOST", "QUICK_ATTACK"],
+ for starter in ("Squirtle", "Bulbasaur", "Charmander"):
+     STORY["sParty_ChampionFirst" + starter] = CHAMPION
+ 
+-RIVAL_CORE = [("PIDGEOT", "SHARP_BEAK", ["BRAVE_BIRD", "U_TURN", "ROOST", "QUICK_ATTACK"]),
+-              ("ALAKAZAM", "TWISTED_SPOON", ["PSYCHIC", "SHADOW_BALL", "FOCUS_BLAST", "CALM_MIND"]),
+-              ("TYRANITAR", "LEFTOVERS", ["DRAGON_DANCE", "STONE_EDGE", "EARTHQUAKE", "CRUNCH"])]
+-EXEGGUTOR = ("EXEGGUTOR", "LEFTOVERS", ["ENERGY_BALL", "PSYCHIC", "SLEEP_POWDER", "EXPLOSION"])
+-ARCANINE = ("ARCANINE", "CHARCOAL", ["FLARE_BLITZ", "EXTREME_SPEED", "CRUNCH", "WILD_CHARGE"])
+-GYARADOS = ("GYARADOS", "LEFTOVERS", ["DRAGON_DANCE", "WATERFALL", "EARTHQUAKE", "CRUNCH"])
+-PEAK = {
+-    "sParty_PeakBrock": [
+-        ("GOLEM", "CHOICE_BAND", ["EARTHQUAKE", "STONE_EDGE", "EXPLOSION", "DOUBLE_EDGE"]),
+-        ("OMASTAR", "MYSTIC_WATER", ["SHELL_SMASH", "HYDRO_PUMP", "ICE_BEAM", "EARTH_POWER"]),
+-        ("KABUTOPS", "SCOPE_LENS", ["STONE_EDGE", "WATERFALL", "X_SCISSOR", "SWORDS_DANCE"]),
+-        ("PROBOPASS", "LEFTOVERS", ["POWER_GEM", "EARTH_POWER", "FLASH_CANNON", "STEALTH_ROCK"]),
+-        ("RHYPERIOR", "QUICK_CLAW", ["EARTHQUAKE", "STONE_EDGE", "MEGAHORN", "ROCK_POLISH"]),
+-        ("TYRANITAR", "LEFTOVERS", ["DRAGON_DANCE", "STONE_EDGE", "EARTHQUAKE", "CRUNCH"])],
+-    "sParty_PeakMisty": [
+-        ("GOLDUCK", "MYSTIC_WATER", ["HYDRO_PUMP", "ICE_BEAM", "PSYSHOCK", "CALM_MIND"]),
+-        ("LAPRAS", "LEFTOVERS", ["ICE_BEAM", "SURF", "THUNDERBOLT", "CONFUSE_RAY"]),
+-        ("VAPOREON", "LEFTOVERS", ["SCALD", "ICE_BEAM", "WISH", "PROTECT"]),
+-        ("MILOTIC", "LEFTOVERS", ["SCALD", "ICE_BEAM", "RECOVER", "TOXIC"]),
+-        ("GYARADOS", "LUM_BERRY", ["DRAGON_DANCE", "WATERFALL", "EARTHQUAKE", "CRUNCH"]),
+-        ("STARMIE", "LEFTOVERS", ["SCALD", "PSYSHOCK", "THUNDERBOLT", "RECOVER"])],
+-    "sParty_PeakLtSurge": [
+-        ("ELECTRODE", "MAGNET", ["THUNDERBOLT", "VOLT_SWITCH", "EXPLOSION", "TAUNT"]),
+-        ("MAGNEZONE", "LEFTOVERS", ["THUNDERBOLT", "FLASH_CANNON", "VOLT_SWITCH", "THUNDER_WAVE"]),
+-        ("AMPHAROS", "LEFTOVERS", ["THUNDERBOLT", "DRAGON_PULSE", "FOCUS_BLAST", "THUNDER_WAVE"]),
+-        ("ELECTIVIRE", "MAGNET", ["WILD_CHARGE", "ICE_PUNCH", "CROSS_CHOP", "EARTHQUAKE"]),
+-        ("JOLTEON", "MAGNET", ["THUNDERBOLT", "SHADOW_BALL", "VOLT_SWITCH", "AGILITY"]),
+-        ("RAICHU", "LEFTOVERS", ["THUNDERBOLT", "SURF", "FOCUS_BLAST", "NASTY_PLOT"])],
+-    "sParty_PeakErika": [
+-        ("BRELOOM", "QUICK_CLAW", ["SPORE", "SEED_BOMB", "MACH_PUNCH", "DRAIN_PUNCH"]),
+-        ("VICTREEBEL", "MIRACLE_SEED", ["POWER_WHIP", "SLUDGE_BOMB", "SLEEP_POWDER", "SWORDS_DANCE"]),
+-        ("EXEGGUTOR", "LEFTOVERS", ["GIGA_DRAIN", "PSYCHIC", "SLEEP_POWDER", "EXPLOSION"]),
+-        ("TANGROWTH", "LEFTOVERS", ["POWER_WHIP", "EARTHQUAKE", "SLEEP_POWDER", "KNOCK_OFF"]),
+-        ("SCEPTILE", "MIRACLE_SEED", ["LEAF_BLADE", "EARTHQUAKE", "DRAGON_CLAW", "SWORDS_DANCE"]),
+-        ("ROSERADE", "LEFTOVERS", ["LEAF_STORM", "SLUDGE_BOMB", "SPIKES", "SHADOW_BALL"])],
+-    "sParty_PeakKoga": [
+-        ("TENTACRUEL", "LEFTOVERS", ["SCALD", "SLUDGE_BOMB", "TOXIC_SPIKES", "RAPID_SPIN"]),
+-        ("VENOMOTH", "SILVER_POWDER", ["QUIVER_DANCE", "BUG_BUZZ", "SLUDGE_BOMB", "SLEEP_POWDER"]),
+-        ("MUK", "LEFTOVERS", ["GUNK_SHOT", "SHADOW_SNEAK", "DRAIN_PUNCH", "CURSE"]),
+-        ("NIDOKING", "LEFTOVERS", ["EARTH_POWER", "SLUDGE_WAVE", "ICE_BEAM", "THUNDERBOLT"]),
+-        ("GENGAR", "LEFTOVERS", ["SHADOW_BALL", "SLUDGE_BOMB", "FOCUS_BLAST", "DESTINY_BOND"]),
+-        ("WEEZING", "LEFTOVERS", ["SLUDGE_BOMB", "FIRE_BLAST", "WILL_O_WISP", "TOXIC_SPIKES"])],
+-    "sParty_PeakSabrina": [
+-        ("MR_MIME", "LEFTOVERS", ["PSYCHIC", "DAZZLING_GLEAM", "CALM_MIND", "SUBSTITUTE"]),
+-        ("GALLADE", "SCOPE_LENS", ["CLOSE_COMBAT", "PSYCHO_CUT", "NIGHT_SLASH", "SWORDS_DANCE"]),
+-        ("GARDEVOIR", "LEFTOVERS", ["MOONBLAST", "PSYCHIC", "CALM_MIND", "HYPNOSIS"]),
+-        ("METAGROSS", "CHOICE_BAND", ["METEOR_MASH", "EARTHQUAKE", "ZEN_HEADBUTT", "BULLET_PUNCH"]),
+-        ("ESPEON", "LEFTOVERS", ["PSYCHIC", "DAZZLING_GLEAM", "CALM_MIND", "MORNING_SUN"]),
+-        ("ALAKAZAM", "TWISTED_SPOON", ["PSYCHIC", "SHADOW_BALL", "FOCUS_BLAST", "CALM_MIND"])],
+-    "sParty_PeakBlaine": [
+-        ("RAPIDASH", "LEFTOVERS", ["FLARE_BLITZ", "WILD_CHARGE", "DRILL_RUN", "AGILITY"]),
+-        ("NINETALES", "LEFTOVERS", ["FLAMETHROWER", "EXTRASENSORY", "NASTY_PLOT", "WILL_O_WISP"]),
+-        ("MAGMORTAR", "CHARCOAL", ["FLAMETHROWER", "THUNDERBOLT", "FOCUS_BLAST", "PSYCHIC"]),
+-        ("HOUNDOOM", "BLACK_GLASSES", ["FLAMETHROWER", "DARK_PULSE", "NASTY_PLOT", "SLUDGE_BOMB"]),
+-        ("BLAZIKEN", "CHARCOAL", ["CLOSE_COMBAT", "FLARE_BLITZ", "STONE_EDGE", "SWORDS_DANCE"]),
+-        ("ARCANINE", "LEFTOVERS", ["FLARE_BLITZ", "EXTREME_SPEED", "CRUNCH", "WILD_CHARGE"])],
+-    "sParty_PeakGiovanni": [
+-        ("DUGTRIO", "CHOICE_BAND", ["EARTHQUAKE", "STONE_EDGE", "SUCKER_PUNCH", "AERIAL_ACE"]),
+-        ("SANDSLASH", "QUICK_CLAW", ["EARTHQUAKE", "STONE_EDGE", "SWORDS_DANCE", "X_SCISSOR"]),
+-        ("MAROWAK", "THICK_CLUB", ["EARTHQUAKE", "STONE_EDGE", "DOUBLE_EDGE", "SWORDS_DANCE"]),
+-        ("NIDOQUEEN", "LEFTOVERS", ["EARTH_POWER", "ICE_BEAM", "SLUDGE_WAVE", "STEALTH_ROCK"]),
+-        ("NIDOKING", "LEFTOVERS", ["EARTH_POWER", "SLUDGE_WAVE", "ICE_BEAM", "THUNDERBOLT"]),
+-        ("RHYPERIOR", "QUICK_CLAW", ["EARTHQUAKE", "STONE_EDGE", "MEGAHORN", "SWORDS_DANCE"])],
+-    "sParty_PeakLorelei": [
+-        ("MAMOSWINE", "NEVER_MELT_ICE", ["EARTHQUAKE", "ICICLE_CRASH", "ICE_SHARD", "STONE_EDGE"]),
+-        ("CLOYSTER", "NEVER_MELT_ICE", ["SHELL_SMASH", "ICICLE_SPEAR", "LIQUIDATION", "ICE_SHARD"]),
+-        ("JYNX", "NEVER_MELT_ICE", ["ICE_BEAM", "PSYCHIC", "LOVELY_KISS", "NASTY_PLOT"]),
+-        ("WALREIN", "LEFTOVERS", ["ICE_BEAM", "SURF", "BODY_SLAM", "REST"]),
+-        ("FROSLASS", "QUICK_CLAW", ["ICE_BEAM", "SHADOW_BALL", "WILL_O_WISP", "SPIKES"]),
+-        ("LAPRAS", "LEFTOVERS", ["ICE_BEAM", "SURF", "THUNDERBOLT", "CONFUSE_RAY"])],
+-    "sParty_PeakBruno": [
+-        ("HITMONTOP", "LEFTOVERS", ["CLOSE_COMBAT", "RAPID_SPIN", "SUCKER_PUNCH", "STONE_EDGE"]),
+-        ("HITMONCHAN", "BLACK_BELT", ["DRAIN_PUNCH", "ICE_PUNCH", "THUNDER_PUNCH", "BULLET_PUNCH"]),
+-        ("HITMONLEE", "SCOPE_LENS", ["HI_JUMP_KICK", "BLAZE_KICK", "STONE_EDGE", "BULK_UP"]),
+-        ("ANNIHILAPE", "LEFTOVERS", ["CLOSE_COMBAT", "SHADOW_CLAW", "BULK_UP", "U_TURN"]),
+-        ("HERACROSS", "CHOICE_BAND", ["MEGAHORN", "CLOSE_COMBAT", "STONE_EDGE", "EARTHQUAKE"]),
+-        ("MACHAMP", "LEFTOVERS", ["CLOSE_COMBAT", "KNOCK_OFF", "STONE_EDGE", "BULLET_PUNCH"])],
+-    "sParty_PeakAgatha": [
+-        ("SABLEYE", "LEFTOVERS", ["KNOCK_OFF", "SHADOW_CLAW", "FOUL_PLAY", "RECOVER"]),
+-        ("MISMAGIUS", "LEFTOVERS", ["SHADOW_BALL", "DAZZLING_GLEAM", "NASTY_PLOT", "THUNDERBOLT"]),
+-        ("DUSKNOIR", "LEFTOVERS", ["SHADOW_SNEAK", "ICE_PUNCH", "EARTHQUAKE", "WILL_O_WISP"]),
+-        ("BANETTE", "SPELL_TAG", ["KNOCK_OFF", "SHADOW_CLAW", "WILL_O_WISP", "SHADOW_SNEAK"]),
+-        ("CROBAT", "SHARP_BEAK", ["BRAVE_BIRD", "CROSS_POISON", "U_TURN", "ROOST"]),
+-        ("GENGAR", "LEFTOVERS", ["SHADOW_BALL", "SLUDGE_BOMB", "FOCUS_BLAST", "NASTY_PLOT"])],
+-    "sParty_PeakLance": [
+-        ("KINGDRA", "MYSTIC_WATER", ["HYDRO_PUMP", "DRACO_METEOR", "ICE_BEAM", "RAIN_DANCE"]),
+-        ("AERODACTYL", "SCOPE_LENS", ["STONE_EDGE", "EARTHQUAKE", "ICE_FANG", "DOUBLE_EDGE"]),
+-        ("ALTARIA", "LEFTOVERS", ["DRAGON_DANCE", "DRAGON_CLAW", "EARTHQUAKE", "ROOST"]),
+-        ("FLYGON", "SOFT_SAND", ["EARTHQUAKE", "DRAGON_CLAW", "U_TURN", "FIRE_BLAST"]),
+-        ("SALAMENCE", "CHOICE_BAND", ["OUTRAGE", "EARTHQUAKE", "FIRE_FANG", "AERIAL_ACE"]),
+-        ("DRAGONITE", "LEFTOVERS", ["DRAGON_DANCE", "OUTRAGE", "EXTREME_SPEED", "EARTHQUAKE"])],
+-    "sParty_PeakChampionSquirtle": RIVAL_CORE + [EXEGGUTOR, ARCANINE,
+-        ("BLASTOISE", "LEFTOVERS", ["SHELL_SMASH", "HYDRO_PUMP", "ICE_BEAM", "DARK_PULSE"])],
+-    "sParty_PeakChampionBulbasaur": RIVAL_CORE + [GYARADOS, ARCANINE,
+-        ("VENUSAUR", "LEFTOVERS", ["GIGA_DRAIN", "SLUDGE_BOMB", "SLEEP_POWDER", "EARTH_POWER"])],
+-    "sParty_PeakChampionCharmander": RIVAL_CORE + [EXEGGUTOR, GYARADOS,
+-        ("CHARIZARD", "CHARCOAL", ["FLAMETHROWER", "AIR_SLASH", "DRAGON_PULSE", "FOCUS_BLAST"])],
+-}
+-
+ 
+ def read(p):
+     return open(p, encoding="utf-8").read()
+@@ -236,19 +134,6 @@ for party, sets in STORY.items():
+         return re.sub(r"\.moves = \{[^}]*\}", ".moves = {%s}" % ", ".join("MOVE_" + x for x in mv), mm.group(0))
+     body = re.sub(r"    \{\n.*?\n    \}", mon, m.group(2), flags=re.S)
+     s = s[:m.start(2)] + body + s[m.end(2):]
+-for party, team in PEAK.items():
+-    m = re.search(r"(%s\[\] = \{)(.*?)(\n\};)" % party, s, re.S)
+-    assert m, party
+-    mons = re.findall(r"    \{\n.*?\n    \}", m.group(2), re.S)
+-    assert len(mons) == len(team), party
+-    new = []
+-    for old, (sp, item, mv) in zip(mons, team):
+-        check(party, sp, mv)
+-        o = re.sub(r"\.species = SPECIES_\w+", f".species = SPECIES_{sp}", old)
+-        o = re.sub(r"\.heldItem = ITEM_\w+", f".heldItem = ITEM_{item}", o)
+-        o = re.sub(r"\.moves = \{[^}]*\}", ".moves = {%s}" % ", ".join("MOVE_" + x for x in mv), o)
+-        new.append(o)
+-    s = s[:m.start(2)] + "\n" + ",\n".join(new) + "," + s[m.end(2):]
+ # Leech Life went from 20 to 80 power: a Rocket Grunt's Lv. 20 Zubat get Absorb (as a modern
+ # Zubat would know at that level) instead of the custom Leech Life they had in FireRed.
+ m = re.search(r"(sParty_TeamRocketGrunt13\[\] = \{)(.*?)(\n\};)", s, re.S)
+@@ -264,4 +149,4 @@ for sp in ("BELLSPROUT", "YANMA"):
+ open("src/data/pokemon/egg_moves.h", "w", encoding="utf-8").write(e)
+ for w in warnings:
+     print("warning:", w)
+-print(f"{len(STORY)} story parties and {len(PEAK)} peak teams updated, {len(warnings)} warnings")
++print(f"{len(STORY)} story parties updated, {len(warnings)} warnings")
+diff --git a/tools/hack/balance/data.py b/tools/hack/balance/data.py
+index bc90385ed..61b086c42 100644
+--- a/tools/hack/balance/data.py
++++ b/tools/hack/balance/data.py
+@@ -248,7 +248,7 @@ class Data:
+             nm = re.search(r'\.trainerName = _\("([^"]*)"\)', body)
+             items = re.search(r"\.items = \{([^}]*)\}", body)
+             out[tid] = dict(cls=cls.group(1) if cls else "", name=nm.group(1) if nm else tid,
+-                            party=parties[p.group(1)], peak="PEAK_PARTY" in body,
++                            party=parties[p.group(1)],
+                             double="doubleBattle = TRUE" in body, female="F_TRAINER_FEMALE" in body,
+                             items=[x for x in re.findall(r"ITEM_\w+", items.group(1)) if x != "ITEM_NONE"] if items else [])
+         return out
+diff --git a/tools/hack/balance/nuzlocke.py b/tools/hack/balance/nuzlocke.py
+index b7202963d..f8e09e946 100644
+--- a/tools/hack/balance/nuzlocke.py
++++ b/tools/hack/balance/nuzlocke.py
+@@ -25,8 +25,8 @@ would, from the hack's own data:
+   sets its type to the best one for the boss; a casual player has whatever
+   type its random IVs give.
+ - Badges: the player's stat boosts (Boulder, Thunder, Soul, Volcano).
+-- Items in battle: under the no-items rule (the tuned player's default) none;
+-  otherwise a bag of the healing, status and X items for sale or found by
++- Items in battle: under the no-items rule (the tuned player's default) none,
++  for the player or the boss (R31: the rule covers trainers too); otherwise a bag of the healing, status and X items for sale or found by
+   then (BAG), stocked before each boss and once for the whole League.
+ - Battles: battle.py, with both sides' status, set-up and field moves. A
+   Pokemon that faints is gone for good; a run ends when a whole team faints.
+@@ -465,6 +465,8 @@ def run(d: Data, tl: Timeline, rng: random.Random, verbose=False):
+         fights = []
+         for tid in [rival_tid(t, starter) for t in stop.trainers]:
+             foes, items = boss_team(d, tid)
++            if not P["items"]:
++                items = []  # the no-items rule stops trainers' bag items too
+             team = [(m, build(d, m.species, level, stop, foes, m)) for m in core if m.alive]
+             equip(d, [b for _m, b in team], stop, foes)
+             left = sum(bag.values()) if bag else 0
+diff --git a/tools/hack/boss_movesets.py b/tools/hack/boss_movesets.py
+index 7fec8ae94..d163c7b66 100644
+--- a/tools/hack/boss_movesets.py
++++ b/tools/hack/boss_movesets.py
+@@ -8,7 +8,7 @@ species' own pool in this hack (level-up, TM, tutor, egg), with the strongest mo
+ later fights. The rivals and Giovanni's Team Rocket fights, which used the Gen 3 default
+ moves, now have custom moves and held items.
+ 
+-Left as they were: Brock, the Champion's first fight and the Peak teams.
++Left as they were: Brock and the Champion's first fight.
+ Re-running it is harmless (it sets the same moves again).
+     python3 tools/hack/boss_movesets.py
+ """
+diff --git a/tools/hack/fairy.py b/tools/hack/fairy.py
+index d144d68a3..e4ddcb742 100644
+--- a/tools/hack/fairy.py
++++ b/tools/hack/fairy.py
+@@ -473,10 +473,6 @@ LANCE = [
+      "MOVE_HYPER_BEAM, MOVE_IRON_TAIL, MOVE_OUTRAGE, MOVE_WING_ATTACK"),
+     ("sParty_EliteFourLance2", "MOVE_HYPER_BEAM, MOVE_EARTHQUAKE, MOVE_DRAGON_CLAW, MOVE_FLAMETHROWER",
+      "MOVE_IRON_TAIL, MOVE_EARTHQUAKE, MOVE_DRAGON_CLAW, MOVE_FLAMETHROWER"),
+-    ("sParty_PeakLance", "MOVE_DRAGON_CLAW, MOVE_EARTHQUAKE, MOVE_ROCK_SLIDE, MOVE_AERIAL_ACE",
+-     "MOVE_DRAGON_CLAW, MOVE_EARTHQUAKE, MOVE_ROCK_SLIDE, MOVE_IRON_TAIL"),
+-    ("sParty_PeakLance", "MOVE_DRAGON_DANCE, MOVE_DRAGON_CLAW, MOVE_EARTHQUAKE, MOVE_FLAMETHROWER",
+-     "MOVE_DRAGON_DANCE, MOVE_DRAGON_CLAW, MOVE_EARTHQUAKE, MOVE_IRON_TAIL"),
+ ]
+ p = "src/data/trainer_parties.h"
+ s = read(p)
+diff --git a/tools/hack/held_item_shop.py b/tools/hack/held_item_shop.py
+index 93c1bccb5..651a8579d 100644
+--- a/tools/hack/held_item_shop.py
++++ b/tools/hack/held_item_shop.py
+@@ -1,7 +1,7 @@
+ #!/usr/bin/env python3
+ """Post-game held items: the Trainer Tower lobby shop (Seven Island, which you
+ can only reach after the Elite Four) also sells the held items competitive
+-teams use, so you can build teams for the Trainer Tower and the peak trainers.
++teams use, so you can build teams for the Trainer Tower.
+ Prices are set to match (most were placeholder values). Runs once.
+ """
+ import json, os, sys
+diff --git a/tools/hack/peak_trainers.py b/tools/hack/peak_trainers.py
+deleted file mode 100644
+index 94ac989b1..000000000
+--- a/tools/hack/peak_trainers.py
++++ /dev/null
+@@ -1,389 +0,0 @@
+-#!/usr/bin/env python3
+-"""Peak trainers: post-game Lv. 100 rematches.
+-
+-* After becoming Champion, each Gym Leader offers unlimited rematches with a
+-  themed team of six Lv. 100 Gen 1-3 Pokemon.
+-* A League official in the Indigo Plateau Pokemon Center toggles a "peak"
+-  Elite Four + Champion challenge (round 3).
+-Peak Pokemon get max IVs; the battle code (F_TRAINER_PARTY_PEAK in
+-battle_main.c) gives them a matching nature and 252/252 EVs.
+-
+-The peak trainers reuse the unused Ruby/Sapphire placeholder trainer slots.
+-
+-Run once from the repo root:
+-    python3 tools/hack/peak_trainers.py
+-"""
+-import json
+-import re
+-
+-# name: (placeholder slot, template trainer for class/pic/name, items, team)
+-# team entries: (species, item, [moves]) - all Lv. 100
+-FR2 = ["ITEM_FULL_RESTORE"] * 2
+-FR4 = ["ITEM_FULL_RESTORE"] * 4
+-PEAK = {
+-    "BROCK": ("LEADER_ROXANNE", "LEADER_BROCK", FR2, [
+-        ("GOLEM", "CHOICE_BAND", ["EARTHQUAKE", "ROCK_SLIDE", "EXPLOSION", "DOUBLE_EDGE"]),
+-        ("OMASTAR", "MYSTIC_WATER", ["HYDRO_PUMP", "ICE_BEAM", "ANCIENT_POWER", "SPIKES"]),
+-        ("KABUTOPS", "SCOPE_LENS", ["ROCK_SLIDE", "WATERFALL", "BRICK_BREAK", "SWORDS_DANCE"]),
+-        ("AGGRON", "LEFTOVERS", ["IRON_TAIL", "ROCK_SLIDE", "EARTHQUAKE", "THUNDER_WAVE"]),
+-        ("STEELIX", "QUICK_CLAW", ["EARTHQUAKE", "IRON_TAIL", "ROCK_SLIDE", "EXPLOSION"]),
+-        ("TYRANITAR", "LEFTOVERS", ["DRAGON_DANCE", "ROCK_SLIDE", "EARTHQUAKE", "CRUNCH"])]),
+-    "MISTY": ("LEADER_BRAWLY", "LEADER_MISTY", FR2, [
+-        ("GOLDUCK", "MYSTIC_WATER", ["HYDRO_PUMP", "ICE_BEAM", "PSYCHIC", "CALM_MIND"]),
+-        ("LAPRAS", "LEFTOVERS", ["ICE_BEAM", "SURF", "THUNDERBOLT", "CONFUSE_RAY"]),
+-        ("VAPOREON", "LEFTOVERS", ["SURF", "ICE_BEAM", "WISH", "PROTECT"]),
+-        ("MILOTIC", "LEFTOVERS", ["SURF", "ICE_BEAM", "RECOVER", "TOXIC"]),
+-        ("GYARADOS", "LUM_BERRY", ["DRAGON_DANCE", "WATERFALL", "EARTHQUAKE", "DOUBLE_EDGE"]),
+-        ("STARMIE", "LEFTOVERS", ["SURF", "PSYCHIC", "THUNDERBOLT", "RECOVER"])]),
+-    "LT_SURGE": ("LEADER_WATTSON", "LEADER_LT_SURGE", FR2, [
+-        ("ELECTRODE", "MAGNET", ["THUNDERBOLT", "EXPLOSION", "THUNDER_WAVE", "TAUNT"]),
+-        ("MAGNETON", "LEFTOVERS", ["THUNDERBOLT", "THUNDER_WAVE", "SUBSTITUTE", "TOXIC"]),
+-        ("AMPHAROS", "LEFTOVERS", ["THUNDERBOLT", "FIRE_PUNCH", "THUNDER_WAVE", "LIGHT_SCREEN"]),
+-        ("MANECTRIC", "MAGNET", ["THUNDERBOLT", "FLAMETHROWER", "CRUNCH", "THUNDER_WAVE"]),
+-        ("JOLTEON", "MAGNET", ["THUNDERBOLT", "SHADOW_BALL", "THUNDER_WAVE", "AGILITY"]),
+-        ("RAICHU", "LEFTOVERS", ["THUNDERBOLT", "SURF", "BRICK_BREAK", "THUNDER_WAVE"])]),
+-    "ERIKA": ("LEADER_TATE_LIZA", "LEADER_ERIKA", FR2, [
+-        ("BRELOOM", "QUICK_CLAW", ["SPORE", "SKY_UPPERCUT", "MACH_PUNCH", "LEECH_SEED"]),
+-        ("VICTREEBEL", "MIRACLE_SEED", ["RAZOR_LEAF", "SLUDGE_BOMB", "SLEEP_POWDER", "SWORDS_DANCE"]),
+-        ("EXEGGUTOR", "LEFTOVERS", ["GIGA_DRAIN", "PSYCHIC", "SLEEP_POWDER", "EXPLOSION"]),
+-        ("LUDICOLO", "LEFTOVERS", ["SURF", "GIGA_DRAIN", "ICE_BEAM", "RAIN_DANCE"]),
+-        ("SCEPTILE", "MIRACLE_SEED", ["LEAF_BLADE", "EARTHQUAKE", "DRAGON_CLAW", "SWORDS_DANCE"]),
+-        ("VILEPLUME", "LEFTOVERS", ["GIGA_DRAIN", "SLUDGE_BOMB", "SLEEP_POWDER", "LEECH_SEED"])]),
+-    "KOGA": ("LEADER_FLANNERY", "LEADER_KOGA", FR2, [
+-        ("TENTACRUEL", "LEFTOVERS", ["SURF", "SLUDGE_BOMB", "ICE_BEAM", "RAPID_SPIN"]),
+-        ("VENOMOTH", "SILVER_POWDER", ["SLUDGE_BOMB", "PSYCHIC", "SILVER_WIND", "SLEEP_POWDER"]),
+-        ("MUK", "LEFTOVERS", ["SLUDGE_BOMB", "FIRE_PUNCH", "EXPLOSION", "CURSE"]),
+-        ("NIDOKING", "LEFTOVERS", ["EARTHQUAKE", "MEGAHORN", "ICE_BEAM", "THUNDERBOLT"]),
+-        ("GENGAR", "LEFTOVERS", ["SHADOW_BALL", "THUNDERBOLT", "HYPNOSIS", "DESTINY_BOND"]),
+-        ("WEEZING", "LEFTOVERS", ["SLUDGE_BOMB", "FIRE_BLAST", "WILL_O_WISP", "EXPLOSION"])]),
+-    "SABRINA": ("LEADER_NORMAN", "LEADER_SABRINA", FR2, [
+-        ("MR_MIME", "LEFTOVERS", ["PSYCHIC", "THUNDERBOLT", "CALM_MIND", "SUBSTITUTE"]),
+-        ("SLOWBRO", "LEFTOVERS", ["SURF", "PSYCHIC", "CALM_MIND", "REST"]),
+-        ("GARDEVOIR", "LEFTOVERS", ["PSYCHIC", "THUNDERBOLT", "CALM_MIND", "HYPNOSIS"]),
+-        ("METAGROSS", "CHOICE_BAND", ["METEOR_MASH", "EARTHQUAKE", "EXPLOSION", "ROCK_SLIDE"]),
+-        ("ESPEON", "LEFTOVERS", ["PSYCHIC", "SHADOW_BALL", "CALM_MIND", "MORNING_SUN"]),
+-        ("ALAKAZAM", "TWISTED_SPOON", ["PSYCHIC", "SHADOW_BALL", "CALM_MIND", "RECOVER"])]),
+-    "BLAINE": ("LEADER_WINONA", "LEADER_BLAINE", FR2, [
+-        ("RAPIDASH", "LEFTOVERS", ["FIRE_BLAST", "BOUNCE", "DOUBLE_EDGE", "HYPNOSIS"]),
+-        ("NINETALES", "LEFTOVERS", ["FLAMETHROWER", "EXTRASENSORY", "WILL_O_WISP", "CONFUSE_RAY"]),
+-        ("MAGMAR", "CHARCOAL", ["FIRE_BLAST", "THUNDERBOLT", "PSYCHIC", "CONFUSE_RAY"]),
+-        ("HOUNDOOM", "BLACK_GLASSES", ["FLAMETHROWER", "CRUNCH", "SLUDGE_BOMB", "ROAR"]),
+-        ("BLAZIKEN", "CHARCOAL", ["SKY_UPPERCUT", "BLAZE_KICK", "ROCK_SLIDE", "SWORDS_DANCE"]),
+-        ("ARCANINE", "LEFTOVERS", ["FIRE_BLAST", "EXTREME_SPEED", "CRUNCH", "ROAR"])]),
+-    "GIOVANNI": ("LEADER_WALLACE", "LEADER_GIOVANNI", FR2, [
+-        ("DUGTRIO", "CHOICE_BAND", ["EARTHQUAKE", "ROCK_SLIDE", "AERIAL_ACE", "SLASH"]),
+-        ("SANDSLASH", "QUICK_CLAW", ["EARTHQUAKE", "ROCK_SLIDE", "SWORDS_DANCE", "SLASH"]),
+-        ("MAROWAK", "THICK_CLUB", ["EARTHQUAKE", "ROCK_SLIDE", "DOUBLE_EDGE", "SWORDS_DANCE"]),
+-        ("NIDOQUEEN", "LEFTOVERS", ["EARTHQUAKE", "ICE_BEAM", "THUNDERBOLT", "SUPERPOWER"]),
+-        ("NIDOKING", "LEFTOVERS", ["EARTHQUAKE", "MEGAHORN", "ICE_BEAM", "THUNDERBOLT"]),
+-        ("RHYDON", "QUICK_CLAW", ["EARTHQUAKE", "ROCK_SLIDE", "MEGAHORN", "SWORDS_DANCE"])]),
+-    "LORELEI": ("ELITE_FOUR_SIDNEY", "ELITE_FOUR_LORELEI_2", FR2, [
+-        ("DEWGONG", "LEFTOVERS", ["ICE_BEAM", "SURF", "REST", "SLEEP_TALK"]),
+-        ("CLOYSTER", "NEVER_MELT_ICE", ["ICICLE_SPEAR", "SPIKES", "EXPLOSION", "RAPID_SPIN"]),
+-        ("JYNX", "NEVER_MELT_ICE", ["ICE_BEAM", "PSYCHIC", "LOVELY_KISS", "CALM_MIND"]),
+-        ("WALREIN", "LEFTOVERS", ["ICE_BEAM", "SURF", "BODY_SLAM", "REST"]),
+-        ("GLALIE", "QUICK_CLAW", ["EARTHQUAKE", "EXPLOSION", "CRUNCH", "ICE_BEAM"]),
+-        ("LAPRAS", "LEFTOVERS", ["ICE_BEAM", "SURF", "THUNDERBOLT", "CONFUSE_RAY"])]),
+-    "BRUNO": ("ELITE_FOUR_PHOEBE", "ELITE_FOUR_BRUNO_2", FR2, [
+-        ("HITMONTOP", "LEFTOVERS", ["HI_JUMP_KICK", "RAPID_SPIN", "EARTHQUAKE", "ROCK_SLIDE"]),
+-        ("HITMONCHAN", "BLACK_BELT", ["SKY_UPPERCUT", "ICE_PUNCH", "THUNDER_PUNCH", "FIRE_PUNCH"]),
+-        ("HITMONLEE", "SCOPE_LENS", ["HI_JUMP_KICK", "ROCK_SLIDE", "EARTHQUAKE", "BULK_UP"]),
+-        ("HARIYAMA", "LEFTOVERS", ["CROSS_CHOP", "EARTHQUAKE", "ROCK_SLIDE", "FAKE_OUT"]),
+-        ("HERACROSS", "CHOICE_BAND", ["MEGAHORN", "BRICK_BREAK", "ROCK_SLIDE", "EARTHQUAKE"]),
+-        ("MACHAMP", "LEFTOVERS", ["CROSS_CHOP", "ROCK_SLIDE", "EARTHQUAKE", "BULK_UP"])]),
+-    "AGATHA": ("ELITE_FOUR_GLACIA", "ELITE_FOUR_AGATHA_2", FR2, [
+-        ("SABLEYE", "LEFTOVERS", ["SHADOW_BALL", "KNOCK_OFF", "TOXIC", "PROTECT"]),
+-        ("MISDREAVUS", "LEFTOVERS", ["SHADOW_BALL", "THUNDERBOLT", "CALM_MIND", "PAIN_SPLIT"]),
+-        ("DUSCLOPS", "LEFTOVERS", ["SHADOW_PUNCH", "WILL_O_WISP", "CURSE", "REST"]),
+-        ("BANETTE", "SPELL_TAG", ["KNOCK_OFF", "FAINT_ATTACK", "WILL_O_WISP", "SHADOW_BALL"]),
+-        ("CROBAT", "SHARP_BEAK", ["AERIAL_ACE", "SLUDGE_BOMB", "CONFUSE_RAY", "TOXIC"]),
+-        ("GENGAR", "LEFTOVERS", ["SHADOW_BALL", "THUNDERBOLT", "PSYCHIC", "HYPNOSIS"])]),
+-    "LANCE": ("ELITE_FOUR_DRAKE", "ELITE_FOUR_LANCE_2", FR2, [
+-        ("KINGDRA", "MYSTIC_WATER", ["HYDRO_PUMP", "ICE_BEAM", "DRAGON_BREATH", "RAIN_DANCE"]),
+-        ("AERODACTYL", "SCOPE_LENS", ["ROCK_SLIDE", "EARTHQUAKE", "AERIAL_ACE", "DOUBLE_EDGE"]),
+-        ("ALTARIA", "LEFTOVERS", ["DRAGON_DANCE", "DRAGON_CLAW", "EARTHQUAKE", "FLAMETHROWER"]),
+-        ("FLYGON", "SOFT_SAND", ["EARTHQUAKE", "DRAGON_CLAW", "ROCK_SLIDE", "FIRE_BLAST"]),
+-        ("SALAMENCE", "CHOICE_BAND", ["DRAGON_CLAW", "EARTHQUAKE", "ROCK_SLIDE", "AERIAL_ACE"]),
+-        ("DRAGONITE", "LEFTOVERS", ["DRAGON_DANCE", "DRAGON_CLAW", "EARTHQUAKE", "FIRE_PUNCH"])]),
+-}
+-RIVAL_CORE = [
+-    ("PIDGEOT", "SHARP_BEAK", ["DOUBLE_EDGE", "AERIAL_ACE", "STEEL_WING", "QUICK_ATTACK"]),
+-    ("ALAKAZAM", "TWISTED_SPOON", ["PSYCHIC", "SHADOW_BALL", "CALM_MIND", "RECOVER"]),
+-    ("TYRANITAR", "LEFTOVERS", ["DRAGON_DANCE", "ROCK_SLIDE", "EARTHQUAKE", "CRUNCH"]),
+-]
+-EXEGGUTOR = ("EXEGGUTOR", "LEFTOVERS", ["GIGA_DRAIN", "PSYCHIC", "SLEEP_POWDER", "EXPLOSION"])
+-ARCANINE = ("ARCANINE", "CHARCOAL", ["FIRE_BLAST", "EXTREME_SPEED", "CRUNCH", "ROAR"])
+-GYARADOS = ("GYARADOS", "LEFTOVERS", ["DRAGON_DANCE", "WATERFALL", "EARTHQUAKE", "DOUBLE_EDGE"])
+-PEAK.update({
+-    "CHAMPION_SQUIRTLE": ("RS_CHAMPION", "CHAMPION_REMATCH_SQUIRTLE", FR4, RIVAL_CORE + [EXEGGUTOR, ARCANINE,
+-        ("BLASTOISE", "LEFTOVERS", ["HYDRO_PUMP", "ICE_BEAM", "EARTHQUAKE", "RAPID_SPIN"])]),
+-    "CHAMPION_BULBASAUR": ("WALLY", "CHAMPION_REMATCH_BULBASAUR", FR4, RIVAL_CORE + [GYARADOS, ARCANINE,
+-        ("VENUSAUR", "LEFTOVERS", ["GIGA_DRAIN", "SLUDGE_BOMB", "SLEEP_POWDER", "LEECH_SEED"])]),
+-    "CHAMPION_CHARMANDER": ("BRENDAN", "CHAMPION_REMATCH_CHARMANDER", FR4, RIVAL_CORE + [EXEGGUTOR, GYARADOS,
+-        ("CHARIZARD", "CHARCOAL", ["FIRE_BLAST", "DRAGON_BREATH", "SOLAR_BEAM", "SUNNY_DAY"])]),
+-})
+-
+-GYMS = {  # leader: (gym map dir, TM flag line that precedes the post-battle text)
+-    "BROCK": ("PewterCity_Gym", "FLAG_GOT_TM39_FROM_BROCK"),
+-    "MISTY": ("CeruleanCity_Gym", "FLAG_GOT_TM03_FROM_MISTY"),
+-    "LT_SURGE": ("VermilionCity_Gym", "FLAG_GOT_TM34_FROM_SURGE"),
+-    "ERIKA": ("CeladonCity_Gym", "FLAG_GOT_TM19_FROM_ERIKA"),
+-    "KOGA": ("FuchsiaCity_Gym", "FLAG_GOT_TM06_FROM_KOGA"),
+-    "SABRINA": ("SaffronCity_Gym", "FLAG_GOT_TM04_FROM_SABRINA"),
+-    "BLAINE": ("CinnabarIsland_Gym", "FLAG_GOT_TM38_FROM_BLAINE"),
+-    "GIOVANNI": ("ViridianCity_Gym", "FLAG_GOT_TM26_FROM_GIOVANNI"),
+-}
+-LEAGUE_ROOMS = {"LORELEI": "LoreleisRoom", "BRUNO": "BrunosRoom", "AGATHA": "AgathasRoom", "LANCE": "LancesRoom"}
+-PEAK_LEAGUE_FLAG = "FLAG_HACK_PEAK_LEAGUE"
+-
+-
+-def camel(name):
+-    return "".join(w.title() for w in name.split("_"))
+-
+-
+-def sub(path, old, new, count=1):
+-    s = open(path).read()
+-    assert s.count(old) == count, (path, old[:70], s.count(old))
+-    open(path, "w").write(s.replace(old, new))
+-
+-
+-def check_constants():
+-    consts = set()
+-    for f in ("include/constants/species.h", "include/constants/moves.h", "include/constants/items.h"):
+-        consts |= set(re.findall(r"#define (\w+)", open(f).read()))
+-    for _, _, _, team in PEAK.values():
+-        assert len(team) == 6
+-        for sp, item, moves in team:
+-            for c in ["SPECIES_" + sp, "ITEM_" + item] + ["MOVE_" + m for m in moves]:
+-                assert c in consts, c
+-
+-
+-def write_constants():
+-    lines = ["", "// FireRed QoL+Hard: peak (post-game Lv. 100) trainers in unused RS slots"]
+-    lines += [f"#define TRAINER_PEAK_{n:<20} TRAINER_{slot}" for n, (slot, *_) in PEAK.items()]
+-    s = open("include/constants/opponents.h").read()
+-    i = s.rindex("#endif")
+-    open("include/constants/opponents.h", "w").write(s[:i] + "\n".join(lines) + "\n\n" + s[i:])
+-    sub("include/constants/trainers.h", "#define F_TRAINER_PARTY_HELD_ITEM      (1 << 1)",
+-        "#define F_TRAINER_PARTY_HELD_ITEM      (1 << 1)\n"
+-        "#define F_TRAINER_PARTY_PEAK           (1 << 7) // max IVs, matching nature, 252/252 EVs")
+-    sub("include/battle.h", "#define ITEM_CUSTOM_MOVES(party)",
+-        "#define PEAK_PARTY(party) { .ItemCustomMoves = party }, .partySize = ARRAY_COUNT(party), "
+-        ".partyFlags = F_TRAINER_PARTY_CUSTOM_MOVESET | F_TRAINER_PARTY_HELD_ITEM | F_TRAINER_PARTY_PEAK\n"
+-        "#define ITEM_CUSTOM_MOVES(party)")
+-    sub("include/constants/flags.h", "#define FLAG_HACK_LEGENDS_RELEASED",
+-        f"#define {PEAK_LEAGUE_FLAG:<32} (TRAINER_FLAGS_START + TRAINER_RS_COOLTRAINER_M)\n"
+-        "#define FLAG_HACK_LEGENDS_RELEASED")
+-
+-
+-def write_trainers():
+-    parties = ["", "// FireRed QoL+Hard: peak trainers (see tools/hack/peak_trainers.py)"]
+-    for name, (_, _, _, team) in PEAK.items():
+-        parties.append(f"static const struct TrainerMonItemCustomMoves sParty_Peak{camel(name)}[] = {{")
+-        for sp, item, moves in team:
+-            mv = ", ".join("MOVE_" + m for m in moves)
+-            parties += ["    {", "        .iv = 255,", "        .lvl = 100,", f"        .species = SPECIES_{sp},",
+-                        f"        .heldItem = ITEM_{item},", f"        .moves = {{{mv}}},", "    },"]
+-        parties.append("};")
+-    with open("src/data/trainer_parties.h", "a") as f:
+-        f.write("\n".join(parties) + "\n")
+-
+-    p = "src/data/trainers.h"
+-    s = open(p).read()
+-    for name, (slot, template, items, _) in PEAK.items():
+-        tmpl = re.search(r"    \[TRAINER_%s\] = \{\n(.*?)\n    \},\n" % template, s, re.S).group(1)
+-        keep = [l for l in tmpl.split("\n") if re.match(r"\s*\.(trainerClass|encounterMusic_gender|trainerPic|trainerName) =", l)]
+-        body = "\n".join(keep + [
+-            f"        .items = {{{', '.join(items)}}},",
+-            "        .doubleBattle = FALSE,",
+-            "        .aiFlags = AI_SCRIPT_CHECK_BAD_MOVE | AI_SCRIPT_TRY_TO_FAINT | AI_SCRIPT_CHECK_VIABILITY,",
+-            f"        .party = PEAK_PARTY(sParty_Peak{camel(name)}),"])
+-        s, n = re.subn(r"    \[TRAINER_%s\] = \{\n.*?\n    \},\n" % slot,
+-                       lambda m: f"    [TRAINER_{slot}] = {{\n{body}\n    }},\n", s, count=1, flags=re.S)
+-        assert n == 1, slot
+-    open(p, "w").write(s)
+-
+-
+-def write_gym_scripts():
+-    for leader, (gym, tm_flag) in GYMS.items():
+-        p = f"data/maps/{gym}/scripts.inc"
+-        s = open(p).read()
+-        line = re.search(r"\tgoto_if_unset %s, \w+\n" % tm_flag, s).group(0)
+-        label = f"{gym}_EventScript_PeakRematch"
+-        sub(p, line, line + f"\tgoto_if_set FLAG_SYS_GAME_CLEAR, {label}\n")
+-        trainer = f"TRAINER_PEAK_{leader}"
+-        s = open(p).read() + f"""
+-@ FireRed QoL+Hard: post-game peak rematch
+-{label}::
+-	msgbox Hack_Text_PeakRematchOffer, MSGBOX_YESNO
+-	goto_if_eq VAR_RESULT, NO, Hack_EventScript_PeakRematchDeclined
+-	msgbox Hack_Text_PeakRematchStart
+-	cleartrainerflag {trainer}
+-	trainerbattle_no_intro {trainer}, Hack_Text_PeakRematchDefeat
+-	msgbox Hack_Text_PeakRematchAfter
+-	release
+-	end
+-"""
+-        open(p, "w").write(s)
+-
+-
+-def write_league_scripts():
+-    rooms = dict(LEAGUE_ROOMS, CHAMPION="ChampionsRoom")
+-    for member, room in rooms.items():
+-        p = f"data/maps/PokemonLeague_{room}/scripts.inc"
+-        prefix = f"PokemonLeague_{room}"
+-        old = (f"\tcall_if_unset FLAG_SYS_CAN_LINK_WITH_RS, {prefix}_EventScript_Battle\n"
+-               f"\tcall_if_set FLAG_SYS_CAN_LINK_WITH_RS, {prefix}_EventScript_Rematch\n")
+-        sub(p, old, f"\tcall {prefix}_EventScript_HackChooseBattle\n")
+-        if member == "CHAMPION":
+-            peak = "".join(f"\tcall_if_eq VAR_STARTER_MON, {v}, {prefix}_EventScript_HackPeak{camel(s)}\n"
+-                           for v, s in ((2, "SQUIRTLE"), (1, "BULBASAUR"), (0, "CHARMANDER")))
+-            peak += "\treturn\n"
+-            for s_ in ("SQUIRTLE", "BULBASAUR", "CHARMANDER"):
+-                peak += (f"\n{prefix}_EventScript_HackPeak{camel(s_)}::\n"
+-                         f"\tcleartrainerflag TRAINER_PEAK_CHAMPION_{s_}\n"
+-                         f"\ttrainerbattle_no_intro TRAINER_PEAK_CHAMPION_{s_}, {prefix}_Text_Defeat\n"
+-                         "\treturn\n")
+-                # Winning the peak battle must also stop the room's entry cutscene
+-                sub(p, f"\tgoto_if_defeated TRAINER_CHAMPION_REMATCH_{s_}, {prefix}_EventScript_StopSceneTrigger\n",
+-                    f"\tgoto_if_defeated TRAINER_CHAMPION_REMATCH_{s_}, {prefix}_EventScript_StopSceneTrigger\n"
+-                    f"\tgoto_if_defeated TRAINER_PEAK_CHAMPION_{s_}, {prefix}_EventScript_StopSceneTrigger\n")
+-        else:
+-            peak = (f"\tcleartrainerflag TRAINER_PEAK_{member}\n"
+-                    f"\ttrainerbattle_no_intro TRAINER_PEAK_{member}, {prefix}_Text_Defeat\n"
+-                    "\treturn\n")
+-        s = open(p).read() + f"""
+-@ FireRed QoL+Hard: round 3 (peak) when chosen at the Indigo Plateau
+-{prefix}_EventScript_HackChooseBattle::
+-	goto_if_set {PEAK_LEAGUE_FLAG}, {prefix}_EventScript_HackPeakBattle
+-	call_if_unset FLAG_SYS_CAN_LINK_WITH_RS, {prefix}_EventScript_Battle
+-	call_if_set FLAG_SYS_CAN_LINK_WITH_RS, {prefix}_EventScript_Rematch
+-	return
+-
+-{prefix}_EventScript_HackPeakBattle::
+-{peak}"""
+-        open(p, "w").write(s)
+-    # Peak champion flags are reset with the others at every Hall of Fame entry
+-    sub("data/scripts/hall_of_fame.inc", "\tcleartrainerflag TRAINER_CHAMPION_REMATCH_CHARMANDER\n",
+-        "\tcleartrainerflag TRAINER_CHAMPION_REMATCH_CHARMANDER\n"
+-        "\tcleartrainerflag TRAINER_PEAK_CHAMPION_SQUIRTLE\n"
+-        "\tcleartrainerflag TRAINER_PEAK_CHAMPION_BULBASAUR\n"
+-        "\tcleartrainerflag TRAINER_PEAK_CHAMPION_CHARMANDER\n")
+-
+-
+-def write_official():
+-    p = "data/maps/IndigoPlateau_PokemonCenter_1F/map.json"
+-    m = json.load(open(p))
+-    m["object_events"].append({
+-        "type": "object", "graphics_id": "OBJ_EVENT_GFX_GENTLEMAN", "x": 7, "y": 4, "elevation": 3,
+-        "movement_type": "MOVEMENT_TYPE_FACE_DOWN", "movement_range_x": 1, "movement_range_y": 1,
+-        "trainer_type": "TRAINER_TYPE_NONE", "trainer_sight_or_berry_tree_id": "0",
+-        "script": "IndigoPlateau_PokemonCenter_1F_EventScript_PeakOfficial", "flag": "0"})
+-    with open(p, "w") as f:
+-        json.dump(m, f, indent=2)
+-        f.write("\n")
+-    p = "data/maps/IndigoPlateau_PokemonCenter_1F/scripts.inc"
+-    s = open(p).read() + f"""
+-@ FireRed QoL+Hard: toggles the peak (round 3) Elite Four challenge
+-IndigoPlateau_PokemonCenter_1F_EventScript_PeakOfficial::
+-	lock
+-	faceplayer
+-	goto_if_unset FLAG_SYS_GAME_CLEAR, IndigoPlateau_PokemonCenter_1F_EventScript_PeakNotChampion
+-	goto_if_set {PEAK_LEAGUE_FLAG}, IndigoPlateau_PokemonCenter_1F_EventScript_PeakIsOn
+-	msgbox Hack_Text_PeakOfficialOffOffer, MSGBOX_YESNO
+-	goto_if_eq VAR_RESULT, NO, IndigoPlateau_PokemonCenter_1F_EventScript_PeakOfficialDone
+-	setflag {PEAK_LEAGUE_FLAG}
+-	msgbox Hack_Text_PeakOfficialNowOn
+-	release
+-	end
+-
+-IndigoPlateau_PokemonCenter_1F_EventScript_PeakIsOn::
+-	msgbox Hack_Text_PeakOfficialOnOffer, MSGBOX_YESNO
+-	goto_if_eq VAR_RESULT, NO, IndigoPlateau_PokemonCenter_1F_EventScript_PeakOfficialDone
+-	clearflag {PEAK_LEAGUE_FLAG}
+-	msgbox Hack_Text_PeakOfficialNowOff
+-	release
+-	end
+-
+-IndigoPlateau_PokemonCenter_1F_EventScript_PeakNotChampion::
+-	msgbox Hack_Text_PeakOfficialNotChampion
+-	release
+-	end
+-
+-IndigoPlateau_PokemonCenter_1F_EventScript_PeakOfficialDone::
+-	msgbox Hack_Text_PeakOfficialDone
+-	release
+-	end
+-"""
+-    open(p, "w").write(s)
+-
+-
+-def write_texts():
+-    open("data/scripts/hack_peak_trainers.inc", "w").write("""@ FireRed QoL+Hard: shared peak trainer texts (generated by tools/hack/peak_trainers.py)
+-
+-Hack_EventScript_PeakRematchDeclined::
+-	msgbox Hack_Text_PeakRematchDeclined
+-	release
+-	end
+-
+-Hack_Text_PeakRematchOffer::
+-	.string "So you've become the CHAMPION!\\p"
+-	.string "Want to face my team at its absolute\\n"
+-	.string "peak? Six POKéMON at Lv. 100,\\l"
+-	.string "and I won't hold anything back!$"
+-
+-Hack_Text_PeakRematchStart::
+-	.string "Then show me what a CHAMPION\\n"
+-	.string "can do!$"
+-
+-Hack_Text_PeakRematchDefeat::
+-	.string "Incredible…\\n"
+-	.string "You really are the CHAMPION.$"
+-
+-Hack_Text_PeakRematchAfter::
+-	.string "Come back any time.\\n"
+-	.string "I'll be ready for another round!$"
+-
+-Hack_Text_PeakRematchDeclined::
+-	.string "Whenever you're ready, CHAMPION.$"
+-
+-Hack_Text_PeakOfficialNotChampion::
+-	.string "I'm a POKéMON LEAGUE official.\\p"
+-	.string "Once you become CHAMPION, I can\\n"
+-	.string "arrange a very special challenge.$"
+-
+-Hack_Text_PeakOfficialOffOffer::
+-	.string "Welcome back, CHAMPION!\\p"
+-	.string "I can arrange the PEAK challenge:\\n"
+-	.string "the ELITE FOUR and CHAMPION with\\l"
+-	.string "six Lv. 100 POKéMON each.\\p"
+-	.string "Would you like to take it on?$"
+-
+-Hack_Text_PeakOfficialOnOffer::
+-	.string "The PEAK challenge is currently on.\\p"
+-	.string "Would you like to go back to the\\n"
+-	.string "regular ELITE FOUR?$"
+-
+-Hack_Text_PeakOfficialNowOn::
+-	.string "The PEAK challenge is on!\\n"
+-	.string "Good luck, CHAMPION!$"
+-
+-Hack_Text_PeakOfficialNowOff::
+-	.string "The regular ELITE FOUR are\\n"
+-	.string "waiting for you.$"
+-
+-Hack_Text_PeakOfficialDone::
+-	.string "Talk to me any time to switch.$"
+-""")
+-    sub("data/event_scripts.s", '\t.include "data/scripts/hack_legendaries.inc"\n',
+-        '\t.include "data/scripts/hack_legendaries.inc"\n\t.include "data/scripts/hack_peak_trainers.inc"\n')
+-
+-
+-check_constants()
+-write_constants()
+-write_trainers()
+-write_gym_scripts()
+-write_league_scripts()
+-write_official()
+-write_texts()
+-print(f"{len(PEAK)} peak trainers, {len(GYMS)} gym rematches, league round 3 added")
+diff --git a/tools/hack/playtest/playtest.py b/tools/hack/playtest/playtest.py
+index b608351ba..2a5570a0b 100644
+--- a/tools/hack/playtest/playtest.py
++++ b/tools/hack/playtest/playtest.py
+@@ -16,16 +16,12 @@ presses, then reads the save block to confirm the milestone happened:
+   misty, surge  their real gym scripts: battle won, badge awarded
+   berry_shop  buy a Cheri Berry at the Celadon 2F berry stand (it lands in the Berry Pouch)
+   held_item_shop  buy Leftovers at the post-game Trainer Tower lobby shop
+-  peak_reward a peak Gym Leader win gives an item from the reward pool
+   tower_prize the Trainer Tower prize is given again on a second clear
+-  league_reward  a peak Champion win gives an item from the League reward pool
+   tower_record   a new Trainer Tower record time gives the bonus prize
+   trader      the Trainer Tower lobby trader swaps 3 Star Pieces for a Master Ball
+   trader_limit  ... but only once per Trainer Tower clear
+   trader_ppup   ... and 3 PP Ups for a PP Max
+-  peak_champion the peak (round 3) Champion's battle loads with a Lv. 100 team
+   nuzlocke_blackout    Nuzlocke: losing an ordinary trainer battle ends the run
+-  nuzlocke_exhibition  Nuzlocke: losing to a peak trainer doesn't (exhibition battle)
+   nuzlocke_poison  Nuzlocke: a field-poison black-out after a Trainer Tower loss still ends the run
+   exp_share   Party Exp. Share: the Pokemon that didn't battle levels up too
+   tuner_*     the team tuner in the Viridian Pokemon Center: a nature, an egg move, an IV
+@@ -178,12 +174,6 @@ CHECKS = {
+         body=("wait 150\npress U 2\nwait 30\npress A 6\nwait 120\npress A 6\nwait 120\n" + "press D 6\nwait 10\n" * 9 +
+               "press A 6\nwait 60\npress A 6\nwait 60\npress A 6\nwait 90\npress A 6\nwait 90\npress B 6\nwait 60\npress B 6\nwait 90\n" + mash(3)),
+         expect=[("bag_has", "ITEM_LEFTOVERS", 1)]),
+-    "peak_reward": dict(
+-        # The reward a peak Gym Leader gives after a win (the script the gyms call).
+-        scenario={"party": [["PIDGEY", 10]], "warp": VIRIDIAN,
+-                  "patch": [gentleman("\tlock\n\tcall Hack_EventScript_PeakReward\n\trelease")]},
+-        body=TALK_LEFT + mash(8),
+-        expect=[("bag_any", ["ITEM_NUGGET", "ITEM_PP_UP", "ITEM_PP_MAX", "ITEM_STAR_PIECE"], 1)]),
+     "tower_prize": dict(
+         # The Trainer Tower prize, twice: every clear now gives one.
+         scenario={"party": [["PIDGEY", 10]], "warp": VIRIDIAN,
+@@ -192,12 +182,6 @@ CHECKS = {
+         body=TALK_LEFT + mash(4),
+         expect=[("bag_any", ["ITEM_UP_GRADE", "ITEM_NUGGET", "ITEM_PP_UP", "ITEM_PP_MAX", "ITEM_BIG_PEARL", "ITEM_STAR_PIECE"], 1),
+                 ("var", "VAR_0x402A", 0)]),
+-    "league_reward": dict(
+-        # The reward for a peak (round 3) Champion win.
+-        scenario={"party": [["PIDGEY", 10]], "warp": VIRIDIAN,
+-                  "patch": [gentleman("\tlock\n\tcall Hack_EventScript_PeakLeagueReward\n\trelease")]},
+-        body=TALK_LEFT + mash(8),
+-        expect=[("bag_any", ["ITEM_MASTER_BALL", "ITEM_PP_MAX", "ITEM_STAR_PIECE", "ITEM_NUGGET"], 1)]),
+     "tower_record": dict(
+         # A new Trainer Tower record time: the roof script's record check gives the bonus prize.
+         scenario={"party": [["PIDGEY", 10]], "warp": VIRIDIAN,
+@@ -221,24 +205,12 @@ CHECKS = {
+         scenario={"party": [["PIDGEY", 10]], "items": [["PP_UP", 3]], "warp": ["MAP_TRAINER_TOWER_LOBBY", 3, 12]},
+         body=TALK_LEFT + mash(5) + "press D 6\nwait 20\npress D 6\nwait 20\n" + mash(5) + "press B 6\nwait 90\npress A 6\nwait 120\n",
+         expect=[("bag_has", "ITEM_PP_MAX", 1), ("bag_has", "ITEM_PP_UP", 0)]),
+-    "peak_champion": dict(
+-        # The peak (round 3) Champion's battle loads: a Lv. 100 Pidgeot leads.
+-        scenario={"party": [["MAGIKARP", 5, ["SPLASH"]]], "warp": VIRIDIAN,
+-                  "patch": [gentleman("\ttrainerbattle_no_intro TRAINER_PEAK_CHAMPION_SQUIRTLE, ViridianCity_PokemonCenter_1F_Text_FeelFreeToUsePC")]},
+-        body=TALK_LEFT + mash(4, 120) + "BATTLE_PEEK\n" + mash(30, 90),
+-        expect=[("foe", "SPECIES_PIDGEOT", 100)]),
+     "nuzlocke_blackout": dict(
+         # Nuzlocke: losing an ordinary trainer battle ends the run.
+         scenario={"party": [["MAGIKARP", 5, ["SPLASH"]]], "set": ["FLAG_HACK_NUZLOCKE", "FLAG_SYS_POKEDEX_GET"], "warp": VIRIDIAN,
+                   "patch": [gentleman("\ttrainerbattle_no_intro TRAINER_LEADER_BROCK, ViridianCity_PokemonCenter_1F_Text_FeelFreeToUsePC")]},
+         body=TALK_LEFT + mash(40, 90),
+         expect=[("flag", "FLAG_HACK_NUZLOCKE", 0)]),  # the "run over" flag is cleared once its message shows
+-    "nuzlocke_exhibition": dict(
+-        # Nuzlocke: losing to a peak trainer (an exhibition battle) doesn't count.
+-        scenario={"party": [["MAGIKARP", 5, ["SPLASH"]]], "set": ["FLAG_HACK_NUZLOCKE", "FLAG_SYS_POKEDEX_GET"], "warp": VIRIDIAN,
+-                  "patch": [gentleman("\ttrainerbattle_no_intro TRAINER_PEAK_BROCK, ViridianCity_PokemonCenter_1F_Text_FeelFreeToUsePC")]},
+-        body=TALK_LEFT + mash(40, 90),
+-        expect=[("flag", "FLAG_HACK_NUZLOCKE", 1), ("alive", 0, 1)]),
+     "nuzlocke_poison": dict(
+         # Nuzlocke: lose in the Trainer Tower (an exhibition battle, no black-out),
+         # then black out from field poison. The run must end. (The test makes the
+diff --git a/tools/hack/spoiler_guide.py b/tools/hack/spoiler_guide.py
+index d4d3a78f2..8ff68499b 100644
+--- a/tools/hack/spoiler_guide.py
++++ b/tools/hack/spoiler_guide.py
+@@ -446,7 +446,7 @@ def parse_trainers():
+         double = "doubleBattle = TRUE" in body
+         if cls and nm and party:
+             out[tid] = {"class": cls.group(1), "name": nm.group(1), "party": party.group(1), "double": double}
+-    aliases = dict(re.findall(r"#define (TRAINER_PEAK_\w+)\s+(TRAINER_\w+)", read("include/constants/opponents.h")))
++    aliases = {}  # script name -> data slot, for trainers that borrow another slot (none now)
+     return out, aliases
+ 
+ 
+@@ -484,7 +484,7 @@ def write_trainers():
+             loc = label_location(lab)
+             if loc:
+                 where.setdefault(tid, set()).add(loc)
+-    # resolve peak aliases used in scripts
++    # resolve trainer aliases used in scripts
+     resolved = {}
+     for tid, locs in where.items():
+         resolved.setdefault(aliases.get(tid, tid), set()).update(locs)
+@@ -497,14 +497,12 @@ def write_trainers():
+         return out + party_detail(parties[t["party"]]) + [""]
+ 
+     out = ["# Trainers", "",
+-           "Gym Leaders, the Elite Four, the Champion, post-game peak trainers and the Victory Road rematches are listed in full first. "
++           "Gym Leaders, the Elite Four, the Champion and the Victory Road rematches are listed in full first. "
+            "Then every other trainer, by location.", "",
+            "**VS Seeker rematches** on routes: until you have all eight badges, any rematch Pokémon more than "
+            "5 levels under the next Gym Leader's strongest is raised to that level (and evolves if it can), so "
+            "rematches stay worth fighting. The teams below are the first battles.", "",
+-           "Regular trainers use their normal level-up moves unless moves are listed. "
+-           "Peak trainers' Pokémon have perfect IVs, a nature that boosts their main attacking stat, "
+-           "and 252/252 EVs (attack stat and Speed, or HP for slow Pokémon).", ""]
++           "Regular trainers use their normal level-up moves unless moves are listed.", ""]
+     gyms = [("Brock", "LEADER_BROCK"), ("Misty", "LEADER_MISTY"), ("Lt. Surge", "LEADER_LT_SURGE"),
+             ("Erika", "LEADER_ERIKA"), ("Koga", "LEADER_KOGA"), ("Sabrina", "LEADER_SABRINA"),
+             ("Blaine", "LEADER_BLAINE"), ("Giovanni", "LEADER_GIOVANNI")]
+@@ -520,18 +518,6 @@ def write_trainers():
+         for starter, rival in [("Bulbasaur", "CHARMANDER"), ("Charmander", "SQUIRTLE"), ("Squirtle", "BULBASAUR")]:
+             kind = "FIRST" if not suffix else "REMATCH"
+             out += block(f"Champion, {rnd} (you chose {starter})", f"TRAINER_CHAMPION_{kind}_{rival}")
+-    out += ["## Post-game peak trainers (Lv. 100)", "",
+-            "Gym Leaders offer these rematches any number of times after you become Champion. "
+-            "The Elite Four and Champion use them when the PEAK challenge is on "
+-            "(League official in the Indigo Plateau Pokémon Center).", ""]
+-    for alias, slot in aliases.items():
+-        n = alias.replace("TRAINER_PEAK_", "")
+-        title = n.replace("CHAMPION_", "Champion (rival's ") .replace("_", " ").title()
+-        if n.startswith("CHAMPION_"):
+-            rival = n.split("_")[1].title()
+-            chose = {"Charmander": "Bulbasaur", "Squirtle": "Charmander", "Bulbasaur": "Squirtle"}[rival]
+-            title = f"Champion, peak (you chose {chose})"
+-        out += block(f"Peak {title}" if not n.startswith("CHAMPION_") else title, slot)
+     vr = re.findall(r"#define TRAINER_HACK_VR_(\w+)\s+(TRAINER_\w+)", read("include/constants/opponents.h"))
+     if vr:
+         out += ["## Victory Road rematches (VS Seeker)", "",
+@@ -1254,28 +1240,17 @@ def write_types():
+     open(os.path.join(OUT, "TYPES.md"), "w").write("\n".join(out))
+ 
+ 
+-# ---------------------------------------------------------------- peak trainer prep
++# ---------------------------------------------------------------- matchup advice
+ 
+ LEGENDARY = {"ARTICUNO", "ZAPDOS", "MOLTRES", "MEWTWO", "MEW", "RAIKOU", "ENTEI", "SUICUNE", "LUGIA", "HO_OH",
+              "CELEBI", "REGIROCK", "REGICE", "REGISTEEL", "LATIAS", "LATIOS", "KYOGRE", "GROUDON", "RAYQUAZA",
+              "JIRACHI", "DEOXYS"}
+ ABILITY_IMMUNE = {"ABILITY_LEVITATE": {"GROUND": 0}, "ABILITY_FLASH_FIRE": {"FIRE": 0}, "ABILITY_VOLT_ABSORB": {"ELECTRIC": 0},
+                   "ABILITY_WATER_ABSORB": {"WATER": 0}, "ABILITY_THICK_FAT": {"FIRE": 0.5, "ICE": 0.5}}
+-PEAK_ORDER = [("BROCK", "Pewter City Gym"), ("MISTY", "Cerulean City Gym"), ("LT_SURGE", "Vermilion City Gym"),
+-              ("ERIKA", "Celadon City Gym"), ("KOGA", "Fuchsia City Gym"), ("SABRINA", "Saffron City Gym"),
+-              ("BLAINE", "Cinnabar Island Gym"), ("GIOVANNI", "Viridian City Gym"),
+-              ("LORELEI", "Elite Four"), ("BRUNO", "Elite Four"), ("AGATHA", "Elite Four"), ("LANCE", "Elite Four"),
+-              ("CHAMPION_CHARMANDER", "Champion (you chose Bulbasaur)"),
+-              ("CHAMPION_SQUIRTLE", "Champion (you chose Charmander)"),
+-              ("CHAMPION_BULBASAUR", "Champion (you chose Squirtle)")]
+-NATURE_MOD = {"Jolly": ("Speed", "Sp. Atk"), "Adamant": ("Attack", "Sp. Atk"),
+-              "Timid": ("Speed", "Attack"), "Modest": ("Sp. Atk", "Attack")}
+-
+-
+ def make_matchup():
+     """Returns advise(team): which types hit a team, which to avoid, and suggested
+-    counters. team is a list of dicts with "species" and "moves". Shared by the
+-    peak trainer and Trainer Tower pages."""
++    counters. team is a list of dicts with "species" and "moves". Used by the
++    Trainer Tower page."""
+     info = species_info(read("src/data/pokemon/species_info.h"))
+     ev = evos(read("src/data/pokemon/evolution.h"))
+     dex_order = [d for d in re.findall(r"NATIONAL_DEX_(\w+),", read("include/constants/pokedex.h").split("HOENN_DEX_NONE")[0]) if d != "NONE"]
+@@ -1350,121 +1325,6 @@ def make_matchup():
+     return advise
+ 
+ 
+-def write_peak():
+-    info = species_info(read("src/data/pokemon/species_info.h"))
+-    ev = evos(read("src/data/pokemon/evolution.h"))
+-    dex_order = [d for d in re.findall(r"NATIONAL_DEX_(\w+),", read("include/constants/pokedex.h").split("HOENN_DEX_NONE")[0]) if d != "NONE"]
+-    dex_order = dex_order[:dex_order.index("DEOXYS") + 1]
+-    dexno = {"SPECIES_" + d: i + 1 for i, d in enumerate(dex_order)}
+-    dexno.update(dict(new_species()))
+-    def link(sp):
+-        return f"[{mon(sp)}](pokedex/{dexno[sp]:03d}-" + sp[8:].lower().replace("_", "-") + ".md)"
+-    def types_of(sp):
+-        return list(dict.fromkeys(t[5:] for t in re.findall(r"TYPE_\w+", info[sp]["types"])))
+-    def abilities(sp):
+-        return [a for a in dict.fromkeys(re.findall(r"ABILITY_\w+", info[sp]["abilities"])) if a != "ABILITY_NONE"]
+-    def eff(atk, ts):
+-        m = 1
+-        for d in ts:
+-            m *= chart.get((atk, d), 1)
+-        return m
+-    def damaging(m):
+-        f = mv.get(m, {})
+-        return f.get("power", "0") != "0"
+-    def mtype(m):
+-        return mv[m]["type"][5:]
+-
+-    parties = parse_parties()
+-    trainers, aliases = parse_trainers()
+-    trainer_text = firered_only(read("src/data/trainers.h"))
+-    advise = make_matchup()
+-
+-    # Candidate counters: fully evolved, non-legendary Pokémon (any of their abilities, since the coach can swap).
+-    has_evo = {a for a, _ in ev}
+-    candidates = [sp for sp in dexno if sp not in has_evo and sp[8:] not in LEGENDARY and sp != "SPECIES_SHEDINJA"
+-                  and sum(int(info[sp][f]) for _, f in STATS) >= 470
+-                  and max(int(info[sp]["baseAttack"]), int(info[sp]["baseSpAttack"])) >= 80]
+-
+-    def peak_stats(sp, moves):
+-        i = info[sp]
+-        phys = sum(1 for m in moves if damaging(m) and mv[m].get("split") == "SPLIT_PHYSICAL")
+-        spec = sum(1 for m in moves if damaging(m) and mv[m].get("split") == "SPLIT_SPECIAL")
+-        use_phys = phys > spec if phys != spec else int(i["baseAttack"]) >= int(i["baseSpAttack"])
+-        fast = int(i["baseSpeed"]) >= 80
+-        nature = ("Jolly" if fast else "Adamant") if use_phys else ("Timid" if fast else "Modest")
+-        evs = {"HP": 0, "Attack": 0, "Defense": 0, "Sp. Atk": 0, "Sp. Def": 0, "Speed": 0}
+-        evs["Attack" if use_phys else "Sp. Atk"] = 252
+-        if int(i["baseSpeed"]) >= 50:
+-            evs["Speed"], evs["HP"] = 252, 6
+-        else:
+-            evs["HP"] = 252
+-            evs["Defense" if use_phys else "Sp. Def"] = 6
+-        up, down = NATURE_MOD[nature]
+-        st = {}
+-        for name, f in STATS:
+-            core = (2 * int(i[f]) + 31 + evs[name] // 4)
+-            if name == "HP":
+-                st[name] = 1 if sp == "SPECIES_SHEDINJA" else core + 110
+-            else:
+-                st[name] = int((core + 5) * (1.1 if name == up else 0.9 if name == down else 1))
+-        return nature, st
+-
+-    out = ["# Peak trainer prep", "",
+-           "Every post-game peak team (all Lv. 100), with each Pokémon's real stats, what the team attacks with, "
+-           "what it's weak to, and Pokémon that match up well. Gym Leaders rematch any number of times once you're "
+-           "Champion, and each win gives a Nugget (35%), PP Up (25%), PP Max (15%) or Star Piece (25%); "
+-           "the Elite Four and Champion use these teams when the League official in the Indigo Plateau "
+-           "Pokémon Center has the PEAK challenge switched on. Each peak Elite Four member gives the Gym Leader reward, "
+-           "and each peak Champion win gives a Master Ball (20%), "
+-           "3 PP Max (30%), 3 Star Pieces (25%) or 5 Nuggets (25%). In Nuzlocke mode these are exhibition "
+-           "battles: Pokémon that faint aren't lost (they're left with 1 HP), and losing doesn't end the run.", "",
+-           "How peak Pokémon are built: perfect IVs; 252 EVs in the attacking stat their moves use; 252 Speed EVs "
+-           "(or 252 HP for Pokémon with base Speed under 50); Jolly/Timid if base Speed is 80+, otherwise "
+-           "Adamant/Modest. Their held items are listed below, and each trainer also carries Full Restores.", "",
+-           "**Suggested counters** are picked automatically from fully evolved, non-legendary Pokémon (base stat "
+-           "total 470+, Attack or Sp. Atk 80+): they score for hitting team members super effectively with their own types and for "
+-           "resisting the team's attacks, counting either ability (the nature and ability coach can swap it). "
+-           "Treat them as a starting point; each links to its Pokédex page, which says where to catch it.", "",
+-           "## Contents", ""]
+-    sections = []
+-    for key, where in PEAK_ORDER:
+-        alias = "TRAINER_PEAK_" + key
+-        slot = aliases.get(alias)
+-        if not slot:
+-            continue
+-        t = trainers[slot]
+-        team = parties[t["party"]]
+-        title = f"{t['name'].title()}, {where}" if not key.startswith("CHAMPION") else f"Rival, {where}"
+-        out.append(f"- [{title}](#{anchor(title)})")
+-        items = re.search(r"\[%s\] = \{.*?\.items = \{(.*?)\}" % slot, trainer_text, re.S)
+-        bag = [x.strip() for x in items.group(1).split(",") if x.strip() not in ("", "ITEM_NONE")] if items else []
+-        sec = [f"## {title}", ""]
+-        if bag:
+-            counts = {}
+-            for b in bag:
+-                counts[b] = counts.get(b, 0) + 1
+-            sec += ["Carries " + ", ".join(f"{n}× {item(b)}" for b, n in counts.items()) + ".", ""]
+-        sec += ["| Pokémon | Type | Item | Moves | Nature | HP | Atk | Def | SpA | SpD | Spe |",
+-                "|---|---|---|---|---|--:|--:|--:|--:|--:|--:|"]
+-        atk_types = {}
+-        for p in team:
+-            sp = p["species"]
+-            nature, st = peak_stats(sp, p["moves"])
+-            moves_txt = ", ".join(f"{move(m)}" + (f" *({TYPE_ABBR.get(mtype(m), '???')})*" if damaging(m) else "") for m in p["moves"])
+-            sec.append(f"| {link(sp)} | {' / '.join(x.title() for x in types_of(sp))} | {item(p['item']) if p['item'] else '—'} | "
+-                       f"{moves_txt} | {nature} | " + " | ".join(str(st[n]) for n, _ in STATS) + " |")
+-            for m in p["moves"]:
+-                if damaging(m) and mtype(m) != "MYSTERY":
+-                    atk_types[mtype(m)] = atk_types.get(mtype(m), 0) + 1
+-        sec.append("")
+-        sec += ["**Attacks with:** " + ", ".join(f"{a.title()} ×{n}" for a, n in sorted(atk_types.items(), key=lambda kv: -kv[1])) + ".", ""]
+-
+-        sec += advise(team)
+-        sections += sec
+-    out += [""] + sections
+-    open(os.path.join(OUT, "PEAK.md"), "w").write("\n".join(out))
+-
+-
+ def gametext_ability(a):
+     return a.replace("ABILITY_", "").replace("_", " ").title()
+ 
+@@ -1530,8 +1390,8 @@ def write_tower():
+            "Each trainer has six Pokémon but only uses some of them, depending on the floor. The tables "
+            "below list exactly the Pokémon you'll face on each floor.", "",
+            "Each challenge starts with the types you'll face, the attacking types that hit the most of its Pokémon "
+-           "(and those to avoid relying on), and **suggested counters**, picked the same way as on the "
+-           "[peak trainer page](PEAK.md): fully evolved, non-legendary Pokémon that hit the challenge's Pokémon "
++           "(and those to avoid relying on), and **suggested counters**, picked as "
++           "fully evolved, non-legendary Pokémon that hit the challenge's Pokémon "
+            "super effectively and resist their attacks. Remember everything battles at Lv. 50 here.", ""]
+     titles = {"SINGLE": "Single battles", "DOUBLE": "Double battles", "KNOCKOUT": "Knockout (three trainers, one Pokémon each)",
+               "MIXED": "Mixed (a mix of the other three)"}
+@@ -1676,7 +1536,7 @@ New to the hack? These pages, roughly in the order you'll want them:
+    ranges, abilities, type defenses, evolutions, where to find it and full learnsets.
+ 2. [Wild encounters](ENCOUNTERS.md): what each area has, by grass, cave, surf, Rock Smash and fishing, with rates and
+    levels. ★ marks additions. In a Nuzlocke, this is where you plan your first encounters.
+-3. [Trainers](TRAINERS.md): every Gym Leader, Elite Four and Champion team (rounds 1–2 and peak), then every other
++3. [Trainers](TRAINERS.md): every Gym Leader, Elite Four and Champion team (rounds 1 and 2), then every other
+    trainer by location. Check the next gym before you go in.
+ 4. [Items](ITEMS.md): item balls, hidden items, gifts and shop stock by location, including the stock that grows as you
+    progress.
+@@ -1684,9 +1544,7 @@ New to the hack? These pages, roughly in the order you'll want them:
+ 
+ After the Elite Four:
+ 
+-6. [Peak trainer prep](PEAK.md): the Lv. 100 Gym Leader and Elite Four teams, with real stats, what they're weak to and
+-   suggested counters.
+-7. [Trainer Tower](TOWER.md): every challenge floor by floor, with the types you'll face and suggested counters.
++6. [Trainer Tower](TOWER.md): every challenge floor by floor, with the types you'll face and suggested counters.
+ 
+ Reference:
+ 
+@@ -1714,7 +1572,6 @@ write_trainers()
+ write_pokemon()
+ write_pokedex()
+ write_types()
+-write_peak()
+ write_tower()
+ write_rematches()
+ write_index()
+diff --git a/tools/hack/validate.py b/tools/hack/validate.py
+index 07abc6293..6ca8e3e52 100644
+--- a/tools/hack/validate.py
++++ b/tools/hack/validate.py
+@@ -7,7 +7,7 @@ Prints every problem found (and exits 1 if there are any). It checks that each
+ move has data, a name, a description and an animation; that each species has
+ stats, graphics, learnsets and a Pokedex entry; that learnsets, egg moves,
+ evolutions, trainer parties and wild encounters only use things that exist;
+-(also: peak teams are six Lv. 100 Pokemon, Trainer Tower teams are fully
++(also: Trainer Tower teams are fully
+ evolved with one of each species and item, and Lv. 50+ trainer Pokemon have
+ evolved where their level allows);
+ and that text fits the boxes it is shown in.
+@@ -304,22 +304,7 @@ for grp in we["wild_encounter_groups"]:
+                     bad(f"{enc.get('base_label')}: levels {m['min_level']}-{m['max_level']}")
+ 
+ # ---------------------------------------------------------------- post-game teams
+-# Peak trainers: six Lv. 100 Pokemon each, with real moves and no repeats.
+ evolves = {a for a, body in re.findall(r"\[(SPECIES_\w+)\]\s*=\s*\{(.*?)\}\},", evo_txt, re.S) if "EVO_" in body}
+-peak_parties = re.findall(r"PEAK_PARTY\((sParty_\w+)\)", read("src/data/trainers.h"))
+-if len(peak_parties) < 13:
+-    bad(f"only {len(peak_parties)} peak parties")
+-for party in peak_parties:
+-    m = re.search(r"static const struct \w+ %s\[\] = \{(.*?)\n\};" % party, tp, re.S)
+-    mons = re.findall(r"\{(.*?)\n    \}", m.group(1), re.S) if m else []
+-    if len(mons) != 6:
+-        bad(f"{party}: {len(mons)} Pokemon (peak teams have 6)")
+-    for mon in mons:
+-        if re.search(r"\.lvl = (\d+)", mon).group(1) != "100":
+-            bad(f"{party}: a Pokemon below Lv. 100")
+-        mv = [x for x in re.findall(r"MOVE_\w+", mon) if x != "MOVE_NONE"]
+-        if not mv or len(mv) != len(set(mv)):
+-            bad(f"{party}: moves {mv}")
+ # Late-game trainers (Lv. 50+): nothing 5+ levels past a level-up evolution,
+ # no classic (Gen 1-3) stone, item, trade or friendship evolution left undone,
+ # and at Lv. 75+ no evolution of any kind left undone.
+@@ -344,7 +329,7 @@ for party, body in re.findall(r"static const struct \w+ (sParty_\w+)\[\] = \{(.*
+             bad(f"{party}: Lv. {lv} {sp} should have evolved (Lv. {level_evo[sp]})")
+         if lv >= 50 and sp in classic_evo:
+             bad(f"{party}: Lv. {lv} {sp} should have evolved into {classic_evo[sp]}")
+-        if lv >= 75 and sp in other_evo and "Peak" not in party:
++        if lv >= 75 and sp in other_evo:
+             bad(f"{party}: Lv. {lv} {sp} should have evolved into {other_evo[sp]} (Lv. 75+)")
+ # Trainer Tower: fully evolved, real moves, one of each species and item per team.
+ for floor, body in re.findall(r"static const struct TrainerTowerFloor (\w+) = \{(.*?)\n\};", read("src/trainer_tower_sets.c"), re.S):
+diff --git a/tools/hack/vr_rematches.py b/tools/hack/vr_rematches.py
+index 5a2d68339..58db24a3b 100644
+--- a/tools/hack/vr_rematches.py
++++ b/tools/hack/vr_rematches.py
+@@ -6,15 +6,14 @@ evolved where the new level allows) in an unused Ruby/Sapphire trainer slot,
+ and registers it with the VS Seeker. Rematches can be repeated, so Victory
+ Road becomes a place to train for the Elite Four.
+ 
+-Runs once against the hack's data (after peak_trainers.py); it refuses to run
+-twice.
++Runs once against the hack's data; it refuses to run twice.
+ """
+ import glob, os, re, sys
+ 
+ R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+ os.chdir(R)
+ LEVEL_BOOST = 8
+-# Unused RS trainer slots (not used by the peak trainers or as hack flags).
++# Unused RS trainer slots (not used as hack flags).
+ SLOTS = ['TRAINER_RS_TUBER_F', 'TRAINER_RS_TUBER_M', 'TRAINER_KINDLER', 'TRAINER_RS_CAMPER',
+          'TRAINER_BUG_MANIAC', 'TRAINER_RS_PSYCHIC_M', 'TRAINER_RS_PSYCHIC_F', 'TRAINER_RS_GENTLEMAN',
+          'TRAINER_SCHOOL_KID_M', 'TRAINER_SCHOOL_KID_F', 'TRAINER_SR_AND_JR', 'TRAINER_POKEFAN_M',
+-- 
+2.43.0
+

@@ -446,7 +446,7 @@ def parse_trainers():
         double = "doubleBattle = TRUE" in body
         if cls and nm and party:
             out[tid] = {"class": cls.group(1), "name": nm.group(1), "party": party.group(1), "double": double}
-    aliases = dict(re.findall(r"#define (TRAINER_PEAK_\w+)\s+(TRAINER_\w+)", read("include/constants/opponents.h")))
+    aliases = {}  # script name -> data slot, for trainers that borrow another slot (none now)
     return out, aliases
 
 
@@ -484,7 +484,7 @@ def write_trainers():
             loc = label_location(lab)
             if loc:
                 where.setdefault(tid, set()).add(loc)
-    # resolve peak aliases used in scripts
+    # resolve trainer aliases used in scripts
     resolved = {}
     for tid, locs in where.items():
         resolved.setdefault(aliases.get(tid, tid), set()).update(locs)
@@ -497,14 +497,12 @@ def write_trainers():
         return out + party_detail(parties[t["party"]]) + [""]
 
     out = ["# Trainers", "",
-           "Gym Leaders, the Elite Four, the Champion, post-game peak trainers and the Victory Road rematches are listed in full first. "
+           "Gym Leaders, the Elite Four, the Champion and the Victory Road rematches are listed in full first. "
            "Then every other trainer, by location.", "",
            "**VS Seeker rematches** on routes: until you have all eight badges, any rematch Pokémon more than "
            "5 levels under the next Gym Leader's strongest is raised to that level (and evolves if it can), so "
            "rematches stay worth fighting. The teams below are the first battles.", "",
-           "Regular trainers use their normal level-up moves unless moves are listed. "
-           "Peak trainers' Pokémon have perfect IVs, a nature that boosts their main attacking stat, "
-           "and 252/252 EVs (attack stat and Speed, or HP for slow Pokémon).", ""]
+           "Regular trainers use their normal level-up moves unless moves are listed.", ""]
     gyms = [("Brock", "LEADER_BROCK"), ("Misty", "LEADER_MISTY"), ("Lt. Surge", "LEADER_LT_SURGE"),
             ("Erika", "LEADER_ERIKA"), ("Koga", "LEADER_KOGA"), ("Sabrina", "LEADER_SABRINA"),
             ("Blaine", "LEADER_BLAINE"), ("Giovanni", "LEADER_GIOVANNI")]
@@ -520,18 +518,6 @@ def write_trainers():
         for starter, rival in [("Bulbasaur", "CHARMANDER"), ("Charmander", "SQUIRTLE"), ("Squirtle", "BULBASAUR")]:
             kind = "FIRST" if not suffix else "REMATCH"
             out += block(f"Champion, {rnd} (you chose {starter})", f"TRAINER_CHAMPION_{kind}_{rival}")
-    out += ["## Post-game peak trainers (Lv. 100)", "",
-            "Gym Leaders offer these rematches any number of times after you become Champion. "
-            "The Elite Four and Champion use them when the PEAK challenge is on "
-            "(League official in the Indigo Plateau Pokémon Center).", ""]
-    for alias, slot in aliases.items():
-        n = alias.replace("TRAINER_PEAK_", "")
-        title = n.replace("CHAMPION_", "Champion (rival's ") .replace("_", " ").title()
-        if n.startswith("CHAMPION_"):
-            rival = n.split("_")[1].title()
-            chose = {"Charmander": "Bulbasaur", "Squirtle": "Charmander", "Bulbasaur": "Squirtle"}[rival]
-            title = f"Champion, peak (you chose {chose})"
-        out += block(f"Peak {title}" if not n.startswith("CHAMPION_") else title, slot)
     vr = re.findall(r"#define TRAINER_HACK_VR_(\w+)\s+(TRAINER_\w+)", read("include/constants/opponents.h"))
     if vr:
         out += ["## Victory Road rematches (VS Seeker)", "",
@@ -1254,28 +1240,17 @@ def write_types():
     open(os.path.join(OUT, "TYPES.md"), "w").write("\n".join(out))
 
 
-# ---------------------------------------------------------------- peak trainer prep
+# ---------------------------------------------------------------- matchup advice
 
 LEGENDARY = {"ARTICUNO", "ZAPDOS", "MOLTRES", "MEWTWO", "MEW", "RAIKOU", "ENTEI", "SUICUNE", "LUGIA", "HO_OH",
              "CELEBI", "REGIROCK", "REGICE", "REGISTEEL", "LATIAS", "LATIOS", "KYOGRE", "GROUDON", "RAYQUAZA",
              "JIRACHI", "DEOXYS"}
 ABILITY_IMMUNE = {"ABILITY_LEVITATE": {"GROUND": 0}, "ABILITY_FLASH_FIRE": {"FIRE": 0}, "ABILITY_VOLT_ABSORB": {"ELECTRIC": 0},
                   "ABILITY_WATER_ABSORB": {"WATER": 0}, "ABILITY_THICK_FAT": {"FIRE": 0.5, "ICE": 0.5}}
-PEAK_ORDER = [("BROCK", "Pewter City Gym"), ("MISTY", "Cerulean City Gym"), ("LT_SURGE", "Vermilion City Gym"),
-              ("ERIKA", "Celadon City Gym"), ("KOGA", "Fuchsia City Gym"), ("SABRINA", "Saffron City Gym"),
-              ("BLAINE", "Cinnabar Island Gym"), ("GIOVANNI", "Viridian City Gym"),
-              ("LORELEI", "Elite Four"), ("BRUNO", "Elite Four"), ("AGATHA", "Elite Four"), ("LANCE", "Elite Four"),
-              ("CHAMPION_CHARMANDER", "Champion (you chose Bulbasaur)"),
-              ("CHAMPION_SQUIRTLE", "Champion (you chose Charmander)"),
-              ("CHAMPION_BULBASAUR", "Champion (you chose Squirtle)")]
-NATURE_MOD = {"Jolly": ("Speed", "Sp. Atk"), "Adamant": ("Attack", "Sp. Atk"),
-              "Timid": ("Speed", "Attack"), "Modest": ("Sp. Atk", "Attack")}
-
-
 def make_matchup():
     """Returns advise(team): which types hit a team, which to avoid, and suggested
-    counters. team is a list of dicts with "species" and "moves". Shared by the
-    peak trainer and Trainer Tower pages."""
+    counters. team is a list of dicts with "species" and "moves". Used by the
+    Trainer Tower page."""
     info = species_info(read("src/data/pokemon/species_info.h"))
     ev = evos(read("src/data/pokemon/evolution.h"))
     dex_order = [d for d in re.findall(r"NATIONAL_DEX_(\w+),", read("include/constants/pokedex.h").split("HOENN_DEX_NONE")[0]) if d != "NONE"]
@@ -1350,121 +1325,6 @@ def make_matchup():
     return advise
 
 
-def write_peak():
-    info = species_info(read("src/data/pokemon/species_info.h"))
-    ev = evos(read("src/data/pokemon/evolution.h"))
-    dex_order = [d for d in re.findall(r"NATIONAL_DEX_(\w+),", read("include/constants/pokedex.h").split("HOENN_DEX_NONE")[0]) if d != "NONE"]
-    dex_order = dex_order[:dex_order.index("DEOXYS") + 1]
-    dexno = {"SPECIES_" + d: i + 1 for i, d in enumerate(dex_order)}
-    dexno.update(dict(new_species()))
-    def link(sp):
-        return f"[{mon(sp)}](pokedex/{dexno[sp]:03d}-" + sp[8:].lower().replace("_", "-") + ".md)"
-    def types_of(sp):
-        return list(dict.fromkeys(t[5:] for t in re.findall(r"TYPE_\w+", info[sp]["types"])))
-    def abilities(sp):
-        return [a for a in dict.fromkeys(re.findall(r"ABILITY_\w+", info[sp]["abilities"])) if a != "ABILITY_NONE"]
-    def eff(atk, ts):
-        m = 1
-        for d in ts:
-            m *= chart.get((atk, d), 1)
-        return m
-    def damaging(m):
-        f = mv.get(m, {})
-        return f.get("power", "0") != "0"
-    def mtype(m):
-        return mv[m]["type"][5:]
-
-    parties = parse_parties()
-    trainers, aliases = parse_trainers()
-    trainer_text = firered_only(read("src/data/trainers.h"))
-    advise = make_matchup()
-
-    # Candidate counters: fully evolved, non-legendary Pokémon (any of their abilities, since the coach can swap).
-    has_evo = {a for a, _ in ev}
-    candidates = [sp for sp in dexno if sp not in has_evo and sp[8:] not in LEGENDARY and sp != "SPECIES_SHEDINJA"
-                  and sum(int(info[sp][f]) for _, f in STATS) >= 470
-                  and max(int(info[sp]["baseAttack"]), int(info[sp]["baseSpAttack"])) >= 80]
-
-    def peak_stats(sp, moves):
-        i = info[sp]
-        phys = sum(1 for m in moves if damaging(m) and mv[m].get("split") == "SPLIT_PHYSICAL")
-        spec = sum(1 for m in moves if damaging(m) and mv[m].get("split") == "SPLIT_SPECIAL")
-        use_phys = phys > spec if phys != spec else int(i["baseAttack"]) >= int(i["baseSpAttack"])
-        fast = int(i["baseSpeed"]) >= 80
-        nature = ("Jolly" if fast else "Adamant") if use_phys else ("Timid" if fast else "Modest")
-        evs = {"HP": 0, "Attack": 0, "Defense": 0, "Sp. Atk": 0, "Sp. Def": 0, "Speed": 0}
-        evs["Attack" if use_phys else "Sp. Atk"] = 252
-        if int(i["baseSpeed"]) >= 50:
-            evs["Speed"], evs["HP"] = 252, 6
-        else:
-            evs["HP"] = 252
-            evs["Defense" if use_phys else "Sp. Def"] = 6
-        up, down = NATURE_MOD[nature]
-        st = {}
-        for name, f in STATS:
-            core = (2 * int(i[f]) + 31 + evs[name] // 4)
-            if name == "HP":
-                st[name] = 1 if sp == "SPECIES_SHEDINJA" else core + 110
-            else:
-                st[name] = int((core + 5) * (1.1 if name == up else 0.9 if name == down else 1))
-        return nature, st
-
-    out = ["# Peak trainer prep", "",
-           "Every post-game peak team (all Lv. 100), with each Pokémon's real stats, what the team attacks with, "
-           "what it's weak to, and Pokémon that match up well. Gym Leaders rematch any number of times once you're "
-           "Champion, and each win gives a Nugget (35%), PP Up (25%), PP Max (15%) or Star Piece (25%); "
-           "the Elite Four and Champion use these teams when the League official in the Indigo Plateau "
-           "Pokémon Center has the PEAK challenge switched on. Each peak Elite Four member gives the Gym Leader reward, "
-           "and each peak Champion win gives a Master Ball (20%), "
-           "3 PP Max (30%), 3 Star Pieces (25%) or 5 Nuggets (25%). In Nuzlocke mode these are exhibition "
-           "battles: Pokémon that faint aren't lost (they're left with 1 HP), and losing doesn't end the run.", "",
-           "How peak Pokémon are built: perfect IVs; 252 EVs in the attacking stat their moves use; 252 Speed EVs "
-           "(or 252 HP for Pokémon with base Speed under 50); Jolly/Timid if base Speed is 80+, otherwise "
-           "Adamant/Modest. Their held items are listed below, and each trainer also carries Full Restores.", "",
-           "**Suggested counters** are picked automatically from fully evolved, non-legendary Pokémon (base stat "
-           "total 470+, Attack or Sp. Atk 80+): they score for hitting team members super effectively with their own types and for "
-           "resisting the team's attacks, counting either ability (the nature and ability coach can swap it). "
-           "Treat them as a starting point; each links to its Pokédex page, which says where to catch it.", "",
-           "## Contents", ""]
-    sections = []
-    for key, where in PEAK_ORDER:
-        alias = "TRAINER_PEAK_" + key
-        slot = aliases.get(alias)
-        if not slot:
-            continue
-        t = trainers[slot]
-        team = parties[t["party"]]
-        title = f"{t['name'].title()}, {where}" if not key.startswith("CHAMPION") else f"Rival, {where}"
-        out.append(f"- [{title}](#{anchor(title)})")
-        items = re.search(r"\[%s\] = \{.*?\.items = \{(.*?)\}" % slot, trainer_text, re.S)
-        bag = [x.strip() for x in items.group(1).split(",") if x.strip() not in ("", "ITEM_NONE")] if items else []
-        sec = [f"## {title}", ""]
-        if bag:
-            counts = {}
-            for b in bag:
-                counts[b] = counts.get(b, 0) + 1
-            sec += ["Carries " + ", ".join(f"{n}× {item(b)}" for b, n in counts.items()) + ".", ""]
-        sec += ["| Pokémon | Type | Item | Moves | Nature | HP | Atk | Def | SpA | SpD | Spe |",
-                "|---|---|---|---|---|--:|--:|--:|--:|--:|--:|"]
-        atk_types = {}
-        for p in team:
-            sp = p["species"]
-            nature, st = peak_stats(sp, p["moves"])
-            moves_txt = ", ".join(f"{move(m)}" + (f" *({TYPE_ABBR.get(mtype(m), '???')})*" if damaging(m) else "") for m in p["moves"])
-            sec.append(f"| {link(sp)} | {' / '.join(x.title() for x in types_of(sp))} | {item(p['item']) if p['item'] else '—'} | "
-                       f"{moves_txt} | {nature} | " + " | ".join(str(st[n]) for n, _ in STATS) + " |")
-            for m in p["moves"]:
-                if damaging(m) and mtype(m) != "MYSTERY":
-                    atk_types[mtype(m)] = atk_types.get(mtype(m), 0) + 1
-        sec.append("")
-        sec += ["**Attacks with:** " + ", ".join(f"{a.title()} ×{n}" for a, n in sorted(atk_types.items(), key=lambda kv: -kv[1])) + ".", ""]
-
-        sec += advise(team)
-        sections += sec
-    out += [""] + sections
-    open(os.path.join(OUT, "PEAK.md"), "w").write("\n".join(out))
-
-
 def gametext_ability(a):
     return a.replace("ABILITY_", "").replace("_", " ").title()
 
@@ -1530,8 +1390,8 @@ def write_tower():
            "Each trainer has six Pokémon but only uses some of them, depending on the floor. The tables "
            "below list exactly the Pokémon you'll face on each floor.", "",
            "Each challenge starts with the types you'll face, the attacking types that hit the most of its Pokémon "
-           "(and those to avoid relying on), and **suggested counters**, picked the same way as on the "
-           "[peak trainer page](PEAK.md): fully evolved, non-legendary Pokémon that hit the challenge's Pokémon "
+           "(and those to avoid relying on), and **suggested counters**, picked as "
+           "fully evolved, non-legendary Pokémon that hit the challenge's Pokémon "
            "super effectively and resist their attacks. Remember everything battles at Lv. 50 here.", ""]
     titles = {"SINGLE": "Single battles", "DOUBLE": "Double battles", "KNOCKOUT": "Knockout (three trainers, one Pokémon each)",
               "MIXED": "Mixed (a mix of the other three)"}
@@ -1676,7 +1536,7 @@ New to the hack? These pages, roughly in the order you'll want them:
    ranges, abilities, type defenses, evolutions, where to find it and full learnsets.
 2. [Wild encounters](ENCOUNTERS.md): what each area has, by grass, cave, surf, Rock Smash and fishing, with rates and
    levels. ★ marks additions. In a Nuzlocke, this is where you plan your first encounters.
-3. [Trainers](TRAINERS.md): every Gym Leader, Elite Four and Champion team (rounds 1–2 and peak), then every other
+3. [Trainers](TRAINERS.md): every Gym Leader, Elite Four and Champion team (rounds 1 and 2), then every other
    trainer by location. Check the next gym before you go in.
 4. [Items](ITEMS.md): item balls, hidden items, gifts and shop stock by location, including the stock that grows as you
    progress.
@@ -1684,9 +1544,7 @@ New to the hack? These pages, roughly in the order you'll want them:
 
 After the Elite Four:
 
-6. [Peak trainer prep](PEAK.md): the Lv. 100 Gym Leader and Elite Four teams, with real stats, what they're weak to and
-   suggested counters.
-7. [Trainer Tower](TOWER.md): every challenge floor by floor, with the types you'll face and suggested counters.
+6. [Trainer Tower](TOWER.md): every challenge floor by floor, with the types you'll face and suggested counters.
 
 Reference:
 
@@ -1714,7 +1572,6 @@ write_trainers()
 write_pokemon()
 write_pokedex()
 write_types()
-write_peak()
 write_tower()
 write_rematches()
 write_index()

@@ -1,10 +1,10 @@
 # FireRed QoL + Hard
 
-> **Spoiler guide:** every encounter table, item, trainer team and gift Pokémon is listed in [guide/](guide/README.md), plus a full [Pokédex](guide/POKEDEX.md) for all 386 Pokémon, [peak trainer prep](guide/PEAK.md) and a [type chart and move list](guide/TYPES.md), the [Trainer Tower teams](guide/TOWER.md) and the [VS Seeker rematch teams](guide/REMATCHES.md).
+> **Spoiler guide:** every encounter table, item, trainer team and gift Pokémon is listed in [guide/](guide/README.md), plus a full [Pokédex](guide/POKEDEX.md) for all 386 Pokémon, a [type chart and move list](guide/TYPES.md), the [Trainer Tower teams](guide/TOWER.md) and the [VS Seeker rematch teams](guide/REMATCHES.md).
 
 A quality-of-life, modernization and difficulty hack built on the pret/pokefirered decompilation.
 
-## What's new (releases 10–30)
+## What's new (releases 10–32)
 Coming back after a while? Here's the short version. Every detail is in
 [CHANGELOG.md](CHANGELOG.md), and the full feature list follows below.
 
@@ -13,13 +13,17 @@ Coming back after a while? Here's the short version. Every detail is in
   - A FAST battle speed option (12).
   - A Nuzlocke tracker in the Start menu (12).
   - An optional party-wide Exp. Share (13).
-  - Nuzlocke-friendly exhibition battles in the Trainer Tower and against
-    the peak trainers (18).
+  - Nuzlocke-friendly exhibition battles in the Trainer Tower (18).
+  - "No items in battle" covers trainers too: no Full Restores or Hyper
+    Potions from bosses (31).
 - **Team tuner (25, 27, 29):** a scientist beside the nurse in every Pokémon
   Center, free from the start: nature, ability, IVs and EVs, Hidden Power's
   type, moves (level-up and egg moves), and your PC boxes. Release 29 fixes
   a crash when picking a hidden ability.
 - **Main game:**
+  - Double Exp. and an even level curve: a team that doesn't grind stays
+    within about 3 levels of each boss, and the League sits closer to
+    Giovanni (Champion's ace Lv. 64, the League's level cap) (32).
   - Purposeful movesets for every rival, Giovanni, the Gym Leaders (Brock
     aside) and the Elite Four, each with an answer to its team's counter
     (30).
@@ -43,8 +47,9 @@ Coming back after a while? Here's the short version. Every detail is in
   - Competitive teams (13).
   - A Lv. 50 rule and a prize on every clear (17).
   - A record-time bonus and a treasure trader (18, 19).
-- **Rewards:** Gym Leader, Elite Four and Champion rematches give items
-  (17–19).
+- **Removed in 31:** the post-game Lv. 100 peak trainers (Gym Leader
+  rematches and Elite Four round 3) and their rewards, while the base game
+  is rebalanced.
 - **Spoiler guide:**
   - A where-to-start page with a Nuzlocke planning table (23).
   - Trainer Tower teams with type summaries and suggested counters
@@ -228,7 +233,12 @@ way the team tuner does.
   - A foe at the same level gives 1.4x the Exp.
   - A foe 10 levels higher gives about 1.7x to 2x.
   - A much weaker foe gives less. A Lv. 14 Pokémon gets 23 Exp. for a wild
-    Lv. 5 Rattata (it was 40).
+    Lv. 5 Rattata (it was 40), before the doubling below.
+- **Double Exp.** Every battle gives twice the Exp. of the formula above, as
+  in HeartGold QoL+Hard. With it, a team that doesn't grind stays within about
+  3 levels of each boss's average from Misty to the Champion (see
+  `tools/hack/balance/level_curve.py`; checked in the emulator against Bug
+  Catcher Rick and Brock). Level caps still apply.
 - **Modern level-up learnsets**, taken from the newest generation that has
   each Pokémon (Gen 9, then 8, then 7), limited to moves that exist in Gen 3.
 - **Fairy type (Gen 6).** Fairy hits Fighting, Dragon and Dark super
@@ -451,7 +461,7 @@ START ADVENTURE:
 |---|---|
 | Nuzlocke mode | The core Nuzlocke rules below. |
 | Level caps | The level caps described in the next section. |
-| No items in battle | You can't use items from the Bag in battle. Poké Balls still work. |
+| No items in battle | You can't use items from the Bag in battle, and neither can trainers (no Full Restores or Hyper Potions). Poké Balls and held items still work. |
 | Set battle style | No free switch after you knock out a foe. The battle style option is locked to Set. |
 | Party Exp. Share | Not a challenge: your whole team gets Exp. (see below). |
 
@@ -489,11 +499,9 @@ Lv. 5 Pokémon 75.
   catch).
 - **Blacking out ends the run:** the Nuzlocke rules are lifted and the game
   carries on as a normal playthrough.
-- **Exhibition battles don't count:** in the Trainer Tower and against the
-  Lv. 100 peak trainers (Gym Leader rematches and Elite Four round 3),
-  Pokémon that faint aren't lost (they're left with 1 HP), and losing
-  doesn't end the run. If you black out in one, the game tells you the run
-  goes on.
+- **Exhibition battles don't count:** in the Trainer Tower, Pokémon that
+  faint aren't lost (they're left with 1 HP), and losing doesn't end the
+  run.
 
 ### Optional level caps
 Talk to the scientist in the Viridian City Pokémon Center to turn level caps on
@@ -508,11 +516,11 @@ battle. The caps are lifted once you become Champion.
 | Misty | 23 |
 | Lt. Surge | 28 |
 | Erika | 35 |
-| Koga | 45 |
+| Koga | 41 |
 | Sabrina | 47 |
 | Blaine | 51 |
 | Giovanni | 54 |
-| Elite Four and Champion | 72 |
+| Elite Four and Champion | 64 |
 
 If you take gyms out of order, the cap is the lowest one among the gyms you
 haven't beaten.
@@ -537,6 +545,17 @@ How the cap works with each way of gaining levels:
   Pokémon Tower, the Safari Zone, Power Plant, Seafoam Islands, Pokémon
   Mansion, the Sevii Islands 1–3, Route 23, Victory Road (now up to Lv. 55)
   and Cerulean Cave. Fishing levels are unchanged.
+- **Before Brock:** Route 2 and Route 22 wild Pokémon are Lv. 6–9 and
+  Viridian Forest's Lv. 8–11 (they were Lv. 2–5 and 3–6), so a team that
+  falls behind can catch up on the way.
+- **Koga and the League:** Koga's team is 4 levels lower (his ace is Lv. 41),
+  so the levels rise evenly from Erika (35) to Sabrina (47). The League sits
+  closer to Giovanni (54): the Elite Four's aces are Lv. 60, 61, 62 and 63, the
+  Champion's Lv. 64 (they were 62, 64, 67, 69 and 72), and the rival on Route
+  22 tops out at Lv. 57. The level cap for the whole League is the Champion's
+  ace. The Elite Four and Champion rematches keep their levels.
+- Diglett's Cave's Dugtrio are Lv. 27–28 (they were Lv. 29 and 31), so
+  nothing you can catch before Lt. Surge is above his level cap.
 - **VS Seeker rematches catch up:**
   - **When:** until you have all eight badges.
   - **What:** any route rematch Pokémon below 5 levels under the next Gym
@@ -584,8 +603,8 @@ How the cap works with each way of gaining levels:
   - **Held items:** the rival's starter and Giovanni's ace in his Team
     Rocket battles now hold an Oran or Sitrus Berry, and Lt. Surge's Raichu
     holds a Sitrus Berry instead of a Magnet.
-  - **Unchanged:** levels, team members, Brock, the Champion's first battle
-    and the post-game Peak trainers.
+  - **Unchanged:** levels, team members, Brock and the Champion's first
+    battle.
 - The AI won't waste turns on later moves that would do nothing, such as
   hazards that are already up, Tailwind or Trick Room while they're active,
   or set-up moves at +2.
@@ -611,26 +630,6 @@ How the cap works with each way of gaining levels:
   - The newer held evolution items (Razor Claw, Razor Fang, Protector,
     Electirizer, Magmarizer, Dubious Disc, Reaper Cloth, Peat Block and
     Black Augurite) appear there once you have 5 badges.
-
-## Post-game peak trainers
-- **Gym Leader rematches:** once you're Champion, talk to any Gym Leader
-  for a rematch, as many times as you like. Each one fields six Lv. 100
-  Pokémon that fit their type, with modern moves and some of the later
-  evolutions, e.g. Brock: Golem, Omastar, Kabutops, Probopass, Rhyperior
-  and Tyranitar.
-- **Elite Four round 3:** a League official (gentleman) in the Indigo Plateau
-  Pokémon Center switches the "peak" challenge on or off. When it's on,
-  the Elite Four and Champion each use six Lv. 100 Pokémon.
-- **Peak Pokémon:** they have perfect IVs, a nature that boosts the side
-  their moves use (physical or special), 252 EVs in that attack stat, and
-  252 in Speed (or in HP for slow Pokémon). Each peak trainer carries Full
-  Restores.
-- **Gym rematch rewards:** each time you beat a Gym Leader's rematch, they
-  give you a Nugget (35%), PP Up (25%), PP Max (15%) or Star Piece (25%).
-- **Elite Four round 3 rewards:** each peak Elite Four member gives the
-  same reward as a Gym Leader rematch. Each time you beat the peak Champion, the
-  League gives you a Master Ball (20%), 3 PP Max (30%), 3 Star Pieces (25%)
-  or 5 Nuggets (25%).
 
 ## Trainer Tower (Seven Island)
 Every Trainer Tower trainer now uses competitive sets, built the way real
@@ -689,7 +688,7 @@ teams are:
 
 ## True endgame (after beating the round 2 Champion)
 The Champion's rematch (round 2) unlocks once the Sevii Islands story is
-done. The first time you beat it, or the peak round 3, you get:
+done. The first time you beat it, you get:
 - **Special Candy:** a key item that works like a Rare Candy but is never
   used up. Use it as often as you like.
 - **Free vitamins:** HP Up, Protein, Iron, Calcium, Zinc and Carbos cost
@@ -712,9 +711,9 @@ There are two patches, one per game revision; both produce the same hacked ROM.
 2. Apply the matching patch with Rom Patcher JS or Floating IPS.
 3. Play the patched ROM in any GBA emulator, such as mGBA.
 
-Patched ROM SHA-1: `39c40f29201d22ec2e04519ea5b9d32dd79a55bc`
+Patched ROM SHA-1: `7effd8e739046fa75180d73f95b01ddf34eb56a9`
 
-Current release: **30**. See [CHANGELOG.md](CHANGELOG.md) for what changed in each release.
+Current release: **32**. See [CHANGELOG.md](CHANGELOG.md) for what changed in each release.
 Saves made on release 7 or later carry over to this release. Older saves need a new game.
 
 ## Building from source
@@ -742,13 +741,12 @@ unmodified pret data:
 - `evo_moves.py`: later level-up moves for stone evolutions (run after `modernize.py`).
 - `add_species.py <pokemon-showdown>/data <expansion> NAME`: adds a later Pokémon in an unused species slot, with its graphics, cry, Pokédex entry and evolution item.
 - `moves.py <pokemon-showdown>/data <batch>`: the later moves, the modern tutor and its data; `moves_engine_b2.py` and `moves_engine_b3.py` add the battle effects batches 2 and 3 need.
-- `balance.py`: modern boss movesets and peak teams with the later evolutions.
+- `balance.py`: modern boss movesets.
 - `validate.py`: checks the game data for missing or inconsistent entries.
-- `peak_trainers.py`: peak teams, gym rematches and the Elite Four round 3.
 - `spoiler_guide.py <dir>`: regenerates the spoiler guide from the game data.
 - `tower_sets.py <dir>`: the competitive Trainer Tower teams, from Showdown's random-battle set files (read as data).
-- `playtest/`: an automated playtest (a headless mGBA harness plus 37 milestone checks, from the first battles to the post-game rewards).
-- `balance/`: a balance bot. It plays a Nuzlocke-style run through every boss many times (tuned and casual players) and reports win rates and deaths per boss; `validate_damage.py` and `validate_fights.py` check its damage and whole fights against the real game. See `tools/balance/README.md`.
+- `playtest/`: an automated playtest (a headless mGBA harness plus 35 milestone checks, from the first battles to the post-game rewards).
+- `balance/`: a balance bot. It plays a Nuzlocke-style run through every boss many times (tuned, casual, and tuned at the levels a team reaches without grinding) and reports win rates and deaths per boss; `level_curve.py` works out those levels; `validate_damage.py` and `validate_fights.py` check its damage and whole fights against the real game. See `tools/balance/README.md`.
 - `gym_doubles.py`: the gym double battles and their doubles movesets.
 - `learnsets.py`: what each species can learn in this hack (used by the trainer scripts).
 - `vr_rematches.py`: the Victory Road VS Seeker rematch teams and scripts.
