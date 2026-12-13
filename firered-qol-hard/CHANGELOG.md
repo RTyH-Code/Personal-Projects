@@ -8,6 +8,26 @@ made it, so you can see exactly what changed.
 previous release keeps working. In short, saves made on **release 7 or later**
 carry over to the current release. Older saves need a new game.
 
+## Release 36 (2026-12-11)
+Pull requests: [#93](https://github.com/RTyH-Code/Personal-Projects/pull/93)
+
+The fourth batch of rebuilt boss teams: the Elite Four and the Champion,
+six Pokémon each, every one with an item, a nature and EVs. Only each ace
+has a set-up move, and there are no one-turn combos.
+- **Lorelei:** Dewgong, Cloyster, Slowbro, Starmie, Jynx and Lapras (Lv. 60).
+  Cloyster's Shell Smash and Jynx's Lovely Kiss and Nasty Plot are gone.
+- **Bruno:** all Kanto now: Golem, Kabutops, Hitmonchan, Hitmonlee,
+  Poliwrath and Machamp (Lv. 61, Bulk Up). His two Steelix left.
+- **Agatha:** Crobat, Arbok, Mismagius, Muk and two Gengar (the ace Lv. 62,
+  Nasty Plot). Hypnosis is gone.
+- **Lance:** Gyarados, Dragonair, Aerodactyl, Kingdra and two Dragonite (the
+  ace Lv. 63, Dragon Dance).
+- **The Champion:** his Route 22 team, tuned, with his starter at Lv. 64.
+  Alakazam's Calm Mind and Gyarados's Dragon Dance are gone, and
+  Exeggutor's Sleep Powder, which it can't learn, became Synthesis.
+- The second round, after the Sevii Islands, keeps its teams.
+- **Saves:** release 35 saves carry over.
+
 ## Release 35 (2026-12-09)
 Pull requests: [#92](https://github.com/RTyH-Code/Personal-Projects/pull/92)
 

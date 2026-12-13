@@ -4,7 +4,7 @@
 
 A quality-of-life, modernization and difficulty hack built on the pret/pokefirered decompilation.
 
-## What's new (releases 10–35)
+## What's new (releases 10–36)
 Coming back after a while? Here's the short version. Every detail is in
 [CHANGELOG.md](CHANGELOG.md), and the full feature list follows below.
 
@@ -30,7 +30,8 @@ Coming back after a while? Here's the short version. Every detail is in
     Misty, Lt. Surge and the rival's first three battles (33); Erika, Koga,
     Sabrina, Giovanni and the mid-game rivals, with natures, EVs and chosen
     abilities from Koga on (34); Blaine, Giovanni and the rival before the
-    League, six Pokémon each (35).
+    League, six Pokémon each (35); the Elite Four and the Champion, six
+    each, only the ace setting up (36).
   - Purposeful movesets for every rival, Giovanni, the Gym Leaders (Brock
     aside) and the Elite Four, each with an answer to its team's counter
     (30).
@@ -600,6 +601,20 @@ How the cap works with each way of gaining levels:
       Ice Fang.
     - The rival keeps his Pokémon and moves (Rhydon's Megahorn became Drill
       Run, Exeggutor's Hypnosis Synthesis), now with items, natures and EVs.
+  - **Release 36:** the Elite Four and the Champion (round 1), six each,
+    all tuned. Only each ace sets up, and there are no one-turn combos
+    (Cloyster's Shell Smash and Jynx's Lovely Kiss with Nasty Plot are gone).
+    - Lorelei: Dewgong, Cloyster, Slowbro, Starmie, Jynx and Lapras (Lv. 60).
+    - Bruno, all Kanto now: Golem, Kabutops, Hitmonchan, Hitmonlee, Poliwrath
+      and Machamp (Lv. 61, Bulk Up). His two Steelix left.
+    - Agatha: Crobat, Arbok, Mismagius, Muk, Gengar and Gengar (Lv. 62,
+      Nasty Plot). Hypnosis is gone.
+    - Lance: Gyarados, Dragonair, Aerodactyl, Kingdra, Dragonite and
+      Dragonite (Lv. 63, Dragon Dance).
+    - The Champion: his Route 22 team, tuned, with his starter at Lv. 64.
+      Alakazam's Calm Mind and Gyarados's Dragon Dance are gone, and
+      Exeggutor's Sleep Powder (not learnable) became Synthesis.
+    - The second round, after the Sevii Islands, keeps its teams.
 - Every other trainer's levels are scaled by 1.15x.
 - Wild Pokémon from the Erika stretch on are also 1.15x higher, so training
   on them keeps pace with the trainers. This covers Routes 7–21, Rock Tunnel,
@@ -772,9 +787,9 @@ There are two patches, one per game revision; both produce the same hacked ROM.
 2. Apply the matching patch with Rom Patcher JS or Floating IPS.
 3. Play the patched ROM in any GBA emulator, such as mGBA.
 
-Patched ROM SHA-1: `47487ceed8c1d8ad136735a419ea09814b69372c`
+Patched ROM SHA-1: `53f44e274e1f735e3c080849e7aab96de0bb18fa`
 
-Current release: **35**. See [CHANGELOG.md](CHANGELOG.md) for what changed in each release.
+Current release: **36**. See [CHANGELOG.md](CHANGELOG.md) for what changed in each release.
 Saves made on release 7 or later carry over to this release. Older saves need a new game.
 
 ## Building from source
