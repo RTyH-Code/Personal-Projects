@@ -1,0 +1,215 @@
+From 6c4c65f8c7843d2eee31d0ad834a460678633ff7 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 11 Dec 2026 14:49:43 +0000
+Subject: [PATCH 90/91] Stronger Agatha and Bruno (R37)
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01JQmLEZftLdDmGYX3wiQ71G
+---
+ HACK_NOTES.md              |  9 ++++++++
+ include/hack_version.h     |  2 +-
+ src/data/trainer_parties.h | 45 +++++++++++++++++++-------------------
+ tools/hack/boss_teams.py   | 22 +++++++++----------
+ 4 files changed, 44 insertions(+), 34 deletions(-)
+
+diff --git a/HACK_NOTES.md b/HACK_NOTES.md
+index 154a855c1..49eaa73ac 100644
+--- a/HACK_NOTES.md
++++ b/HACK_NOTES.md
+@@ -552,6 +552,15 @@ How the cap works with each way of gaining levels:
+       Alakazam's Calm Mind and Gyarados's Dragon Dance are gone, and
+       Exeggutor's Sleep Powder (not learnable) became Synthesis.
+     - The second round, after the Sevii Islands, keeps its teams.
++  - **Release 37:** Agatha and Bruno, the softest of the four, hit harder.
++    - Agatha: each non-ace is a level higher. Arbok trades Glare for Ice
++      Fang (Intimidate), Crobat has Cross Poison, Mismagius has Energy Ball,
++      the first Gengar has Energy Ball and Will-O-Wisp, and Muk holds a
++      Choice Band (Gunk Shot, Drain Punch, Payback, Shadow Sneak).
++    - Bruno: each non-ace is two levels higher (59–60). Kabutops holds a
++      Choice Band with Knock Off; Hitmonlee holds a Choice Band; Hitmonchan
++      and Hitmonlee have Bullet Punch for Fairy-types; Poliwrath has Payback
++      for Psychic-types.
+ - Every other trainer's levels are scaled by 1.15x.
+ - Wild Pokémon from the Erika stretch on are also 1.15x higher, so training
+   on them keeps pace with the trainers. This covers Routes 7–21, Rock Tunnel,
+diff --git a/include/hack_version.h b/include/hack_version.h
+index 6f80189b5..9420f10cd 100644
+--- a/include/hack_version.h
++++ b/include/hack_version.h
+@@ -3,6 +3,6 @@
+ 
+ // FireRed QoL+Hard release number, shown in the Options menu. Bump it with
+ // each release (see CHANGELOG.md in the Personal-Projects repository).
+-#define HACK_RELEASE_STRING "R36"
++#define HACK_RELEASE_STRING "R37"
+ 
+ #endif // GUARD_HACK_VERSION_H
+diff --git a/src/data/trainer_parties.h b/src/data/trainer_parties.h
+index cf8836e62..7e96ac134 100644
+--- a/src/data/trainer_parties.h
++++ b/src/data/trainer_parties.h
+@@ -5617,7 +5617,7 @@ static const struct TrainerMonItemCustomMoves sParty_EliteFourLorelei[] = {
+ static const struct TrainerMonItemCustomMoves sParty_EliteFourBruno[] = {
+     {
+         .iv = 255,
+-        .lvl = 57,
++        .lvl = 59,
+         .species = SPECIES_GOLEM,
+         .heldItem = ITEM_HARD_STONE,
+         .moves = {MOVE_EARTHQUAKE, MOVE_STONE_EDGE, MOVE_STEALTH_ROCK, MOVE_SUCKER_PUNCH},
+@@ -5626,37 +5626,37 @@ static const struct TrainerMonItemCustomMoves sParty_EliteFourBruno[] = {
+     },
+     {
+         .iv = 255,
+-        .lvl = 57,
++        .lvl = 59,
+         .species = SPECIES_KABUTOPS,
+-        .heldItem = ITEM_HARD_STONE,
+-        .moves = {MOVE_STONE_EDGE, MOVE_WATERFALL, MOVE_X_SCISSOR, MOVE_AQUA_JET},
++        .heldItem = ITEM_CHOICE_BAND,
++        .moves = {MOVE_STONE_EDGE, MOVE_WATERFALL, MOVE_KNOCK_OFF, MOVE_AQUA_JET},
+         .nature = NATURE_JOLLY + 1,
+         .evs = {4, 252, 0, 252, 0, 0},
+     },
+     {
+         .iv = 255,
+-        .lvl = 58,
++        .lvl = 60,
+         .species = SPECIES_HITMONCHAN,
+         .heldItem = ITEM_SITRUS_BERRY,
+-        .moves = {MOVE_DRAIN_PUNCH, MOVE_MACH_PUNCH, MOVE_ICE_PUNCH, MOVE_THUNDER_PUNCH},
++        .moves = {MOVE_DRAIN_PUNCH, MOVE_BULLET_PUNCH, MOVE_ICE_PUNCH, MOVE_THUNDER_PUNCH},
+         .nature = NATURE_ADAMANT + 1,
+         .evs = {252, 252, 4, 0, 0, 0},
+     },
+     {
+         .iv = 255,
+-        .lvl = 58,
++        .lvl = 60,
+         .species = SPECIES_HITMONLEE,
+-        .heldItem = ITEM_BLACK_BELT,
+-        .moves = {MOVE_HI_JUMP_KICK, MOVE_ROCK_SLIDE, MOVE_BLAZE_KICK, MOVE_SUCKER_PUNCH},
++        .heldItem = ITEM_CHOICE_BAND,
++        .moves = {MOVE_HI_JUMP_KICK, MOVE_ROCK_SLIDE, MOVE_BULLET_PUNCH, MOVE_SUCKER_PUNCH},
+         .nature = NATURE_JOLLY + 1,
+         .evs = {4, 252, 0, 252, 0, 0},
+     },
+     {
+         .iv = 255,
+-        .lvl = 59,
++        .lvl = 60,
+         .species = SPECIES_POLIWRATH,
+         .heldItem = ITEM_LEFTOVERS,
+-        .moves = {MOVE_WATERFALL, MOVE_DRAIN_PUNCH, MOVE_POISON_JAB, MOVE_EARTHQUAKE},
++        .moves = {MOVE_WATERFALL, MOVE_DRAIN_PUNCH, MOVE_POISON_JAB, MOVE_PAYBACK},
+         .nature = NATURE_ADAMANT + 1,
+         .evs = {252, 252, 4, 0, 0, 0},
+     },
+@@ -5676,47 +5676,48 @@ static const struct TrainerMonItemCustomMoves sParty_EliteFourBruno[] = {
+ static const struct TrainerMonItemCustomMoves sParty_EliteFourAgatha[] = {
+     {
+         .iv = 255,
+-        .lvl = 57,
++        .lvl = 58,
+         .species = SPECIES_CROBAT,
+         .heldItem = ITEM_SITRUS_BERRY,
+-        .moves = {MOVE_BRAVE_BIRD, MOVE_POISON_FANG, MOVE_TAUNT, MOVE_ROOST},
++        .moves = {MOVE_BRAVE_BIRD, MOVE_CROSS_POISON, MOVE_TAUNT, MOVE_ROOST},
+         .nature = NATURE_JOLLY + 1,
+         .evs = {4, 252, 0, 252, 0, 0},
+     },
+     {
+         .iv = 255,
+-        .lvl = 58,
++        .lvl = 59,
+         .species = SPECIES_ARBOK,
+         .heldItem = ITEM_POISON_BARB,
+-        .moves = {MOVE_GUNK_SHOT, MOVE_EARTHQUAKE, MOVE_SUCKER_PUNCH, MOVE_GLARE},
++        .moves = {MOVE_GUNK_SHOT, MOVE_EARTHQUAKE, MOVE_SUCKER_PUNCH, MOVE_ICE_FANG},
+         .nature = NATURE_ADAMANT + 1,
+         .evs = {4, 252, 0, 252, 0, 0},
++        .abilityNum = 1,
+     },
+     {
+         .iv = 255,
+-        .lvl = 58,
++        .lvl = 59,
+         .species = SPECIES_MISMAGIUS,
+         .heldItem = ITEM_SPELL_TAG,
+-        .moves = {MOVE_SHADOW_BALL, MOVE_DAZZLING_GLEAM, MOVE_THUNDERBOLT, MOVE_THUNDER_WAVE},
++        .moves = {MOVE_SHADOW_BALL, MOVE_DAZZLING_GLEAM, MOVE_THUNDERBOLT, MOVE_ENERGY_BALL},
+         .nature = NATURE_TIMID + 1,
+         .evs = {4, 0, 0, 252, 252, 0},
+     },
+     {
+         .iv = 255,
+-        .lvl = 59,
++        .lvl = 60,
+         .species = SPECIES_MUK,
+-        .heldItem = ITEM_LEFTOVERS,
+-        .moves = {MOVE_GUNK_SHOT, MOVE_SHADOW_PUNCH, MOVE_DRAIN_PUNCH, MOVE_TAUNT},
++        .heldItem = ITEM_CHOICE_BAND,
++        .moves = {MOVE_GUNK_SHOT, MOVE_DRAIN_PUNCH, MOVE_PAYBACK, MOVE_SHADOW_SNEAK},
+         .nature = NATURE_ADAMANT + 1,
+         .evs = {252, 252, 4, 0, 0, 0},
+         .abilityNum = 3,
+     },
+     {
+         .iv = 255,
+-        .lvl = 58,
++        .lvl = 60,
+         .species = SPECIES_GENGAR,
+         .heldItem = ITEM_SITRUS_BERRY,
+-        .moves = {MOVE_HEX, MOVE_WILL_O_WISP, MOVE_SLUDGE_BOMB, MOVE_THUNDERBOLT},
++        .moves = {MOVE_SHADOW_BALL, MOVE_SLUDGE_BOMB, MOVE_ENERGY_BALL, MOVE_WILL_O_WISP},
+         .nature = NATURE_TIMID + 1,
+         .evs = {4, 0, 0, 252, 252, 0},
+     },
+diff --git a/tools/hack/boss_teams.py b/tools/hack/boss_teams.py
+index fd62d8221..6ea715426 100644
+--- a/tools/hack/boss_teams.py
++++ b/tools/hack/boss_teams.py
+@@ -263,29 +263,29 @@ team("EliteFourLorelei",
+       tuned("MODEST", ev(hp=252, spa=252, spd=4))))
+ 
+ team("EliteFourBruno",
+-     ("GOLEM", 57, "HARD_STONE", ["EARTHQUAKE", "STONE_EDGE", "STEALTH_ROCK", "SUCKER_PUNCH"],
++     ("GOLEM", 59, "HARD_STONE", ["EARTHQUAKE", "STONE_EDGE", "STEALTH_ROCK", "SUCKER_PUNCH"],
+       tuned("ADAMANT", ev(hp=252, atk=252, defn=4))),
+-     ("KABUTOPS", 57, "HARD_STONE", ["STONE_EDGE", "WATERFALL", "X_SCISSOR", "AQUA_JET"],
++     ("KABUTOPS", 59, "CHOICE_BAND", ["STONE_EDGE", "WATERFALL", "KNOCK_OFF", "AQUA_JET"],
+       tuned("JOLLY", ev(atk=252, spe=252, hp=4))),
+-     ("HITMONCHAN", 58, "SITRUS_BERRY", ["DRAIN_PUNCH", "MACH_PUNCH", "ICE_PUNCH", "THUNDER_PUNCH"],
++     ("HITMONCHAN", 60, "SITRUS_BERRY", ["DRAIN_PUNCH", "BULLET_PUNCH", "ICE_PUNCH", "THUNDER_PUNCH"],
+       tuned("ADAMANT", ev(hp=252, atk=252, defn=4))),
+-     ("HITMONLEE", 58, "BLACK_BELT", ["HI_JUMP_KICK", "ROCK_SLIDE", "BLAZE_KICK", "SUCKER_PUNCH"],
++     ("HITMONLEE", 60, "CHOICE_BAND", ["HI_JUMP_KICK", "ROCK_SLIDE", "BULLET_PUNCH", "SUCKER_PUNCH"],
+       tuned("JOLLY", ev(atk=252, spe=252, hp=4))),
+-     ("POLIWRATH", 59, "LEFTOVERS", ["WATERFALL", "DRAIN_PUNCH", "POISON_JAB", "EARTHQUAKE"],
++     ("POLIWRATH", 60, "LEFTOVERS", ["WATERFALL", "DRAIN_PUNCH", "POISON_JAB", "PAYBACK"],
+       tuned("ADAMANT", ev(hp=252, atk=252, defn=4))),
+      ("MACHAMP", 61, "SITRUS_BERRY", ["CLOSE_COMBAT", "BULK_UP", "KNOCK_OFF", "STONE_EDGE"],
+       tuned("ADAMANT", ev(hp=252, atk=252, defn=4))))
+ 
+ team("EliteFourAgatha",
+-     ("CROBAT", 57, "SITRUS_BERRY", ["BRAVE_BIRD", "POISON_FANG", "TAUNT", "ROOST"],
++     ("CROBAT", 58, "SITRUS_BERRY", ["BRAVE_BIRD", "CROSS_POISON", "TAUNT", "ROOST"],
+       tuned("JOLLY", ev(atk=252, spe=252, hp=4))),
+-     ("ARBOK", 58, "POISON_BARB", ["GUNK_SHOT", "EARTHQUAKE", "SUCKER_PUNCH", "GLARE"],
+-      tuned("ADAMANT", ev(atk=252, spe=252, hp=4))),
+-     ("MISMAGIUS", 58, "SPELL_TAG", ["SHADOW_BALL", "DAZZLING_GLEAM", "THUNDERBOLT", "THUNDER_WAVE"],
++     ("ARBOK", 59, "POISON_BARB", ["GUNK_SHOT", "EARTHQUAKE", "SUCKER_PUNCH", "ICE_FANG"],
++      tuned("ADAMANT", ev(atk=252, spe=252, hp=4), "INTIMIDATE")),
++     ("MISMAGIUS", 59, "SPELL_TAG", ["SHADOW_BALL", "DAZZLING_GLEAM", "THUNDERBOLT", "ENERGY_BALL"],
+       tuned("TIMID", ev(spa=252, spe=252, hp=4))),
+-     ("MUK", 59, "LEFTOVERS", ["GUNK_SHOT", "SHADOW_PUNCH", "DRAIN_PUNCH", "TAUNT"],
++     ("MUK", 60, "CHOICE_BAND", ["GUNK_SHOT", "DRAIN_PUNCH", "PAYBACK", "SHADOW_SNEAK"],
+       tuned("ADAMANT", ev(hp=252, atk=252, defn=4), "POISON_TOUCH")),
+-     ("GENGAR", 58, "SITRUS_BERRY", ["HEX", "WILL_O_WISP", "SLUDGE_BOMB", "THUNDERBOLT"],
++     ("GENGAR", 60, "SITRUS_BERRY", ["SHADOW_BALL", "SLUDGE_BOMB", "ENERGY_BALL", "WILL_O_WISP"],
+       tuned("TIMID", ev(spa=252, spe=252, hp=4))),
+      ("GENGAR", 62, "SPELL_TAG", ["SHADOW_BALL", "SLUDGE_BOMB", "FOCUS_BLAST", "NASTY_PLOT"],
+       tuned("TIMID", ev(spa=252, spe=252, hp=4))))
+-- 
+2.43.0
+

@@ -8,6 +8,20 @@ made it, so you can see exactly what changed.
 previous release keeps working. In short, saves made on **release 7 or later**
 carry over to the current release. Older saves need a new game.
 
+## Release 37 (2026-12-11)
+Pull requests: [#94](https://github.com/RTyH-Code/Personal-Projects/pull/94)
+
+Agatha and Bruno, the softest of the Elite Four, hit harder.
+- **Agatha:** each non-ace is a level higher (58–60; Gengar stays at 62).
+  Arbok trades Glare for Ice Fang and has Intimidate. Crobat has Cross Poison,
+  and Mismagius and the first Gengar have Energy Ball for Ground-types. Muk
+  holds a Choice Band (Gunk Shot, Drain Punch, Payback, Shadow Sneak).
+- **Bruno:** each non-ace is two levels higher (59–60; Machamp stays at 61).
+  Kabutops and Hitmonlee hold Choice Bands. Kabutops has Knock Off,
+  Hitmonchan and Hitmonlee have Bullet Punch for Fairy-types, and Poliwrath
+  has Payback for Psychic-types.
+- **Saves:** release 36 saves carry over.
+
 ## Release 36 (2026-12-11)
 Pull requests: [#93](https://github.com/RTyH-Code/Personal-Projects/pull/93)
 

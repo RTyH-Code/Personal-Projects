@@ -313,22 +313,22 @@ In story order. The rival's team depends on the starter you chose.
 
 | Pokémon | Lv | Item | Nature | Ability | EVs | Moves |
 |---|---|---|---|---|---|---|
-| Golem | 57 | Hard Stone | Adamant | — | 252 HP / 252 Atk / 4 Def | Earthquake, Stone Edge, Stealth Rock, Sucker Punch |
-| Kabutops | 57 | Hard Stone | Jolly | — | 4 HP / 252 Atk / 252 Spe | Stone Edge, Waterfall, X-Scissor, Aqua Jet |
-| Hitmonchan | 58 | Sitrus Berry | Adamant | — | 252 HP / 252 Atk / 4 Def | Drain Punch, Mach Punch, Ice Punch, Thunder Punch |
-| Hitmonlee | 58 | Black Belt | Jolly | — | 4 HP / 252 Atk / 252 Spe | Hi Jump Kick, Rock Slide, Blaze Kick, Sucker Punch |
-| Poliwrath | 59 | Leftovers | Adamant | — | 252 HP / 252 Atk / 4 Def | Waterfall, Drain Punch, Poison Jab, Earthquake |
+| Golem | 59 | Hard Stone | Adamant | — | 252 HP / 252 Atk / 4 Def | Earthquake, Stone Edge, Stealth Rock, Sucker Punch |
+| Kabutops | 59 | Choice Band | Jolly | — | 4 HP / 252 Atk / 252 Spe | Stone Edge, Waterfall, Knock Off, Aqua Jet |
+| Hitmonchan | 60 | Sitrus Berry | Adamant | — | 252 HP / 252 Atk / 4 Def | Drain Punch, Bullet Punch, Ice Punch, Thunder Punch |
+| Hitmonlee | 60 | Choice Band | Jolly | — | 4 HP / 252 Atk / 252 Spe | Hi Jump Kick, Rock Slide, Bullet Punch, Sucker Punch |
+| Poliwrath | 60 | Leftovers | Adamant | — | 252 HP / 252 Atk / 4 Def | Waterfall, Drain Punch, Poison Jab, Payback |
 | Machamp | 61 | Sitrus Berry | Adamant | — | 252 HP / 252 Atk / 4 Def | Close Combat, Bulk Up, Knock Off, Stone Edge |
 
 ### Agatha, round 1
 
 | Pokémon | Lv | Item | Nature | Ability | EVs | Moves |
 |---|---|---|---|---|---|---|
-| Crobat | 57 | Sitrus Berry | Jolly | — | 4 HP / 252 Atk / 252 Spe | Brave Bird, Poison Fang, Taunt, Roost |
-| Arbok | 58 | Poison Barb | Adamant | — | 4 HP / 252 Atk / 252 Spe | Gunk Shot, Earthquake, Sucker Punch, Glare |
-| Mismagius | 58 | Spell Tag | Timid | — | 4 HP / 252 Spe / 252 SpA | Shadow Ball, Dazzling Gleam, Thunderbolt, Thunder Wave |
-| Muk | 59 | Leftovers | Adamant | Poison Touch | 252 HP / 252 Atk / 4 Def | Gunk Shot, Shadow Punch, Drain Punch, Taunt |
-| Gengar | 58 | Sitrus Berry | Timid | — | 4 HP / 252 Spe / 252 SpA | Hex, Will-O-Wisp, Sludge Bomb, Thunderbolt |
+| Crobat | 58 | Sitrus Berry | Jolly | — | 4 HP / 252 Atk / 252 Spe | Brave Bird, Cross Poison, Taunt, Roost |
+| Arbok | 59 | Poison Barb | Adamant | Intimidate | 4 HP / 252 Atk / 252 Spe | Gunk Shot, Earthquake, Sucker Punch, Ice Fang |
+| Mismagius | 59 | Spell Tag | Timid | — | 4 HP / 252 Spe / 252 SpA | Shadow Ball, Dazzling Gleam, Thunderbolt, Energy Ball |
+| Muk | 60 | Choice Band | Adamant | Poison Touch | 252 HP / 252 Atk / 4 Def | Gunk Shot, Drain Punch, Payback, Shadow Sneak |
+| Gengar | 60 | Sitrus Berry | Timid | — | 4 HP / 252 Spe / 252 SpA | Shadow Ball, Sludge Bomb, Energy Ball, Will-O-Wisp |
 | Gengar | 62 | Spell Tag | Timid | — | 4 HP / 252 Spe / 252 SpA | Shadow Ball, Sludge Bomb, Focus Blast, Nasty Plot |
 
 ### Lance, round 1
