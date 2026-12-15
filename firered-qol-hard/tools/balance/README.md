@@ -300,3 +300,36 @@ are all weak to the Psychic, Flying and Water Pokémon the tuned player brings, 
 each lasts about 1.3 turns, so new moves can't change it. A tested roster change
 (Annihilape for Kabutops) put the Champion at 55%, below the 60–75% target, so it
 wasn't shipped.
+
+## R38: the post-game, and the round 2 League
+
+The bot now plays on past the first Champion. A last stop opens the Sevii Islands 4–7 (Cerulean
+Cave and the legendaries' islands are left out) and then the round 2 League: Lorelei, Bruno,
+Agatha and Lance, then the Champion's rematch. There's no level cap after the first Champion,
+so every player is at the round 2 Champion's ace level (86), as the tuned player sits at the cap
+(64) for the first League.
+
+Tuned, 100 runs: 63 reach round 2 and 37 of them win (59%; target 50–60%). The first League is
+unchanged (63 of 100). Before R38 the old round 2 teams were a walkover: every run that reached
+them won, and the first three of the Elite Four took 5–8% of the team's HP.
+
+| Fight | HP lost | deaths | runs ended |
+|---|--:|--:|--:|
+| Lorelei 2 | 40% | 0.63 | 2 |
+| Bruno 2 | 47% | 1.20 | 1 |
+| Agatha 2 | 58% | 0.80 | 8 |
+| Lance 2 | 50% | 0.58 | 5 |
+| Champion 2 | 73% | 1.62 | 10 |
+
+What the tuning showed:
+- Round 2 is very level-sensitive. With the player at 86, the final teams at Lv. 71–83 let 89% of
+  runs through, and at the shipped levels 59%. (An early draft at Lv. 79–85, with Crobat and
+  Flygon, let 15% through.) The shipped levels are Lorelei 81–83, Bruno 82–84, Agatha 75–84,
+  Lance 77–85 and the Champion 78–86.
+- Losses carry over through five fights in a row, so the round as a whole is what to tune. Making
+  one fight harder mostly moves the deaths earlier.
+- Agatha was the outlier. Crobat's Brave Bird and Cross Poison (on the player's Fairy-types) were
+  half her damage. Giving it HP and Speed EVs instead of Attack made things worse, since Taunt and
+  Roost kept it out longer, so Arbok took its place. Her levels sit lowest: at the same
+  levels as the others she ended the most runs.
+- Mismagius's Thunderbolt knocked out the player's Water-types, so it has Mystical Fire instead.

@@ -4,7 +4,7 @@
 
 A quality-of-life, modernization and difficulty hack built on the pret/pokefirered decompilation.
 
-## What's new (releases 10–37)
+## What's new (releases 10–38)
 Coming back after a while? Here's the short version. Every detail is in
 [CHANGELOG.md](CHANGELOG.md), and the full feature list follows below.
 
@@ -31,7 +31,8 @@ Coming back after a while? Here's the short version. Every detail is in
     Sabrina, Giovanni and the mid-game rivals, with natures, EVs and chosen
     abilities from Koga on (34); Blaine, Giovanni and the rival before the
     League, six Pokémon each (35); the Elite Four and the Champion, six
-    each, only the ace setting up (36), with a harder Agatha and Bruno (37).
+    each, only the ace setting up (36), with a harder Agatha and Bruno (37);
+    and the round 2 League after the Sevii Islands, rebuilt the same way (38).
   - Purposeful movesets for every rival, Giovanni, the Gym Leaders (Brock
     aside) and the Elite Four, each with an answer to its team's counter
     (30).
@@ -614,7 +615,8 @@ How the cap works with each way of gaining levels:
     - The Champion: his Route 22 team, tuned, with his starter at Lv. 64.
       Alakazam's Calm Mind and Gyarados's Dragon Dance are gone, and
       Exeggutor's Sleep Powder (not learnable) became Synthesis.
-    - The second round, after the Sevii Islands, keeps its teams.
+    - The second round, after the Sevii Islands, kept its teams until
+      release 38.
   - **Release 37:** Agatha and Bruno, the softest of the four, hit harder.
     - Agatha: each non-ace is a level higher. Arbok trades Glare for Ice
       Fang (Intimidate), Crobat has Cross Poison, Mismagius has Energy Ball,
@@ -624,6 +626,19 @@ How the cap works with each way of gaining levels:
       Choice Band with Knock Off; Hitmonlee holds a Choice Band; Hitmonchan
       and Hitmonlee have Bullet Punch for Fairy-types; Poliwrath has Payback
       for Psychic-types.
+  - **Release 38:** the round 2 League (after the Sevii Islands), rebuilt
+    the same way: six each, all tuned, only the ace sets up. Later Pokémon
+    join, since it's the post-game.
+    - Lorelei: Cloyster, Walrein, Slowking, Mamoswine, Jynx and Lapras (Lv. 83).
+    - Bruno: Steelix, Golem, Hitmonchan, Hitmonlee, Annihilape and Machamp
+      (Lv. 84, Bulk Up).
+    - Agatha: Arbok, Weezing (Levitate), Mismagius, Dusknoir, Banette and
+      Gengar (Lv. 84, Nasty Plot).
+    - Lance: Gyarados, Kingdra, Aerodactyl, Salamence, Dragonite and
+      Dragonite (Lv. 85, Dragon Dance).
+    - The Champion: Heracross, Alakazam, Tyranitar and the rest of his
+      rematch team, tuned, with his starter at Lv. 86. Tyranitar's Dragon
+      Dance, Alakazam's Calm Mind and Blastoise's Shell Smash are gone.
 - Every other trainer's levels are scaled by 1.15x.
 - Wild Pokémon from the Erika stretch on are also 1.15x higher, so training
   on them keeps pace with the trainers. This covers Routes 7–21, Rock Tunnel,
@@ -751,7 +766,7 @@ teams are:
 ## Post-game difficulty and held items
 - **Sevii Islands 4–7:** these are the islands you reach after becoming
   Champion, and they now bridge the gap between the first Champion
-  (Lv. 66–72) and the round 2 Elite Four (Lv. 72–86):
+  (Lv. 58–64) and the round 2 League (Lv. 75–86):
   - Their trainers and rematch teams are 1.3x stronger (about Lv. 57–82).
   - Their wild Pokémon are 1.35x stronger.
   - Trainer Pokémon evolve where their new level allows.
@@ -796,9 +811,9 @@ There are two patches, one per game revision; both produce the same hacked ROM.
 2. Apply the matching patch with Rom Patcher JS or Floating IPS.
 3. Play the patched ROM in any GBA emulator, such as mGBA.
 
-Patched ROM SHA-1: `394169c9ff00c507ad579a47b2d37c1105bd0459`
+Patched ROM SHA-1: `29e900829edd82e90ec6389c63ec8dc5b952cfb1`
 
-Current release: **37**. See [CHANGELOG.md](CHANGELOG.md) for what changed in each release.
+Current release: **38**. See [CHANGELOG.md](CHANGELOG.md) for what changed in each release.
 Saves made on release 7 or later carry over to this release. Older saves need a new game.
 
 ## Building from source

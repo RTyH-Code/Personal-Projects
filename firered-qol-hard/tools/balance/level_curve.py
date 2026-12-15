@@ -39,7 +39,8 @@ GROWTH = {
 }
 STARTERS = ("SQUIRTLE", "BULBASAUR", "CHARMANDER")
 NAMES = {"BROCK": "Brock", "MISTY": "Misty", "LT_SURGE": "Lt. Surge", "ERIKA": "Erika", "KOGA": "Koga",
-         "SABRINA": "Sabrina", "BLAINE": "Blaine", "GIOVANNI": "Giovanni", "LEAGUE": "League"}
+         "SABRINA": "Sabrina", "BLAINE": "Blaine", "GIOVANNI": "Giovanni", "LEAGUE": "League",
+         "ROUND2": "Round 2"}
 
 
 def exp_gain(base, level, lp, trainer=True):

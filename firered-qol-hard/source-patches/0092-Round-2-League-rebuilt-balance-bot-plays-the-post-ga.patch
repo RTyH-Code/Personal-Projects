@@ -1,0 +1,798 @@
+From ce9e5d2aa231ef80e523d7585194a17b41e06c22 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 15 Dec 2026 13:57:53 +0000
+Subject: [PATCH 92/93] Round 2 League rebuilt; balance bot plays the post-game
+ (R38)
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01JQmLEZftLdDmGYX3wiQ71G
+---
+ HACK_NOTES.md                     |  18 +-
+ include/hack_version.h            |   2 +-
+ src/data/trainer_parties.h        | 339 ++++++++++++++++++++----------
+ tools/hack/balance/data.py        |   4 +
+ tools/hack/balance/level_curve.py |   3 +-
+ tools/hack/balance/nuzlocke.py    |  13 +-
+ tools/hack/balance/timeline.py    |   9 +
+ tools/hack/boss_teams.py          |  80 +++++++
+ 8 files changed, 355 insertions(+), 113 deletions(-)
+
+diff --git a/HACK_NOTES.md b/HACK_NOTES.md
+index 49eaa73ac..00a5a1a37 100644
+--- a/HACK_NOTES.md
++++ b/HACK_NOTES.md
+@@ -551,7 +551,8 @@ How the cap works with each way of gaining levels:
+     - The Champion: his Route 22 team, tuned, with his starter at Lv. 64.
+       Alakazam's Calm Mind and Gyarados's Dragon Dance are gone, and
+       Exeggutor's Sleep Powder (not learnable) became Synthesis.
+-    - The second round, after the Sevii Islands, keeps its teams.
++    - The second round, after the Sevii Islands, kept its teams until
++      release 38.
+   - **Release 37:** Agatha and Bruno, the softest of the four, hit harder.
+     - Agatha: each non-ace is a level higher. Arbok trades Glare for Ice
+       Fang (Intimidate), Crobat has Cross Poison, Mismagius has Energy Ball,
+@@ -561,6 +562,19 @@ How the cap works with each way of gaining levels:
+       Choice Band with Knock Off; Hitmonlee holds a Choice Band; Hitmonchan
+       and Hitmonlee have Bullet Punch for Fairy-types; Poliwrath has Payback
+       for Psychic-types.
++  - **Release 38:** the round 2 League (after the Sevii Islands), rebuilt
++    the same way: six each, all tuned, only the ace sets up. Later Pokémon
++    join, since it's the post-game.
++    - Lorelei: Cloyster, Walrein, Slowking, Mamoswine, Jynx and Lapras (Lv. 83).
++    - Bruno: Steelix, Golem, Hitmonchan, Hitmonlee, Annihilape and Machamp
++      (Lv. 84, Bulk Up).
++    - Agatha: Arbok, Weezing (Levitate), Mismagius, Dusknoir, Banette and
++      Gengar (Lv. 84, Nasty Plot).
++    - Lance: Gyarados, Kingdra, Aerodactyl, Salamence, Dragonite and
++      Dragonite (Lv. 85, Dragon Dance).
++    - The Champion: Heracross, Alakazam, Tyranitar and the rest of his
++      rematch team, tuned, with his starter at Lv. 86. Tyranitar's Dragon
++      Dance, Alakazam's Calm Mind and Blastoise's Shell Smash are gone.
+ - Every other trainer's levels are scaled by 1.15x.
+ - Wild Pokémon from the Erika stretch on are also 1.15x higher, so training
+   on them keeps pace with the trainers. This covers Routes 7–21, Rock Tunnel,
+@@ -688,7 +702,7 @@ teams are:
+ ## Post-game difficulty and held items
+ - **Sevii Islands 4–7:** these are the islands you reach after becoming
+   Champion, and they now bridge the gap between the first Champion
+-  (Lv. 66–72) and the round 2 Elite Four (Lv. 72–86):
++  (Lv. 58–64) and the round 2 League (Lv. 75–86):
+   - Their trainers and rematch teams are 1.3x stronger (about Lv. 57–82).
+   - Their wild Pokémon are 1.35x stronger.
+   - Trainer Pokémon evolve where their new level allows.
+diff --git a/include/hack_version.h b/include/hack_version.h
+index 9420f10cd..457e89067 100644
+--- a/include/hack_version.h
++++ b/include/hack_version.h
+@@ -3,6 +3,6 @@
+ 
+ // FireRed QoL+Hard release number, shown in the Options menu. Bump it with
+ // each release (see CHANGELOG.md in the Personal-Projects repository).
+-#define HACK_RELEASE_STRING "R37"
++#define HACK_RELEASE_STRING "R38"
+ 
+ #endif // GUARD_HACK_VERSION_H
+diff --git a/src/data/trainer_parties.h b/src/data/trainer_parties.h
+index 7e96ac134..1292a838b 100644
+--- a/src/data/trainer_parties.h
++++ b/src/data/trainer_parties.h
+@@ -11352,76 +11352,118 @@ static const struct TrainerMonNoItemDefaultMoves sParty_SwimmerFemaleMelissa2[]
+ static const struct TrainerMonItemCustomMoves sParty_EliteFourLorelei2[] = {
+     {
+         .iv = 255,
+-        .lvl = 74,
+-        .species = SPECIES_DEWGONG,
+-        .heldItem = ITEM_NONE,
++        .lvl = 81,
++        .species = SPECIES_CLOYSTER,
++        .heldItem = ITEM_NEVER_MELT_ICE,
++        .moves = {MOVE_ICICLE_SPEAR, MOVE_LIQUIDATION, MOVE_DRILL_RUN, MOVE_SPIKES},
++        .nature = NATURE_ADAMANT + 1,
++        .evs = {252, 252, 4, 0, 0, 0},
++    },
++    {
++        .iv = 255,
++        .lvl = 81,
++        .species = SPECIES_WALREIN,
++        .heldItem = ITEM_LEFTOVERS,
+         .moves = {MOVE_ICE_BEAM, MOVE_SURF, MOVE_TOXIC, MOVE_PROTECT},
++        .nature = NATURE_CALM + 1,
++        .evs = {252, 0, 4, 0, 0, 252},
++        .abilityNum = 1,
+     },
+     {
+         .iv = 255,
+-        .lvl = 72,
+-        .species = SPECIES_CLOYSTER,
+-        .heldItem = ITEM_NONE,
+-        .moves = {MOVE_SHELL_SMASH, MOVE_ICICLE_SPEAR, MOVE_LIQUIDATION, MOVE_ICE_SHARD},
++        .lvl = 81,
++        .species = SPECIES_SLOWKING,
++        .heldItem = ITEM_LEFTOVERS,
++        .moves = {MOVE_SCALD, MOVE_PSYCHIC, MOVE_SLACK_OFF, MOVE_ICE_BEAM},
++        .nature = NATURE_CALM + 1,
++        .evs = {252, 0, 4, 0, 0, 252},
++        .abilityNum = 3,
+     },
+     {
+         .iv = 255,
+-        .lvl = 72,
+-        .species = SPECIES_PILOSWINE,
+-        .heldItem = ITEM_NONE,
+-        .moves = {MOVE_ICICLE_CRASH, MOVE_EARTHQUAKE, MOVE_STONE_EDGE, MOVE_ICE_SHARD},
++        .lvl = 82,
++        .species = SPECIES_MAMOSWINE,
++        .heldItem = ITEM_NEVER_MELT_ICE,
++        .moves = {MOVE_ICICLE_CRASH, MOVE_EARTHQUAKE, MOVE_ICE_SHARD, MOVE_STONE_EDGE},
++        .nature = NATURE_ADAMANT + 1,
++        .evs = {252, 252, 4, 0, 0, 0},
++        .abilityNum = 3,
+     },
+     {
+         .iv = 255,
+-        .lvl = 76,
++        .lvl = 82,
+         .species = SPECIES_JYNX,
+-        .heldItem = ITEM_NONE,
+-        .moves = {MOVE_ICE_BEAM, MOVE_PSYCHIC, MOVE_LOVELY_KISS, MOVE_NASTY_PLOT},
++        .heldItem = ITEM_NEVER_MELT_ICE,
++        .moves = {MOVE_ICE_BEAM, MOVE_PSYSHOCK, MOVE_FOCUS_BLAST, MOVE_FAKE_OUT},
++        .nature = NATURE_TIMID + 1,
++        .evs = {4, 0, 0, 252, 252, 0},
+     },
+     {
+         .iv = 255,
+-        .lvl = 76,
++        .lvl = 83,
+         .species = SPECIES_LAPRAS,
+-        .heldItem = ITEM_CHERI_BERRY,
++        .heldItem = ITEM_SITRUS_BERRY,
+         .moves = {MOVE_ICE_BEAM, MOVE_SURF, MOVE_THUNDERBOLT, MOVE_PSYCHIC},
++        .nature = NATURE_MODEST + 1,
++        .evs = {252, 0, 0, 0, 252, 4},
+     },
+ };
+ 
+ static const struct TrainerMonItemCustomMoves sParty_EliteFourBruno2[] = {
+     {
+         .iv = 255,
+-        .lvl = 75,
++        .lvl = 82,
+         .species = SPECIES_STEELIX,
+-        .heldItem = ITEM_NONE,
+-        .moves = {MOVE_EARTHQUAKE, MOVE_IRON_HEAD, MOVE_STONE_EDGE, MOVE_THUNDER_FANG},
++        .heldItem = ITEM_LEFTOVERS,
++        .moves = {MOVE_EARTHQUAKE, MOVE_IRON_HEAD, MOVE_STONE_EDGE, MOVE_STEALTH_ROCK},
++        .nature = NATURE_ADAMANT + 1,
++        .evs = {252, 252, 4, 0, 0, 0},
+     },
+     {
+         .iv = 255,
+-        .lvl = 75,
++        .lvl = 82,
++        .species = SPECIES_GOLEM,
++        .heldItem = ITEM_HARD_STONE,
++        .moves = {MOVE_EARTHQUAKE, MOVE_STONE_EDGE, MOVE_SUCKER_PUNCH, MOVE_HEAVY_SLAM},
++        .nature = NATURE_ADAMANT + 1,
++        .evs = {252, 252, 4, 0, 0, 0},
++    },
++    {
++        .iv = 255,
++        .lvl = 83,
+         .species = SPECIES_HITMONCHAN,
+-        .heldItem = ITEM_NONE,
+-        .moves = {MOVE_DRAIN_PUNCH, MOVE_MACH_PUNCH, MOVE_ICE_PUNCH, MOVE_THUNDER_PUNCH},
++        .heldItem = ITEM_SITRUS_BERRY,
++        .moves = {MOVE_DRAIN_PUNCH, MOVE_BULLET_PUNCH, MOVE_ICE_PUNCH, MOVE_THUNDER_PUNCH},
++        .nature = NATURE_ADAMANT + 1,
++        .evs = {252, 252, 4, 0, 0, 0},
+     },
+     {
+         .iv = 255,
+-        .lvl = 75,
++        .lvl = 83,
+         .species = SPECIES_HITMONLEE,
+-        .heldItem = ITEM_NONE,
+-        .moves = {MOVE_HI_JUMP_KICK, MOVE_BLAZE_KICK, MOVE_STONE_EDGE, MOVE_SUCKER_PUNCH},
++        .heldItem = ITEM_CHOICE_BAND,
++        .moves = {MOVE_HI_JUMP_KICK, MOVE_STONE_EDGE, MOVE_BULLET_PUNCH, MOVE_SUCKER_PUNCH},
++        .nature = NATURE_JOLLY + 1,
++        .evs = {4, 252, 0, 252, 0, 0},
+     },
+     {
+         .iv = 255,
+-        .lvl = 76,
+-        .species = SPECIES_STEELIX,
+-        .heldItem = ITEM_NONE,
+-        .moves = {MOVE_ROCK_POLISH, MOVE_EARTHQUAKE, MOVE_IRON_TAIL, MOVE_CRUNCH},
++        .lvl = 83,
++        .species = SPECIES_ANNIHILAPE,
++        .heldItem = ITEM_SPELL_TAG,
++        .moves = {MOVE_CLOSE_COMBAT, MOVE_SHADOW_CLAW, MOVE_STONE_EDGE, MOVE_GUNK_SHOT},
++        .nature = NATURE_JOLLY + 1,
++        .evs = {4, 252, 0, 252, 0, 0},
++        .abilityNum = 3,
+     },
+     {
+         .iv = 255,
+-        .lvl = 78,
++        .lvl = 84,
+         .species = SPECIES_MACHAMP,
+-        .heldItem = ITEM_PERSIM_BERRY,
+-        .moves = {MOVE_CLOSE_COMBAT, MOVE_KNOCK_OFF, MOVE_STONE_EDGE, MOVE_BULK_UP},
++        .heldItem = ITEM_SITRUS_BERRY,
++        .moves = {MOVE_CLOSE_COMBAT, MOVE_BULK_UP, MOVE_KNOCK_OFF, MOVE_STONE_EDGE},
++        .nature = NATURE_ADAMANT + 1,
++        .evs = {252, 252, 4, 0, 0, 0},
+     },
+ };
+ 
+@@ -11429,159 +11471,228 @@ static const struct TrainerMonItemCustomMoves sParty_EliteFourBruno2[] = {
+ static const struct TrainerMonItemCustomMoves sParty_EliteFourAgatha2[] = {
+     {
+         .iv = 255,
+-        .lvl = 76,
+-        .species = SPECIES_GENGAR,
+-        .heldItem = ITEM_NONE,
+-        .moves = {MOVE_SHADOW_BALL, MOVE_SLUDGE_BOMB, MOVE_HYPNOSIS, MOVE_GIGA_DRAIN},
++        .lvl = 75,
++        .species = SPECIES_ARBOK,
++        .heldItem = ITEM_SITRUS_BERRY,
++        .moves = {MOVE_GUNK_SHOT, MOVE_EARTHQUAKE, MOVE_SUCKER_PUNCH, MOVE_ICE_FANG},
++        .nature = NATURE_ADAMANT + 1,
++        .evs = {4, 252, 0, 252, 0, 0},
++        .abilityNum = 1,
+     },
+     {
+         .iv = 255,
+         .lvl = 76,
+-        .species = SPECIES_CROBAT,
+-        .heldItem = ITEM_NONE,
+-        .moves = {MOVE_BRAVE_BIRD, MOVE_CROSS_POISON, MOVE_U_TURN, MOVE_ROOST},
++        .species = SPECIES_WEEZING,
++        .heldItem = ITEM_LEFTOVERS,
++        .moves = {MOVE_SLUDGE_BOMB, MOVE_FLAMETHROWER, MOVE_WILL_O_WISP, MOVE_PAIN_SPLIT},
++        .nature = NATURE_BOLD + 1,
++        .evs = {252, 0, 252, 0, 0, 4},
++        .abilityNum = 1,
+     },
+     {
+         .iv = 255,
+-        .lvl = 75,
++        .lvl = 76,
+         .species = SPECIES_MISMAGIUS,
+-        .heldItem = ITEM_NONE,
+-        .moves = {MOVE_SHADOW_BALL, MOVE_DAZZLING_GLEAM, MOVE_THUNDERBOLT, MOVE_NASTY_PLOT},
++        .heldItem = ITEM_SPELL_TAG,
++        .moves = {MOVE_SHADOW_BALL, MOVE_DAZZLING_GLEAM, MOVE_MYSTICAL_FIRE, MOVE_THUNDER_WAVE},
++        .nature = NATURE_TIMID + 1,
++        .evs = {4, 0, 0, 252, 252, 0},
+     },
+     {
+         .iv = 255,
+-        .lvl = 78,
+-        .species = SPECIES_ARBOK,
+-        .heldItem = ITEM_NONE,
+-        .moves = {MOVE_GUNK_SHOT, MOVE_EARTHQUAKE, MOVE_SUCKER_PUNCH, MOVE_GLARE},
++        .lvl = 77,
++        .species = SPECIES_DUSKNOIR,
++        .heldItem = ITEM_LEFTOVERS,
++        .moves = {MOVE_SHADOW_PUNCH, MOVE_SHADOW_SNEAK, MOVE_EARTHQUAKE, MOVE_ICE_PUNCH},
++        .nature = NATURE_ADAMANT + 1,
++        .evs = {252, 252, 4, 0, 0, 0},
+     },
+     {
+         .iv = 255,
+-        .lvl = 80,
++        .lvl = 77,
++        .species = SPECIES_BANETTE,
++        .heldItem = ITEM_CHOICE_BAND,
++        .moves = {MOVE_SHADOW_CLAW, MOVE_GUNK_SHOT, MOVE_SHADOW_SNEAK, MOVE_KNOCK_OFF},
++        .nature = NATURE_ADAMANT + 1,
++        .evs = {4, 252, 0, 252, 0, 0},
++    },
++    {
++        .iv = 255,
++        .lvl = 84,
+         .species = SPECIES_GENGAR,
+-        .heldItem = ITEM_CHESTO_BERRY,
++        .heldItem = ITEM_SPELL_TAG,
+         .moves = {MOVE_SHADOW_BALL, MOVE_SLUDGE_BOMB, MOVE_FOCUS_BLAST, MOVE_NASTY_PLOT},
++        .nature = NATURE_TIMID + 1,
++        .evs = {4, 0, 0, 252, 252, 0},
+     },
+ };
+ 
+ static const struct TrainerMonItemCustomMoves sParty_EliteFourLance2[] = {
+     {
+         .iv = 255,
+-        .lvl = 78,
++        .lvl = 77,
+         .species = SPECIES_GYARADOS,
+-        .heldItem = ITEM_NONE,
+-        .moves = {MOVE_WATERFALL, MOVE_DRAGON_DANCE, MOVE_EARTHQUAKE, MOVE_CRUNCH},
++        .heldItem = ITEM_LEFTOVERS,
++        .moves = {MOVE_WATERFALL, MOVE_CRUNCH, MOVE_ICE_FANG, MOVE_EARTHQUAKE},
++        .nature = NATURE_ADAMANT + 1,
++        .evs = {252, 252, 4, 0, 0, 0},
++        .abilityNum = 1,
+     },
+     {
+         .iv = 255,
+-        .lvl = 76,
+-        .species = SPECIES_DRAGONITE,
+-        .heldItem = ITEM_NONE,
+-        .moves = {MOVE_DRAGON_DANCE, MOVE_OUTRAGE, MOVE_EARTHQUAKE, MOVE_FIRE_PUNCH},
++        .lvl = 77,
++        .species = SPECIES_KINGDRA,
++        .heldItem = ITEM_MYSTIC_WATER,
++        .moves = {MOVE_SURF, MOVE_DRAGON_PULSE, MOVE_ICE_BEAM, MOVE_FLASH_CANNON},
++        .nature = NATURE_MODEST + 1,
++        .evs = {4, 0, 0, 252, 252, 0},
+     },
+     {
+         .iv = 255,
+-        .lvl = 76,
+-        .species = SPECIES_KINGDRA,
+-        .heldItem = ITEM_NONE,
+-        .moves = {MOVE_SURF, MOVE_DRAGON_PULSE, MOVE_ICE_BEAM, MOVE_RAIN_DANCE},
++        .lvl = 78,
++        .species = SPECIES_AERODACTYL,
++        .heldItem = ITEM_HARD_STONE,
++        .moves = {MOVE_STONE_EDGE, MOVE_AERIAL_ACE, MOVE_EARTHQUAKE, MOVE_ICE_FANG},
++        .nature = NATURE_JOLLY + 1,
++        .evs = {4, 252, 0, 252, 0, 0},
+     },
+     {
+         .iv = 255,
+-        .lvl = 80,
+-        .species = SPECIES_AERODACTYL,
+-        .heldItem = ITEM_NONE,
+-        .moves = {MOVE_STONE_EDGE, MOVE_EARTHQUAKE, MOVE_ICE_FANG, MOVE_AERIAL_ACE},
++        .lvl = 78,
++        .species = SPECIES_SALAMENCE,
++        .heldItem = ITEM_SITRUS_BERRY,
++        .moves = {MOVE_DRAGON_CLAW, MOVE_EARTHQUAKE, MOVE_FIRE_FANG, MOVE_AERIAL_ACE},
++        .nature = NATURE_ADAMANT + 1,
++        .evs = {4, 252, 0, 252, 0, 0},
++        .abilityNum = 1,
+     },
+     {
+         .iv = 255,
+-        .lvl = 83,
++        .lvl = 78,
++        .species = SPECIES_DRAGONITE,
++        .heldItem = ITEM_SITRUS_BERRY,
++        .moves = {MOVE_DRAGON_PULSE, MOVE_FLAMETHROWER, MOVE_THUNDERBOLT, MOVE_ROOST},
++        .nature = NATURE_MODEST + 1,
++        .evs = {252, 0, 0, 0, 252, 4},
++    },
++    {
++        .iv = 255,
++        .lvl = 85,
+         .species = SPECIES_DRAGONITE,
+-        .heldItem = ITEM_PERSIM_BERRY,
++        .heldItem = ITEM_LEFTOVERS,
+         .moves = {MOVE_DRAGON_DANCE, MOVE_OUTRAGE, MOVE_EXTREME_SPEED, MOVE_EARTHQUAKE},
++        .nature = NATURE_ADAMANT + 1,
++        .evs = {4, 252, 0, 252, 0, 0},
+     },
+ };
+ 
+ static const struct TrainerMonItemCustomMoves sParty_ChampionRematchSquirtle[] = {
+     {
+         .iv = 255,
+-        .lvl = 83,
++        .lvl = 80,
+         .species = SPECIES_HERACROSS,
+-        .heldItem = ITEM_NONE,
++        .heldItem = ITEM_SITRUS_BERRY,
+         .moves = {MOVE_MEGAHORN, MOVE_CLOSE_COMBAT, MOVE_STONE_EDGE, MOVE_EARTHQUAKE},
++        .nature = NATURE_JOLLY + 1,
++        .evs = {4, 252, 0, 252, 0, 0},
+     },
+     {
+         .iv = 255,
+-        .lvl = 84,
++        .lvl = 78,
+         .species = SPECIES_ALAKAZAM,
+-        .heldItem = ITEM_NONE,
+-        .moves = {MOVE_PSYCHIC, MOVE_SHADOW_BALL, MOVE_FOCUS_BLAST, MOVE_CALM_MIND},
++        .heldItem = ITEM_TWISTED_SPOON,
++        .moves = {MOVE_PSYCHIC, MOVE_DAZZLING_GLEAM, MOVE_FOCUS_BLAST, MOVE_RECOVER},
++        .nature = NATURE_TIMID + 1,
++        .evs = {4, 0, 0, 252, 252, 0},
++        .abilityNum = 3,
+     },
+     {
+         .iv = 255,
+-        .lvl = 83,
++        .lvl = 80,
+         .species = SPECIES_TYRANITAR,
+-        .heldItem = ITEM_NONE,
+-        .moves = {MOVE_DRAGON_DANCE, MOVE_STONE_EDGE, MOVE_EARTHQUAKE, MOVE_CRUNCH},
++        .heldItem = ITEM_LEFTOVERS,
++        .moves = {MOVE_STONE_EDGE, MOVE_CRUNCH, MOVE_EARTHQUAKE, MOVE_FIRE_FANG},
++        .nature = NATURE_ADAMANT + 1,
++        .evs = {252, 252, 4, 0, 0, 0},
+     },
+     {
+         .iv = 255,
+-        .lvl = 84,
++        .lvl = 80,
+         .species = SPECIES_ARCANINE,
+-        .heldItem = ITEM_NONE,
++        .heldItem = ITEM_CHARCOAL,
+         .moves = {MOVE_FLARE_BLITZ, MOVE_EXTREME_SPEED, MOVE_CRUNCH, MOVE_WILD_CHARGE},
++        .nature = NATURE_ADAMANT + 1,
++        .evs = {4, 252, 0, 252, 0, 0},
++        .abilityNum = 1,
+     },
+     {
+         .iv = 255,
+-        .lvl = 84,
++        .lvl = 82,
+         .species = SPECIES_EXEGGUTOR,
+-        .heldItem = ITEM_NONE,
+-        .moves = {MOVE_ENERGY_BALL, MOVE_PSYCHIC, MOVE_HYPNOSIS, MOVE_LEECH_SEED},
++        .heldItem = ITEM_MIRACLE_SEED,
++        .moves = {MOVE_ENERGY_BALL, MOVE_PSYCHIC, MOVE_LEECH_SEED, MOVE_SYNTHESIS},
++        .nature = NATURE_MODEST + 1,
++        .evs = {252, 0, 0, 0, 252, 4},
+     },
+     {
+         .iv = 255,
+         .lvl = 86,
+         .species = SPECIES_BLASTOISE,
+         .heldItem = ITEM_SITRUS_BERRY,
+-        .moves = {MOVE_SHELL_SMASH, MOVE_HYDRO_PUMP, MOVE_ICE_BEAM, MOVE_DARK_PULSE},
++        .moves = {MOVE_HYDRO_PUMP, MOVE_ICE_BEAM, MOVE_FLASH_CANNON, MOVE_RAPID_SPIN},
++        .nature = NATURE_MODEST + 1,
++        .evs = {252, 0, 0, 0, 252, 4},
+     },
+ };
+ 
+ static const struct TrainerMonItemCustomMoves sParty_ChampionRematchBulbasaur[] = {
+     {
+         .iv = 255,
+-        .lvl = 83,
++        .lvl = 80,
+         .species = SPECIES_HERACROSS,
+-        .heldItem = ITEM_NONE,
++        .heldItem = ITEM_SITRUS_BERRY,
+         .moves = {MOVE_MEGAHORN, MOVE_CLOSE_COMBAT, MOVE_STONE_EDGE, MOVE_EARTHQUAKE},
++        .nature = NATURE_JOLLY + 1,
++        .evs = {4, 252, 0, 252, 0, 0},
+     },
+     {
+         .iv = 255,
+-        .lvl = 84,
++        .lvl = 78,
+         .species = SPECIES_ALAKAZAM,
+-        .heldItem = ITEM_NONE,
+-        .moves = {MOVE_PSYCHIC, MOVE_SHADOW_BALL, MOVE_FOCUS_BLAST, MOVE_CALM_MIND},
++        .heldItem = ITEM_TWISTED_SPOON,
++        .moves = {MOVE_PSYCHIC, MOVE_DAZZLING_GLEAM, MOVE_FOCUS_BLAST, MOVE_RECOVER},
++        .nature = NATURE_TIMID + 1,
++        .evs = {4, 0, 0, 252, 252, 0},
++        .abilityNum = 3,
+     },
+     {
+         .iv = 255,
+-        .lvl = 83,
++        .lvl = 80,
+         .species = SPECIES_TYRANITAR,
+-        .heldItem = ITEM_NONE,
+-        .moves = {MOVE_DRAGON_DANCE, MOVE_STONE_EDGE, MOVE_EARTHQUAKE, MOVE_CRUNCH},
++        .heldItem = ITEM_LEFTOVERS,
++        .moves = {MOVE_STONE_EDGE, MOVE_CRUNCH, MOVE_EARTHQUAKE, MOVE_FIRE_FANG},
++        .nature = NATURE_ADAMANT + 1,
++        .evs = {252, 252, 4, 0, 0, 0},
+     },
+     {
+         .iv = 255,
+-        .lvl = 84,
++        .lvl = 80,
+         .species = SPECIES_GYARADOS,
+-        .heldItem = ITEM_NONE,
+-        .moves = {MOVE_WATERFALL, MOVE_DRAGON_DANCE, MOVE_EARTHQUAKE, MOVE_CRUNCH},
++        .heldItem = ITEM_LEFTOVERS,
++        .moves = {MOVE_WATERFALL, MOVE_CRUNCH, MOVE_ICE_FANG, MOVE_EARTHQUAKE},
++        .nature = NATURE_ADAMANT + 1,
++        .evs = {252, 252, 4, 0, 0, 0},
++        .abilityNum = 1,
+     },
+     {
+         .iv = 255,
+-        .lvl = 84,
++        .lvl = 82,
+         .species = SPECIES_ARCANINE,
+-        .heldItem = ITEM_NONE,
++        .heldItem = ITEM_CHARCOAL,
+         .moves = {MOVE_FLARE_BLITZ, MOVE_EXTREME_SPEED, MOVE_CRUNCH, MOVE_WILD_CHARGE},
++        .nature = NATURE_ADAMANT + 1,
++        .evs = {4, 252, 0, 252, 0, 0},
++        .abilityNum = 1,
+     },
+     {
+         .iv = 255,
+@@ -11589,44 +11700,58 @@ static const struct TrainerMonItemCustomMoves sParty_ChampionRematchBulbasaur[]
+         .species = SPECIES_VENUSAUR,
+         .heldItem = ITEM_SITRUS_BERRY,
+         .moves = {MOVE_GIGA_DRAIN, MOVE_SLUDGE_BOMB, MOVE_SLEEP_POWDER, MOVE_EARTH_POWER},
++        .nature = NATURE_MODEST + 1,
++        .evs = {252, 0, 0, 0, 252, 4},
+     },
+ };
+ 
+ static const struct TrainerMonItemCustomMoves sParty_ChampionRematchCharmander[] = {
+     {
+         .iv = 255,
+-        .lvl = 83,
++        .lvl = 80,
+         .species = SPECIES_HERACROSS,
+-        .heldItem = ITEM_NONE,
++        .heldItem = ITEM_SITRUS_BERRY,
+         .moves = {MOVE_MEGAHORN, MOVE_CLOSE_COMBAT, MOVE_STONE_EDGE, MOVE_EARTHQUAKE},
++        .nature = NATURE_JOLLY + 1,
++        .evs = {4, 252, 0, 252, 0, 0},
+     },
+     {
+         .iv = 255,
+-        .lvl = 84,
++        .lvl = 78,
+         .species = SPECIES_ALAKAZAM,
+-        .heldItem = ITEM_NONE,
+-        .moves = {MOVE_PSYCHIC, MOVE_SHADOW_BALL, MOVE_FOCUS_BLAST, MOVE_CALM_MIND},
++        .heldItem = ITEM_TWISTED_SPOON,
++        .moves = {MOVE_PSYCHIC, MOVE_DAZZLING_GLEAM, MOVE_FOCUS_BLAST, MOVE_RECOVER},
++        .nature = NATURE_TIMID + 1,
++        .evs = {4, 0, 0, 252, 252, 0},
++        .abilityNum = 3,
+     },
+     {
+         .iv = 255,
+-        .lvl = 83,
++        .lvl = 80,
+         .species = SPECIES_TYRANITAR,
+-        .heldItem = ITEM_NONE,
+-        .moves = {MOVE_DRAGON_DANCE, MOVE_STONE_EDGE, MOVE_EARTHQUAKE, MOVE_CRUNCH},
++        .heldItem = ITEM_LEFTOVERS,
++        .moves = {MOVE_STONE_EDGE, MOVE_CRUNCH, MOVE_EARTHQUAKE, MOVE_FIRE_FANG},
++        .nature = NATURE_ADAMANT + 1,
++        .evs = {252, 252, 4, 0, 0, 0},
+     },
+     {
+         .iv = 255,
+-        .lvl = 84,
++        .lvl = 80,
+         .species = SPECIES_EXEGGUTOR,
+-        .heldItem = ITEM_NONE,
+-        .moves = {MOVE_ENERGY_BALL, MOVE_PSYCHIC, MOVE_HYPNOSIS, MOVE_LEECH_SEED},
++        .heldItem = ITEM_MIRACLE_SEED,
++        .moves = {MOVE_ENERGY_BALL, MOVE_PSYCHIC, MOVE_LEECH_SEED, MOVE_SYNTHESIS},
++        .nature = NATURE_MODEST + 1,
++        .evs = {252, 0, 0, 0, 252, 4},
+     },
+     {
+         .iv = 255,
+-        .lvl = 84,
++        .lvl = 82,
+         .species = SPECIES_GYARADOS,
+-        .heldItem = ITEM_NONE,
+-        .moves = {MOVE_WATERFALL, MOVE_DRAGON_DANCE, MOVE_EARTHQUAKE, MOVE_CRUNCH},
++        .heldItem = ITEM_LEFTOVERS,
++        .moves = {MOVE_WATERFALL, MOVE_CRUNCH, MOVE_ICE_FANG, MOVE_EARTHQUAKE},
++        .nature = NATURE_ADAMANT + 1,
++        .evs = {252, 252, 4, 0, 0, 0},
++        .abilityNum = 1,
+     },
+     {
+         .iv = 255,
+@@ -11634,6 +11759,8 @@ static const struct TrainerMonItemCustomMoves sParty_ChampionRematchCharmander[]
+         .species = SPECIES_CHARIZARD,
+         .heldItem = ITEM_SITRUS_BERRY,
+         .moves = {MOVE_FLAMETHROWER, MOVE_AIR_SLASH, MOVE_DRAGON_PULSE, MOVE_FOCUS_BLAST},
++        .nature = NATURE_TIMID + 1,
++        .evs = {4, 0, 0, 252, 252, 0},
+     },
+ };
+ 
+diff --git a/tools/hack/balance/data.py b/tools/hack/balance/data.py
+index 3452d813c..1df478b66 100644
+--- a/tools/hack/balance/data.py
++++ b/tools/hack/balance/data.py
+@@ -336,4 +336,8 @@ class Data:
+                   "TRAINER_ELITE_FOUR_LANCE", "TRAINER_CHAMPION_FIRST_SQUIRTLE", "TRAINER_CHAMPION_FIRST_BULBASAUR",
+                   "TRAINER_CHAMPION_FIRST_CHARMANDER"]
+         caps["LEAGUE"] = max(m["lvl"] for t in league if t in self.trainers for m in self.trainers[t]["party"])
++        # No cap after the first Champion. The bot's player is at the round 2 Champion's ace level.
++        champ2 = [t for t in self.trainers if t.startswith("TRAINER_CHAMPION_REMATCH_")]
++        if champ2:
++            caps["ROUND2"] = max(m["lvl"] for t in champ2 for m in self.trainers[t]["party"])
+         return caps
+diff --git a/tools/hack/balance/level_curve.py b/tools/hack/balance/level_curve.py
+index 0ccdfc9e3..65b6b4284 100644
+--- a/tools/hack/balance/level_curve.py
++++ b/tools/hack/balance/level_curve.py
+@@ -39,7 +39,8 @@ GROWTH = {
+ }
+ STARTERS = ("SQUIRTLE", "BULBASAUR", "CHARMANDER")
+ NAMES = {"BROCK": "Brock", "MISTY": "Misty", "LT_SURGE": "Lt. Surge", "ERIKA": "Erika", "KOGA": "Koga",
+-         "SABRINA": "Sabrina", "BLAINE": "Blaine", "GIOVANNI": "Giovanni", "LEAGUE": "League"}
++         "SABRINA": "Sabrina", "BLAINE": "Blaine", "GIOVANNI": "Giovanni", "LEAGUE": "League",
++         "ROUND2": "Round 2"}
+ 
+ 
+ def exp_gain(base, level, lp, trainer=True):
+diff --git a/tools/hack/balance/nuzlocke.py b/tools/hack/balance/nuzlocke.py
+index e2ca7ac21..56ef50cb1 100644
+--- a/tools/hack/balance/nuzlocke.py
++++ b/tools/hack/balance/nuzlocke.py
+@@ -173,7 +173,7 @@ BAG = {"ITEM_POTION": 6, "ITEM_SUPER_POTION": 6, "ITEM_HYPER_POTION": 6, "ITEM_M
+ def bag_for(stop) -> dict | None:
+     if not P["items"]:
+         return None
+-    n = 2 if stop.boss == "LEAGUE" else 1
++    n = 2 if stop.boss in ("LEAGUE", "ROUND2") else 1
+     return {i: c * n for i, c in BAG.items() if i in stop.items}
+ 
+ 
+@@ -184,7 +184,7 @@ def player_level(d: Data, stop) -> int:
+     """The team's level at this stop: the cap (less under_cap), or with the curve profile the
+     level a team reaches without grinding, on arrival at the stop's first fight."""
+     level = stop.cap - P["under_cap"]
+-    if not P.get("curve"):
++    if not P.get("curve") or stop.boss == "ROUND2":  # no cap after the Champion: everyone can train up
+         return level
+     if not _CURVE:
+         import level_curve
+@@ -579,12 +579,17 @@ def main():
+             print(f"{boss:<10}{reached[boss]:>8}{won[boss]:>7}{100 * won[boss] / reached[boss]:>6.0f}%"
+                   f"{sum(deaths[boss]) / len(deaths[boss]):>15.2f}{ends:>11}")
+     print(f"\nChampion in {won['LEAGUE']} of {a.seeds} runs ({100 * won['LEAGUE'] / a.seeds:.0f}%).")
++    if reached["ROUND2"]:
++        print(f"Round 2 Champion in {won['ROUND2']} of {a.seeds} runs ({100 * won['ROUND2'] / a.seeds:.0f}%), "
++              f"{won['ROUND2']} of the {reached['ROUND2']} that got there.")
+     pressure(runs)
+ 
+ 
+ TRAINER_NAMES = {"TRAINER_BOSS_GIOVANNI": "Rocket", "TRAINER_BOSS_GIOVANNI_2": "Silph G.",
+                  "TRAINER_ELITE_FOUR_LORELEI": "Lorelei", "TRAINER_ELITE_FOUR_BRUNO": "Bruno",
+-                 "TRAINER_ELITE_FOUR_AGATHA": "Agatha", "TRAINER_ELITE_FOUR_LANCE": "Lance"}
++                 "TRAINER_ELITE_FOUR_AGATHA": "Agatha", "TRAINER_ELITE_FOUR_LANCE": "Lance",
++                 "TRAINER_ELITE_FOUR_LORELEI_2": "Lorelei 2", "TRAINER_ELITE_FOUR_BRUNO_2": "Bruno 2",
++                 "TRAINER_ELITE_FOUR_AGATHA_2": "Agatha 2", "TRAINER_ELITE_FOUR_LANCE_2": "Lance 2"}
+ 
+ 
+ RIVAL_PLACES = {"ROUTE22_EARLY": "Rival Rt22", "CERULEAN": "Rival Cerul", "SS_ANNE": "Rival Anne",
+@@ -594,6 +599,8 @@ RIVAL_PLACES = {"ROUTE22_EARLY": "Rival Rt22", "CERULEAN": "Rival Cerul", "SS_AN
+ def fight_name(tid, boss):
+     if tid in TRAINER_NAMES:
+         return TRAINER_NAMES[tid]
++    if "CHAMPION_REMATCH" in tid:
++        return "Champion 2"
+     if "CHAMPION" in tid:
+         return "Champion"
+     for k, v in RIVAL_PLACES.items():
+diff --git a/tools/hack/balance/timeline.py b/tools/hack/balance/timeline.py
+index 6c3b5f500..9ab1de6cc 100644
+--- a/tools/hack/balance/timeline.py
++++ b/tools/hack/balance/timeline.py
+@@ -34,6 +34,13 @@ STRETCHES = [
+     ("GIOVANNI", ["ONE_ISLAND", "KINDLE_ROAD", "TREASURE_BEACH", "MT_EMBER", "TWO_ISLAND", "CAPE_BRINK",
+                   "THREE_ISLAND", "BOND_BRIDGE", "BERRY_FOREST", "THREE_ISLE_PORT"], {"rock_smash"}),
+     ("LEAGUE", ["ROUTE_23", "KANTO_VICTORY_ROAD", "INDIGO_PLATEAU"], set()),
++    # The post-game: Sevii Islands 4-7, then the round 2 League. Cerulean Cave (Mewtwo) and the
++    # legendaries' islands are left out: a run doesn't count on them.
++    ("ROUND2", ["FOUR_ISLAND", "ICEFALL_CAVE", "FIVE_ISLAND", "FIVE_ISLE_MEADOW", "MEMORIAL_PILLAR",
++                "RESORT_GORGEOUS", "WATER_LABYRINTH", "LOST_CAVE", "ROCKET_WAREHOUSE", "SIX_ISLAND",
++                "WATER_PATH", "RUIN_VALLEY", "GREEN_PATH", "OUTCAST_ISLAND", "PATTERN_BUSH", "ALTERING_CAVE",
++                "DOTTED_HOLE", "SEVEN_ISLAND", "TRAINER_TOWER", "TRAINER_TOWER_2", "CANYON_ENTRANCE",
++                "SEVAULT_CANYON", "TANOBY_KEY", "TANOBY_RUINS"], set()),
+ ]
+ # Each stop's fights in order, healed between them. "*" is the rival's starter, the one strong against
+ # the player's (nuzlocke.rival_tid fills it in).
+@@ -47,6 +54,8 @@ BOSS_TRAINERS = {
+     "BLAINE": ["TRAINER_LEADER_BLAINE"], "GIOVANNI": ["TRAINER_LEADER_GIOVANNI"],
+     "LEAGUE": ["TRAINER_RIVAL_ROUTE22_LATE_*", "TRAINER_ELITE_FOUR_LORELEI", "TRAINER_ELITE_FOUR_BRUNO",
+                "TRAINER_ELITE_FOUR_AGATHA", "TRAINER_ELITE_FOUR_LANCE", "TRAINER_CHAMPION_FIRST_*"],
++    "ROUND2": ["TRAINER_ELITE_FOUR_LORELEI_2", "TRAINER_ELITE_FOUR_BRUNO_2", "TRAINER_ELITE_FOUR_AGATHA_2",
++               "TRAINER_ELITE_FOUR_LANCE_2", "TRAINER_CHAMPION_REMATCH_*"],
+ }
+ GYM_MAPS = {"BROCK": "PewterCity_Gym", "MISTY": "CeruleanCity_Gym", "LT_SURGE": "VermilionCity_Gym",
+             "ERIKA": "CeladonCity_Gym", "KOGA": "FuchsiaCity_Gym", "SABRINA": "SaffronCity_Gym",
+diff --git a/tools/hack/boss_teams.py b/tools/hack/boss_teams.py
+index 6ea715426..cff8dd3a5 100644
+--- a/tools/hack/boss_teams.py
++++ b/tools/hack/boss_teams.py
+@@ -330,6 +330,86 @@ for st, order, ace in (
+     team(f"ChampionFirst{st}", *[(sp, lv) + CHAMP[sp] for sp, lv in order], ace)
+ 
+ 
++
++# ---------------------------------------------------------------- batch 5: the round 2 League (after the Sevii Islands)
++# The bot's player is at the round 2 Champion's ace (86), as round 1's is at the cap (64). Levels were set
++# with the balance bot for about half of the tuned runs that reach round 2 to win, the fights evened out.
++# Same rules: six each, all tuned, only the ace sets up. Later Pokemon join (it's the post-game).
++team("EliteFourLorelei2",
++     ("CLOYSTER", 81, "NEVER_MELT_ICE", ["ICICLE_SPEAR", "LIQUIDATION", "DRILL_RUN", "SPIKES"],
++      tuned("ADAMANT", ev(hp=252, atk=252, defn=4))),
++     ("WALREIN", 81, "LEFTOVERS", ["ICE_BEAM", "SURF", "TOXIC", "PROTECT"],
++      tuned("CALM", ev(hp=252, spd=252, defn=4), "THICK_FAT")),
++     ("SLOWKING", 81, "LEFTOVERS", ["SCALD", "PSYCHIC", "SLACK_OFF", "ICE_BEAM"],
++      tuned("CALM", ev(hp=252, spd=252, defn=4), "REGENERATOR")),
++     ("MAMOSWINE", 82, "NEVER_MELT_ICE", ["ICICLE_CRASH", "EARTHQUAKE", "ICE_SHARD", "STONE_EDGE"],
++      tuned("ADAMANT", ev(hp=252, atk=252, defn=4), "THICK_FAT")),
++     ("JYNX", 82, "NEVER_MELT_ICE", ["ICE_BEAM", "PSYSHOCK", "FOCUS_BLAST", "FAKE_OUT"],
++      tuned("TIMID", ev(spa=252, spe=252, hp=4))),
++     ("LAPRAS", 83, "SITRUS_BERRY", ["ICE_BEAM", "SURF", "THUNDERBOLT", "PSYCHIC"],
++      tuned("MODEST", ev(hp=252, spa=252, spd=4))))
++
++team("EliteFourBruno2",
++     ("STEELIX", 82, "LEFTOVERS", ["EARTHQUAKE", "IRON_HEAD", "STONE_EDGE", "STEALTH_ROCK"],
++      tuned("ADAMANT", ev(hp=252, atk=252, defn=4))),
++     ("GOLEM", 82, "HARD_STONE", ["EARTHQUAKE", "STONE_EDGE", "SUCKER_PUNCH", "HEAVY_SLAM"],
++      tuned("ADAMANT", ev(hp=252, atk=252, defn=4))),
++     ("HITMONCHAN", 83, "SITRUS_BERRY", ["DRAIN_PUNCH", "BULLET_PUNCH", "ICE_PUNCH", "THUNDER_PUNCH"],
++      tuned("ADAMANT", ev(hp=252, atk=252, defn=4))),
++     ("HITMONLEE", 83, "CHOICE_BAND", ["HI_JUMP_KICK", "STONE_EDGE", "BULLET_PUNCH", "SUCKER_PUNCH"],
++      tuned("JOLLY", ev(atk=252, spe=252, hp=4))),
++     ("ANNIHILAPE", 83, "SPELL_TAG", ["CLOSE_COMBAT", "SHADOW_CLAW", "STONE_EDGE", "GUNK_SHOT"],
++      tuned("JOLLY", ev(atk=252, spe=252, hp=4), "DEFIANT")),
++     ("MACHAMP", 84, "SITRUS_BERRY", ["CLOSE_COMBAT", "BULK_UP", "KNOCK_OFF", "STONE_EDGE"],
++      tuned("ADAMANT", ev(hp=252, atk=252, defn=4))))
++
++team("EliteFourAgatha2",
++     ("ARBOK", 75, "SITRUS_BERRY", ["GUNK_SHOT", "EARTHQUAKE", "SUCKER_PUNCH", "ICE_FANG"],
++      tuned("ADAMANT", ev(atk=252, spe=252, hp=4), "INTIMIDATE")),
++     ("WEEZING", 76, "LEFTOVERS", ["SLUDGE_BOMB", "FLAMETHROWER", "WILL_O_WISP", "PAIN_SPLIT"],
++      tuned("BOLD", ev(hp=252, defn=252, spd=4), "LEVITATE")),
++     ("MISMAGIUS", 76, "SPELL_TAG", ["SHADOW_BALL", "DAZZLING_GLEAM", "MYSTICAL_FIRE", "THUNDER_WAVE"],
++      tuned("TIMID", ev(spa=252, spe=252, hp=4))),
++     ("DUSKNOIR", 77, "LEFTOVERS", ["SHADOW_PUNCH", "SHADOW_SNEAK", "EARTHQUAKE", "ICE_PUNCH"],
++      tuned("ADAMANT", ev(hp=252, atk=252, defn=4))),
++     ("BANETTE", 77, "CHOICE_BAND", ["SHADOW_CLAW", "GUNK_SHOT", "SHADOW_SNEAK", "KNOCK_OFF"],
++      tuned("ADAMANT", ev(atk=252, spe=252, hp=4))),
++     ("GENGAR", 84, "SPELL_TAG", ["SHADOW_BALL", "SLUDGE_BOMB", "FOCUS_BLAST", "NASTY_PLOT"],
++      tuned("TIMID", ev(spa=252, spe=252, hp=4))))
++
++team("EliteFourLance2",
++     ("GYARADOS", 77, "LEFTOVERS", ["WATERFALL", "CRUNCH", "ICE_FANG", "EARTHQUAKE"],
++      tuned("ADAMANT", ev(hp=252, atk=252, defn=4), "INTIMIDATE")),
++     ("KINGDRA", 77, "MYSTIC_WATER", ["SURF", "DRAGON_PULSE", "ICE_BEAM", "FLASH_CANNON"],
++      tuned("MODEST", ev(spa=252, spe=252, hp=4))),
++     ("AERODACTYL", 78, "HARD_STONE", ["STONE_EDGE", "AERIAL_ACE", "EARTHQUAKE", "ICE_FANG"],
++      tuned("JOLLY", ev(atk=252, spe=252, hp=4))),
++     ("SALAMENCE", 78, "SITRUS_BERRY", ["DRAGON_CLAW", "EARTHQUAKE", "FIRE_FANG", "AERIAL_ACE"],
++      tuned("ADAMANT", ev(atk=252, spe=252, hp=4), "INTIMIDATE")),
++     ("DRAGONITE", 78, "SITRUS_BERRY", ["DRAGON_PULSE", "FLAMETHROWER", "THUNDERBOLT", "ROOST"],
++      tuned("MODEST", ev(hp=252, spa=252, spd=4))),
++     ("DRAGONITE", 85, "LEFTOVERS", ["DRAGON_DANCE", "OUTRAGE", "EXTREME_SPEED", "EARTHQUAKE"],
++      tuned("ADAMANT", ev(atk=252, spe=252, hp=4))))
++
++# The round 2 Champion: his rematch team (Heracross and Tyranitar for Pidgeot and Rhydon), tuned.
++CHAMP2 = dict(CHAMP)
++CHAMP2.update({"HERACROSS": ("SITRUS_BERRY", ["MEGAHORN", "CLOSE_COMBAT", "STONE_EDGE", "EARTHQUAKE"],
++                             tuned("JOLLY", ev(atk=252, spe=252, hp=4))),
++               "TYRANITAR": ("LEFTOVERS", ["STONE_EDGE", "CRUNCH", "EARTHQUAKE", "FIRE_FANG"],
++                             tuned("ADAMANT", ev(hp=252, atk=252, defn=4)))})
++for st, order, ace in (
++        ("Squirtle", (("HERACROSS", 80), ("ALAKAZAM", 78), ("TYRANITAR", 80), ("ARCANINE", 80), ("EXEGGUTOR", 82)),
++         ("BLASTOISE", 86, "SITRUS_BERRY", ["HYDRO_PUMP", "ICE_BEAM", "FLASH_CANNON", "RAPID_SPIN"],
++          tuned("MODEST", ev(hp=252, spa=252, spd=4)))),
++        ("Bulbasaur", (("HERACROSS", 80), ("ALAKAZAM", 78), ("TYRANITAR", 80), ("GYARADOS", 80), ("ARCANINE", 82)),
++         ("VENUSAUR", 86, "SITRUS_BERRY", ["GIGA_DRAIN", "SLUDGE_BOMB", "SLEEP_POWDER", "EARTH_POWER"],
++          tuned("MODEST", ev(hp=252, spa=252, spd=4)))),
++        ("Charmander", (("HERACROSS", 80), ("ALAKAZAM", 78), ("TYRANITAR", 80), ("EXEGGUTOR", 80), ("GYARADOS", 82)),
++         ("CHARIZARD", 86, "SITRUS_BERRY", ["FLAMETHROWER", "AIR_SLASH", "DRAGON_PULSE", "FOCUS_BLAST"],
++          tuned("TIMID", ev(spa=252, spe=252, hp=4))))):
++    team(f"ChampionRematch{st}", *[(sp, lv) + CHAMP2[sp] for sp, lv in order], ace)
++
++
+ def pool(d, sp, level):
+     """Every move SPECIES_X can know at this level, and how."""
+     out = {}
+-- 
+2.43.0
+
