@@ -4,6 +4,9 @@ A model of a careful Nuzlocke player going through FireRed QoL + Hard's
 bosses, built from the hack's own source data, following the lessons from
 the HeartGold hack's testing bots (`playtest/BOT_LESSONS.md` there).
 
+The results, what they're aimed at and what each release changed are in
+[BALANCE.md](BALANCE.md). This page is how the bot works.
+
 | File | What it is |
 |---|---|
 | `data.py` | The hack's data, read from this source tree: species, moves, learnsets, evolutions, encounters, trainers, items, level caps |

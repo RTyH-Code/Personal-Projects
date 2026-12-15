@@ -4,6 +4,8 @@
 
 A quality-of-life, modernization and difficulty hack built on the pret/pokefirered decompilation.
 
+> **Balance:** how hard each boss is for a strong team, measured over 100 simulated Nuzlocke runs, and what each release changed, is in [tools/balance/BALANCE.md](tools/balance/BALANCE.md).
+
 ## What's new (releases 10–38)
 Coming back after a while? Here's the short version. Every detail is in
 [CHANGELOG.md](CHANGELOG.md), and the full feature list follows below.
