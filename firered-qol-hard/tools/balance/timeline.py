@@ -34,6 +34,13 @@ STRETCHES = [
     ("GIOVANNI", ["ONE_ISLAND", "KINDLE_ROAD", "TREASURE_BEACH", "MT_EMBER", "TWO_ISLAND", "CAPE_BRINK",
                   "THREE_ISLAND", "BOND_BRIDGE", "BERRY_FOREST", "THREE_ISLE_PORT"], {"rock_smash"}),
     ("LEAGUE", ["ROUTE_23", "KANTO_VICTORY_ROAD", "INDIGO_PLATEAU"], set()),
+    # The post-game: Sevii Islands 4-7, then the round 2 League. Cerulean Cave (Mewtwo) and the
+    # legendaries' islands are left out: a run doesn't count on them.
+    ("ROUND2", ["FOUR_ISLAND", "ICEFALL_CAVE", "FIVE_ISLAND", "FIVE_ISLE_MEADOW", "MEMORIAL_PILLAR",
+                "RESORT_GORGEOUS", "WATER_LABYRINTH", "LOST_CAVE", "ROCKET_WAREHOUSE", "SIX_ISLAND",
+                "WATER_PATH", "RUIN_VALLEY", "GREEN_PATH", "OUTCAST_ISLAND", "PATTERN_BUSH", "ALTERING_CAVE",
+                "DOTTED_HOLE", "SEVEN_ISLAND", "TRAINER_TOWER", "TRAINER_TOWER_2", "CANYON_ENTRANCE",
+                "SEVAULT_CANYON", "TANOBY_KEY", "TANOBY_RUINS"], set()),
 ]
 # Each stop's fights in order, healed between them. "*" is the rival's starter, the one strong against
 # the player's (nuzlocke.rival_tid fills it in).
@@ -47,6 +54,8 @@ BOSS_TRAINERS = {
     "BLAINE": ["TRAINER_LEADER_BLAINE"], "GIOVANNI": ["TRAINER_LEADER_GIOVANNI"],
     "LEAGUE": ["TRAINER_RIVAL_ROUTE22_LATE_*", "TRAINER_ELITE_FOUR_LORELEI", "TRAINER_ELITE_FOUR_BRUNO",
                "TRAINER_ELITE_FOUR_AGATHA", "TRAINER_ELITE_FOUR_LANCE", "TRAINER_CHAMPION_FIRST_*"],
+    "ROUND2": ["TRAINER_ELITE_FOUR_LORELEI_2", "TRAINER_ELITE_FOUR_BRUNO_2", "TRAINER_ELITE_FOUR_AGATHA_2",
+               "TRAINER_ELITE_FOUR_LANCE_2", "TRAINER_CHAMPION_REMATCH_*"],
 }
 GYM_MAPS = {"BROCK": "PewterCity_Gym", "MISTY": "CeruleanCity_Gym", "LT_SURGE": "VermilionCity_Gym",
             "ERIKA": "CeladonCity_Gym", "KOGA": "FuchsiaCity_Gym", "SABRINA": "SaffronCity_Gym",

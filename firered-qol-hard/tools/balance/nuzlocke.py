@@ -173,7 +173,7 @@ BAG = {"ITEM_POTION": 6, "ITEM_SUPER_POTION": 6, "ITEM_HYPER_POTION": 6, "ITEM_M
 def bag_for(stop) -> dict | None:
     if not P["items"]:
         return None
-    n = 2 if stop.boss == "LEAGUE" else 1
+    n = 2 if stop.boss in ("LEAGUE", "ROUND2") else 1
     return {i: c * n for i, c in BAG.items() if i in stop.items}
 
 
@@ -184,7 +184,7 @@ def player_level(d: Data, stop) -> int:
     """The team's level at this stop: the cap (less under_cap), or with the curve profile the
     level a team reaches without grinding, on arrival at the stop's first fight."""
     level = stop.cap - P["under_cap"]
-    if not P.get("curve"):
+    if not P.get("curve") or stop.boss == "ROUND2":  # no cap after the Champion: everyone can train up
         return level
     if not _CURVE:
         import level_curve
@@ -579,12 +579,17 @@ def main():
             print(f"{boss:<10}{reached[boss]:>8}{won[boss]:>7}{100 * won[boss] / reached[boss]:>6.0f}%"
                   f"{sum(deaths[boss]) / len(deaths[boss]):>15.2f}{ends:>11}")
     print(f"\nChampion in {won['LEAGUE']} of {a.seeds} runs ({100 * won['LEAGUE'] / a.seeds:.0f}%).")
+    if reached["ROUND2"]:
+        print(f"Round 2 Champion in {won['ROUND2']} of {a.seeds} runs ({100 * won['ROUND2'] / a.seeds:.0f}%), "
+              f"{won['ROUND2']} of the {reached['ROUND2']} that got there.")
     pressure(runs)
 
 
 TRAINER_NAMES = {"TRAINER_BOSS_GIOVANNI": "Rocket", "TRAINER_BOSS_GIOVANNI_2": "Silph G.",
                  "TRAINER_ELITE_FOUR_LORELEI": "Lorelei", "TRAINER_ELITE_FOUR_BRUNO": "Bruno",
-                 "TRAINER_ELITE_FOUR_AGATHA": "Agatha", "TRAINER_ELITE_FOUR_LANCE": "Lance"}
+                 "TRAINER_ELITE_FOUR_AGATHA": "Agatha", "TRAINER_ELITE_FOUR_LANCE": "Lance",
+                 "TRAINER_ELITE_FOUR_LORELEI_2": "Lorelei 2", "TRAINER_ELITE_FOUR_BRUNO_2": "Bruno 2",
+                 "TRAINER_ELITE_FOUR_AGATHA_2": "Agatha 2", "TRAINER_ELITE_FOUR_LANCE_2": "Lance 2"}
 
 
 RIVAL_PLACES = {"ROUTE22_EARLY": "Rival Rt22", "CERULEAN": "Rival Cerul", "SS_ANNE": "Rival Anne",
@@ -594,6 +599,8 @@ RIVAL_PLACES = {"ROUTE22_EARLY": "Rival Rt22", "CERULEAN": "Rival Cerul", "SS_AN
 def fight_name(tid, boss):
     if tid in TRAINER_NAMES:
         return TRAINER_NAMES[tid]
+    if "CHAMPION_REMATCH" in tid:
+        return "Champion 2"
     if "CHAMPION" in tid:
         return "Champion"
     for k, v in RIVAL_PLACES.items():

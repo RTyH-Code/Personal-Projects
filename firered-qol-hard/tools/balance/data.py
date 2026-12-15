@@ -336,4 +336,8 @@ class Data:
                   "TRAINER_ELITE_FOUR_LANCE", "TRAINER_CHAMPION_FIRST_SQUIRTLE", "TRAINER_CHAMPION_FIRST_BULBASAUR",
                   "TRAINER_CHAMPION_FIRST_CHARMANDER"]
         caps["LEAGUE"] = max(m["lvl"] for t in league if t in self.trainers for m in self.trainers[t]["party"])
+        # No cap after the first Champion. The bot's player is at the round 2 Champion's ace level.
+        champ2 = [t for t in self.trainers if t.startswith("TRAINER_CHAMPION_REMATCH_")]
+        if champ2:
+            caps["ROUND2"] = max(m["lvl"] for t in champ2 for m in self.trainers[t]["party"])
         return caps

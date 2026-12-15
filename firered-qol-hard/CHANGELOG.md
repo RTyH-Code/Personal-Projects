@@ -8,6 +8,26 @@ made it, so you can see exactly what changed.
 previous release keeps working. In short, saves made on **release 7 or later**
 carry over to the current release. Older saves need a new game.
 
+## Release 38 (2026-12-15)
+Pull requests: [#95](https://github.com/RTyH-Code/Personal-Projects/pull/95)
+
+The round 2 League, after the Sevii Islands, rebuilt like the first: six
+Pokémon each, every one with an item, a nature and EVs, and only the ace
+sets up. Later Pokémon join, since it's the post-game.
+- **Lorelei:** Cloyster, Walrein, Slowking, Mamoswine, Jynx and Lapras (Lv. 83).
+- **Bruno:** Steelix, Golem, Hitmonchan, Hitmonlee, Annihilape and Machamp
+  (Lv. 84, Bulk Up).
+- **Agatha:** Arbok, Weezing (Levitate), Mismagius, Dusknoir, Banette and
+  Gengar (Lv. 84, Nasty Plot).
+- **Lance:** Gyarados, Kingdra, Aerodactyl, Salamence and two Dragonite (the
+  ace Lv. 85, Dragon Dance).
+- **The Champion:** Heracross, Alakazam, Tyranitar and the rest of his
+  rematch team, tuned, with his starter at Lv. 86. Tyranitar's Dragon Dance,
+  Alakazam's Calm Mind and Blastoise's Shell Smash are gone.
+- Levels run from 75 to 86, set so that about half of strong teams make it
+  through.
+- **Saves:** release 37 saves carry over.
+
 ## Release 37 (2026-12-11)
 Pull requests: [#94](https://github.com/RTyH-Code/Personal-Projects/pull/94)
 

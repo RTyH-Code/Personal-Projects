@@ -330,6 +330,86 @@ for st, order, ace in (
     team(f"ChampionFirst{st}", *[(sp, lv) + CHAMP[sp] for sp, lv in order], ace)
 
 
+
+# ---------------------------------------------------------------- batch 5: the round 2 League (after the Sevii Islands)
+# The bot's player is at the round 2 Champion's ace (86), as round 1's is at the cap (64). Levels were set
+# with the balance bot for about half of the tuned runs that reach round 2 to win, the fights evened out.
+# Same rules: six each, all tuned, only the ace sets up. Later Pokemon join (it's the post-game).
+team("EliteFourLorelei2",
+     ("CLOYSTER", 81, "NEVER_MELT_ICE", ["ICICLE_SPEAR", "LIQUIDATION", "DRILL_RUN", "SPIKES"],
+      tuned("ADAMANT", ev(hp=252, atk=252, defn=4))),
+     ("WALREIN", 81, "LEFTOVERS", ["ICE_BEAM", "SURF", "TOXIC", "PROTECT"],
+      tuned("CALM", ev(hp=252, spd=252, defn=4), "THICK_FAT")),
+     ("SLOWKING", 81, "LEFTOVERS", ["SCALD", "PSYCHIC", "SLACK_OFF", "ICE_BEAM"],
+      tuned("CALM", ev(hp=252, spd=252, defn=4), "REGENERATOR")),
+     ("MAMOSWINE", 82, "NEVER_MELT_ICE", ["ICICLE_CRASH", "EARTHQUAKE", "ICE_SHARD", "STONE_EDGE"],
+      tuned("ADAMANT", ev(hp=252, atk=252, defn=4), "THICK_FAT")),
+     ("JYNX", 82, "NEVER_MELT_ICE", ["ICE_BEAM", "PSYSHOCK", "FOCUS_BLAST", "FAKE_OUT"],
+      tuned("TIMID", ev(spa=252, spe=252, hp=4))),
+     ("LAPRAS", 83, "SITRUS_BERRY", ["ICE_BEAM", "SURF", "THUNDERBOLT", "PSYCHIC"],
+      tuned("MODEST", ev(hp=252, spa=252, spd=4))))
+
+team("EliteFourBruno2",
+     ("STEELIX", 82, "LEFTOVERS", ["EARTHQUAKE", "IRON_HEAD", "STONE_EDGE", "STEALTH_ROCK"],
+      tuned("ADAMANT", ev(hp=252, atk=252, defn=4))),
+     ("GOLEM", 82, "HARD_STONE", ["EARTHQUAKE", "STONE_EDGE", "SUCKER_PUNCH", "HEAVY_SLAM"],
+      tuned("ADAMANT", ev(hp=252, atk=252, defn=4))),
+     ("HITMONCHAN", 83, "SITRUS_BERRY", ["DRAIN_PUNCH", "BULLET_PUNCH", "ICE_PUNCH", "THUNDER_PUNCH"],
+      tuned("ADAMANT", ev(hp=252, atk=252, defn=4))),
+     ("HITMONLEE", 83, "CHOICE_BAND", ["HI_JUMP_KICK", "STONE_EDGE", "BULLET_PUNCH", "SUCKER_PUNCH"],
+      tuned("JOLLY", ev(atk=252, spe=252, hp=4))),
+     ("ANNIHILAPE", 83, "SPELL_TAG", ["CLOSE_COMBAT", "SHADOW_CLAW", "STONE_EDGE", "GUNK_SHOT"],
+      tuned("JOLLY", ev(atk=252, spe=252, hp=4), "DEFIANT")),
+     ("MACHAMP", 84, "SITRUS_BERRY", ["CLOSE_COMBAT", "BULK_UP", "KNOCK_OFF", "STONE_EDGE"],
+      tuned("ADAMANT", ev(hp=252, atk=252, defn=4))))
+
+team("EliteFourAgatha2",
+     ("ARBOK", 75, "SITRUS_BERRY", ["GUNK_SHOT", "EARTHQUAKE", "SUCKER_PUNCH", "ICE_FANG"],
+      tuned("ADAMANT", ev(atk=252, spe=252, hp=4), "INTIMIDATE")),
+     ("WEEZING", 76, "LEFTOVERS", ["SLUDGE_BOMB", "FLAMETHROWER", "WILL_O_WISP", "PAIN_SPLIT"],
+      tuned("BOLD", ev(hp=252, defn=252, spd=4), "LEVITATE")),
+     ("MISMAGIUS", 76, "SPELL_TAG", ["SHADOW_BALL", "DAZZLING_GLEAM", "MYSTICAL_FIRE", "THUNDER_WAVE"],
+      tuned("TIMID", ev(spa=252, spe=252, hp=4))),
+     ("DUSKNOIR", 77, "LEFTOVERS", ["SHADOW_PUNCH", "SHADOW_SNEAK", "EARTHQUAKE", "ICE_PUNCH"],
+      tuned("ADAMANT", ev(hp=252, atk=252, defn=4))),
+     ("BANETTE", 77, "CHOICE_BAND", ["SHADOW_CLAW", "GUNK_SHOT", "SHADOW_SNEAK", "KNOCK_OFF"],
+      tuned("ADAMANT", ev(atk=252, spe=252, hp=4))),
+     ("GENGAR", 84, "SPELL_TAG", ["SHADOW_BALL", "SLUDGE_BOMB", "FOCUS_BLAST", "NASTY_PLOT"],
+      tuned("TIMID", ev(spa=252, spe=252, hp=4))))
+
+team("EliteFourLance2",
+     ("GYARADOS", 77, "LEFTOVERS", ["WATERFALL", "CRUNCH", "ICE_FANG", "EARTHQUAKE"],
+      tuned("ADAMANT", ev(hp=252, atk=252, defn=4), "INTIMIDATE")),
+     ("KINGDRA", 77, "MYSTIC_WATER", ["SURF", "DRAGON_PULSE", "ICE_BEAM", "FLASH_CANNON"],
+      tuned("MODEST", ev(spa=252, spe=252, hp=4))),
+     ("AERODACTYL", 78, "HARD_STONE", ["STONE_EDGE", "AERIAL_ACE", "EARTHQUAKE", "ICE_FANG"],
+      tuned("JOLLY", ev(atk=252, spe=252, hp=4))),
+     ("SALAMENCE", 78, "SITRUS_BERRY", ["DRAGON_CLAW", "EARTHQUAKE", "FIRE_FANG", "AERIAL_ACE"],
+      tuned("ADAMANT", ev(atk=252, spe=252, hp=4), "INTIMIDATE")),
+     ("DRAGONITE", 78, "SITRUS_BERRY", ["DRAGON_PULSE", "FLAMETHROWER", "THUNDERBOLT", "ROOST"],
+      tuned("MODEST", ev(hp=252, spa=252, spd=4))),
+     ("DRAGONITE", 85, "LEFTOVERS", ["DRAGON_DANCE", "OUTRAGE", "EXTREME_SPEED", "EARTHQUAKE"],
+      tuned("ADAMANT", ev(atk=252, spe=252, hp=4))))
+
+# The round 2 Champion: his rematch team (Heracross and Tyranitar for Pidgeot and Rhydon), tuned.
+CHAMP2 = dict(CHAMP)
+CHAMP2.update({"HERACROSS": ("SITRUS_BERRY", ["MEGAHORN", "CLOSE_COMBAT", "STONE_EDGE", "EARTHQUAKE"],
+                             tuned("JOLLY", ev(atk=252, spe=252, hp=4))),
+               "TYRANITAR": ("LEFTOVERS", ["STONE_EDGE", "CRUNCH", "EARTHQUAKE", "FIRE_FANG"],
+                             tuned("ADAMANT", ev(hp=252, atk=252, defn=4)))})
+for st, order, ace in (
+        ("Squirtle", (("HERACROSS", 80), ("ALAKAZAM", 78), ("TYRANITAR", 80), ("ARCANINE", 80), ("EXEGGUTOR", 82)),
+         ("BLASTOISE", 86, "SITRUS_BERRY", ["HYDRO_PUMP", "ICE_BEAM", "FLASH_CANNON", "RAPID_SPIN"],
+          tuned("MODEST", ev(hp=252, spa=252, spd=4)))),
+        ("Bulbasaur", (("HERACROSS", 80), ("ALAKAZAM", 78), ("TYRANITAR", 80), ("GYARADOS", 80), ("ARCANINE", 82)),
+         ("VENUSAUR", 86, "SITRUS_BERRY", ["GIGA_DRAIN", "SLUDGE_BOMB", "SLEEP_POWDER", "EARTH_POWER"],
+          tuned("MODEST", ev(hp=252, spa=252, spd=4)))),
+        ("Charmander", (("HERACROSS", 80), ("ALAKAZAM", 78), ("TYRANITAR", 80), ("EXEGGUTOR", 80), ("GYARADOS", 82)),
+         ("CHARIZARD", 86, "SITRUS_BERRY", ["FLAMETHROWER", "AIR_SLASH", "DRAGON_PULSE", "FOCUS_BLAST"],
+          tuned("TIMID", ev(spa=252, spe=252, hp=4))))):
+    team(f"ChampionRematch{st}", *[(sp, lv) + CHAMP2[sp] for sp, lv in order], ace)
+
+
 def pool(d, sp, level):
     """Every move SPECIES_X can know at this level, and how."""
     out = {}
