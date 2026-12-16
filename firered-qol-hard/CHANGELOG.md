@@ -8,6 +8,21 @@ made it, so you can see exactly what changed.
 previous release keeps working. In short, saves made on **release 7 or later**
 carry over to the current release. Older saves need a new game.
 
+## Release 39 (2026-12-16)
+Pull requests: [#97](https://github.com/RTyH-Code/Personal-Projects/pull/97)
+
+Answers placed before the first bosses, found by a new check of what the
+player can reach before each boss (tools/balance/ANSWERS.md).
+- **Cheri Berries:** Viridian Forest has 2 in an item ball (it was a Potion)
+  and 1 hidden (it was a hidden Potion). Brock's Onix, the rival's Abra and
+  Misty's Staryu and Starmie can paralyse, and until now nothing before
+  Lt. Surge could cure or block it.
+- **A Machop for Brock:** the old man in Pewter City's south-west house gives
+  a Lv. 10 Machop (Low Kick, Low Sweep at Lv. 12), once. A Nuzlocke without
+  Mankey, Nuzleaf or Shroomish had nothing that handled Brock's Rock types.
+- **Saves:** release 38 saves carry over. If you already took the forest's
+  Potions, the berries won't appear; the Machop can be collected any time.
+
 ## Release 38 (2026-12-15)
 Pull requests: [#95](https://github.com/RTyH-Code/Personal-Projects/pull/95)
 

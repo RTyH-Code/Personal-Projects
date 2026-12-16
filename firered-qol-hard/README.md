@@ -6,7 +6,7 @@ A quality-of-life, modernization and difficulty hack built on the pret/pokefirer
 
 > **Balance:** how hard each boss is for a strong team, measured over 100 simulated Nuzlocke runs, and what each release changed, is in [tools/balance/BALANCE.md](tools/balance/BALANCE.md).
 
-## What's new (releases 10–38)
+## What's new (releases 10–39)
 Coming back after a while? Here's the short version. Every detail is in
 [CHANGELOG.md](CHANGELOG.md), and the full feature list follows below.
 
@@ -35,6 +35,9 @@ Coming back after a while? Here's the short version. Every detail is in
     League, six Pokémon each (35); the Elite Four and the Champion, six
     each, only the ace setting up (36), with a harder Agatha and Bruno (37);
     and the round 2 League after the Sevii Islands, rebuilt the same way (38).
+  - Answers placed before the first bosses: 3 Cheri Berries in Viridian
+    Forest against early paralysis, and a Machop from an old man in Pewter
+    City for Brock (39).
   - Purposeful movesets for every rival, Giovanni, the Gym Leaders (Brock
     aside) and the Elite Four, each with an answer to its team's counter
     (30).
@@ -669,6 +672,16 @@ How the cap works with each way of gaining levels:
 - **Lucky Egg from Koga:** after his gym, Koga also gives you a Lucky Egg.
   It's handy for bringing a Pokémon that has fallen behind up to speed.
   Saves that already beat him can talk to him again to get it.
+- **An answer to Brock:** the old man in the south-west house of Pewter
+  City, near the Pokémon Center, gives you a Lv. 10 Machop (Low Kick, and
+  Low Sweep at Lv. 12). Even an unlucky Nuzlocke has something for Brock's
+  Rock types.
+- **Cheri Berries before Brock:** Brock's Onix, the rival's Abra and Misty's
+  Staryu and Starmie can paralyse, and the berry shop is in Celadon. Viridian
+  Forest now has 2 Cheri Berries in an item ball (it was a Potion, in the
+  south-east near the entrance) and 1 as a hidden item (it was a hidden
+  Potion, in the north-west). Held, a Cheri Berry cures paralysis even with
+  no items in battle.
 - **Gym double battles:** one trainer in each gym from Misty's on (except
   Cinnabar) fights two-on-two, with a team built for doubles:
   - Spread moves that hit both of your Pokémon, such as Twister, Electroweb,
@@ -813,9 +826,9 @@ There are two patches, one per game revision; both produce the same hacked ROM.
 2. Apply the matching patch with Rom Patcher JS or Floating IPS.
 3. Play the patched ROM in any GBA emulator, such as mGBA.
 
-Patched ROM SHA-1: `29e900829edd82e90ec6389c63ec8dc5b952cfb1`
+Patched ROM SHA-1: `adc829ccb14bc1bdc44bb88cb4a78fcb54fb25ca`
 
-Current release: **38**. See [CHANGELOG.md](CHANGELOG.md) for what changed in each release.
+Current release: **39**. See [CHANGELOG.md](CHANGELOG.md) for what changed in each release.
 Saves made on release 7 or later carry over to this release. Older saves need a new game.
 
 ## Building from source

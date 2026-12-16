@@ -1,0 +1,31 @@
+From a3e15da15285a6823936cb99ae865421d8c68215 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 16 Dec 2026 03:47:08 +0000
+Subject: [PATCH 97/98] Playtest: the Pewter City Machop gift (R39)
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01JQmLEZftLdDmGYX3wiQ71G
+---
+ tools/hack/playtest/playtest.py | 6 ++++++
+ 1 file changed, 6 insertions(+)
+
+diff --git a/tools/hack/playtest/playtest.py b/tools/hack/playtest/playtest.py
+index 5ae4f29b4..c52f5460d 100644
+--- a/tools/hack/playtest/playtest.py
++++ b/tools/hack/playtest/playtest.py
+@@ -126,6 +126,12 @@ CHECKS = {
+                   "patch": [gentleman(ONCE + "\ttrainerbattle_no_intro TRAINER_LEADER_BROCK, ViridianCity_PokemonCenter_1F_Text_FeelFreeToUsePC")]},
+         body=TALK_LEFT + mash(50, 90),
+         expect=[("exp", 0, 34914)]),
++    "pewter_machop": dict(
++        # The old man in Pewter City's south-west house gives a Lv. 10 Machop that knows Low Kick, once.
++        scenario={"party": [["PIDGEY", 5, ["TACKLE"]]], "warp": ["MAP_PEWTER_CITY_HOUSE2", 3, 4]},
++        body="wait 150\npress U 2\nwait 30\npress A 6\nwait 120\n" + "press B 6\nwait 90\n" * 14,
++        expect=[("flag", "FLAG_HACK_GOT_PEWTER_MACHOP", 1), ("party_count", None, 2), ("level", 1, 10),
++                ("knows_move", (1, "MOVE_LOW_KICK"), 1)]),
+     "nuzlocke": dict(
+         scenario={"party": [["MEWTWO", 50, ["CONFUSION"]]], "items": [["MASTER_BALL", 3]],
+                   "set": ["FLAG_HACK_NUZLOCKE", "FLAG_SYS_POKEDEX_GET"], "warp": VIRIDIAN,
+-- 
+2.43.0
+

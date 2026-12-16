@@ -59,6 +59,7 @@ def rival_tid(tid: str, starter: str) -> str:
     return tid.replace("*", RIVAL_STARTER.get(starter, "SQUIRTLE"))
 # Gifts and prizes, first available before this boss (one each).
 GIFTS = {
+    "BROCK": ["SPECIES_MACHOP"],
     "MISTY": ["SPECIES_MAGIKARP"],
     "ERIKA": ["SPECIES_EEVEE", "SPECIES_ABRA", "SPECIES_CLEFAIRY", "SPECIES_DRATINI"],
     "KOGA": ["SPECIES_SCYTHER", "SPECIES_PORYGON"],
@@ -479,6 +480,7 @@ def run(d: Data, tl: Timeline, rng: random.Random, verbose=False):
         for m in box:
             if m.alive:
                 m.species = evolve(d, m, level, stop, i - m.since)
+        arrived = [m.species for m in box if m.alive]  # what the player has to work with here (answers.py)
         # the team for this stop: the core six, refilled after losses, plus one swap if clearly better
         first, _ = boss_team(d, rival_tid(stop.trainers[-1], starter))
         allfoes = [f for tid in [rival_tid(t, starter) for t in stop.trainers] for f in boss_team(d, tid)[0]]
@@ -513,7 +515,8 @@ def run(d: Data, tl: Timeline, rng: random.Random, verbose=False):
                 lost = True
                 break
         deaths = alive_before - sum(m.alive for m in box)
-        results.append(dict(boss=boss, won=not lost, deaths=deaths, team=len([m for m in box if m.alive]), fights=fights))
+        results.append(dict(boss=boss, won=not lost, deaths=deaths, team=len([m for m in box if m.alive]), fights=fights,
+                            arrived=arrived))
         if verbose:
             print(boss, "won" if not lost else "LOST", "deaths", deaths, [m.species[8:] for m in box if m.alive])
         if lost or not any(m.alive for m in box):

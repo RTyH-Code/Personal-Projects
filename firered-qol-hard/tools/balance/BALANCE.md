@@ -91,6 +91,9 @@ headache.
 
 ## Where it stands (R38)
 
+R39 added an early gift, which reshuffles every run after Brock; its numbers are in the
+[release log](#release-log).
+
 | Player | Becomes Champion | Beats round 2 |
 |---|--:|--:|
 | Tuned | 63 of 100 | 37 of 100 (37 of the 63 who got there) |
@@ -195,6 +198,16 @@ Newest first. Champion counts are out of 100 runs.
 | R36 | 70 | 0 | 0 | — |
 | R37 | 63 | 0 | 0 | — |
 | R38 | 63 | 0 | 0 | 37 (59% of 63) |
+| R39 | 59 | 0 | 0 | 35 (59% of 59) |
+
+### R39: Cheri Berries before Brock, and a Machop for him
+
+- **Why:** the boss answers check ([ANSWERS.md](ANSWERS.md)) found nothing against paralysis
+  before Lt. Surge, and no guaranteed answer to Brock.
+- **What:** 3 Cheri Berries in Viridian Forest; a Lv. 10 Machop from the old man in Pewter City.
+- **Effect:** at Brock, casual runs ended 26 → 3 and curve 39 → 24. Tuned: Champion 63 → 59,
+  Sabrina's stop ended 9 → 16. That's the reshuffle a new gift causes: teams with a Machop line
+  won Sabrina as often as those without (44 of 52 against 40 of 48).
 
 ### R38: the round 2 League, and the bot plays the post-game
 

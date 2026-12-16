@@ -126,6 +126,12 @@ CHECKS = {
                   "patch": [gentleman(ONCE + "\ttrainerbattle_no_intro TRAINER_LEADER_BROCK, ViridianCity_PokemonCenter_1F_Text_FeelFreeToUsePC")]},
         body=TALK_LEFT + mash(50, 90),
         expect=[("exp", 0, 34914)]),
+    "pewter_machop": dict(
+        # The old man in Pewter City's south-west house gives a Lv. 10 Machop that knows Low Kick, once.
+        scenario={"party": [["PIDGEY", 5, ["TACKLE"]]], "warp": ["MAP_PEWTER_CITY_HOUSE2", 3, 4]},
+        body="wait 150\npress U 2\nwait 30\npress A 6\nwait 120\n" + "press B 6\nwait 90\n" * 14,
+        expect=[("flag", "FLAG_HACK_GOT_PEWTER_MACHOP", 1), ("party_count", None, 2), ("level", 1, 10),
+                ("knows_move", (1, "MOVE_LOW_KICK"), 1)]),
     "nuzlocke": dict(
         scenario={"party": [["MEWTWO", 50, ["CONFUSION"]]], "items": [["MASTER_BALL", 3]],
                   "set": ["FLAG_HACK_NUZLOCKE", "FLAG_SYS_POKEDEX_GET"], "warp": VIRIDIAN,
