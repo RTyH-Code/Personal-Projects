@@ -8,6 +8,7 @@ Legendaries added by this hack appear after your first Hall of Fame entry (see t
 
 | Location | Pokémon | Lv | How |
 |---|---|---|---|
+| Pewter City House | Machop | 10 | Gift |
 | Celadon City Condominiums Roof Room | Eevee | 25 | Gift |
 | Celadon City Game Corner Prize Room | Abra | 9 | Game Corner prize (₽900) |
 | Celadon City Game Corner Prize Room | Clefairy | 8 | Game Corner prize (₽2,500) |

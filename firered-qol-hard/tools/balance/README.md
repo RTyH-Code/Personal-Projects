@@ -41,6 +41,17 @@ python3 tools/hack/balance/validate_fights.py
 The two `validate_` scripts need what `tools/hack/playtest/playtest.py` needs
 (a built tree and the harness).
 
+`answers.py` checks that the player can reach an answer to each boss before the fight: a
+Pokémon that takes its main attacks well and hits its team super effectively, a held berry or
+blocker for each status it inflicts, and something against its set-up moves. It works out how
+often a Nuzlocke's first encounters give one, and with `--runs` it splits the tuned bot's runs
+by how many answers they arrived with, to show what bad luck costs. The report is in
+[ANSWERS.md](ANSWERS.md).
+
+```bash
+python3 tools/hack/balance/answers.py --runs 100 --jobs 4 --out tools/hack/balance/ANSWERS.md
+```
+
 ## What a run assumes
 
 - **Encounters:** the first Pokémon met in each area open by then, with the
@@ -336,3 +347,28 @@ What the tuning showed:
   Roost kept it out longer, so Arbok took its place. Her levels sit lowest: at the same
   levels as the others she ended the most runs.
 - Mismagius's Thunderbolt knocked out the player's Water-types, so it has Mystical Fire instead.
+
+## R39: Cheri Berries before Brock, and a Machop for him
+
+The boss answers check (`answers.py`, [ANSWERS.md](ANSWERS.md)) found two gaps early on. Nothing
+before Lt. Surge answered paralysis (Brock's Onix, the Cerulean rival's Abra, Misty's Staryu and
+Starmie), and a Nuzlocke without Mankey, Nuzleaf or Shroomish had no good answer to Brock. A
+quarter of the tuned runs arrived that way; they still won 24 of 25, but lost 0.7 Pokémon each.
+Viridian Forest now has 3 Cheri Berries, and the old man in Pewter City gives a Lv. 10 Machop.
+The check now finds an answer to Brock in every run: the unluckiest quarter wins 25 of 25 and
+loses no Pokémon there.
+
+| Player | Champion | Ended at Brock | Round 2 |
+|---|--:|--:|--:|
+| Tuned | 59 (R38: 63) | 0 (0) | 35 of 59 (R38: 37 of 63) |
+| Curve | 0 | 24 (39) | — |
+| Casual | 0 | 3 (26) | — |
+
+- The berries change nothing in the bot: with the gift left out of its list, R39 gives R38's
+  numbers exactly.
+- The Machop is a big help to the weaker players at Brock: casual runs ended there drop from 26
+  to 3 and curve runs from 39 to 24.
+- Tuned, Sabrina's stop ended 16 runs (R38: 9) and the Champion count fell from 63 to 59. Teams
+  with a Machop line won 44 of 52 Sabrina fights and those without 40 of 48, so the Machop isn't
+  what loses them: a new gift changes every run after Brock, and this is that reshuffle.
+

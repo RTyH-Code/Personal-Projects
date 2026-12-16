@@ -1,0 +1,215 @@
+From deddef2c7dd5eb40a193d4235ff37ca300a7395b Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 16 Dec 2026 03:37:38 +0000
+Subject: [PATCH 96/98] Cheri Berries in Viridian Forest, a Machop for Brock
+ (R39)
+
+The boss answers check found that nothing before Lt. Surge answers
+paralysis, and that a Nuzlocke without Mankey, Nuzleaf or Shroomish had
+no good answer to Brock.
+
+- Viridian Forest: the second Potion ball holds 2 Cheri Berries and the
+  hidden Potion is a Cheri Berry.
+- Pewter City: the old man in the south-west house gives a Lv. 10 Machop
+  (Low Kick, Low Sweep at 12), once (FLAG_HACK_GOT_PEWTER_MACHOP, a
+  free flag).
+- Balance bot: Machop is a gift before Brock.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01JQmLEZftLdDmGYX3wiQ71G
+---
+ HACK_NOTES.md                           | 10 +++++
+ data/maps/PewterCity_House2/scripts.inc | 55 ++++++++++++++++++++++++-
+ data/maps/PewterCity_House2/text.inc    | 14 +++++++
+ data/maps/ViridianForest/map.json       |  4 +-
+ data/scripts/item_ball_scripts.inc      |  4 +-
+ include/constants/flags.h               |  1 +
+ include/hack_version.h                  |  2 +-
+ tools/hack/balance/nuzlocke.py          |  1 +
+ 8 files changed, 85 insertions(+), 6 deletions(-)
+
+diff --git a/HACK_NOTES.md b/HACK_NOTES.md
+index 00a5a1a37..fc7cd52d3 100644
+--- a/HACK_NOTES.md
++++ b/HACK_NOTES.md
+@@ -603,6 +603,16 @@ How the cap works with each way of gaining levels:
+ - **Lucky Egg from Koga:** after his gym, Koga also gives you a Lucky Egg.
+   It's handy for bringing a Pokémon that has fallen behind up to speed.
+   Saves that already beat him can talk to him again to get it.
++- **An answer to Brock:** the old man in the south-west house of Pewter
++  City, near the Pokémon Center, gives you a Lv. 10 Machop (Low Kick, and
++  Low Sweep at Lv. 12). Even an unlucky Nuzlocke has something for Brock's
++  Rock types.
++- **Cheri Berries before Brock:** Brock's Onix, the rival's Abra and Misty's
++  Staryu and Starmie can paralyse, and the berry shop is in Celadon. Viridian
++  Forest now has 2 Cheri Berries in an item ball (it was a Potion, in the
++  south-east near the entrance) and 1 as a hidden item (it was a hidden
++  Potion, in the north-west). Held, a Cheri Berry cures paralysis even with
++  no items in battle.
+ - **Gym double battles:** one trainer in each gym from Misty's on (except
+   Cinnabar) fights two-on-two, with a team built for doubles:
+   - Spread moves that hit both of your Pokémon, such as Twister, Electroweb,
+diff --git a/data/maps/PewterCity_House2/scripts.inc b/data/maps/PewterCity_House2/scripts.inc
+index 06c8f1a6e..76cfc9203 100644
+--- a/data/maps/PewterCity_House2/scripts.inc
++++ b/data/maps/PewterCity_House2/scripts.inc
+@@ -2,7 +2,60 @@ PewterCity_House2_MapScripts::
+ 	.byte 0
+ 
+ PewterCity_House2_EventScript_OldMan::
+-	msgbox PewterCity_House2_Text_MonsLearnTechniquesAsTheyGrow, MSGBOX_NPC
++	lock
++	faceplayer
++	goto_if_set FLAG_HACK_GOT_PEWTER_MACHOP, PewterCity_House2_EventScript_OldManAfterMachop
++	msgbox PewterCity_House2_Text_TakeMachop
++	setvar VAR_TEMP_1, SPECIES_MACHOP
++	givemon SPECIES_MACHOP, 10
++	goto_if_eq VAR_RESULT, 0, PewterCity_House2_EventScript_GetMachopParty
++	goto_if_eq VAR_RESULT, 1, PewterCity_House2_EventScript_GetMachopPC
++	goto_if_eq VAR_RESULT, 2, EventScript_NoMoreRoomForPokemon
++	release
++	end
++
++PewterCity_House2_EventScript_GetMachopParty::
++	textcolor NPC_TEXT_COLOR_NEUTRAL
++	playfanfare MUS_LEVEL_UP
++	message PewterCity_House2_Text_ObtainedMachop
++	waitmessage
++	waitfanfare
++	bufferspeciesname STR_VAR_1, SPECIES_MACHOP
++	msgbox Text_GiveNicknameToThisMon, MSGBOX_YESNO
++	goto_if_eq VAR_RESULT, NO, PewterCity_House2_EventScript_SetGotMachop
++	call EventScript_GetGiftMonPartySlot
++	call EventScript_ChangePokemonNickname
++	goto PewterCity_House2_EventScript_SetGotMachop
++	end
++
++PewterCity_House2_EventScript_GetMachopPC::
++	textcolor NPC_TEXT_COLOR_NEUTRAL
++	playfanfare MUS_LEVEL_UP
++	message PewterCity_House2_Text_ObtainedMachop
++	waitmessage
++	waitfanfare
++	bufferspeciesname STR_VAR_1, SPECIES_MACHOP
++	msgbox Text_GiveNicknameToThisMon, MSGBOX_YESNO
++	goto_if_eq VAR_RESULT, NO, PewterCity_House2_EventScript_TransferMachopToPC
++	call EventScript_NameReceivedBoxMon
++	goto PewterCity_House2_EventScript_TransferMachopToPC
++	end
++
++PewterCity_House2_EventScript_TransferMachopToPC::
++	call EventScript_TransferredToPC
++	goto PewterCity_House2_EventScript_SetGotMachop
++	end
++
++PewterCity_House2_EventScript_SetGotMachop::
++	setflag FLAG_HACK_GOT_PEWTER_MACHOP
++	call EventScript_RestorePrevTextColor
++	msgbox PewterCity_House2_Text_MachopLowSweep
++	release
++	end
++
++PewterCity_House2_EventScript_OldManAfterMachop::
++	msgbox PewterCity_House2_Text_MonsLearnTechniquesAsTheyGrow
++	release
+ 	end
+ 
+ PewterCity_House2_EventScript_LittleBoy::
+diff --git a/data/maps/PewterCity_House2/text.inc b/data/maps/PewterCity_House2/text.inc
+index 34240905e..778e907a6 100644
+--- a/data/maps/PewterCity_House2/text.inc
++++ b/data/maps/PewterCity_House2/text.inc
+@@ -12,3 +12,17 @@ PewterCity_House2_Text_MonsEasierCatchIfStatused::
+     .string "But catching POKéMON is never\n"
+     .string "a sure thing!$"
+ 
++
++PewterCity_House2_Text_TakeMachop::
++    .string "You're taking on BROCK? His ROCK\n"
++    .string "POKéMON shrug off most attacks.\p"
++    .string "I trained this MACHOP to break\n"
++    .string "rocks. Take it with you!$"
++
++PewterCity_House2_Text_ObtainedMachop::
++    .string "{PLAYER} obtained a MACHOP!$"
++
++PewterCity_House2_Text_MachopLowSweep::
++    .string "MACHOP learns LOW SWEEP at\n"
++    .string "level 12. Heavy foes like ONIX\l"
++    .string "fall hard to its LOW KICK!$"
+diff --git a/data/maps/ViridianForest/map.json b/data/maps/ViridianForest/map.json
+index b49d74419..0e9328159 100644
+--- a/data/maps/ViridianForest/map.json
++++ b/data/maps/ViridianForest/map.json
+@@ -166,7 +166,7 @@
+       "movement_range_y": 1,
+       "trainer_type": "TRAINER_TYPE_NONE",
+       "trainer_sight_or_berry_tree_id": "0",
+-      "script": "ViridianForest_EventScript_ItemPotion2",
++      "script": "ViridianForest_EventScript_ItemCheriBerry",
+       "flag": "FLAG_HIDE_VIRIDIAN_FOREST_POTION_2"
+     },
+     {
+@@ -283,7 +283,7 @@
+       "x": 3,
+       "y": 22,
+       "elevation": 3,
+-      "item": "ITEM_POTION",
++      "item": "ITEM_CHERI_BERRY",
+       "flag": "FLAG_HIDDEN_ITEM_VIRIDIAN_FOREST_POTION",
+       "quantity": 1,
+       "underfoot": false
+diff --git a/data/scripts/item_ball_scripts.inc b/data/scripts/item_ball_scripts.inc
+index eca7a2177..9a20857ab 100644
+--- a/data/scripts/item_ball_scripts.inc
++++ b/data/scripts/item_ball_scripts.inc
+@@ -410,8 +410,8 @@ ThreeIsland_EventScript_ItemZinc::
+ 	finditem ITEM_ZINC
+ 	end
+ 
+-ViridianForest_EventScript_ItemPotion2::
+-	finditem ITEM_POTION
++ViridianForest_EventScript_ItemCheriBerry::
++	finditem ITEM_CHERI_BERRY, 2
+ 	end
+ 
+ MtMoon_B2F_EventScript_ItemRevive::
+diff --git a/include/constants/flags.h b/include/constants/flags.h
+index b4ba3a59c..846f52efb 100644
+--- a/include/constants/flags.h
++++ b/include/constants/flags.h
+@@ -1330,6 +1330,7 @@
+ #define FLAG_HACK_PARTY_EXP_SHARE        (TRAINER_FLAGS_START + TRAINER_EXPERT_F) // modern party-wide Exp. Share
+ #define FLAG_HACK_GOT_LUCKY_EGG          (TRAINER_FLAGS_START + TRAINER_RS_FISHERMAN) // Koga's Lucky Egg gift
+ #define FLAG_HACK_LEVEL_CAP              (TRAINER_FLAGS_START + TRAINER_RS_BEAUTY) // optional level caps on
++#define FLAG_HACK_GOT_PEWTER_MACHOP     FLAG_0x0B2 // the Pewter City old man's Machop, an answer to Brock
+ #define FLAG_HACK_TRADER_BALL           FLAG_0x0B0 // a Trainer Tower clear since the last Master Ball trade
+ #define FLAG_HACK_NUZLOCKE_EXHIBITION   FLAG_0x0B1 // whited out in an exhibition battle: show the run-goes-on message
+ #define FLAG_HACK_TRUE_ENDGAME           (TRAINER_FLAGS_START + TRAINER_RS_COOLTRAINER_F) // beat the round 2 Champion
+diff --git a/include/hack_version.h b/include/hack_version.h
+index 457e89067..fb6500c55 100644
+--- a/include/hack_version.h
++++ b/include/hack_version.h
+@@ -3,6 +3,6 @@
+ 
+ // FireRed QoL+Hard release number, shown in the Options menu. Bump it with
+ // each release (see CHANGELOG.md in the Personal-Projects repository).
+-#define HACK_RELEASE_STRING "R38"
++#define HACK_RELEASE_STRING "R39"
+ 
+ #endif // GUARD_HACK_VERSION_H
+diff --git a/tools/hack/balance/nuzlocke.py b/tools/hack/balance/nuzlocke.py
+index ab5c80d6f..164dd5eaf 100644
+--- a/tools/hack/balance/nuzlocke.py
++++ b/tools/hack/balance/nuzlocke.py
+@@ -59,6 +59,7 @@ def rival_tid(tid: str, starter: str) -> str:
+     return tid.replace("*", RIVAL_STARTER.get(starter, "SQUIRTLE"))
+ # Gifts and prizes, first available before this boss (one each).
+ GIFTS = {
++    "BROCK": ["SPECIES_MACHOP"],
+     "MISTY": ["SPECIES_MAGIKARP"],
+     "ERIKA": ["SPECIES_EEVEE", "SPECIES_ABRA", "SPECIES_CLEFAIRY", "SPECIES_DRATINI"],
+     "KOGA": ["SPECIES_SCYTHER", "SPECIES_PORYGON"],
+-- 
+2.43.0
+

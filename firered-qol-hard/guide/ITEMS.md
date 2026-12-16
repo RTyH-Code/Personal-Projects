@@ -917,11 +917,11 @@ Gifts / events: Master Ball, PP Max, Rare Candy, Star Piece
 | Type | Item | At |
 |---|---|---|
 | Hidden | Antidote | 28, 57 |
-| Hidden | Potion | 3, 22 |
+| Hidden | Cheri Berry | 3, 22 |
 | Item ball | Antidote | 40, 21 |
+| Item ball | Cheri Berry ×2 | 49, 60 |
 | Item ball | Poké Ball | 5, 41 |
 | Item ball | Potion | 21, 34 |
-| Item ball | Potion | 49, 60 |
 
 ## One Island Kindle Road
 
