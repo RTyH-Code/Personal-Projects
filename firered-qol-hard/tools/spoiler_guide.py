@@ -677,7 +677,8 @@ def write_pokemon():
     rows = sorted(set(rows))
     out += ["## Gift, static and legendary Pokémon", "",
             "Legendaries added by this hack appear after your first Hall of Fame entry (see the main README "
-            "for exact spots). Starters other than yours are wild; see ENCOUNTERS.md.", "",
+            "for exact spots). Mewtwo won't battle until you've beaten the round 2 Champion. "
+            "Starters other than yours are wild; see ENCOUNTERS.md.", "",
             "| Location | Pokémon | Lv | How |", "|---|---|---|---|"]
     out += [f"| {r[1]} | {r[2]} | {r[3]} | {r[4]} |" for r in rows] + [""]
 

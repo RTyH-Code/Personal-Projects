@@ -1,0 +1,28 @@
+From 4792f83b852d70d59877f625f5dc34617d168278 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 16 Dec 2026 16:34:28 +0000
+Subject: [PATCH 105/109] Balance bot notes: legendary results, exact wording
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01JQmLEZftLdDmGYX3wiQ71G
+---
+ tools/hack/balance/README.md | 5 +++--
+ 1 file changed, 3 insertions(+), 2 deletions(-)
+
+diff --git a/tools/hack/balance/README.md b/tools/hack/balance/README.md
+index 6625fb688..86f51dc65 100644
+--- a/tools/hack/balance/README.md
++++ b/tools/hack/balance/README.md
+@@ -434,6 +434,7 @@ this hack's post-game, caught for sure since they stay for retries). Best six, n
+ - The birds change nothing in the main game: the bot fields Zapdos in the League, but they're
+   no stronger than the gifts a run already has (Snorlax, Gyarados, Dragonite, Scizor). The
+   round 2 drop is the reshuffle (62 runs).
+-- Every post-game legendary at once makes round 2 a walkover: the first three of the Elite Four
+-  end without a fight half the time.
++- Every post-game legendary at once makes round 2 a walkover: 61 of 62 win it, the team loses
++  13–36% of its HP per fight (39–75% without), and Lorelei 2 and Bruno 2 are walkovers in about
++  half the runs.
+ 
+-- 
+2.43.0
+

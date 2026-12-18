@@ -34,9 +34,10 @@ STRETCHES = [
     ("GIOVANNI", ["ONE_ISLAND", "KINDLE_ROAD", "TREASURE_BEACH", "MT_EMBER", "TWO_ISLAND", "CAPE_BRINK",
                   "THREE_ISLAND", "BOND_BRIDGE", "BERRY_FOREST", "THREE_ISLE_PORT"], {"rock_smash"}),
     ("LEAGUE", ["ROUTE_23", "KANTO_VICTORY_ROAD", "INDIGO_PLATEAU"], set()),
-    # The post-game: Sevii Islands 4-7, then the round 2 League. Cerulean Cave (Mewtwo) and the
-    # legendaries' islands are left out: a run doesn't count on them.
-    ("ROUND2", ["FOUR_ISLAND", "ICEFALL_CAVE", "FIVE_ISLAND", "FIVE_ISLE_MEADOW", "MEMORIAL_PILLAR",
+    # The post-game: Sevii Islands 4-7 and Cerulean Cave (it opens after the Sevii story, before most
+    # players' round 2), then the round 2 League. Mewtwo and the legendaries' islands are left out:
+    # a run doesn't count on them.
+    ("ROUND2", ["CERULEAN_CAVE", "FOUR_ISLAND", "ICEFALL_CAVE", "FIVE_ISLAND", "FIVE_ISLE_MEADOW", "MEMORIAL_PILLAR",
                 "RESORT_GORGEOUS", "WATER_LABYRINTH", "LOST_CAVE", "ROCKET_WAREHOUSE", "SIX_ISLAND",
                 "WATER_PATH", "RUIN_VALLEY", "GREEN_PATH", "OUTCAST_ISLAND", "PATTERN_BUSH", "ALTERING_CAVE",
                 "DOTTED_HOLE", "SEVEN_ISLAND", "TRAINER_TOWER", "TRAINER_TOWER_2", "CANYON_ENTRANCE",

@@ -4,7 +4,7 @@ Gift and one-time Pokémon, in-game trades, and every change to evolutions, base
 
 ## Gift, static and legendary Pokémon
 
-Legendaries added by this hack appear after your first Hall of Fame entry (see the main README for exact spots). Starters other than yours are wild; see ENCOUNTERS.md.
+Legendaries added by this hack appear after your first Hall of Fame entry (see the main README for exact spots). Mewtwo won't battle until you've beaten the round 2 Champion. Starters other than yours are wild; see ENCOUNTERS.md.
 
 | Location | Pokémon | Lv | How |
 |---|---|---|---|

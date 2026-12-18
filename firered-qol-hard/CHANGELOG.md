@@ -8,6 +8,27 @@ made it, so you can see exactly what changed.
 previous release keeps working. In short, saves made on **release 7 or later**
 carry over to the current release. Older saves need a new game.
 
+## Release 40 (2026-12-18)
+Pull requests: [#98](https://github.com/RTyH-Code/Personal-Projects/pull/98)
+
+- **Mewtwo waits for the round 2 Champion:** it's still in Cerulean Cave,
+  but it won't battle until you've beaten the Champion's rematch. Before
+  that, talking to it gives a hint. Some Nuzlocke rulesets let legendaries
+  through as free catches. The balance bot tested each post-game legendary
+  that way before round 2, on the same 56 runs (31 won with none):
+  - Mewtwo alone: 53 won, and the team lost about half as much HP.
+  - Latias or Latios: 47 each. Kyogre: 44. Lugia: 43. They help a lot, but
+    the fights stay hard.
+  - The others made no clear difference.
+
+  So only Mewtwo is held back; the rest are left to the player.
+- **Balance tools:** the bot can test worst-luck runs (`--luck worst`), the
+  best six in the box (`--team best`) and free-pass legendaries
+  (`--legends`), and counts Cerulean Cave before round 2. The boss answers
+  check (tools/balance/ANSWERS.md) now weighs every type a boss attacks with.
+- **Saves:** release 39 saves carry over. If you've already caught Mewtwo,
+  nothing changes.
+
 ## Release 39 (2026-12-16)
 Pull requests: [#97](https://github.com/RTyH-Code/Personal-Projects/pull/97)
 

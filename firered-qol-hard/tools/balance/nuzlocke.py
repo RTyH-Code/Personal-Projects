@@ -73,6 +73,17 @@ GIFTS = {
 # family (FireRed's side of each trade, src/data/ingame_trades.h).
 STATICS = [("SPECIES_SNORLAX", "Route12", "ITEM_POKE_FLUTE"), ("SPECIES_SNORLAX", "Route16", "ITEM_POKE_FLUTE"),
            ("SPECIES_ELECTRODE", "PowerPlant", None), ("SPECIES_HYPNO", "ThreeIsland_BerryForest", None)]
+# Legendaries, for rulesets that give unique encounters a free pass (--legends): the stop they're
+# first available before. The birds are where FireRed has them; a knocked-out bird is gone until the
+# Champion, so its catch is one attempt. The post-game ones wait for the first Hall of Fame, and in
+# this hack one that's knocked out or fled from stays for another try, so they're always caught.
+# Mewtwo isn't one of them: since R40 it won't battle until the round 2 Champion is beaten (a free
+# pass for it alone made round 2 a walkover), but `--legends mewtwo` still adds it, for comparison.
+BIRDS = [("SPECIES_ZAPDOS", "SABRINA"), ("SPECIES_ARTICUNO", "SABRINA"), ("SPECIES_MOLTRES", "GIOVANNI")]
+POSTGAME_LEGENDS = ["SPECIES_MEW", "SPECIES_CELEBI", "SPECIES_RAIKOU", "SPECIES_ENTEI",
+                    "SPECIES_SUICUNE", "SPECIES_REGIROCK", "SPECIES_REGICE", "SPECIES_REGISTEEL",
+                    "SPECIES_KYOGRE", "SPECIES_GROUDON", "SPECIES_RAYQUAZA", "SPECIES_LATIAS", "SPECIES_LATIOS",
+                    "SPECIES_JIRACHI", "SPECIES_LUGIA", "SPECIES_HO_OH", "SPECIES_DEOXYS"]
 TRADES_FILE = "src/data/ingame_trades.h"
 # how many balls a careful player throws before the encounter is lost: Abra teleports at once,
 # Voltorb and Electrode may blow up
@@ -433,7 +444,11 @@ def run(d: Data, tl: Timeline, rng: random.Random, verbose=False):
             if sec in used_sections:
                 continue
             land = [m for m in mons if m[4] == "land"] or mons
-            for _try in range(10):  # dupes clause: re-roll until a new family
+            if P.get("luck") == "worst":
+                # the worst luck there is: the weakest new family on the table, however rare
+                fresh = [m[0] for m in land if d.family_base(m[0]) not in families]
+                sp = min(fresh, key=lambda x: (max(d.bst(f) for f in d.family(x)), x)) if fresh else land[0][0]
+            for _try in range(10 if P.get("luck") != "worst" else 0):  # dupes clause: re-roll until a new family
                 r = rng.uniform(0, sum(m[3] for m in land))
                 for sp, _lo, _hi, pct, _meth in land:
                     r -= pct
@@ -455,6 +470,24 @@ def run(d: Data, tl: Timeline, rng: random.Random, verbose=False):
             if d.family_base(sp) not in families and catch(rng, d, sp, stop):
                 box.append(Mon(sp, i, rng))
                 families.add(d.family_base(sp))
+        if P.get("legends") in ("birds", "all"):
+            for sp, first in BIRDS:
+                if ("L", sp) not in done and i >= ORDER.index(first):
+                    done.add(("L", sp))
+                    # put to sleep (twice the catch rate in Gen 3) and up to 40 balls
+                    p = catch_chance(2 * d.species[sp]["catch"], 2.0 if "ITEM_ULTRA_BALL" in stop.items else 1.5)
+                    if rng.random() < 1 - (1 - p) ** 40:
+                        box.append(Mon(sp, i, rng))
+                        families.add(d.family_base(sp))
+        chosen = P.get("legends") or "none"
+        if chosen not in ("none", "birds", "all"):
+            chosen = ["SPECIES_" + x.strip().upper() for x in chosen.split(",")]
+        if chosen != "none" and chosen != "birds" and boss == "ROUND2":
+            for sp in (POSTGAME_LEGENDS if chosen == "all" else chosen):
+                if sp in d.species and ("L", sp) not in done:
+                    done.add(("L", sp))
+                    box.append(Mon(sp, i, rng))
+                    families.add(d.family_base(sp))
         for n, (mdir, got, asked) in enumerate(TRADES):
             if ("t", n) in done or mdir not in dirs or d.family_base(got) in families:
                 continue
@@ -487,6 +520,8 @@ def run(d: Data, tl: Timeline, rng: random.Random, verbose=False):
         built = {id(m): build(d, m.species, level, stop, allfoes, m, utility=False) for m in box if m.alive}
         sc = {k: score(d, b, allfoes) for k, b in built.items()}
         core = [m for m in core if m.alive]
+        if P.get("team") == "best":
+            core = []  # no loyalty: the best six in the box for each stop
         bench = sorted((m for m in box if m.alive and m not in core), key=lambda m: -sc[id(m)])
         while len(core) < 6 and bench:
             core.append(bench.pop(0))
@@ -556,9 +591,22 @@ def main():
     ap.add_argument("--give", action="append", default=[], metavar="ITEM@BOSS",
                     help="what if: the item can be had from this boss on (e.g. ITEM_TM10@MISTY)")
     ap.add_argument("--jobs", type=int, default=os.cpu_count() or 1)
+    ap.add_argument("--luck", choices=("normal", "worst"), default="normal",
+                    help="worst: every first encounter is the weakest new family in its area (gifts, statics "
+                         "and trades as usual)")
+    ap.add_argument("--team", choices=("loyal", "best"), default="loyal",
+                    help="loyal: keep a core six, refilled after losses, one swap per stop; best: the best six "
+                         "in the box for each stop")
+    ap.add_argument("--legends", default="none",
+                    help="free-pass legendaries: none, birds (the three birds at their stops), all (those and "
+                         "every post-game legendary that's there before round 2, so not Mewtwo), or a list of post-game ones to add "
+                         "before round 2, e.g. mewtwo,latios")
     a = ap.parse_args()
     P.update(PROFILE[a.player])
     P["name"] = a.player
+    P["luck"] = a.luck
+    P["team"] = a.team
+    P["legends"] = a.legends
     if a.items:
         P["items"] = a.items == "on"
     reached, won, deaths = Counter(), Counter(), defaultdict(list)

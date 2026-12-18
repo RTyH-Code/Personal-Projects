@@ -1,0 +1,65 @@
+From 72cc306559df111a38f35ffd093ae005a4f6a75b Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 18 Dec 2026 03:11:25 +0000
+Subject: [PATCH 109/109] Balance bot: R40 results
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01JQmLEZftLdDmGYX3wiQ71G
+---
+ tools/hack/balance/BALANCE.md | 12 ++++++++++++
+ tools/hack/balance/README.md  | 19 +++++++++++++++++++
+ 2 files changed, 31 insertions(+)
+
+diff --git a/tools/hack/balance/BALANCE.md b/tools/hack/balance/BALANCE.md
+index a706a7206..71d028f2f 100644
+--- a/tools/hack/balance/BALANCE.md
++++ b/tools/hack/balance/BALANCE.md
+@@ -199,6 +199,18 @@ Newest first. Champion counts are out of 100 runs.
+ | R37 | 63 | 0 | 0 | — |
+ | R38 | 63 | 0 | 0 | 37 (59% of 63) |
+ | R39 | 59 | 0 | 0 | 35 (59% of 59) |
++| R40 | 59 | 0 | 0 | 38 (64% of 59) |
++
++### R40: Mewtwo waits for the round 2 Champion
++
++- **Why:** some Nuzlocke rulesets let legendaries through as free catches. Tested one at a time
++  before round 2 on the same 56 runs (31 won with none), Mewtwo alone won 53 and halved the HP
++  the team lost. Latias and Latios (47 each), Kyogre (44) and Lugia (43) help, but the fights
++  stay hard; the rest made no clear difference.
++- **What:** Cerulean Cave's Mewtwo won't battle until the round 2 Champion is beaten; before
++  then, talking to it gives a hint.
++- **Effect:** none in a normal bot run, which never counted Mewtwo. The round 2 count (35 → 38)
++  is from counting Cerulean Cave's encounter before round 2 since R39, not from this release.
+ 
+ ### R39: Cheri Berries before Brock, and a Machop for him
+ 
+diff --git a/tools/hack/balance/README.md b/tools/hack/balance/README.md
+index 0bb484fc2..5081a9a22 100644
+--- a/tools/hack/balance/README.md
++++ b/tools/hack/balance/README.md
+@@ -475,3 +475,22 @@ walkovers are fights won losing under 10%.
+   player would leave it in the box.
+ - The bot plays a legendary like any other Pokémon (no set-up planning, no held items), so a
+   person gets somewhat more from Mewtwo and the Latis than this shows.
++
++## R40: Mewtwo waits for the round 2 Champion
++
++Of the free-pass legendaries above, only Mewtwo makes round 2 a walkover on its own, so it now
++won't battle until the round 2 Champion is beaten; talking to it before then gives a hint. The
++others help less and are left to the player. `--legends all` no longer adds Mewtwo
++(`--legends mewtwo` still does, for comparison).
++
++| Player | Champion | Ended at Brock | Round 2 |
++|---|--:|--:|--:|
++| Tuned | 59 | 0 | 38 of 59 (64%) |
++| Curve | 0 | 24 | — |
++| Casual | 0 | 3 | — |
++
++- The bot never counted Mewtwo in a normal run, so these are R39's numbers with Cerulean Cave
++  counted, exactly. Round 2 at 64% is just over the 50–60% aim: watch it.
++- Still on the watch list: Sabrina's stop ends 16 tuned runs, and Bruno 2 costs the unluckiest
++  quarter more Pokémon (1.7 lost against 0.7, all won).
++
+-- 
+2.43.0
+
