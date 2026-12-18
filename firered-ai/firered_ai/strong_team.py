@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import struct
 
-from .ram import BOX_OT_ID, BOX_PERSONALITY, BOX_SECURE, MON_SIZE, _u32
+from .ram import BOX_OT_ID, BOX_PERSONALITY, BOX_SECURE, MON_SIZE, SB1_VARS, VARS_START, _u32
 
 BOX_OT_NAME = 0x14  # 7 bytes
 SB2_PLAYER_NAME = 0x0  # 8 bytes
@@ -57,3 +57,15 @@ def wanted(s, game) -> bool:
     f = game.flags.get("SYS_POKEMON_GET")
     return (s.valid and not s.in_battle and f is not None and s.flag(f) and bool(s.party)
             and max(m.level for m in s.party) < 100)
+
+
+def keep_repel(emu, addresses: dict, game, s) -> None:
+    """Keep a Repel going, so wild battles don't eat a continuity run's presses."""
+    var = game.vars.get("REPEL_STEP_COUNT")
+    if var is None or not s.valid or s.in_battle or s.var(var) >= 50:
+        return
+    sb1 = _u32(emu.read, addresses["gSaveBlock1Ptr"])
+    a = sb1 + SB1_VARS + 2 * (var - VARS_START)
+    emu.env.data.memory.assign(a, "|u1", 200)
+    emu.env.data.memory.assign(a + 1, "|u1", 0)
+    emu._invalidate()

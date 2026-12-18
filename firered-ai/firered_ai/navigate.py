@@ -26,7 +26,7 @@ HM_OBSTACLES = {
     "EventScript_StrengthBoulder": story.CAN_STRENGTH,
 }
 STORY_TRAINERS = ("LEADER_", "ELITE_FOUR_", "CHAMPION_", "RIVAL_", "BOSS_")
-OBSTACLE_TRIES = 3  # presses of A at one obstacle before it counts as a wall
+OBSTACLE_TRIES = 5  # tries (A, then A through the YES/NO) at one obstacle before it counts as a wall
 FAIL_REST = 300  # after finding no way to a goal, wait this many presses before looking again
 
 
@@ -184,7 +184,8 @@ class Navigator:
                     out.append(self.world.adjacent_spots(map_name, o[1], o[2]))
             for sign in m.signs:
                 if part in sign[3]:
-                    out.append(self.world.adjacent_spots(map_name, sign[0], sign[1]))
+                    out.append(self.world.adjacent_spots(map_name, sign[0], sign[1], counter=False)
+                               or self.world.adjacent_spots(map_name, sign[0], sign[1]))
         return [spots for spots in out if spots]
 
     def trigger_tiles(self, map_name: str, parts) -> set:

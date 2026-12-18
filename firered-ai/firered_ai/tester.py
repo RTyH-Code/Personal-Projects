@@ -191,6 +191,8 @@ class Tester:
                 det = Detectors(self.game)  # the party changed on purpose: don't call it corruption
                 prev = s
                 self.stats.strong_team_swaps += 1
+            if self.strong_team and step % 20 == 0:
+                strong_team.keep_repel(self.emu, self.addresses, self.game, s)
             screen = self.emu.screen()
             if step % CLIP_EVERY == 0:
                 clip.append(screen[::2, ::2].copy())

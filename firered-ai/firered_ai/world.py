@@ -164,8 +164,11 @@ class World:
                 q.append(nxt)
         return None
 
-    def adjacent_spots(self, map_name: str, x: int, y: int) -> list[tuple[int, int, str]]:
-        """Tiles next to (x, y) to stand on, with the direction to face it (to talk to someone there)."""
+    def adjacent_spots(self, map_name: str, x: int, y: int,
+                       counter: bool = True) -> list[tuple[int, int, str]]:
+        """Tiles next to (x, y) to stand on, with the direction to face it (to talk to someone there).
+        counter=False for signs and other background events: the game only reaches across a
+        counter to people, so a PC behind a desk must be faced from an open side."""
         m = self.maps.get(map_name)
         out = []
         if m is None:
@@ -176,7 +179,7 @@ class World:
             if c is not None and not c & WALL:
                 out.append((sx, sy, d))
         # Across a counter (a nurse, a clerk): two tiles away, facing them.
-        for d, (dx, dy) in DIRS.items():
+        for d, (dx, dy) in (DIRS.items() if counter else ()):
             sx, sy = x - 2 * dx, y - 2 * dy
             c = m.cell(sx, sy)
             mid = m.cell(x - dx, y - dy)

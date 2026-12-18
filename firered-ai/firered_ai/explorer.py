@@ -945,8 +945,11 @@ class Explorer:
             return self.queue.popleft()
         if self.game is not None and self.rng.random() < 0.85:
             return self._fight(s)
-        # Some random presses, so the bag, party and summary screens get used too.
-        b = "A" if self.rng.random() < 0.7 else self.rng.choice(["UP", "DOWN", "LEFT", "RIGHT"])
+        # Some random presses, so the bag, party and summary screens get used too. B among them
+        # backs out of a screen the move sequence can't leave (in a double battle the second
+        # Pokémon's cursor can rest on POKéMON, and the sequence then loops in the party screen).
+        r = self.rng.random()
+        b = "A" if r < 0.6 else "B" if r < 0.8 else self.rng.choice(["UP", "DOWN", "LEFT", "RIGHT"])
         return tap((b,), 40, "battle")
 
     def _fight(self, s: GameState) -> Action:
