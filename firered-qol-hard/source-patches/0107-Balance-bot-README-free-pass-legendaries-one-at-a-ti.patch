@@ -1,0 +1,73 @@
+From ba419d2c4da9b4ce65459673e87da45edf46a9f5 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 17 Dec 2026 17:17:57 +0000
+Subject: [PATCH 107/109] Balance bot README: free-pass legendaries one at a
+ time
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01JQmLEZftLdDmGYX3wiQ71G
+---
+ tools/hack/balance/README.md | 43 +++++++++++++++++++++++++++++++++---
+ 1 file changed, 40 insertions(+), 3 deletions(-)
+
+diff --git a/tools/hack/balance/README.md b/tools/hack/balance/README.md
+index 86f51dc65..0bb484fc2 100644
+--- a/tools/hack/balance/README.md
++++ b/tools/hack/balance/README.md
+@@ -428,13 +428,50 @@ this hack's post-game, caught for sure since they stay for retries). Best six, n
+ | Legendaries | Champion | Round 2 |
+ |---|--:|--:|
+ | none (300 runs) | 62% | 108 of 187 (58%) |
++| none (the same 100 runs) | 56% | 31 of 56 (55%) |
+ | birds | 62% | 28 of 62 (45%) |
+ | all | 62% | 61 of 62 (98%) |
+ 
+-- The birds change nothing in the main game: the bot fields Zapdos in the League, but they're
+-  no stronger than the gifts a run already has (Snorlax, Gyarados, Dragonite, Scizor). The
+-  round 2 drop is the reshuffle (62 runs).
++- The birds make no clear difference in the main game: Champion 56% to 62% on the same seeds is
++  inside the reshuffle (the catch rolls use the same random numbers). The bot fields Zapdos in
++  the League, but they're no stronger than the gifts a run already has (Snorlax, Gyarados,
++  Dragonite, Scizor). The round 2 drop is the reshuffle too.
+ - Every post-game legendary at once makes round 2 a walkover: 61 of 62 win it, the team loses
+   13–36% of its HP per fight (39–75% without), and Lorelei 2 and Bruno 2 are walkovers in about
+   half the runs.
+ 
++**One at a time** (`--legends mewtwo`, `--legends latias`...; a list adds those before round 2 and
++leaves the birds out). Nothing changes before round 2, so these are the same 56 runs every time.
++Adding a Pokémon reshuffles round 2's random numbers, so read anything from about 20 to 36 wins
++as no change: Jirachi and Deoxys are never fielded and give 25, Celebi 26. HP lost is the
++team's share per fight (the team's HP lost in round 2 at its worst, the Champion, in brackets);
++walkovers are fights won losing under 10%.
++
++| Legendary | Round 2 | HP lost (Champion 2) | Walkovers | Verdict |
++|---|--:|--:|--:|---|
++| none | 31 of 56 (55%) | 38–57% (77%) | 3% | baseline |
++| Mewtwo | 53 of 56 (95%) | 18–35% (50%) | 27% | cakewalk |
++| Latias | 47 of 56 (84%) | 37–50% (65%) | 2% | strong help |
++| Latios | 47 of 56 (84%) | 37–48% (63%) | 4% | strong help |
++| Kyogre | 44 of 56 (79%) | 27–46% (58%) | 9% | strong help |
++| Lugia | 43 of 56 (77%) | 25–44% (57%) | 12% | strong help |
++| Rayquaza | 36 of 56 | 33–52% (80%) | 2% | no clear change |
++| Mew | 36 of 56 | 37–57% (71%) | 1% | no clear change |
++| Ho-Oh | 33 of 56 | 37–53% (75%) | 2% | no clear change |
++| Raikou, Entei, Suicune, Regis (all six) | 34 of 56 | 40–62% (71%) | 2% | no clear change |
++| Celebi, Jirachi, Deoxys | 25–26 of 56 | 37–56% (79%) | 5% | not fielded |
++| Groudon | 18 of 56 | 34–70% (76%) | 3% | bot misuses it |
++| the six 600s together | 51 of 56 (91%) | 29–43% (53%) | 5% | near cakewalk |
++
++- Mewtwo alone is nearly everything `all` does (53 against 61 of 62): it halves the HP the team
++  loses and a quarter of the fights are walkovers.
++- Latias, Latios, Kyogre and Lugia lift round 2 to about 80% but the fights stay costly (the
++  Champion still takes 57–65% of the team's HP, and walkovers stay rare). Two of them together
++  (the 600s' 51) come close to Mewtwo.
++- The rest don't clearly help. Groudon's fall is the bot, not the game: its best six takes
++  Groudon in for someone more useful (weak to Lorelei's Ice and Lance's Water, inaccurate
++  moves), and Drought's sun halves the team's Water moves against Bruno's Steelix and Golem.
++  With its ability swapped for Pressure it still won only 21, so the sun is a small part. A
++  player would leave it in the box.
++- The bot plays a legendary like any other Pokémon (no set-up planning, no held items), so a
++  person gets somewhat more from Mewtwo and the Latis than this shows.
+-- 
+2.43.0
+

@@ -1,0 +1,36 @@
+From e415bbb62a101fd725ea68bad9e81d86edf51ac2 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 16 Dec 2026 10:47:55 +0000
+Subject: [PATCH 100/109] Balance bot notes: worst luck over 300 runs,
+ post-game gift tests
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01JQmLEZftLdDmGYX3wiQ71G
+---
+ tools/hack/balance/README.md | 13 +++++++++++++
+ 1 file changed, 13 insertions(+)
+
+diff --git a/tools/hack/balance/README.md b/tools/hack/balance/README.md
+index 14604f2d7..95be63fe2 100644
+--- a/tools/hack/balance/README.md
++++ b/tools/hack/balance/README.md
+@@ -396,3 +396,16 @@ takes the best six in the box to every stop. Tuned, 100 runs each:
+ - Sabrina's high count is the loyal team too: picking the best six, she ends 2 runs (7 at worst
+   luck) where the loyal bot loses 16.
+ 
++**Over 300 runs** (best six): normal luck makes Champion in 62% and wins round 2 in 57% of those
++who get there; worst luck 51% and 38%. Round 2 is where luck costs most, because Sevii 4–7 open
++18 new areas just before it: 18 first encounters from strong post-game tables with normal luck,
++the weakest family in each with worst luck.
++
++**Post-game gifts, tested against the 50 worst-luck runs that reach round 2** (best six, 22 won
++without one): a single gift changed nothing (Metagross 21, Tyranitar 23, Togekiss 22, Salamence
++21, Swampert 17), nor did three (Tyranitar, Togekiss, Salamence: 17). Six (those three, Metagross,
++Milotic, Heracross) gave 37 of 50, more than normal luck. A worst-luck player already has the
++strong gifts (Dragonite, Clefable, Lapras, Scizor...), so one more only replaces the sixth-best;
++what they lack is depth through five fights in a row, and only about a whole extra team adds it.
++None of these gifts are in the game.
++
+-- 
+2.43.0
+

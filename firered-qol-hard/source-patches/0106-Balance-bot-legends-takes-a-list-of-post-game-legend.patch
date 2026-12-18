@@ -1,0 +1,47 @@
+From 6e8739c122a4b6e05f6ed4424b5ff7de5adb93ce Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 17 Dec 2026 14:15:48 +0000
+Subject: [PATCH 106/109] Balance bot: --legends takes a list of post-game
+ legendaries
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01JQmLEZftLdDmGYX3wiQ71G
+---
+ tools/hack/balance/nuzlocke.py | 14 +++++++++-----
+ 1 file changed, 9 insertions(+), 5 deletions(-)
+
+diff --git a/tools/hack/balance/nuzlocke.py b/tools/hack/balance/nuzlocke.py
+index 0aa3ccea9..d2e148bc0 100644
+--- a/tools/hack/balance/nuzlocke.py
++++ b/tools/hack/balance/nuzlocke.py
+@@ -477,8 +477,11 @@ def run(d: Data, tl: Timeline, rng: random.Random, verbose=False):
+                     if rng.random() < 1 - (1 - p) ** 40:
+                         box.append(Mon(sp, i, rng))
+                         families.add(d.family_base(sp))
+-        if P.get("legends") == "all" and boss == "ROUND2":
+-            for sp in POSTGAME_LEGENDS:
++        chosen = P.get("legends") or "none"
++        if chosen not in ("none", "birds", "all"):
++            chosen = ["SPECIES_" + x.strip().upper() for x in chosen.split(",")]
++        if chosen != "none" and chosen != "birds" and boss == "ROUND2":
++            for sp in (POSTGAME_LEGENDS if chosen == "all" else chosen):
+                 if sp in d.species and ("L", sp) not in done:
+                     done.add(("L", sp))
+                     box.append(Mon(sp, i, rng))
+@@ -592,9 +595,10 @@ def main():
+     ap.add_argument("--team", choices=("loyal", "best"), default="loyal",
+                     help="loyal: keep a core six, refilled after losses, one swap per stop; best: the best six "
+                          "in the box for each stop")
+-    ap.add_argument("--legends", choices=("none", "birds", "all"), default="none",
+-                    help="free-pass legendaries: the three birds at their stops, or those and every "
+-                         "post-game legendary before round 2")
++    ap.add_argument("--legends", default="none",
++                    help="free-pass legendaries: none, birds (the three birds at their stops), all (those and "
++                         "every post-game legendary before round 2), or a list of post-game ones to add "
++                         "before round 2, e.g. mewtwo,latios")
+     a = ap.parse_args()
+     P.update(PROFILE[a.player])
+     P["name"] = a.player
+-- 
+2.43.0
+

@@ -1,0 +1,97 @@
+From 55b7f9dbc7c8f19f2bfaa0117947c66c266dfb14 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 16 Dec 2026 08:06:24 +0000
+Subject: [PATCH 099/109] Balance bot: worst-luck and best-six settings
+
+--luck worst: every first encounter is the weakest new family in its area.
+--team best: the best six in the box for each stop, instead of a loyal core.
+Neither changes the default runs. With the best six, worst luck still makes
+Champion in 50 of 100 runs (56 with normal luck), and Sabrina's 16 runs ended
+drop to 2: that count is the loyal core's doing.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01JQmLEZftLdDmGYX3wiQ71G
+---
+ tools/hack/balance/README.md   | 24 ++++++++++++++++++++++++
+ tools/hack/balance/nuzlocke.py | 16 +++++++++++++++-
+ 2 files changed, 39 insertions(+), 1 deletion(-)
+
+diff --git a/tools/hack/balance/README.md b/tools/hack/balance/README.md
+index 7ae051388..14604f2d7 100644
+--- a/tools/hack/balance/README.md
++++ b/tools/hack/balance/README.md
+@@ -372,3 +372,27 @@ loses no Pokémon there.
+   with a Machop line won 44 of 52 Sabrina fights and those without 40 of 48, so the Machop isn't
+   what loses them: a new gift changes every run after Brock, and this is that reshuffle.
+ 
++### Worst luck (R39)
++
++`--luck worst` makes every first encounter the weakest new family in its area (by its final
++form's base stats), however rare; gifts, statics and trades come as usual. `--team best` drops
++the bot's loyalty: instead of keeping a core six (refilled after losses, one swap per stop), it
++takes the best six in the box to every stop. Tuned, 100 runs each:
++
++| Team | Luck | Champion | Ended at Sabrina | Round 2 |
++|---|---|--:|--:|--:|
++| loyal (the usual) | normal | 59 | 16 | 35 of 59 (59%) |
++| loyal | worst | 41 | 28 | 10 of 41 (24%) |
++| best six | normal | 56 | 2 | 32 of 56 (57%) |
++| best six | worst | 50 | 7 | 22 of 50 (44%) |
++
++- With the loyal team, worst luck looks crippling, but that's the bot: against Sabrina it took
++  Fearow, Raticate and Pidgeot (its early catches) while Clefable, Jolteon and the Lapras gift sat
++  in the box.
++- A player who picks the best six for each fight still becomes Champion in half the worst-luck
++  runs (56 with normal luck): the gifts and statics carry them. The League ends about as many
++  runs either way (43 and 42). Round 2 is where luck costs most, 44% of those who get there
++  against 57%.
++- Sabrina's high count is the loyal team too: picking the best six, she ends 2 runs (7 at worst
++  luck) where the loyal bot loses 16.
++
+diff --git a/tools/hack/balance/nuzlocke.py b/tools/hack/balance/nuzlocke.py
+index 164dd5eaf..852d65a6c 100644
+--- a/tools/hack/balance/nuzlocke.py
++++ b/tools/hack/balance/nuzlocke.py
+@@ -433,7 +433,11 @@ def run(d: Data, tl: Timeline, rng: random.Random, verbose=False):
+             if sec in used_sections:
+                 continue
+             land = [m for m in mons if m[4] == "land"] or mons
+-            for _try in range(10):  # dupes clause: re-roll until a new family
++            if P.get("luck") == "worst":
++                # the worst luck there is: the weakest new family on the table, however rare
++                fresh = [m[0] for m in land if d.family_base(m[0]) not in families]
++                sp = min(fresh, key=lambda x: (max(d.bst(f) for f in d.family(x)), x)) if fresh else land[0][0]
++            for _try in range(10 if P.get("luck") != "worst" else 0):  # dupes clause: re-roll until a new family
+                 r = rng.uniform(0, sum(m[3] for m in land))
+                 for sp, _lo, _hi, pct, _meth in land:
+                     r -= pct
+@@ -487,6 +491,8 @@ def run(d: Data, tl: Timeline, rng: random.Random, verbose=False):
+         built = {id(m): build(d, m.species, level, stop, allfoes, m, utility=False) for m in box if m.alive}
+         sc = {k: score(d, b, allfoes) for k, b in built.items()}
+         core = [m for m in core if m.alive]
++        if P.get("team") == "best":
++            core = []  # no loyalty: the best six in the box for each stop
+         bench = sorted((m for m in box if m.alive and m not in core), key=lambda m: -sc[id(m)])
+         while len(core) < 6 and bench:
+             core.append(bench.pop(0))
+@@ -556,9 +562,17 @@ def main():
+     ap.add_argument("--give", action="append", default=[], metavar="ITEM@BOSS",
+                     help="what if: the item can be had from this boss on (e.g. ITEM_TM10@MISTY)")
+     ap.add_argument("--jobs", type=int, default=os.cpu_count() or 1)
++    ap.add_argument("--luck", choices=("normal", "worst"), default="normal",
++                    help="worst: every first encounter is the weakest new family in its area (gifts, statics "
++                         "and trades as usual)")
++    ap.add_argument("--team", choices=("loyal", "best"), default="loyal",
++                    help="loyal: keep a core six, refilled after losses, one swap per stop; best: the best six "
++                         "in the box for each stop")
+     a = ap.parse_args()
+     P.update(PROFILE[a.player])
+     P["name"] = a.player
++    P["luck"] = a.luck
++    P["team"] = a.team
+     if a.items:
+         P["items"] = a.items == "on"
+     reached, won, deaths = Counter(), Counter(), defaultdict(list)
+-- 
+2.43.0
+

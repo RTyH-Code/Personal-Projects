@@ -6,7 +6,7 @@ A quality-of-life, modernization and difficulty hack built on the pret/pokefirer
 
 > **Balance:** how hard each boss is for a strong team, measured over 100 simulated Nuzlocke runs, and what each release changed, is in [tools/balance/BALANCE.md](tools/balance/BALANCE.md).
 
-## What's new (releases 10–39)
+## What's new (releases 10–40)
 Coming back after a while? Here's the short version. Every detail is in
 [CHANGELOG.md](CHANGELOG.md), and the full feature list follows below.
 
@@ -38,6 +38,8 @@ Coming back after a while? Here's the short version. Every detail is in
   - Answers placed before the first bosses: 3 Cheri Berries in Viridian
     Forest against early paralysis, and a Machop from an old man in Pewter
     City for Brock (39).
+  - Mewtwo won't battle until you've beaten the round 2 Champion: on its
+    own it made round 2 a walkover (40).
   - Purposeful movesets for every rival, Giovanni, the Gym Leaders (Brock
     aside) and the Elite Four, each with an answer to its team's counter
     (30).
@@ -473,6 +475,8 @@ All 386 Pokémon can be caught, evolved or bred in a single FireRed save:
   whichever starter you chose.
 - **Retries:** if you run or knock a legendary out, it stays for another try.
   Catching it removes it.
+- **Mewtwo** is in Cerulean Cave, but it won't battle until you beat the
+  round 2 Champion (see [True endgame](#true-endgame-after-beating-the-round-2-champion)).
 
 ## Difficulty
 ### Challenge settings and Nuzlocke mode
@@ -810,6 +814,11 @@ done. The first time you beat it, you get:
   ₽0 at the Celadon Dept. Store. One use now fills that stat's EVs up to
   the base game's caps: 255 per stat and 510 in total.
   Use the team tuner's IVs / EVs option to spread them exactly how you want.
+- **Mewtwo:** it waits in Cerulean Cave as usual, but it won't battle
+  until you've beaten the round 2 Champion. Before that, talking to it just
+  gives a hint. On its own, Mewtwo made round 2 a walkover in the balance
+  bot's tests (95% won, against 55% without it). The other legendaries help
+  a run less and are left to the player.
 
 ## Playing it
 
@@ -826,9 +835,9 @@ There are two patches, one per game revision; both produce the same hacked ROM.
 2. Apply the matching patch with Rom Patcher JS or Floating IPS.
 3. Play the patched ROM in any GBA emulator, such as mGBA.
 
-Patched ROM SHA-1: `adc829ccb14bc1bdc44bb88cb4a78fcb54fb25ca`
+Patched ROM SHA-1: `4e09ba645c8d18e521ba11374e25ebee05e2f037`
 
-Current release: **39**. See [CHANGELOG.md](CHANGELOG.md) for what changed in each release.
+Current release: **40**. See [CHANGELOG.md](CHANGELOG.md) for what changed in each release.
 Saves made on release 7 or later carry over to this release. Older saves need a new game.
 
 ## Building from source

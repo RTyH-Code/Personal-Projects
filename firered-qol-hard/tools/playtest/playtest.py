@@ -132,6 +132,17 @@ CHECKS = {
         body="wait 150\npress U 2\nwait 30\npress A 6\nwait 120\n" + "press B 6\nwait 90\n" * 14,
         expect=[("flag", "FLAG_HACK_GOT_PEWTER_MACHOP", 1), ("party_count", None, 2), ("level", 1, 10),
                 ("knows_move", (1, "MOVE_LOW_KICK"), 1)]),
+    # Cerulean Cave's Mewtwo won't battle until the round 2 Champion is beaten (R40): talking to it
+    # first gives a hint and no battle, after it's the Lv. 70 battle.
+    "mewtwo_locked": dict(
+        scenario={"party": [["PIDGEY", 50, ["TACKLE"]]], "warp": ["MAP_CERULEAN_CAVE_B1F", 7, 13]},
+        body="wait 150\npress U 2\nwait 30\npress A 6\nwait 200\n" + "press B 6\nwait 120\n" * 8 + "BATTLE_PEEK\n",
+        expect=[("foe", "SPECIES_NONE", 0), ("flag", "FLAG_FOUGHT_MEWTWO", 0), ("map", None, "MAP_CERULEAN_CAVE_B1F")]),
+    "mewtwo_unlocked": dict(
+        scenario={"party": [["PIDGEY", 50, ["TACKLE"]]], "set": ["FLAG_HACK_TRUE_ENDGAME"],
+                  "warp": ["MAP_CERULEAN_CAVE_B1F", 7, 13]},
+        body="wait 150\npress U 2\nwait 30\npress A 6\nwait 200\n" + "press B 6\nwait 120\n" * 8 + "BATTLE_PEEK\n",
+        expect=[("foe", "SPECIES_MEWTWO", 70)]),
     "nuzlocke": dict(
         scenario={"party": [["MEWTWO", 50, ["CONFUSION"]]], "items": [["MASTER_BALL", 3]],
                   "set": ["FLAG_HACK_NUZLOCKE", "FLAG_SYS_POKEDEX_GET"], "warp": VIRIDIAN,

@@ -199,6 +199,18 @@ Newest first. Champion counts are out of 100 runs.
 | R37 | 63 | 0 | 0 | — |
 | R38 | 63 | 0 | 0 | 37 (59% of 63) |
 | R39 | 59 | 0 | 0 | 35 (59% of 59) |
+| R40 | 59 | 0 | 0 | 38 (64% of 59) |
+
+### R40: Mewtwo waits for the round 2 Champion
+
+- **Why:** some Nuzlocke rulesets let legendaries through as free catches. Tested one at a time
+  before round 2 on the same 56 runs (31 won with none), Mewtwo alone won 53 and halved the HP
+  the team lost. Latias and Latios (47 each), Kyogre (44) and Lugia (43) help, but the fights
+  stay hard; the rest made no clear difference.
+- **What:** Cerulean Cave's Mewtwo won't battle until the round 2 Champion is beaten; before
+  then, talking to it gives a hint.
+- **Effect:** none in a normal bot run, which never counted Mewtwo. The round 2 count (35 → 38)
+  is from counting Cerulean Cave's encounter before round 2 since R39, not from this release.
 
 ### R39: Cheri Berries before Brock, and a Machop for him
 

@@ -372,3 +372,125 @@ loses no Pokémon there.
   with a Machop line won 44 of 52 Sabrina fights and those without 40 of 48, so the Machop isn't
   what loses them: a new gift changes every run after Brock, and this is that reshuffle.
 
+### Worst luck (R39)
+
+`--luck worst` makes every first encounter the weakest new family in its area (by its final
+form's base stats), however rare; gifts, statics and trades come as usual. `--team best` drops
+the bot's loyalty: instead of keeping a core six (refilled after losses, one swap per stop), it
+takes the best six in the box to every stop. Tuned, 100 runs each:
+
+| Team | Luck | Champion | Ended at Sabrina | Round 2 |
+|---|---|--:|--:|--:|
+| loyal (the usual) | normal | 59 | 16 | 35 of 59 (59%) |
+| loyal | worst | 41 | 28 | 10 of 41 (24%) |
+| best six | normal | 56 | 2 | 32 of 56 (57%) |
+| best six | worst | 50 | 7 | 22 of 50 (44%) |
+
+- With the loyal team, worst luck looks crippling, but that's the bot: against Sabrina it took
+  Fearow, Raticate and Pidgeot (its early catches) while Clefable, Jolteon and the Lapras gift sat
+  in the box.
+- A player who picks the best six for each fight still becomes Champion in half the worst-luck
+  runs (56 with normal luck): the gifts and statics carry them. The League ends about as many
+  runs either way (43 and 42). Round 2 is where luck costs most, 44% of those who get there
+  against 57%.
+- Sabrina's high count is the loyal team too: picking the best six, she ends 2 runs (7 at worst
+  luck) where the loyal bot loses 16.
+
+**Over 300 runs** (best six): normal luck makes Champion in 62% and wins round 2 in 57% of those
+who get there; worst luck 51% and 38%. Round 2 is where luck costs most, because Sevii 4–7 open
+18 new areas just before it: 18 first encounters from strong post-game tables with normal luck,
+the weakest family in each with worst luck.
+
+**Post-game gifts, tested against the 50 worst-luck runs that reach round 2** (best six, 22 won
+without one): a single gift changed nothing (Metagross 21, Tyranitar 23, Togekiss 22, Salamence
+21, Swampert 17), nor did three (Tyranitar, Togekiss, Salamence: 17). Six (those three, Metagross,
+Milotic, Heracross) gave 37 of 50, more than normal luck. A worst-luck player already has the
+strong gifts (Dragonite, Clefable, Lapras, Scizor...), so one more only replaces the sixth-best;
+what they lack is depth through five fights in a row, and only about a whole extra team adds it.
+None of these gifts are in the game.
+
+**Cerulean Cave counts from here on.** It opens after the Sevii story, before most players' round
+2, so the post-game stop now includes it: one more first encounter (Ditto, Golbat, Kadabra,
+Machoke, Magneton, Parasect, Primeape, Electrode or Wobbuffet; Mewtwo is still left out). Round 2,
+of those who get there: tuned (loyal team, 100 runs) 38 of 59 (64%; 59% before); best six over
+300 runs, normal luck 108 of 187 (58%; 57%) and worst luck 48 of 153 (31%; 38%). Worst luck takes
+the cave's weakest family (Ditto or Wobbuffet), so the change there is the reshuffle, not the cave.
+
+### Free-pass legendaries (`--legends`)
+
+Some Nuzlocke rulesets let unique encounters (gifts, statics, legendaries) through on top of an
+area's first encounter. `--legends birds` adds Zapdos and Articuno (Power Plant and Seafoam, before
+Sabrina) and Moltres (Mt. Ember, before Giovanni), asleep and with up to 40 balls (85% each).
+`--legends all` adds the birds plus every post-game legendary before round 2 (Mewtwo and the 17 in
+this hack's post-game, caught for sure since they stay for retries). Best six, normal luck,
+100 runs, against the 300-run baseline (Champion 62%, round 2 58% of those who get there):
+
+| Legendaries | Champion | Round 2 |
+|---|--:|--:|
+| none (300 runs) | 62% | 108 of 187 (58%) |
+| none (the same 100 runs) | 56% | 31 of 56 (55%) |
+| birds | 62% | 28 of 62 (45%) |
+| all | 62% | 61 of 62 (98%) |
+
+- The birds make no clear difference in the main game: Champion 56% to 62% on the same seeds is
+  inside the reshuffle (the catch rolls use the same random numbers). The bot fields Zapdos in
+  the League, but they're no stronger than the gifts a run already has (Snorlax, Gyarados,
+  Dragonite, Scizor). The round 2 drop is the reshuffle too.
+- Every post-game legendary at once makes round 2 a walkover: 61 of 62 win it, the team loses
+  13–36% of its HP per fight (39–75% without), and Lorelei 2 and Bruno 2 are walkovers in about
+  half the runs.
+
+**One at a time** (`--legends mewtwo`, `--legends latias`...; a list adds those before round 2 and
+leaves the birds out). Nothing changes before round 2, so these are the same 56 runs every time.
+Adding a Pokémon reshuffles round 2's random numbers, so read anything from about 20 to 36 wins
+as no change: Jirachi and Deoxys are never fielded and give 25, Celebi 26. HP lost is the
+team's share per fight (the team's HP lost in round 2 at its worst, the Champion, in brackets);
+walkovers are fights won losing under 10%.
+
+| Legendary | Round 2 | HP lost (Champion 2) | Walkovers | Verdict |
+|---|--:|--:|--:|---|
+| none | 31 of 56 (55%) | 38–57% (77%) | 3% | baseline |
+| Mewtwo | 53 of 56 (95%) | 18–35% (50%) | 27% | cakewalk |
+| Latias | 47 of 56 (84%) | 37–50% (65%) | 2% | strong help |
+| Latios | 47 of 56 (84%) | 37–48% (63%) | 4% | strong help |
+| Kyogre | 44 of 56 (79%) | 27–46% (58%) | 9% | strong help |
+| Lugia | 43 of 56 (77%) | 25–44% (57%) | 12% | strong help |
+| Rayquaza | 36 of 56 | 33–52% (80%) | 2% | no clear change |
+| Mew | 36 of 56 | 37–57% (71%) | 1% | no clear change |
+| Ho-Oh | 33 of 56 | 37–53% (75%) | 2% | no clear change |
+| Raikou, Entei, Suicune, Regis (all six) | 34 of 56 | 40–62% (71%) | 2% | no clear change |
+| Celebi, Jirachi, Deoxys | 25–26 of 56 | 37–56% (79%) | 5% | not fielded |
+| Groudon | 18 of 56 | 34–70% (76%) | 3% | bot misuses it |
+| the six 600s together | 51 of 56 (91%) | 29–43% (53%) | 5% | near cakewalk |
+
+- Mewtwo alone is nearly everything `all` does (53 against 61 of 62): it halves the HP the team
+  loses and a quarter of the fights are walkovers.
+- Latias, Latios, Kyogre and Lugia lift round 2 to about 80% but the fights stay costly (the
+  Champion still takes 57–65% of the team's HP, and walkovers stay rare). Two of them together
+  (the 600s' 51) come close to Mewtwo.
+- The rest don't clearly help. Groudon's fall is the bot, not the game: its best six takes
+  Groudon in for someone more useful (weak to Lorelei's Ice and Lance's Water, inaccurate
+  moves), and Drought's sun halves the team's Water moves against Bruno's Steelix and Golem.
+  With its ability swapped for Pressure it still won only 21, so the sun is a small part. A
+  player would leave it in the box.
+- The bot plays a legendary like any other Pokémon (no set-up planning, no held items), so a
+  person gets somewhat more from Mewtwo and the Latis than this shows.
+
+## R40: Mewtwo waits for the round 2 Champion
+
+Of the free-pass legendaries above, only Mewtwo makes round 2 a walkover on its own, so it now
+won't battle until the round 2 Champion is beaten; talking to it before then gives a hint. The
+others help less and are left to the player. `--legends all` no longer adds Mewtwo
+(`--legends mewtwo` still does, for comparison).
+
+| Player | Champion | Ended at Brock | Round 2 |
+|---|--:|--:|--:|
+| Tuned | 59 | 0 | 38 of 59 (64%) |
+| Curve | 0 | 24 | — |
+| Casual | 0 | 3 | — |
+
+- The bot never counted Mewtwo in a normal run, so these are R39's numbers with Cerulean Cave
+  counted, exactly. Round 2 at 64% is just over the 50–60% aim: watch it.
+- Still on the watch list: Sabrina's stop ends 16 tuned runs, and Bruno 2 costs the unluckiest
+  quarter more Pokémon (1.7 lost against 0.7, all won).
+

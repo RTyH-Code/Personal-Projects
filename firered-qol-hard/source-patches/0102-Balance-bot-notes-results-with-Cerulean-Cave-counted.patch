@@ -1,0 +1,29 @@
+From f587c39fdc28f14f82143fdc65ffd2d33c61d33f Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 16 Dec 2026 14:57:25 +0000
+Subject: [PATCH 102/109] Balance bot notes: results with Cerulean Cave counted
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01JQmLEZftLdDmGYX3wiQ71G
+---
+ tools/hack/balance/README.md | 7 +++++++
+ 1 file changed, 7 insertions(+)
+
+diff --git a/tools/hack/balance/README.md b/tools/hack/balance/README.md
+index 95be63fe2..0143d01d5 100644
+--- a/tools/hack/balance/README.md
++++ b/tools/hack/balance/README.md
+@@ -409,3 +409,10 @@ strong gifts (Dragonite, Clefable, Lapras, Scizor...), so one more only replaces
+ what they lack is depth through five fights in a row, and only about a whole extra team adds it.
+ None of these gifts are in the game.
+ 
++**Cerulean Cave counts from here on.** It opens after the Sevii story, before most players' round
++2, so the post-game stop now includes it: one more first encounter (Ditto, Golbat, Kadabra,
++Machoke, Magneton, Parasect, Primeape, Electrode or Wobbuffet; Mewtwo is still left out). Round 2,
++of those who get there: tuned (loyal team, 100 runs) 38 of 59 (64%; 59% before); best six over
++300 runs, normal luck 108 of 187 (58%; 57%) and worst luck 48 of 153 (31%; 38%). Worst luck takes
++the cave's weakest family (Ditto or Wobbuffet), so the change there is the reshuffle, not the cave.
++
+-- 
+2.43.0
+

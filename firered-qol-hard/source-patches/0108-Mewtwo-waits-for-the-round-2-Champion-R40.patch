@@ -1,0 +1,163 @@
+From 25b2ac155a67fb46a87450e308a1b5e34825431f Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 18 Dec 2026 02:25:15 +0000
+Subject: [PATCH 108/109] Mewtwo waits for the round 2 Champion (R40)
+
+Cerulean Cave's Mewtwo won't battle until FLAG_HACK_TRUE_ENDGAME is set;
+before that, talking to it gives a hint. As a free-pass catch it alone took
+round 2 from 31 to 53 of the same 56 bot runs. Playtest checks for both
+sides of the lock; the bot's pre-round-2 legendaries leave it out.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01JQmLEZftLdDmGYX3wiQ71G
+---
+ HACK_NOTES.md                          |  7 +++++++
+ data/maps/CeruleanCave_B1F/scripts.inc | 10 ++++++++++
+ data/maps/CeruleanCave_B1F/text.inc    |  7 +++++++
+ include/hack_version.h                 |  2 +-
+ tools/hack/balance/nuzlocke.py         |  6 ++++--
+ tools/hack/playtest/playtest.py        | 11 +++++++++++
+ tools/hack/spoiler_guide.py            |  3 ++-
+ 7 files changed, 42 insertions(+), 4 deletions(-)
+
+diff --git a/HACK_NOTES.md b/HACK_NOTES.md
+index fc7cd52d3..c54a77f2d 100644
+--- a/HACK_NOTES.md
++++ b/HACK_NOTES.md
+@@ -404,6 +404,8 @@ All 386 Pokémon can be caught, evolved or bred in a single FireRed save:
+   whichever starter you chose.
+ - **Retries:** if you run or knock a legendary out, it stays for another try.
+   Catching it removes it.
++- **Mewtwo** is in Cerulean Cave, but it won't battle until you beat the
++  round 2 Champion (see [True endgame](#true-endgame-after-beating-the-round-2-champion)).
+ 
+ ## Difficulty
+ ### Challenge settings and Nuzlocke mode
+@@ -741,6 +743,11 @@ done. The first time you beat it, you get:
+   ₽0 at the Celadon Dept. Store. One use now fills that stat's EVs up to
+   the base game's caps: 255 per stat and 510 in total.
+   Use the team tuner's IVs / EVs option to spread them exactly how you want.
++- **Mewtwo:** it waits in Cerulean Cave as usual, but it won't battle
++  until you've beaten the round 2 Champion. Before that, talking to it just
++  gives a hint. On its own, Mewtwo made round 2 a walkover in the balance
++  bot's tests (95% won, against 55% without it). The other legendaries help
++  a run less and are left to the player.
+ 
+ ## Generator scripts (`tools/hack/`)
+ Each script runs once against the original pret data:
+diff --git a/data/maps/CeruleanCave_B1F/scripts.inc b/data/maps/CeruleanCave_B1F/scripts.inc
+index 63a110bb4..cd44b5aa9 100644
+--- a/data/maps/CeruleanCave_B1F/scripts.inc
++++ b/data/maps/CeruleanCave_B1F/scripts.inc
+@@ -26,6 +26,7 @@ CeruleanCave_B1F_EventScript_Mewtwo::
+ 	special QuestLog_CutRecording
+ 	lock
+ 	faceplayer
++	goto_if_unset FLAG_HACK_TRUE_ENDGAME, CeruleanCave_B1F_EventScript_MewtwoNotYet
+ 	waitse
+ 	playmoncry SPECIES_MEWTWO, CRY_MODE_ENCOUNTER
+ 	message CeruleanCave_B1F_Text_Mew
+@@ -56,3 +57,12 @@ CeruleanCave_B1F_EventScript_RanFromMewtwo::
+ 	setvar VAR_0x8004, SPECIES_MEWTWO
+ 	goto EventScript_MonFlewAway
+ 	end
++
++@ FireRed QoL+Hard: Mewtwo won't battle until the round 2 Champion is beaten
++CeruleanCave_B1F_EventScript_MewtwoNotYet::
++	waitse
++	playmoncry SPECIES_MEWTWO, CRY_MODE_NORMAL
++	msgbox CeruleanCave_B1F_Text_MewtwoNotYet
++	waitmoncry
++	release
++	end
+diff --git a/data/maps/CeruleanCave_B1F/text.inc b/data/maps/CeruleanCave_B1F/text.inc
+index 518c83b95..729289a6d 100644
+--- a/data/maps/CeruleanCave_B1F/text.inc
++++ b/data/maps/CeruleanCave_B1F/text.inc
+@@ -1,3 +1,10 @@
+ CeruleanCave_B1F_Text_Mew::
+     .string "Mew!$"
+ 
++
++CeruleanCave_B1F_Text_MewtwoNotYet::
++    .string "The POKéMON's eyes glow.\n"
++    .string "It is staring into your mind…\p"
++    .string "It turns away. It won't battle a\n"
++    .string "TRAINER who hasn't beaten the\l"
++    .string "CHAMPION's rematch.$"
+diff --git a/include/hack_version.h b/include/hack_version.h
+index fb6500c55..0c8545b3f 100644
+--- a/include/hack_version.h
++++ b/include/hack_version.h
+@@ -3,6 +3,6 @@
+ 
+ // FireRed QoL+Hard release number, shown in the Options menu. Bump it with
+ // each release (see CHANGELOG.md in the Personal-Projects repository).
+-#define HACK_RELEASE_STRING "R39"
++#define HACK_RELEASE_STRING "R40"
+ 
+ #endif // GUARD_HACK_VERSION_H
+diff --git a/tools/hack/balance/nuzlocke.py b/tools/hack/balance/nuzlocke.py
+index d2e148bc0..c53650a70 100644
+--- a/tools/hack/balance/nuzlocke.py
++++ b/tools/hack/balance/nuzlocke.py
+@@ -77,8 +77,10 @@ STATICS = [("SPECIES_SNORLAX", "Route12", "ITEM_POKE_FLUTE"), ("SPECIES_SNORLAX"
+ # first available before. The birds are where FireRed has them; a knocked-out bird is gone until the
+ # Champion, so its catch is one attempt. The post-game ones wait for the first Hall of Fame, and in
+ # this hack one that's knocked out or fled from stays for another try, so they're always caught.
++# Mewtwo isn't one of them: since R40 it won't battle until the round 2 Champion is beaten (a free
++# pass for it alone made round 2 a walkover), but `--legends mewtwo` still adds it, for comparison.
+ BIRDS = [("SPECIES_ZAPDOS", "SABRINA"), ("SPECIES_ARTICUNO", "SABRINA"), ("SPECIES_MOLTRES", "GIOVANNI")]
+-POSTGAME_LEGENDS = ["SPECIES_MEWTWO", "SPECIES_MEW", "SPECIES_CELEBI", "SPECIES_RAIKOU", "SPECIES_ENTEI",
++POSTGAME_LEGENDS = ["SPECIES_MEW", "SPECIES_CELEBI", "SPECIES_RAIKOU", "SPECIES_ENTEI",
+                     "SPECIES_SUICUNE", "SPECIES_REGIROCK", "SPECIES_REGICE", "SPECIES_REGISTEEL",
+                     "SPECIES_KYOGRE", "SPECIES_GROUDON", "SPECIES_RAYQUAZA", "SPECIES_LATIAS", "SPECIES_LATIOS",
+                     "SPECIES_JIRACHI", "SPECIES_LUGIA", "SPECIES_HO_OH", "SPECIES_DEOXYS"]
+@@ -597,7 +599,7 @@ def main():
+                          "in the box for each stop")
+     ap.add_argument("--legends", default="none",
+                     help="free-pass legendaries: none, birds (the three birds at their stops), all (those and "
+-                         "every post-game legendary before round 2), or a list of post-game ones to add "
++                         "every post-game legendary that's there before round 2, so not Mewtwo), or a list of post-game ones to add "
+                          "before round 2, e.g. mewtwo,latios")
+     a = ap.parse_args()
+     P.update(PROFILE[a.player])
+diff --git a/tools/hack/playtest/playtest.py b/tools/hack/playtest/playtest.py
+index c52f5460d..a5a7e8d88 100644
+--- a/tools/hack/playtest/playtest.py
++++ b/tools/hack/playtest/playtest.py
+@@ -132,6 +132,17 @@ CHECKS = {
+         body="wait 150\npress U 2\nwait 30\npress A 6\nwait 120\n" + "press B 6\nwait 90\n" * 14,
+         expect=[("flag", "FLAG_HACK_GOT_PEWTER_MACHOP", 1), ("party_count", None, 2), ("level", 1, 10),
+                 ("knows_move", (1, "MOVE_LOW_KICK"), 1)]),
++    # Cerulean Cave's Mewtwo won't battle until the round 2 Champion is beaten (R40): talking to it
++    # first gives a hint and no battle, after it's the Lv. 70 battle.
++    "mewtwo_locked": dict(
++        scenario={"party": [["PIDGEY", 50, ["TACKLE"]]], "warp": ["MAP_CERULEAN_CAVE_B1F", 7, 13]},
++        body="wait 150\npress U 2\nwait 30\npress A 6\nwait 200\n" + "press B 6\nwait 120\n" * 8 + "BATTLE_PEEK\n",
++        expect=[("foe", "SPECIES_NONE", 0), ("flag", "FLAG_FOUGHT_MEWTWO", 0), ("map", None, "MAP_CERULEAN_CAVE_B1F")]),
++    "mewtwo_unlocked": dict(
++        scenario={"party": [["PIDGEY", 50, ["TACKLE"]]], "set": ["FLAG_HACK_TRUE_ENDGAME"],
++                  "warp": ["MAP_CERULEAN_CAVE_B1F", 7, 13]},
++        body="wait 150\npress U 2\nwait 30\npress A 6\nwait 200\n" + "press B 6\nwait 120\n" * 8 + "BATTLE_PEEK\n",
++        expect=[("foe", "SPECIES_MEWTWO", 70)]),
+     "nuzlocke": dict(
+         scenario={"party": [["MEWTWO", 50, ["CONFUSION"]]], "items": [["MASTER_BALL", 3]],
+                   "set": ["FLAG_HACK_NUZLOCKE", "FLAG_SYS_POKEDEX_GET"], "warp": VIRIDIAN,
+diff --git a/tools/hack/spoiler_guide.py b/tools/hack/spoiler_guide.py
+index 654b9ea68..37ebc09e7 100644
+--- a/tools/hack/spoiler_guide.py
++++ b/tools/hack/spoiler_guide.py
+@@ -677,7 +677,8 @@ def write_pokemon():
+     rows = sorted(set(rows))
+     out += ["## Gift, static and legendary Pokémon", "",
+             "Legendaries added by this hack appear after your first Hall of Fame entry (see the main README "
+-            "for exact spots). Starters other than yours are wild; see ENCOUNTERS.md.", "",
++            "for exact spots). Mewtwo won't battle until you've beaten the round 2 Champion. "
++            "Starters other than yours are wild; see ENCOUNTERS.md.", "",
+             "| Location | Pokémon | Lv | How |", "|---|---|---|---|"]
+     out += [f"| {r[1]} | {r[2]} | {r[3]} | {r[4]} |" for r in rows] + [""]
+ 
+-- 
+2.43.0
+
