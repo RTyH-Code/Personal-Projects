@@ -535,3 +535,19 @@ def test_exp_share_switch_and_a_wrong_pick_put_back(menu_frames, works):
     if not works:
         assert "wrong option" in results["exp_share_toggle"]["detail"]
     assert not emu.flag_on("HACK_LEVEL_CAP") and not emu.flag_on("HACK_PARTY_EXP_SHARE")  # rules as they were
+
+
+def test_lt_surges_beams_open_once_both_switches_are_found():
+    g, w = Game.load("firered_qol_hard"), World.load("firered_qol_hard")
+    nav = Navigator(w, g)
+    save = Save(g)
+    gym = w.maps["VermilionCity_Gym"]
+    surge = next(o for o in gym.objects if "LtSurge" in o[3])
+    goal = lambda m, x, y: m == "VermilionCity_Gym" and y == surge[2] + 1  # noqa: E731
+    nav.obstacles(save.state(nav, ("VermilionCity_Gym", 5, 16)))
+    nav._make_plan(save.state(nav, ("VermilionCity_Gym", 5, 16)), "surge", goal, set())
+    assert nav.plan is None
+    save.flag("FOUND_BOTH_VERMILION_GYM_SWITCHES")
+    nav.obstacles(save.state(nav, ("VermilionCity_Gym", 5, 16)))
+    nav._make_plan(save.state(nav, ("VermilionCity_Gym", 5, 16)), "surge", goal, set())
+    assert nav.plan

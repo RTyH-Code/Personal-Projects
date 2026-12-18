@@ -18,7 +18,7 @@ plan (a person in the way, a battle warp, a cutscene) makes a new one.
 from __future__ import annotations
 
 from . import story
-from .world import DIRS, WATER, World
+from .world import DIRS, WALL, WATER, World
 
 HM_OBSTACLES = {
     "EventScript_CutTree": story.CAN_CUT,
@@ -78,6 +78,17 @@ class Navigator:
         n = self.game.vars.get(var_name.removeprefix("VAR_"))
         return n is not None and s.var(n) == want
 
+    def _sync_opens(self, s, here: str) -> None:
+        """Tiles scripts open when a flag is set (setmetatile on map load): walkable or not."""
+        for name, m in self.world.maps.items():
+            for flag_name, opened, closed in m.opens:
+                on = self._flag_set(flag_name, s, here, name)
+                for tiles, change in ((opened, lambda c: c & ~WALL), (closed, lambda c: c | WALL)):
+                    for x, y in tiles:
+                        i = y * m.w + x
+                        if 0 <= i < len(m.cells):
+                            m.cells[i] = change(m.base_cells[i]) if on else m.base_cells[i]
+
     def obstacles(self, s) -> tuple[frozenset, dict]:
         """(blocked tiles, HM obstacles that can be cleared now: tile -> what)."""
         here = self.name(s.map_id)
@@ -85,6 +96,7 @@ class Navigator:
         if key == self._cache_key:
             return self._blocked, self._obstacles
         blocked, obstacles = set(), {}
+        self._sync_opens(s, here)
         for name, m in self.world.maps.items():
             for o in m.objects:
                 lid, x, y, script, hide = o[:5]

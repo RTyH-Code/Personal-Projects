@@ -32,7 +32,10 @@ class MapData:
     def __init__(self, name: str, d: dict):
         self.name = name
         self.w, self.h = d["w"], d["h"]
-        self.cells = base64.b64decode(d["grid"])
+        self.cells = bytearray(base64.b64decode(d["grid"]))
+        self.base_cells = bytes(self.cells)
+        # [[flag, opened, closed]]: tiles walkable / blocked while the flag is set
+        self.opens = [o + [[]] * (3 - len(o)) for o in d.get("opens", [])]
         self.warps = d["warps"]  # [x, y, dest map, dest warp index (-1: dynamic)]
         self.connections = {CONNECTION_DIRS[c[0]]: (c[1], c[2]) for c in d["connections"] if c[0] in CONNECTION_DIRS}
         # [local id, x, y, script, hide flag, trainer id ("" if not a trainer), double battle]

@@ -100,6 +100,26 @@ def all_scripts(root):
     return scripts
 
 
+def flag_opens(root, scripts, map_dir):
+    """[[flag, opened, closed]]: tiles ([[x, y], ...]) a map's on-load script makes walkable
+    (setmetatile ..., 0) or blocks (..., 1) while a flag is set, like Lt. Surge's beams once
+    both switches are found, or the Pokémon Mansion's doors."""
+    path = os.path.join(root, "data", "maps", map_dir, "scripts.inc")
+    if not os.path.exists(path):
+        return []
+    text = open(path, encoding="utf-8").read()
+    alias = dict(re.findall(r"^\.equ\s+(\w+),\s*(\w+)", text, re.M))
+    out = []
+    for label in re.findall(r"map_script MAP_SCRIPT_ON_LOAD,\s*(\w+)", text):
+        for flag, callee in re.findall(r"call_if_set\s+(\w+),\s*(\w+)", scripts.get(label, "")):
+            sets = re.findall(r"setmetatile\s+(\d+),\s*(\d+),\s*\w+,\s*(\w+)", scripts.get(callee, ""))
+            opened = [[int(x), int(y)] for x, y, c in sets if c in ("0", "FALSE")]
+            closed = [[int(x), int(y)] for x, y, c in sets if c in ("1", "TRUE")]
+            if opened or closed:
+                out.append([alias.get(flag, flag), opened, closed])
+    return out
+
+
 def object_trainer(scripts, label):
     """(trainer constant without TRAINER_, double battle?) if the person's script battles them."""
     m = re.search(r"\btrainerbattle(\w*)\s+TRAINER_(\w+)", scripts.get(label, ""))
@@ -158,8 +178,10 @@ def main():
         if layout is None or "blockdata_filepath" not in layout:
             continue
         w, h, cells = grid(root, layout, attrs, surfable, ledges)
+        map_dir = os.path.basename(os.path.dirname(files[raw.index(d)]))
         maps[d["name"]] = {
             "w": w, "h": h, "grid": cells,
+            "opens": flag_opens(root, scripts, map_dir),
             # dest_warp -1: a dynamic warp (back to wherever you came from: elevators, some exits)
             "warps": [[e["x"], e["y"], id_to_name.get(e["dest_map"], e["dest_map"]), warp_id(e["dest_warp_id"])]
                       for e in d.get("warp_events") or []],

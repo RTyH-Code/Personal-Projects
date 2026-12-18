@@ -220,12 +220,12 @@ class Explorer:
         """B closes text and menus, but cancels an evolution: right after a level-up, use A."""
         return "A" if self.t < self.no_b_until else "B"
 
-    def _talk(self, map_id, x, y, facing) -> None:
+    def _talk(self, map_id, x, y, facing, presses: int = 3) -> None:
         """Press A at what's in front, then A a few more times: that reads the text and
         answers YES (a nurse asks "Shall I heal?"; B would mean no)."""
         self.last_talk = (map_id, x, y, facing, self.t)
         self.queue.append(tap(("A",), 30, "interact"))
-        for _ in range(3):
+        for _ in range(presses):
             self.queue.append(tap(("A",), 40, "talk"))
 
     def _learn_healing(self, s: GameState) -> None:
@@ -446,7 +446,9 @@ class Explorer:
                 if key not in self.checked:
                     self._event(key, "fail", f"Pressed A at it {tries + 1} times at {target[0]} ({target[1]}, "
                                              f"{target[2]}) with the HM in the bag and the badge, and it stayed.")
-            self._talk(s.map_id, s.x, s.y, d)
+            # Two pages of text, then YES: a press can land while text prints and only
+            # finish it, so allow spares (spare A's after the tree falls do nothing).
+            self._talk(s.map_id, s.x, s.y, d, presses=6)
             return tap((d,), 10, "use")
         self.last_move = (s.map_id, s.x, s.y, d)
         return Action((d,), tag="move")
@@ -620,6 +622,10 @@ class Explorer:
             return None
         here = self.nav.name(s.map_id)
         steps = [st for st in o.steps if st.when(s, self.game)]
+        if o.key == "badge3" and here == "VermilionCity_Gym":
+            a = self._trash_cans(s, here)
+            if a is not None:
+                return a
         if o.key.startswith("badge") and steps and steps[0].map.endswith("_Gym"):
             gym = steps[0].map  # the gym's trainers first, then the leader
             a = self._fight_trainers(s, lambda m: m == gym, gym)
@@ -634,6 +640,26 @@ class Explorer:
         if o.post_game and here not in {st.map for st in steps}:
             return self._ferry(s, o)
         return None
+
+    def _trash_cans(self, s: GameState, here: str) -> Action | None:
+        """Lt. Surge's switches: the game keeps the two cans in VAR_TEMP_0/1 (the first
+        found sets FLAG_TEMP_1). The puzzle isn't under test, so go straight to them."""
+        both = self.game.flag("FOUND_BOTH_VERMILION_GYM_SWITCHES")
+        if both is None or s.flag(both):
+            return None
+        can = s.var(0x4001 if s.flag(0x1) else 0x4000)
+        m = self.nav.world.maps[here]
+        spots = {}
+        for x, y, _t, script in m.signs:
+            if script.endswith(f"TrashCan{can}"):
+                spots = {(here, sx, sy): d for sx, sy, d in self.nav.world.adjacent_spots(here, x, y, counter=False)}
+        if not spots:
+            return None
+        facing = spots.get((here, s.x, s.y))
+        if facing is not None:
+            self._talk(s.map_id, s.x, s.y, facing)
+            return tap((facing,), 10, "story")
+        return self._nav_to(s, ("trash", can), lambda mp, x, y: (mp, x, y) in spots)
 
     def _story_step(self, s: GameState, o, st, here):
         """An Action for this step, "explore" (it's on the step's map with nothing better
