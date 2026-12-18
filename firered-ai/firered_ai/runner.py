@@ -84,7 +84,8 @@ def worker_main(config: dict, worker: int, stop) -> None:
         game = Game.load(config["game"])
         emu = Emulator(config["rom"])
         tester = Tester(emu, game, out, worker, seed=config["seed"] + worker,
-                        addresses=load_addresses(config.get("addresses")), log=log, stop=stop)
+                        addresses=load_addresses(config.get("addresses")), log=log, stop=stop,
+                        strong_team=load_bytes(config["strong_team"]) if config.get("strong_team") else None)
         starts = user_starts(config)
         rng = random.Random(config["seed"] * 1000 + worker)
         while not stop.is_set():
@@ -244,6 +245,7 @@ def prepare(args, log=print) -> dict:
         "continued_from": continued_from,
         "hours": args.hours,
         "workers": args.workers,
+        "strong_team": os.path.abspath(args.strong_team) if getattr(args, "strong_team", None) else None,
     }
     (out / "config.json").write_text(json.dumps(config, indent=1))
     return config

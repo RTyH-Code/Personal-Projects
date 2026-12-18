@@ -48,6 +48,9 @@ def main():
                         "the same place as --out")
     p.add_argument("--seed", type=int, default=int(time.time()) % 100000)
     p.add_argument("--addresses", help="JSON file of RAM addresses (see tools/symbols_from_map.py)")
+    p.add_argument("--strong-team", metavar="PARTY.bin",
+                   help="continuity run: once the starter is received, swap in this party (600 bytes of "
+                        "gPlayerParty, six Pokemon) so battles never block the story")
     args = p.parse_args()
     if args.out is None:
         args.out = os.path.join("runs", time.strftime("playtest-%Y%m%d-%H%M"))

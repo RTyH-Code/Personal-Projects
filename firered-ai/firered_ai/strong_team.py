@@ -1,0 +1,59 @@
+"""An overpowered party for continuity runs (--strong-team).
+
+With the hack's harder bosses the playtester's simple battling can't get far,
+so a continuity run swaps in a strong party once the starter is received. Fights
+then never block it, and the run checks the story, scripts and hack features
+from start to finish. Difficulty is left to the balance bot (tools/balance).
+
+The party file is the game's own 600 bytes of gPlayerParty (six 100-byte
+Pokémon), e.g. dumped from a run where the game built them. Each Pokémon is
+re-signed with the player's Trainer ID and name, so it counts as theirs and
+obeys whatever badges they have. Its data stays encrypted and checksummed the
+way the game expects.
+"""
+
+from __future__ import annotations
+
+import struct
+
+from .ram import BOX_OT_ID, BOX_PERSONALITY, BOX_SECURE, MON_SIZE, _u32
+
+BOX_OT_NAME = 0x14  # 7 bytes
+SB2_PLAYER_NAME = 0x0  # 8 bytes
+SB2_TRAINER_ID = 0xA  # 4 bytes
+
+
+def resign(raw: bytes, ot_id: int, ot_name: bytes) -> bytes:
+    """One Pokémon with a new Trainer ID and name, its secure data re-encrypted to match."""
+    personality, old_ot = struct.unpack_from("<II", raw, BOX_PERSONALITY)
+    old_key, new_key = personality ^ old_ot, personality ^ ot_id
+    words = struct.unpack_from("<12I", raw, BOX_SECURE)
+    out = bytearray(raw)
+    struct.pack_into("<12I", out, BOX_SECURE, *(w ^ old_key ^ new_key for w in words))
+    struct.pack_into("<I", out, BOX_OT_ID, ot_id)
+    out[BOX_OT_NAME:BOX_OT_NAME + 7] = ot_name[:7]
+    return bytes(out)
+
+
+def inject(emu, addresses: dict, party: bytes) -> None:
+    """Replace the player's party with `party` (whole Pokémon, 100 bytes each)."""
+    sb2 = _u32(emu.read, addresses["gSaveBlock2Ptr"])
+    name = emu.read(sb2 + SB2_PLAYER_NAME, 8)
+    ot_id = struct.unpack("<I", emu.read(sb2 + SB2_TRAINER_ID, 4))[0]
+    n = min(6, len(party) // MON_SIZE)
+    data = b"".join(resign(party[i * MON_SIZE:(i + 1) * MON_SIZE], ot_id, name) for i in range(n))
+    data = data.ljust(6 * MON_SIZE, b"\0")
+    memory = emu.env.data.memory
+    base = addresses["gPlayerParty"]
+    for i, b in enumerate(data):
+        memory.assign(base + i, "|u1", b)
+    memory.assign(addresses["gPlayerPartyCount"], "|u1", n)
+    emu._invalidate()
+
+
+def wanted(s, game) -> bool:
+    """Swap the party in now: the starter has been received, no battle is on, and the
+    party isn't already the strong one."""
+    f = game.flags.get("SYS_POKEMON_GET")
+    return (s.valid and not s.in_battle and f is not None and s.flag(f) and bool(s.party)
+            and max(m.level for m in s.party) < 100)

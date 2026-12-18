@@ -1,7 +1,7 @@
 {
  "name": "firered_qol_hard",
  "release": {
-  "release": "R28",
+  "release": "R40",
   "signature": [
    203,
    227,
@@ -4057,37 +4057,37 @@
   },
   "25": {
    "id": "ELITE_FOUR_SIDNEY",
-   "name": "LORELEI",
-   "class": "ELITE_FOUR",
-   "max_level": 100,
+   "name": "SIDNEY",
+   "class": "RS_ELITE_FOUR",
+   "max_level": 0,
    "maps": []
   },
   "26": {
    "id": "ELITE_FOUR_PHOEBE",
-   "name": "BRUNO",
-   "class": "ELITE_FOUR",
-   "max_level": 100,
+   "name": "PHOEBE",
+   "class": "RS_ELITE_FOUR",
+   "max_level": 0,
    "maps": []
   },
   "27": {
    "id": "LEADER_ROXANNE",
-   "name": "BROCK",
-   "class": "LEADER",
-   "max_level": 100,
+   "name": "ROXANNE",
+   "class": "RS_LEADER",
+   "max_level": 0,
    "maps": []
   },
   "28": {
    "id": "LEADER_BRAWLY",
-   "name": "MISTY",
-   "class": "LEADER",
-   "max_level": 100,
+   "name": "BRAWLY",
+   "class": "RS_LEADER",
+   "max_level": 0,
    "maps": []
   },
   "29": {
    "id": "LEADER_TATE_LIZA",
-   "name": "ERIKA",
-   "class": "LEADER",
-   "max_level": 100,
+   "name": "TATE&LIZA",
+   "class": "RS_LEADER",
+   "max_level": 0,
    "maps": []
   },
   "30": {
@@ -4148,9 +4148,9 @@
   },
   "38": {
    "id": "RS_CHAMPION",
-   "name": "TERRY",
-   "class": "CHAMPION",
-   "max_level": 100,
+   "name": "",
+   "class": "RS_CHAMPION",
+   "max_level": 0,
    "maps": []
   },
   "39": {
@@ -4288,16 +4288,16 @@
   },
   "58": {
    "id": "WALLY",
-   "name": "TERRY",
-   "class": "CHAMPION",
-   "max_level": 100,
+   "name": "",
+   "class": "PKMN_TRAINER",
+   "max_level": 0,
    "maps": []
   },
   "59": {
    "id": "BRENDAN",
-   "name": "TERRY",
-   "class": "CHAMPION",
-   "max_level": 100,
+   "name": "",
+   "class": "PKMN_TRAINER",
+   "max_level": 0,
    "maps": []
   },
   "60": {
@@ -4456,51 +4456,51 @@
   },
   "82": {
    "id": "LEADER_WATTSON",
-   "name": "LT. SURGE",
-   "class": "LEADER",
-   "max_level": 100,
+   "name": "WATTSON",
+   "class": "RS_LEADER",
+   "max_level": 0,
    "maps": []
   },
   "83": {
    "id": "LEADER_FLANNERY",
-   "name": "KOGA",
-   "class": "LEADER",
-   "max_level": 100,
+   "name": "FLANNERY",
+   "class": "RS_LEADER",
+   "max_level": 0,
    "maps": []
   },
   "84": {
    "id": "LEADER_NORMAN",
-   "name": "SABRINA",
-   "class": "LEADER",
-   "max_level": 100,
+   "name": "NORMAN",
+   "class": "RS_LEADER",
+   "max_level": 0,
    "maps": []
   },
   "85": {
    "id": "LEADER_WINONA",
-   "name": "BLAINE",
-   "class": "LEADER",
-   "max_level": 100,
+   "name": "WINONA",
+   "class": "RS_LEADER",
+   "max_level": 0,
    "maps": []
   },
   "86": {
    "id": "LEADER_WALLACE",
-   "name": "GIOVANNI",
-   "class": "LEADER",
-   "max_level": 100,
+   "name": "WALLACE",
+   "class": "RS_LEADER",
+   "max_level": 0,
    "maps": []
   },
   "87": {
    "id": "ELITE_FOUR_GLACIA",
-   "name": "AGATHA",
-   "class": "ELITE_FOUR",
-   "max_level": 100,
+   "name": "GLACIA",
+   "class": "RS_ELITE_FOUR",
+   "max_level": 0,
    "maps": []
   },
   "88": {
    "id": "ELITE_FOUR_DRAKE",
-   "name": "LANCE",
-   "class": "ELITE_FOUR",
-   "max_level": 100,
+   "name": "DRAKE",
+   "class": "RS_ELITE_FOUR",
+   "max_level": 0,
    "maps": []
   },
   "89": {
@@ -7068,7 +7068,7 @@
    "id": "ELITE_FOUR_LORELEI",
    "name": "LORELEI",
    "class": "ELITE_FOUR",
-   "max_level": 62,
+   "max_level": 60,
    "maps": [
     "PokemonLeague_LoreleisRoom"
    ]
@@ -7077,7 +7077,7 @@
    "id": "ELITE_FOUR_BRUNO",
    "name": "BRUNO",
    "class": "ELITE_FOUR",
-   "max_level": 64,
+   "max_level": 61,
    "maps": [
     "PokemonLeague_BrunosRoom"
    ]
@@ -7086,7 +7086,7 @@
    "id": "ELITE_FOUR_AGATHA",
    "name": "AGATHA",
    "class": "ELITE_FOUR",
-   "max_level": 67,
+   "max_level": 62,
    "maps": [
     "PokemonLeague_AgathasRoom"
    ]
@@ -7095,7 +7095,7 @@
    "id": "ELITE_FOUR_LANCE",
    "name": "LANCE",
    "class": "ELITE_FOUR",
-   "max_level": 69,
+   "max_level": 63,
    "maps": [
     "PokemonLeague_LancesRoom"
    ]
@@ -7140,7 +7140,7 @@
    "id": "LEADER_KOGA",
    "name": "KOGA",
    "class": "LEADER",
-   "max_level": 45,
+   "max_level": 41,
    "maps": [
     "FuchsiaCity_Gym"
    ]
@@ -7289,7 +7289,7 @@
    "id": "RIVAL_ROUTE22_LATE_SQUIRTLE",
    "name": "TERRY",
    "class": "RIVAL_LATE",
-   "max_level": 61,
+   "max_level": 57,
    "maps": [
     "Route22"
    ]
@@ -7298,7 +7298,7 @@
    "id": "RIVAL_ROUTE22_LATE_BULBASAUR",
    "name": "TERRY",
    "class": "RIVAL_LATE",
-   "max_level": 61,
+   "max_level": 57,
    "maps": [
     "Route22"
    ]
@@ -7307,7 +7307,7 @@
    "id": "RIVAL_ROUTE22_LATE_CHARMANDER",
    "name": "TERRY",
    "class": "RIVAL_LATE",
-   "max_level": 61,
+   "max_level": 57,
    "maps": [
     "Route22"
    ]
@@ -7316,7 +7316,7 @@
    "id": "CHAMPION_FIRST_SQUIRTLE",
    "name": "TERRY",
    "class": "CHAMPION",
-   "max_level": 72,
+   "max_level": 64,
    "maps": [
     "PokemonLeague_ChampionsRoom"
    ]
@@ -7325,7 +7325,7 @@
    "id": "CHAMPION_FIRST_BULBASAUR",
    "name": "TERRY",
    "class": "CHAMPION",
-   "max_level": 72,
+   "max_level": 64,
    "maps": [
     "PokemonLeague_ChampionsRoom"
    ]
@@ -7334,7 +7334,7 @@
    "id": "CHAMPION_FIRST_CHARMANDER",
    "name": "TERRY",
    "class": "CHAMPION",
-   "max_level": 72,
+   "max_level": 64,
    "maps": [
     "PokemonLeague_ChampionsRoom"
    ]
@@ -9519,7 +9519,7 @@
    "id": "ELITE_FOUR_LORELEI_2",
    "name": "LORELEI",
    "class": "ELITE_FOUR",
-   "max_level": 76,
+   "max_level": 83,
    "maps": [
     "PokemonLeague_LoreleisRoom"
    ]
@@ -9528,7 +9528,7 @@
    "id": "ELITE_FOUR_BRUNO_2",
    "name": "BRUNO",
    "class": "ELITE_FOUR",
-   "max_level": 78,
+   "max_level": 84,
    "maps": [
     "PokemonLeague_BrunosRoom"
    ]
@@ -9537,7 +9537,7 @@
    "id": "ELITE_FOUR_AGATHA_2",
    "name": "AGATHA",
    "class": "ELITE_FOUR",
-   "max_level": 80,
+   "max_level": 84,
    "maps": [
     "PokemonLeague_AgathasRoom"
    ]
@@ -9546,7 +9546,7 @@
    "id": "ELITE_FOUR_LANCE_2",
    "name": "LANCE",
    "class": "ELITE_FOUR",
-   "max_level": 83,
+   "max_level": 85,
    "maps": [
     "PokemonLeague_LancesRoom"
    ]
@@ -9594,12 +9594,12 @@
    23,
    28,
    35,
-   45,
+   41,
    47,
    51,
    54
   ],
-  "league": 72
+  "league": 64
  },
  "flags": {
   "TEMP_1": 1,
@@ -9788,6 +9788,7 @@
   "0x0B1": 177,
   "HACK_NUZLOCKE_EXHIBITION": 177,
   "0x0B2": 178,
+  "HACK_GOT_PEWTER_MACHOP": 178,
   "0x0B3": 179,
   "0x0B4": 180,
   "0x0B5": 181,
@@ -10905,7 +10906,6 @@
   "HACK_CAUGHT_LATIAS": 1284,
   "HACK_CAUGHT_LATIOS": 1285,
   "HACK_CAUGHT_JIRACHI": 1286,
-  "HACK_PEAK_LEAGUE": 1289,
   "HACK_TRUE_ENDGAME": 1290,
   "HIDE_SEVAULT_CANYON_ROOT_FOSSIL": 1291,
   "HIDE_SEVAULT_CANYON_CLAW_FOSSIL": 1292,
@@ -11400,12 +11400,12 @@
    23,
    28,
    35,
-   45,
+   41,
    47,
    51,
    54
   ],
-  "league": 72
+  "league": 64
  },
  "items": {
   "MASTER_BALL": 1,

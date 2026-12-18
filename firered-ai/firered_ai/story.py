@@ -314,6 +314,8 @@ STORY: list[Objective] = [
     O("sapphire", "Recover the Sapphire from Dotted Hole on Six Island", flag("RECOVERED_SAPPHIRE"),
       S("SixIsland_DottedHole_SapphireRoom", talk=["Sapphire"]), needs=flag("SYS_SEVII_MAP_4567"),
       post_game=True),
+    O("celio_sapphire", "Give Celio the Sapphire (opens the round 2 League)", flag("SYS_CAN_LINK_WITH_RS"),
+      S("OneIsland_PokemonCenter_1F", talk=["Celio"]), needs=flag("RECOVERED_SAPPHIRE"), post_game=True),
 ]
 
 BY_KEY = {o.key: o for o in STORY}
