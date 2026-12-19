@@ -161,6 +161,7 @@ class Explorer:
         self.menu_prob = menu_prob
         self.catch_prob = catch_prob
         self.queue: deque[Action] = deque()
+        self.ferry_from = None
         self.last_move = None  # (map, x, y, dir)
         self.retrying = False
         self.heading = self.rng.choice(list(DIRS))
@@ -316,6 +317,9 @@ class Explorer:
             self.flags_seen = s.flags
         if s.valid and s.flags and self.nav is not None:
             self._follow_up(s)
+        if self.queue and self.queue[0].tag == "ferry" and s.valid and s.map_id != self.ferry_from:
+            # Landed: the rest of the ferry presses would talk to this harbor's sailor and sail again.
+            self.queue = deque(a for a in self.queue if a.tag != "ferry")
         if self.queue:
             a = self.queue.popleft()
             if a.tag == "move" and s.valid:
@@ -658,7 +662,7 @@ class Explorer:
                 return None
             if a is not None:
                 return a
-        if o.post_game and here not in {st.map for st in steps}:
+        if (o.post_game or getattr(o, "optional", False)) and here not in {st.map for st in steps}:
             return self._ferry(s, o)
         return None
 
@@ -875,7 +879,9 @@ class Explorer:
                 spots = {(here, x, y): d for x, y, d in self.nav.world.adjacent_spots(here, obj[1], obj[2])}
                 facing = spots.get((here, s.x, s.y))
                 if facing is not None:
-                    self.queue.extend([tap(("A",), 40, "ferry") for _ in range(3)])
+                    self.ferry_from = s.map_id
+                    # One A: "Ahoy, there! Where do you want to sail?" and the island list at once.
+                    self.queue.append(tap(("A",), 80, "ferry"))
                     self.queue.extend([tap(("DOWN",), 20, "ferry") for _ in range(self.rng.randint(0, 3))])
                     self.queue.extend([tap(("A",), 60, "ferry") for _ in range(4)])
                     return tap((facing,), 10, "ferry")

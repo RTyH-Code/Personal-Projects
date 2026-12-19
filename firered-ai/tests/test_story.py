@@ -162,6 +162,8 @@ def test_the_whole_story_has_a_way_through(game_world):
             if nav.plan is None:
                 stuck.append((o.key, pos[0], st.map))
             continue
+        if getattr(o, "optional", False) and not o.needs(s, g):
+            continue  # a side trip this walk doesn't take
         assert o.needs(s, g), f"{o.key}: its needs don't hold after the objectives before it"
         st = story.next_step(o, s, g)
         if st.talk:

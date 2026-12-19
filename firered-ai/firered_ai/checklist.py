@@ -51,6 +51,7 @@ class Check:
     flag: str = ""  # for toggle checks
     macro: tuple = ("A", "A", "A", "A")  # presses after facing them
     why: str = ""  # what in the hack it tests
+    optional: bool = False  # a story side trip the player may never start
 
 
 @dataclass(frozen=True)
@@ -70,7 +71,7 @@ def C(key, title, done, *steps, needs=TRUE, verify="done", flag_name="", macro=(
 
 
 def from_story(o: story.Objective) -> Check:
-    return Check(o.key, o.title, o.done, o.steps, o.needs, o.post_game, "story")
+    return Check(o.key, o.title, o.done, o.steps, o.needs, o.post_game, "story", optional=o.optional)
 
 
 TWO_ABLE = story.Cond("party", value=2)  # gym double battles need two Pokémon

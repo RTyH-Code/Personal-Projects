@@ -194,15 +194,20 @@ class Objective:
     steps: tuple
     needs: Cond = TRUE
     post_game: bool = False
+    optional: bool = False  # a side trip the player may never start (e.g. the Sevii detour)
 
 
-def O(key, title, done, *steps, needs=TRUE, post_game=False):
-    return Objective(key, title, done, tuple(steps), needs, post_game)
+def O(key, title, done, *steps, needs=TRUE, post_game=False, optional=False):
+    return Objective(key, title, done, tuple(steps), needs, post_game, optional)
 
 
 def S(map_name, talk=(), step=(), when=TRUE):
     return Step(map_name, tuple(talk), tuple(step), when)
 
+
+# Bill took the player to One Island and they haven't sailed back yet.
+ON_DETOUR = all_of(var("MAP_SCENE_ONE_ISLAND_POKEMON_CENTER_1F", ">=", 1),
+                   not_(var("MAP_SCENE_ONE_ISLAND_POKEMON_CENTER_1F", ">=", 3)))
 
 STORY: list[Objective] = [
     # --- Pallet Town and Viridian City --------------------------------------------------------
@@ -281,6 +286,23 @@ STORY: list[Objective] = [
       S("PokemonMansion_B1F", talk=["ItemSecretKey"]), needs=CAN_SURF),  # statues: Explorer._mansion_switch
     O("badge7", "Beat Blaine (Volcano Badge)", badge(7),
       S("CinnabarIsland_Gym", talk=["Quiz", "Blaine"]), needs=flag("HIDE_POKEMON_MANSION_B1F_SECRET_KEY")),
+    # --- the Sevii detour: Bill's One Island trip after Blaine, before the Earth Badge ----------------
+    # Only once the player has gone (One Island PC scene 1-2); declining Bill skips all of it.
+    O("detour_game_corner", "Sevii detour: hear about Lostelle at Two Island's Joyful Game Corner",
+      var("MAP_SCENE_TWO_ISLAND_JOYFUL_GAME_CORNER", ">=", 1),
+      S("TwoIsland_JoyfulGameCorner"), needs=ON_DETOUR, optional=True),
+    O("detour_bikers", "Sevii detour: drive the bikers out of Three Island",
+      var("MAP_SCENE_THREE_ISLAND", ">=", 4),
+      S("ThreeIsland", step=["BikerBossIntroTrigger"], when=var("MAP_SCENE_THREE_ISLAND", "==", 2)),
+      S("ThreeIsland", step=["BattleBikersTrigger"]), needs=ON_DETOUR, optional=True),
+    O("detour_lostelle", "Sevii detour: rescue Lostelle in Berry Forest", flag("RESCUED_LOSTELLE"),
+      S("ThreeIsland_BerryForest", talk=["Lostelle"]), needs=ON_DETOUR, optional=True),
+    O("detour_meteorite", "Sevii detour: give the Meteorite to Lostelle's daddy",
+      var("MAP_SCENE_ONE_ISLAND_POKEMON_CENTER_1F", ">=", 2),
+      S("TwoIsland_JoyfulGameCorner", talk=["LostellesDaddy"]), needs=ON_DETOUR, optional=True),
+    O("detour_return", "Sevii detour: sail back to Cinnabar with Bill",
+      var("MAP_SCENE_ONE_ISLAND_POKEMON_CENTER_1F", ">=", 3),
+      S("OneIsland_PokemonCenter_1F", step=["LeaveOneIsland"]), needs=ON_DETOUR, optional=True),
     O("badge8", "Beat Giovanni at the Viridian Gym (Earth Badge)", badge(8),
       S("ViridianCity_Gym", talk=["Giovanni"]), needs=all_of(*(badge(n) for n in range(2, 8)))),
     O("reach_league", "Cross Route 23 and Victory Road to the Indigo Plateau",
@@ -333,7 +355,7 @@ def current(s, game, skip=frozenset()) -> Objective | None:
 
 def progress(s, game) -> tuple[int, list[str]]:
     """How many main-story objectives are done, and which, in order."""
-    done = [o.key for o in STORY if not o.post_game and o.done(s, game)]
+    done = [o.key for o in STORY if not o.post_game and o.done(s, game)]  # side trips count once done, so progress through them is saved
     return len(done), done
 
 
