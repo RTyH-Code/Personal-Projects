@@ -666,9 +666,40 @@ class Explorer:
                 return None
             if a is not None:
                 return a
+        a = self._via_puzzle(s, here, steps)
+        if a is not None:
+            return a
         if (o.post_game or getattr(o, "optional", False)) and here not in {st.map for st in steps}:
             return self._ferry(s, o)
         return None
+
+    def _via_puzzle(self, s: GameState, here: str, steps) -> Action | None:
+        """No way on foot because a boulder puzzle's barriers are up (Victory Road resets
+        whenever you walk in from Route 23): head for the puzzle, where _boulder_puzzle
+        takes over. Checked now and then, since it's a search over the whole world."""
+        w, nav = self.nav.world, self.nav
+        maps = {st.map for st in steps}
+        key = (tuple(sorted(maps)), here)
+        cached = getattr(self, "via_puzzle", None)
+        if cached is None or cached[0] != key or self.t - cached[1] > 300:
+            names = {e[0] for m in w.maps.values() if boulder_puzzle(m) for e in m.opens}
+            for n in names:
+                nav.flag_override[n] = False  # every barrier down
+            nav._cache_key = None
+            try:
+                blocked, _ = nav.obstacles(s)
+                way = w.route((here, s.x, s.y), lambda mp, x, y: mp in maps, surf=True, blocked=blocked)
+            finally:
+                for n in names:
+                    nav.flag_override.pop(n, None)
+                nav._cache_key = None
+                nav.obstacles(s)
+            target = next((st[0] for st in way or () if boulder_puzzle(w.maps[st[0]])), None)
+            cached = self.via_puzzle = (key, self.t, target)
+        target = cached[2]
+        if target is None or target == here:
+            return None
+        return self._nav_to(s, ("enter", target), lambda mp, x, y: mp == target)
 
     @staticmethod
     def _after(w, last):
@@ -807,6 +838,7 @@ class Explorer:
             return sw, drop
 
         live = {o[0]: (o[3], o[4]) for o in s.objects}
+        live.update(self.nav.boulders_seen(s, here))
         boulders, people = [], set()
         for i, o in enumerate(m.objects):
             if hidden(o):
@@ -830,12 +862,35 @@ class Explorer:
         way = w.route((here, s.x, s.y), lambda mp, x, y: mp in goal_maps, surf=True)
         reach = set()
         if way is not None:
-            # A way if the boulders weren't there. Where it leaves this map: get there,
-            # pushing a boulder aside if one's in the way.
-            first = next((i for i, st in enumerate(way) if st[0] != here), len(way))
-            if first == 0:
-                return None
-            reach = {way[first - 1][1:3]}  # where it first leaves this map
+            # A way if the boulders weren't there. Find the first stretch of it (on one map)
+            # a boulder blocks: here, push it aside; further on, go to where that stretch starts.
+            stretches, i = [], 0
+            while i < len(way):
+                j = i
+                while j + 1 < len(way) and way[j + 1][0] == way[i][0]:
+                    j += 1
+                stretches.append((way[i][0], way[i][1:3], way[j][1:3]))
+                i = j + 1
+            for k, (mp, a, b) in enumerate(stretches):
+                mm = w.maps[mp]
+                if not boulder_puzzle(mm):
+                    continue
+                if mp == here:
+                    seen = self.nav.boulders_seen(s, here)
+                    live_here = {o[0]: (o[3], o[4]) for o in s.objects}
+                    live_here.update(seen)
+                else:
+                    live_here = {lid: pos for (m2, lid), pos in getattr(self.nav, "_seen", {}).items() if m2 == mp}
+                walls = set()
+                for n, o in enumerate(mm.objects):
+                    if not self.nav._flag_set(o[4], s, here, mp):
+                        walls.add(live_here.get(n + 1, (o[1], o[2])))
+                if boulders_mod.walk_to(w, mp, a, walls - {a}, {b}):
+                    continue
+                if k == 0 and mp == here:
+                    reach = {b}  # push one aside on the way out of here
+                    break
+                return self._nav_to(s, ("boulders", mp, a), lambda m2, x, y, t=(mp, *a): (m2, x, y) == t)
         here_switches, here_drop = jobs(here)
         key = (here, tuple(boulders), tuple(reach))
         if plan is None or plan["i"] >= len(plan["moves"]):

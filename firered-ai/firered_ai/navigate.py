@@ -109,6 +109,23 @@ class Navigator:
                         elif len(w) > 4 and w[4]:
                             m.warp_at.pop((x, y), None)
 
+    def boulders_seen(self, s, here: str) -> dict:
+        """Local id -> where each of this map's boulders was last seen. The game only keeps
+        objects near the screen, so one out of sight is where it was last (a boulder on its
+        floor switch stays there for good; others go back when the map loads again)."""
+        m = self.world.maps[here]
+        ids = {i + 1 for i, o in enumerate(m.objects) if "StrengthBoulder" in o[3]}
+        if not hasattr(self, "_seen"):
+            self._seen, self._seen_on = {}, None
+        if self._seen_on != here:  # walked in: the map's loaded afresh
+            self._seen_on = here
+            switches = {(t[0], t[1]) for t in m.triggers if "FloorSwitch" in t[4]}
+            self._seen = {k: v for k, v in self._seen.items() if k[0] != here or v in switches}
+        for o in getattr(s, "objects", ()):
+            if o[0] in ids:
+                self._seen[(here, o[0])] = (o[3], o[4])
+        return {lid: pos for (mp, lid), pos in self._seen.items() if mp == here}
+
     def obstacles(self, s) -> tuple[frozenset, dict]:
         """(blocked tiles, HM obstacles that can be cleared now: tile -> what)."""
         here = self.name(s.map_id)
@@ -117,8 +134,7 @@ class Navigator:
         hm = self.world.maps.get(here)
         live = {}
         if hm is not None and boulder_puzzle(hm):
-            ids = {i + 1 for i, o in enumerate(hm.objects) if "StrengthBoulder" in o[3]}
-            live = {o[0]: (o[3], o[4]) for o in getattr(s, "objects", ()) if o[0] in ids}
+            live = self.boulders_seen(s, here)
         key = (bytes(s.flags or b""), bytes(getattr(s, "vars", b"") or b""), here, tuple(sorted(live.items())))
         if key == self._cache_key:
             return self._blocked, self._obstacles
