@@ -1401,20 +1401,32 @@ class Explorer:
         first_step = not self.was_in_battle
         self.was_in_battle = True
         # The game puts the party in battle order (ours out first) only while its party
-        # menu is up, so a party out of its field order means that menu is open.
-        if getattr(self, "field_order", None) is None:
-            self.field_order = [mon.personality for mon in s.party]  # began mid-battle: a guess
-        s.party_menu_open = [mon.personality for mon in s.party] != self.field_order
+        # menu is up. The battle keeps its own copy of the one out: if the party slot it
+        # came from holds someone else, the party isn't in field order, so the menu is up.
+        k = s.out_slots[0] if s.out_slots else len(s.party)
+        if s.out_personality is not None and k < len(s.party):
+            s.party_menu_open = s.party[k].personality != s.out_personality
+        else:
+            if getattr(self, "field_order", None) is None:
+                self.field_order = [mon.personality for mon in s.party]  # began mid-battle: a guess
+            s.party_menu_open = [mon.personality for mon in s.party] != self.field_order
         if first_step:
             self.fainted_seen = fainted
             self.battle_levels = [mon.level for mon in s.party]
-        elif alive and not self.queue and self._needs_send_in(s, alive):
+        elif not (alive and self._needs_send_in(s, alive)):
+            self.send_tries = 0
+        elif not self.queue:
             # One of ours is down and the game wants the next one: B shuts any SEND OUT
             # box left open and the cursor (read from the menu itself) goes to the
             # first on the bench that can fight. Retried every step until someone healthy is out, so a missed press
             # can't leave it stuck on a fainted slot.
             self.fainted_seen = fainted
             out = 2 if s.battle_type & 1 else 1
+            # Whether the menu is up is a guess when the orders match (or the battle was
+            # loaded with it up): every other try, take the other reading.
+            self.send_tries = getattr(self, "send_tries", 0) + 1
+            if self.send_tries % 2 == 0:
+                s.party_menu_open = not s.party_menu_open
             if s.party_menu_open:
                 order = list(range(len(s.party)))  # RAM already holds the menu's order
             else:

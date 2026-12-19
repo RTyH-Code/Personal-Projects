@@ -60,7 +60,8 @@
   ],
   "g_object_events": 33779268,
   "g_party_menu": 33796268,
-  "g_battler_party_indexes": 33700814
+  "g_battler_party_indexes": 33700814,
+  "g_battle_mons": 33700836
  },
  "num_species": 419,
  "dex_count": 415,

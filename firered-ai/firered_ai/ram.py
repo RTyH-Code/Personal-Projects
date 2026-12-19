@@ -105,6 +105,9 @@ def load_addresses(path: str | None) -> dict[str, int]:
     return addrs
 
 
+BATTLE_MON_PERSONALITY = 0x48  # struct BattlePokemon.personality
+
+
 @dataclass
 class Mon:
     level: int
@@ -142,6 +145,7 @@ class GameState:
     party_cursor: int = -1  # the party menu's highlighted slot, -1 if unknown
     party_menu_open: bool = False  # set by the explorer: in battle the party is then in battle order
     out_slots: tuple[int, ...] = ()  # party slots of our battlers, in field order (menu closed)
+    out_personality: int | None = None  # the battle's own copy of our first battler
     party: list[Mon] = field(default_factory=list)
     party_count: int = 0  # as the game stores it, before any sanity checks
     badges: int = 0  # bitmask, bit 0 = Boulder Badge
@@ -341,9 +345,13 @@ def read_state(read: Reader, addrs: dict[str, int] = DEFAULT_ADDRESSES, layout: 
     if in_battle and "g_battler_party_indexes" in lay:
         idx = struct.unpack("<4H", read(lay["g_battler_party_indexes"], 8))
         active = (idx[0], idx[2]) if _u32(read, addrs["gBattleTypeFlags"]) & 1 else (idx[0],)
+    out_pid = None
+    if in_battle and "g_battle_mons" in lay:
+        out_pid = _u32(read, lay["g_battle_mons"] + BATTLE_MON_PERSONALITY)
     return GameState(
         party_cursor=cursor,
         out_slots=active,
+        out_personality=out_pid,
         objects=tuple(objects),
         valid=True,
         map_group=group,
