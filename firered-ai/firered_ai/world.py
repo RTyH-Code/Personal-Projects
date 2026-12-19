@@ -28,6 +28,9 @@ LEDGE_DIRS = {1: "RIGHT", 2: "LEFT", 3: "UP", 4: "DOWN"}
 WALL, WATER, LAND_ENCOUNTERS, WATER_ENCOUNTERS = 1, 2, 4, 8
 
 
+SPIN_DIRS = {"R": "RIGHT", "L": "LEFT", "U": "UP", "D": "DOWN"}
+
+
 class MapData:
     def __init__(self, name: str, d: dict):
         self.name = name
@@ -35,6 +38,7 @@ class MapData:
         self.cells = bytearray(base64.b64decode(d["grid"]))
         self.base_cells = bytes(self.cells)
         # [[flag, opened, closed]]: tiles walkable / blocked while the flag is set
+        self.spins = {(x, y): k for x, y, k in d.get("spins", [])}  # arrow floors: R/L/U/D, S stops
         self.opens = [o + [[]] * (3 - len(o)) for o in d.get("opens", [])]
         self.warps = d["warps"]  # [x, y, dest map, dest warp index (-1: dynamic)]
         self.connections = {CONNECTION_DIRS[c[0]]: (c[1], c[2]) for c in d["connections"] if c[0] in CONNECTION_DIRS}
@@ -105,7 +109,30 @@ class World:
             return None
         if c & WATER and not surf:
             return None
+        if m.spins.get((nx, ny), "S") != "S":
+            return self._slide(m, nx, ny)
         return m.name, nx, ny
+
+    def _slide(self, m: MapData, x: int, y: int):
+        """Stepped on an arrow: carried along, turning at each arrow, until a stop tile
+        or something in the way (as the game's TryUpdatePlayerSpinDirection does)."""
+        d = SPIN_DIRS[m.spins[(x, y)]]
+        for _ in range(m.w * m.h):
+            k = m.spins.get((x, y))
+            if k == "S":
+                break
+            if k is not None:
+                d = SPIN_DIRS[k]
+            dx, dy = DIRS[d]
+            nx, ny = x + dx, y + dy
+            c = m.cell(nx, ny)
+            if c is None or c & (WALL | WATER):
+                break
+            warp = m.warp_at.get((nx, ny))
+            if warp is not None:
+                return self._arrive(warp) or (m.name, nx, ny)
+            x, y = nx, ny
+        return m.name, x, y
 
     def _arrive(self, warp):
         dest = self.maps.get(warp[2])

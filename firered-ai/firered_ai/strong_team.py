@@ -59,6 +59,14 @@ def wanted(s, game) -> bool:
             and max(m.level for m in s.party) < 100)
 
 
+def worn(s) -> bool:
+    """The strong party needs a top-up (out of battle): someone hurt, fainted, poisoned, or a
+    move nearly out of PP. Continuity runs go hours without a Pokémon Center otherwise."""
+    if not s.valid or s.in_battle or not s.party or min(m.level for m in s.party) < 100:
+        return False
+    return any(m.hp < m.max_hp or m.status or (m.pp and min(m.pp) <= 2) for m in s.party)
+
+
 def keep_repel(emu, addresses: dict, game, s) -> None:
     """Keep a Repel going, so wild battles don't eat a continuity run's presses."""
     var = game.vars.get("REPEL_STEP_COUNT")

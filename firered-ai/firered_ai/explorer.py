@@ -622,6 +622,10 @@ class Explorer:
             return None
         here = self.nav.name(s.map_id)
         steps = [st for st in o.steps if st.when(s, self.game)]
+        if here.startswith("RocketHideout"):
+            a = self._hideout_lift(s, here, o.key)
+            if a is not None:
+                return a
         if o.key == "badge3" and here == "VermilionCity_Gym":
             a = self._trash_cans(s, here)
             if a is not None:
@@ -640,6 +644,57 @@ class Explorer:
         if o.post_game and here not in {st.map for st in steps}:
             return self._ferry(s, o)
         return None
+
+    def _hideout_lift(self, s: GameState, here: str, objective: str) -> Action | None:
+        """The Rocket Hideout lift's door leads wherever its floor menu last sent it (a
+        dynamic warp the world map can't follow). Ride it down to Giovanni (B4F) with the
+        Lift Key, and back up to B1F when there's no way out on foot."""
+        key = self.game.item("LIFT_KEY")
+        gio = self.game.flag("HIDE_HIDEOUT_GIOVANNI")
+        floor = self.game.vars.get("ELEVATOR_FLOOR")
+        if key is None or not s.item_count(key) or gio is None or floor is None:
+            return None
+        w = self.nav.world
+        if objective == "silph_scope" and not s.flag(gio):
+            want, choice = 0, 2  # B4F: VAR_ELEVATOR_FLOOR 0, third of B1F/B2F/B4F/EXIT
+            gm = w.maps["RocketHideout_B4F"]
+            goal = {("RocketHideout_B4F", x, y) for o in gm.objects if "Giovanni" in o[3]
+                    for x, y, _d in w.adjacent_spots("RocketHideout_B4F", o[1], o[2])}
+        else:
+            want, choice = 3, 0  # B1F, and from there out through the Game Corner
+            goal = None
+        if here != "RocketHideout_Elevator":
+            self.lift_set = False
+            reach = (lambda m, x, y: (m, x, y) in goal) if goal else (lambda m, x, y: m == "CeladonCity_GameCorner")
+            if w.route((here, s.x, s.y), reach, limit=40_000) is not None:
+                return None  # there's a way on foot: the usual steps walk it
+            if goal is None and here != "RocketHideout_B4F":
+                return None
+            return self._nav_to(s, ("enter", "RocketHideout_Elevator"), lambda m, x, y: m == "RocketHideout_Elevator")
+        if getattr(self, "lift_set", None) != choice or s.var(floor) != want:
+            # The panel, then the floor. The floor var starts at 0, which is also B4F's, so
+            # remember choosing it this ride.
+            m = w.maps[here]
+            spots = {(here, x, y): d for sx, sy, _t, sc in m.signs if "FloorSelect" in sc
+                     for x, y, d in w.adjacent_spots(here, sx, sy, counter=False)}
+            facing = spots.get((here, s.x, s.y))
+            if facing is None:
+                return self._nav_to(s, ("lift", "panel"), lambda mp, x, y: (mp, x, y) in spots)
+            self.queue.append(tap(("A",), 90, "lift"))  # the floor menu opens at once: no second A
+            self.queue.extend([tap(("UP",), 15, "lift") for _ in range(3)])
+            self.queue.extend([tap(("DOWN",), 15, "lift") for _ in range(choice)])
+            self.queue.extend([tap(("A",), 200, "lift")] + [tap(("B",), 40, "lift") for _ in range(2)])
+            self.lift_set = choice
+            return tap((facing,), 10, "lift")
+        # Step out through the door. Not every door tile works (the lift's left one doesn't):
+        # after a few presses on one, try the next.
+        doors = sorted((x, y) for x, y, *_ in w.maps[here].warps)
+        self.lift_presses = getattr(self, "lift_presses", 0)
+        door = doors[(self.lift_presses // 4) % len(doors)]
+        if (s.x, s.y) == door:
+            self.lift_presses += 1
+            return tap(("DOWN",), 10, "lift")
+        return self._nav_to(s, ("lift", "door", door), lambda mp, x, y: (mp, x, y) == (here, *door))
 
     def _trash_cans(self, s: GameState, here: str) -> Action | None:
         """Lt. Surge's switches: the game keeps the two cans in VAR_TEMP_0/1 (the first
@@ -985,6 +1040,15 @@ class Explorer:
         slot = self.game.best_move(mon, foe) if mon is not None else 0
         seq = [tap(("UP",), 15, "fight"), tap(("LEFT",), 15, "fight"), tap(("A",), 40, "fight"),
                tap(("UP",), 15, "fight"), tap(("LEFT",), 15, "fight")]
+        # Nothing changing (no HP or PP moved) for several tries: a stray press left it in the
+        # bag or a submenu the sequence can't leave, so back out first. Not every time: in a
+        # double battle B would cancel the first Pokémon's move.
+        mark = (mon.hp if mon else None, foe.hp if foe else None, tuple(mon.pp) if mon else ())
+        self.fight_stall = getattr(self, "fight_stall", 0) + 1 if mark == getattr(self, "fight_mark", None) else 0
+        self.fight_mark = mark
+        if self.fight_stall >= 4:
+            self.fight_stall = 0
+            seq = [tap(("B",), 30, "fight") for _ in range(4)] + seq
         if slot in (1, 3):
             seq.append(tap(("RIGHT",), 15, "fight"))
         if slot in (2, 3):

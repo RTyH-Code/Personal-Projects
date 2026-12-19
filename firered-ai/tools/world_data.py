@@ -28,6 +28,9 @@ import struct
 import sys
 
 LEDGES = {"MB_JUMP_EAST": 1, "MB_JUMP_WEST": 2, "MB_JUMP_NORTH": 3, "MB_JUMP_SOUTH": 4}
+# Spinning arrow floors (Rocket Hideout, Viridian Gym): kept apart from the cell bits.
+SPINS = {"MB_SPIN_RIGHT": "R", "MB_SPIN_LEFT": "L", "MB_SPIN_UP": "U", "MB_SPIN_DOWN": "D",
+         "MB_STOP_SPINNING": "S"}
 NUM_METATILES_IN_PRIMARY = 640
 
 
@@ -43,6 +46,7 @@ def behaviors(root):
     table = re.search(r"sBehaviorSurfable\[[^\]]*\]\s*=\s*\{(.*?)\};", code, re.S).group(1)
     surfable = {names[n] for n in re.findall(r"\[(MB_\w+)\]\s*=\s*TRUE", table)}
     ledges = {names[n]: v for n, v in LEDGES.items()}
+    ledges.update({names[n]: v for n, v in SPINS.items()})  # spins ride along: see grid()
     return surfable, ledges
 
 
@@ -67,6 +71,7 @@ def grid(root, layout, attrs, surfable, ledges):
     primary = attrs.get(layout["primary_tileset"], [])
     secondary = attrs.get(layout["secondary_tileset"], [])
     cells = bytearray(w * h)
+    spins = []
     for i, b in enumerate(blocks):
         metatile, collision = b & 0x3FF, (b >> 10) & 3
         if metatile < NUM_METATILES_IN_PRIMARY:
@@ -84,9 +89,13 @@ def grid(root, layout, attrs, surfable, ledges):
             c |= 4
         if encounter == 2:
             c |= 8
-        c |= ledges.get(behavior, 0) << 4
+        lj = ledges.get(behavior, 0)
+        if isinstance(lj, str):
+            spins.append([i % w, i // w, lj])
+        else:
+            c |= lj << 4
         cells[i] = c
-    return w, h, base64.b64encode(bytes(cells)).decode()
+    return w, h, base64.b64encode(bytes(cells)).decode(), spins
 
 
 def all_scripts(root):
@@ -177,11 +186,12 @@ def main():
         layout = layouts.get(d["layout"])
         if layout is None or "blockdata_filepath" not in layout:
             continue
-        w, h, cells = grid(root, layout, attrs, surfable, ledges)
+        w, h, cells, spins = grid(root, layout, attrs, surfable, ledges)
         map_dir = os.path.basename(os.path.dirname(files[raw.index(d)]))
         maps[d["name"]] = {
             "w": w, "h": h, "grid": cells,
             "opens": flag_opens(root, scripts, map_dir),
+            "spins": spins,  # [x, y, R/L/U/D (arrow) or S (stop)]
             # dest_warp -1: a dynamic warp (back to wherever you came from: elevators, some exits)
             "warps": [[e["x"], e["y"], id_to_name.get(e["dest_map"], e["dest_map"]), warp_id(e["dest_warp_id"])]
                       for e in d.get("warp_events") or []],

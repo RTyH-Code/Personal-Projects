@@ -185,7 +185,8 @@ class Tester:
                                      fatal=True, reproducible=False, extra={"traceback": traceback.format_exc()}))
                 break
             s = self.read()
-            if self.strong_team and strong_team.wanted(s, self.game):
+            if self.strong_team and (strong_team.wanted(s, self.game)
+                                     or (step % 20 == 0 and strong_team.worn(s))):
                 strong_team.inject(self.emu, self.addresses, self.strong_team)
                 s = self.read()
                 det = Detectors(self.game)  # the party changed on purpose: don't call it corruption
