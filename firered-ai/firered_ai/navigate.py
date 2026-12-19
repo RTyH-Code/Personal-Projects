@@ -43,7 +43,7 @@ class Navigator:
         self.plan: list | None = None
         self.plan_key = None
         self.plan_at: dict = {}
-        self.fail_until: dict = {}  # goal key -> press until which not to look again
+        self.fail_until: dict = {}  # (goal key, map) -> press until which not to look again from that map
         self.obstacle_tries: dict = {}  # (map, x, y) -> times it pressed A at that obstacle
         self._cache_key = None
         self.flag_override: dict = {}  # flag name -> pretend set/clear (what if a switch flipped)
@@ -176,12 +176,13 @@ class Navigator:
         here = (self.name(s.map_id), s.x, s.y)
         if goal(*here):
             return None
-        if self.fail_until.get(key, -1) > t:
+        # A goal with no way from here may have one from the next map (a ferry landing).
+        if self.fail_until.get((key, s.map_id), -1) > t:
             return None
         if self.plan_key != key or here not in self.plan_at:
             self._make_plan(s, key, goal, avoid)
             if self.plan is None:
-                self.fail_until[key] = t + FAIL_REST
+                self.fail_until[(key, s.map_id)] = t + FAIL_REST
                 return None
         _m, x, y, d = self.plan[self.plan_at[here]]
         target = self._next_tile(here, d)
