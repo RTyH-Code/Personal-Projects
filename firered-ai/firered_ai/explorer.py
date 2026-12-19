@@ -1130,7 +1130,9 @@ class Explorer:
             # first that can fight (the party menu lists them top to bottom), SHIFT.
             self.fainted_seen = fainted
             self.queue.append(tap(("A",), 60, "switch"))
-            self.queue.extend(tap(("DOWN",), 20, "switch") for _ in range(alive[0]))
+            # In a double battle the first two slots are both out: send in one from the bench.
+            bench = [i for i in alive if i >= 2] if s.battle_type & 1 else alive
+            self.queue.extend(tap(("DOWN",), 20, "switch") for _ in range((bench or alive)[0]))
             self.queue.extend([tap(("A",), 40, "switch"), tap(("A",), 90, "switch")])
             return self.queue.popleft()
         self.run_cooldown -= 1
@@ -1170,9 +1172,18 @@ class Explorer:
         mark = (mon.hp if mon else None, foe.hp if foe else None, tuple(mon.pp) if mon else ())
         self.fight_stall = getattr(self, "fight_stall", 0) + 1 if mark == getattr(self, "fight_mark", None) else 0
         self.fight_mark = mark
+        if mark != getattr(self, "stall_mark", None):
+            self.stall_mark, self.stalls = mark, 0
         if self.fight_stall >= 4:
             self.fight_stall = 0
+            self.stalls += 1
             seq = [tap(("B",), 30, "fight") for _ in range(4)] + seq
+            if self.stalls % 3 == 0:
+                # Still nothing: maybe the party screen that wants someone sent in (B can't
+                # leave it). Pick a Pokémon further down the list and SEND OUT.
+                down = self.rng.randint(1, 5)
+                seq = [tap(("DOWN",), 20, "fight") for _ in range(down)] + \
+                      [tap(("A",), 40, "fight"), tap(("A",), 90, "fight")] + seq
         if slot in (1, 3):
             seq.append(tap(("RIGHT",), 15, "fight"))
         if slot in (2, 3):
