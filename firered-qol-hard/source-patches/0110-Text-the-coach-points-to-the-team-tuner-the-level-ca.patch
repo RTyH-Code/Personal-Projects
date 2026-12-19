@@ -1,0 +1,92 @@
+From b63cfb0df2fbdc975f9f5849c9fa6f65c66eb2a0 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 19 Dec 2026 19:04:34 +0000
+Subject: [PATCH 110/111] Text: the coach points to the team tuner; the level
+ cap offer names the League; round 2 levels in the notes (R41)
+
+- Indigo Plateau nature and ability coach: before you're Champion she sends
+  you to the team tuner, which already does the same for free.
+- Level cap offer: says that at the League the cap is the Champion's ace.
+- HACK_NOTES: the round 2 Elite Four and Champion are Lv. 83-86 aces, not
+  the same levels as round 1.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01JQmLEZftLdDmGYX3wiQ71G
+---
+ HACK_NOTES.md                                     | 5 +++--
+ data/maps/IndigoPlateau_PokemonCenter_1F/text.inc | 8 +++++---
+ data/maps/ViridianCity_PokemonCenter_1F/text.inc  | 3 ++-
+ include/hack_version.h                            | 2 +-
+ 4 files changed, 11 insertions(+), 7 deletions(-)
+
+diff --git a/HACK_NOTES.md b/HACK_NOTES.md
+index c54a77f2d..6ff938ef0 100644
+--- a/HACK_NOTES.md
++++ b/HACK_NOTES.md
+@@ -169,7 +169,7 @@ Two Island are still there; the tuner does what they do and more.
+ ## Nature and ability coach
+ Once you're Champion, an old woman in the Indigo Plateau Pokémon Center (next
+ to the League official) changes a party Pokémon's nature or ability, the same
+-way the team tuner does.
++way the team tuner does. Before then, she points you to the team tuner.
+ 
+ ## Modern battle mechanics
+ - **Physical/special split.** Each move has its own category (from Gen 4
+@@ -591,7 +591,8 @@ How the cap works with each way of gaining levels:
+   closer to Giovanni (54): the Elite Four's aces are Lv. 60, 61, 62 and 63, the
+   Champion's Lv. 64 (they were 62, 64, 67, 69 and 72), and the rival on Route
+   22 tops out at Lv. 57. The level cap for the whole League is the Champion's
+-  ace. The Elite Four and Champion rematches keep their levels.
++  ace. The round 2 rematches (after the Sevii Islands) are much higher: their
++  aces are Lv. 83–86 (see Release 38 above).
+ - Diglett's Cave's Dugtrio are Lv. 27–28 (they were Lv. 29 and 31), so
+   nothing you can catch before Lt. Surge is above his level cap.
+ - **VS Seeker rematches catch up:**
+diff --git a/data/maps/IndigoPlateau_PokemonCenter_1F/text.inc b/data/maps/IndigoPlateau_PokemonCenter_1F/text.inc
+index cf544ef25..bc9cd4572 100644
+--- a/data/maps/IndigoPlateau_PokemonCenter_1F/text.inc
++++ b/data/maps/IndigoPlateau_PokemonCenter_1F/text.inc
+@@ -45,9 +45,11 @@ IndigoPlateau_PokemonCenter_1F_Text_LancesCousinGymLeaderFarAway::
+ @ FireRed QoL+Hard: nature and ability coach
+ Hack_Text_CoachNotChampion::
+     .string "I train POKéMON for the very top.\n"
+-    .string "I can reshape a POKéMON's nature,\p"
+-    .string "or bring out its other ability.\n"
+-    .string "But only for a true CHAMPION.$"
++    .string "Once you're CHAMPION, I'll reshape\l"
++    .string "natures and abilities for you.\p"
++    .string "Until then, the TEAM TUNER in any\n"
++    .string "POKéMON CENTER does the same,\l"
++    .string "free of charge.$"
+ 
+ Hack_Text_CoachIntro::
+     .string "Ah, the CHAMPION! I can reshape\n"
+diff --git a/data/maps/ViridianCity_PokemonCenter_1F/text.inc b/data/maps/ViridianCity_PokemonCenter_1F/text.inc
+index a6a65c818..cd918e595 100644
+--- a/data/maps/ViridianCity_PokemonCenter_1F/text.inc
++++ b/data/maps/ViridianCity_PokemonCenter_1F/text.inc
+@@ -22,7 +22,8 @@ Hack_Text_LevelCapOffer::
+     .string "I run the LEVEL CAP challenge!\p"
+     .string "Your POKéMON can't gain EXP. above\n"
+     .string "the strongest POKéMON of the next\l"
+-    .string "GYM LEADER you haven't beaten.\p"
++    .string "GYM LEADER you haven't beaten.\l"
++    .string "At the LEAGUE, it's the CHAMPION's.\p"
+     .string "RARE CANDIES stop working there\n"
+     .string "too. It ends when you become\l"
+     .string "CHAMPION. Turn level caps on?$"
+diff --git a/include/hack_version.h b/include/hack_version.h
+index 0c8545b3f..07742732f 100644
+--- a/include/hack_version.h
++++ b/include/hack_version.h
+@@ -3,6 +3,6 @@
+ 
+ // FireRed QoL+Hard release number, shown in the Options menu. Bump it with
+ // each release (see CHANGELOG.md in the Personal-Projects repository).
+-#define HACK_RELEASE_STRING "R40"
++#define HACK_RELEASE_STRING "R41"
+ 
+ #endif // GUARD_HACK_VERSION_H
+-- 
+2.43.0
+

@@ -200,6 +200,14 @@ Newest first. Champion counts are out of 100 runs.
 | R38 | 63 | 0 | 0 | 37 (59% of 63) |
 | R39 | 59 | 0 | 0 | 35 (59% of 59) |
 | R40 | 59 | 0 | 0 | 38 (64% of 59) |
+| R41 | 59 | 0 | 0 | 38 (64% of 59) |
+
+### R41: text fixes from the start-to-finish playthroughs
+
+- **What:** three texts only: the Indigo Plateau coach points to the team tuner before you're
+  Champion, the level cap offer says the League's cap is the Champion's, and the notes give the
+  round 2 levels.
+- **Effect:** none on battles, so the bots weren't rerun; the numbers are R40's.
 
 ### R40: Mewtwo waits for the round 2 Champion
 
