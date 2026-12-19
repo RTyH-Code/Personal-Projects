@@ -44,6 +44,12 @@ class MapData:
         self.opens = [o + [[]] * (3 - len(o)) for o in d.get("opens", [])]
         self.warps = d["warps"]  # [x, y, dest map, dest warp index (-1: dynamic)]
         self.connections = {CONNECTION_DIRS[c[0]]: (c[1], c[2]) for c in d["connections"] if c[0] in CONNECTION_DIRS}
+        # Every connection on each side: an edge can lead to several maps along it (Six Island's
+        # Water Path: Green Path, Six Island and Ruin Valley all off its west edge).
+        self.links: dict[str, list[tuple[int, str]]] = {}
+        for c in d["connections"]:
+            if c[0] in CONNECTION_DIRS:
+                self.links.setdefault(CONNECTION_DIRS[c[0]], []).append((c[1], c[2]))
         # [local id, x, y, script, hide flag, trainer id ("" if not a trainer), double battle]
         self.objects = [(o + ["", False, ""][len(o) - 5:])[:8] for o in d["objects"]]
         self.holes = {tuple(h) for h in d.get("holes", [])}
@@ -88,7 +94,7 @@ class World:
         """Which maps each map leads to directly."""
         out = {}
         for name, m in self.maps.items():
-            out[name] = {w[2] for w in m.warps if w[2] in self.maps} | {c[1] for c in m.connections.values()}
+            out[name] = {w[2] for w in m.warps if w[2] in self.maps} | {c[1] for ls in m.links.values() for c in ls}
         return out
 
     def _step(self, m: MapData, x: int, y: int, d: str, surf: bool):
@@ -97,17 +103,18 @@ class World:
         nx, ny = x + dx, y + dy
         c = m.cell(nx, ny)
         if c is None:  # off the edge: a connection?
-            conn = m.connections.get(d)
-            if conn is None:
-                return None
-            offset, dest = conn
-            t = self.maps.get(dest)
-            if t is None:
-                return None
-            if d in ("UP", "DOWN"):
-                tx, ty = nx - offset, (t.h - 1 if d == "UP" else 0)
+            for offset, dest in m.links.get(d, ()):
+                t = self.maps.get(dest)
+                if t is None:
+                    continue
+                if d in ("UP", "DOWN"):
+                    tx, ty = nx - offset, (t.h - 1 if d == "UP" else 0)
+                else:
+                    tx, ty = (t.w - 1 if d == "LEFT" else 0), ny - offset
+                if 0 <= tx < t.w and 0 <= ty < t.h:
+                    break  # the map along this stretch of the edge
             else:
-                tx, ty = (t.w - 1 if d == "LEFT" else 0), ny - offset
+                return None
             tc = t.cell(tx, ty)
             if tc is None or (tc & WALL and (tx, ty) not in t.warp_at):
                 return None

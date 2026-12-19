@@ -1070,8 +1070,9 @@ class Explorer:
                 facing = spots.get((here, s.x, s.y))
                 if facing is not None:
                     self.ferry_from = s.map_id
-                    # One A: "Ahoy, there! Where do you want to sail?" and the island list at once.
-                    self.queue.append(tap(("A",), 80, "ferry"))
+                    # One A: "Ahoy, there! Where do you want to sail?" and the island list once
+                    # it's printed (a press before then is lost).
+                    self.queue.append(tap(("A",), 200, "ferry"))
                     presses = self._ferry_menu(s, here, o)
                     if presses is None:  # no harbor known to lead there: any island will do
                         presses = ["DOWN"] * self.rng.randint(0, 3)

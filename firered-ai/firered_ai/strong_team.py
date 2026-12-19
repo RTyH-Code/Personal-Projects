@@ -101,18 +101,40 @@ def fill_dex(emu, addresses: dict, game, s) -> bool:
     return True
 
 
+def _set_bit(emu, base: int, n: int, on: bool) -> None:
+    a = base + n // 8
+    v = emu.read(a, 1)[0]
+    emu.env.data.memory.assign(a, "|u1", v | 1 << (n % 8) if on else v & ~(1 << (n % 8)))
+    emu._invalidate()
+
+
 def assist_story(emu, addresses: dict, game, s) -> bool:
-    """Steps a continuity run takes as read: vanilla FireRed's party-menu field move at Ruin
-    Valley (Cut, facing the Dotted Hole's braille), which the bot doesn't do from the menu. Set
-    once the Rainbow Pass is in hand; the door opens when Ruin Valley next loads. True if it
-    wrote anything."""
+    """Vanilla Sevii steps a continuity run takes as read, once the Rainbow Pass is in hand
+    (the hack changes neither, and the bot can't do them):
+    - Ruin Valley: Cut from the party menu, facing the Dotted Hole's braille.
+    - Icefall Cave: Lorelei and the Rockets, past thin ice and a waterfall (the scene's
+      outcome: the Rockets and the Ruin Valley scientist gone, Lorelei home).
+    Doors and people change when their map next loads. True if it wrote anything."""
     from .ram import SB1_FLAGS
     rainbow = game.flags.get("SYS_SEVII_MAP_4567")
-    braille = game.flags.get("USED_CUT_ON_RUIN_VALLEY_BRAILLE")
-    if rainbow is None or braille is None or not s.valid or not s.flag(rainbow) or s.flag(braille):
+    if rainbow is None or not s.valid or s.in_battle or not s.flag(rainbow):
         return False
     sb1 = _u32(emu.read, addresses["gSaveBlock1Ptr"])
-    a = sb1 + SB1_FLAGS + braille // 8
-    emu.env.data.memory.assign(a, "|u1", emu.read(a, 1)[0] | 1 << (braille % 8))
-    emu._invalidate()
-    return True
+    wrote = False
+    n = game.flags.get("USED_CUT_ON_RUIN_VALLEY_BRAILLE")
+    if n is not None and not s.flag(n):
+        _set_bit(emu, sb1 + SB1_FLAGS, n, True)
+        wrote = True
+    v = game.vars.get("MAP_SCENE_ICEFALL_CAVE_BACK")
+    if v is not None and s.var(v) < 1:  # once, as the scene does it
+        for name, on in (("HIDE_ICEFALL_CAVE_ROCKETS", True), ("HIDE_ICEFALL_CAVE_LORELEI", True),
+                         ("HIDE_RUIN_VALLEY_SCIENTIST", True), ("HIDE_LORELEI_IN_HER_HOUSE", False)):
+            f = game.flags.get(name)
+            if f is not None:
+                _set_bit(emu, sb1 + SB1_FLAGS, f, on)
+        a = sb1 + SB1_VARS + 2 * (v - VARS_START)
+        emu.env.data.memory.assign(a, "|u1", 1)
+        emu.env.data.memory.assign(a + 1, "|u1", 0)
+        emu._invalidate()
+        wrote = True
+    return wrote

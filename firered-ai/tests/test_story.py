@@ -603,3 +603,12 @@ def test_an_item_ball_in_the_way_is_picked_up_not_walked_round():
     nav = Navigator(w, g)
     blocked, obstacles = nav.obstacles(save.state(nav, ("FourIsland", 10, 27)))
     assert ("FourIsland", 32, 19) not in obstacles and ("FourIsland", 32, 19) not in blocked
+
+
+def test_an_edge_can_lead_to_several_maps():
+    """Six Island's Water Path has Green Path, Six Island and Ruin Valley all off its west
+    edge: walking off it leads to whichever lies alongside, and back to Six Island works."""
+    w = World.load("firered_qol_hard")
+    m = w.maps["SixIsland_WaterPath"]
+    assert {dest for _o, dest in m.links["LEFT"]} >= {"SixIsland", "SixIsland_RuinValley"}
+    assert w.route(("SixIsland_RuinValley", 40, 10), lambda mp, x, y: mp == "SixIsland", surf=True)

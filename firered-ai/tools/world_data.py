@@ -56,6 +56,10 @@ def behaviors(root):
     code = read(root, "src/metatile_behavior.c")
     table = re.search(r"sBehaviorSurfable\[[^\]]*\]\s*=\s*\{(.*?)\};", code, re.S).group(1)
     surfable = {names[n] for n in re.findall(r"\[(MB_\w+)\]\s*=\s*TRUE", table)}
+    # A waterfall is surfable but only climbed with HM07 (Waterfall): the world map treats
+    # it as a wall (Icefall Cave's way to Lorelei goes round it).
+    global WATERFALL
+    WATERFALL = names.get("MB_WATERFALL", -1)
     ledges = {names[n]: v for n, v in LEDGES.items()}
     ledges.update({names[n]: v for n, v in SPINS.items()})  # spins ride along: see grid()
     # Tiles a warp event works on (IsWarpMetatileBehavior, arrow warps, stairs). A warp event
@@ -104,7 +108,7 @@ def grid(root, layout, attrs, surfable, ledges):
         behavior, encounter = a & 0x1FF, (a >> 24) & 7
         behaviors[i] = behavior
         c = 0
-        if collision:
+        if collision or behavior == WATERFALL:
             c |= 1
         if behavior in surfable:
             c |= 2
@@ -171,6 +175,9 @@ def flag_opens(root, scripts, map_dir):
 
 
 VAR_OPS = {"ne": "!=", "eq": "==", "ge": ">=", "le": "<=", "gt": ">", "lt": "<"}
+
+
+WATERFALL = -1
 
 
 def object_trainer(scripts, label):
