@@ -77,3 +77,25 @@ def keep_repel(emu, addresses: dict, game, s) -> None:
     emu.env.data.memory.assign(a, "|u1", 200)
     emu.env.data.memory.assign(a + 1, "|u1", 0)
     emu._invalidate()
+
+
+DEX_FILL = 80  # Kanto entries marked caught after the Hall of Fame (Oak's National Dex wants 60)
+
+
+def fill_dex(emu, addresses: dict, game, s) -> bool:
+    """After the Hall of Fame, mark the first Kanto Pokédex entries seen and caught, so Oak
+    hands over the National Pokédex (60 caught) and the Sevii story can go on: a continuity
+    run with the strong party doesn't catch anything. True if it wrote anything."""
+    clear = game.flags.get("SYS_GAME_CLEAR")
+    if clear is None or not s.valid or s.in_battle or not s.flag(clear) or s.dex_owned >= 60:
+        return False
+    sb2 = _u32(emu.read, addresses["gSaveBlock2Ptr"])
+    lay = game.layout
+    for off in (lay["sb2_dex_owned"], lay["sb2_dex_seen"]):
+        flags = bytearray(emu.read(sb2 + off, (DEX_FILL + 7) // 8))
+        for n in range(DEX_FILL):
+            flags[n // 8] |= 1 << (n % 8)
+        for i, v in enumerate(flags):
+            emu.env.data.memory.assign(sb2 + off + i, "|u1", v)
+    emu._invalidate()
+    return True
