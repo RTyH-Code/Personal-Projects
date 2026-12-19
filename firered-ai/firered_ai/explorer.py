@@ -76,6 +76,9 @@ TRAINER_LEVEL_MARGIN = 3  # challenge trainers whose strongest is at most this m
 TRAINER_LOSSES = 2  # losses to one trainer before leaving them alone for a while
 TRAIN_SHARE = 0.6  # share of overworld presses spent training (the rest keep exploring)
 MANSION_DEPTH = 6  # most statue presses the Mansion planner tries in a row
+# Seagallop ports in the ferry menu's order (SEAGALLOP_VERMILION_CITY ... SEAGALLOP_SEVEN_ISLAND).
+HARBORS = ("VermilionCity", "OneIsland_Harbor", "TwoIsland_Harbor", "ThreeIsland_Harbor", "FourIsland_Harbor",
+           "FiveIsland_Harbor", "SixIsland_Harbor", "SevenIsland_Harbor")
 ERRAND_SHARE = 0.6  # share of overworld presses spent heading for an errand's destination
 ERRAND_STEPS = 400  # presses to spend at an errand's destination before it counts as tried
 NO_B_AFTER_LEVEL_UP = 80  # presses without B after a battle with a level-up (B cancels evolution)
@@ -690,12 +693,15 @@ class Explorer:
         key = (tuple(sorted(maps)), here)
         cached = getattr(self, "via_puzzle", None)
         if cached is None or cached[0] != key or self.t - cached[1] > 300:
-            names = {e[0] for m in w.maps.values() if boulder_puzzle(m) for e in m.opens}
+            # Barriers only: an open that makes a way (Mt. Ember's cave) stays as it is.
+            names = {e[0] for m in w.maps.values() if boulder_puzzle(m) for e in m.opens if e[2] and not e[1]}
             for n in names:
                 nav.flag_override[n] = False  # every barrier down
             nav._cache_key = None
             try:
                 blocked, _ = nav.obstacles(s)
+                # Boulders too: they move (Mt. Ember's Ruby Path has no barriers, only boulders).
+                blocked = {b for b in blocked if not boulder_puzzle(w.maps[b[0]])}
                 way = w.route((here, s.x, s.y), lambda mp, x, y: mp in maps, surf=True, blocked=blocked)
             finally:
                 for n in names:
@@ -1066,7 +1072,11 @@ class Explorer:
                     self.ferry_from = s.map_id
                     # One A: "Ahoy, there! Where do you want to sail?" and the island list at once.
                     self.queue.append(tap(("A",), 80, "ferry"))
-                    self.queue.extend([tap(("DOWN",), 20, "ferry") for _ in range(self.rng.randint(0, 3))])
+                    presses = self._ferry_menu(s, here, o)
+                    if presses is None:  # no harbor known to lead there: any island will do
+                        presses = ["DOWN"] * self.rng.randint(0, 3)
+                    for b in presses:
+                        self.queue.append(tap((b,), 20 if b == "DOWN" else 80, "ferry"))
                     self.queue.extend([tap(("A",), 60, "ferry") for _ in range(4)])
                     return tap((facing,), 10, "ferry")
                 return self._nav_to(s, ("ferry", here), lambda mp, x, y: (mp, x, y) in spots)
@@ -1076,6 +1086,66 @@ class Explorer:
                 if any(p in obj[3] for p in story.FERRY_SAILORS):
                     sailors.update({(name, x, y): d for x, y, d in self.nav.world.adjacent_spots(name, obj[1], obj[2])})
         return self._nav_to(s, "ferry", lambda mp, x, y: (mp, x, y) in sailors)
+
+    def _ferry_menu(self, s: GameState, here: str, o) -> list[str] | None:
+        """The Seagallop menu presses (before the last A) for a harbor with a way on foot to the
+        objective, or None. Before the Rainbow Pass the list is Vermilion and One to Three
+        Island; after it, page one is Vermilion and One to Four Island, then "Other" for Five
+        to Seven, each list leaving out where you are (DrawSeagallopDestinationMenu)."""
+        start = HARBORS.index(here) if here in HARBORS else None
+        n = self.game.vars.get("MAP_SCENE_ONE_ISLAND_POKEMON_CENTER_1F")
+        if start is None or n is None or s.var(n) < 1:
+            return None
+        rainbow = s.var(n) >= 5
+        dest = self._ferry_dest(s, o, HARBORS if rainbow else HARBORS[:4])
+        if dest is None or dest == start:
+            return None
+        presses = []
+        if rainbow and start == 0:
+            # Vermilion with an event ticket: Sevii Islands / Navel Rock / Birth Island first
+            # (A for Sevii), after "Oh, that ticket..." the first time it's seen.
+            for ship, ticket, shown in (("ENABLE_SHIP_NAVEL_ROCK", "MYSTIC_TICKET", "SHOWN_MYSTIC_TICKET"),
+                                        ("ENABLE_SHIP_BIRTH_ISLAND", "AURORA_TICKET", "SHOWN_AURORA_TICKET")):
+                f, i, sh = self.game.flags.get(ship), self.game.item(ticket), self.game.flags.get(shown)
+                if f is not None and i is not None and s.flag(f) and s.item_count(i):
+                    presses = presses or ["A"]
+                    if sh is not None and not s.flag(sh):
+                        presses.insert(0, "A")
+        if not rainbow:
+            items = [d for d in range(4) if d != start]
+            return presses + ["DOWN"] * items.index(dest)
+        page1 = [d for d in range(5) if d != start][:4]
+        if dest in page1:
+            return presses + ["DOWN"] * page1.index(dest)
+        page2, d = [], 5 if start < 5 else 4
+        while len(page2) < 3:
+            if d != start:
+                page2.append(d)
+            d = 0 if d == 7 else d + 1
+        return presses + ["DOWN"] * 4 + ["A"] + ["DOWN"] * page2.index(dest)
+
+    def _ferry_dest(self, s: GameState, o, harbors) -> int | None:
+        """Which harbor (an index into HARBORS) has a way on foot to the objective's maps."""
+        w = self.nav.world
+        goals = {st.map for st in o.steps if st.when(s, self.game)}
+        key = (o.key, tuple(sorted(goals)), self.t // 1000)
+        cached = getattr(self, "ferry_dest", None)
+        if cached is not None and cached[0] == key:
+            return cached[1]
+        blocked, _ = self.nav.obstacles(s)
+        best = None
+        for i, name in enumerate(harbors):
+            m = w.maps.get(name)
+            if m is None:
+                continue
+            spots = [(name, x, y) for obj in m.objects if any(p in obj[3] for p in story.FERRY_SAILORS)
+                     for x, y, _d in w.adjacent_spots(name, obj[1], obj[2])]
+            for sp in spots[:1]:
+                r = w.route(sp, lambda mp, x, y: mp in goals, surf=True, blocked=blocked, limit=150_000)
+                if r is not None and (best is None or len(r) < best[1]):
+                    best = (i, len(r))
+        self.ferry_dest = (key, best[0] if best else None)
+        return self.ferry_dest[1]
 
     # --- errands and training ----------------------------------------------------
 

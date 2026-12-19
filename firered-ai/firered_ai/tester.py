@@ -194,7 +194,8 @@ class Tester:
                 self.stats.strong_team_swaps += 1
             if self.strong_team and step % 20 == 0:
                 strong_team.keep_repel(self.emu, self.addresses, self.game, s)
-                if strong_team.fill_dex(self.emu, self.addresses, self.game, s):
+                if (strong_team.fill_dex(self.emu, self.addresses, self.game, s)
+                        | strong_team.assist_story(self.emu, self.addresses, self.game, s)):
                     s = self.read()
                     det = Detectors(self.game)  # the Pokédex changed on purpose
                     prev = s

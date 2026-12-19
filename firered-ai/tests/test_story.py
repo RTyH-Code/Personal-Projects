@@ -235,7 +235,8 @@ def test_cut_trees_are_walls_until_cut_works_then_pressed():
     trees = [(o[1], o[2]) for o in w.maps["VermilionCity"].objects if o[3] == "EventScript_CutTree"]
     nav = Navigator(w, g)
     blocked, obstacles = nav.obstacles(save.state(nav, ("VermilionCity", 20, 20)))
-    assert ("VermilionCity", *trees[0]) in blocked and not obstacles
+    assert ("VermilionCity", *trees[0]) in blocked
+    assert not [k for k, v in obstacles.items() if not v.split("_EventScript_")[-1].startswith("Item")]
     save.items.add("HM01")
     save.flag("BADGE02_GET")
     nav = Navigator(w, g)
@@ -574,3 +575,31 @@ def test_victory_road_boulders_can_reach_the_switches():
         stones = [(o[1], o[2]) for o in m.objects if "StrengthBoulder" in o[3]]
         people = {(o[1], o[2]) for o in m.objects if "StrengthBoulder" not in o[3]}
         assert boulders.solve(w, here, start, stones, goal, people), (here, goal)
+
+
+def test_ruby_path_boulders_need_several_pushed():
+    """Mt. Ember's Ruby Path B2F: three boulders, each in the way of the next, between the way
+    in from B1F and the stairs down. No single boulder clears it; moving all of them does."""
+    from firered_ai import boulders
+    w = World.load("firered_qol_hard")
+    here = "MtEmber_RubyPath_B2F"
+    m = w.maps[here]
+    stones = [(o[1], o[2]) for o in m.objects if "StrengthBoulder" in o[3]]
+    people = {(o[1], o[2]) for o in m.objects if "StrengthBoulder" not in o[3]}
+    moves = boulders.solve(w, here, (1, 7), stones, people=people, reach={(14, 9)})
+    assert moves and moves[-1][1][:2] == (14, 9)
+    assert len({m2[1][2:] for m2 in moves if m2[1][2:] != (0, 0)}) >= 3  # three pushes at least
+
+
+def test_an_item_ball_in_the_way_is_picked_up_not_walked_round():
+    """Four Island's Stardust lies in the only gap to the water below Icefall Cave: until it's
+    picked up it's something to press A at, not a wall."""
+    g, w = Game.load("firered_qol_hard"), World.load("firered_qol_hard")
+    save = Save(g)
+    nav = Navigator(w, g)
+    blocked, obstacles = nav.obstacles(save.state(nav, ("FourIsland", 10, 27)))
+    assert ("FourIsland", 32, 19) in obstacles and ("FourIsland", 32, 19) not in blocked
+    save.flag("HIDE_FOUR_ISLAND_STARDUST")
+    nav = Navigator(w, g)
+    blocked, obstacles = nav.obstacles(save.state(nav, ("FourIsland", 10, 27)))
+    assert ("FourIsland", 32, 19) not in obstacles and ("FourIsland", 32, 19) not in blocked

@@ -149,9 +149,10 @@ def flag_opens(root, scripts, map_dir):
     for label in re.findall(r"map_script MAP_SCRIPT_ON_LOAD,\s*(\w+)", text):
         conds = re.findall(r"call_if_set\s+(\w+),\s*(\w+)", scripts.get(label, ""))
         # call_if_ne VAR, N, X: X runs while VAR isn't N (Victory Road's rock barriers, until a
-        # boulder is on the floor switch). Kept as "VAR_NAME!=N".
-        conds += [(f"{v}!={n}", c) for v, n, c in re.findall(r"call_if_ne\s+(VAR_\w+),\s*(\d+),\s*(\w+)",
-                                                               scripts.get(label, ""))]
+        # boulder is on the floor switch); call_if_ge (Mt. Ember's cave, once Celio asks for
+        # the Ruby) and the rest likewise. Kept as "VAR_NAME!=N", "VAR_NAME>=N"...
+        conds += [(f"{v}{VAR_OPS[op]}{n}", c) for op, v, n, c in
+                  re.findall(r"call_if_(ne|eq|ge|le|gt|lt)\s+(VAR_\w+),\s*(\d+),\s*(\w+)", scripts.get(label, ""))]
         for flag, callee in conds:
             body, seen, todo = "", set(), [callee]
             while todo:  # the script and whatever it calls (OnLoadOpenDoor1 -> OpenDoor1)
@@ -167,6 +168,9 @@ def flag_opens(root, scripts, map_dir):
             if opened or closed:
                 out.append([alias.get(flag, flag), opened, closed])
     return out
+
+
+VAR_OPS = {"ne": "!=", "eq": "==", "ge": ">=", "le": "<=", "gt": ">", "lt": "<"}
 
 
 def object_trainer(scripts, label):

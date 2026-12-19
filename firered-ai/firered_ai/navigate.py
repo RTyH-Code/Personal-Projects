@@ -17,6 +17,9 @@ plan (a person in the way, a battle warp, a cutscene) makes a new one.
 
 from __future__ import annotations
 
+import operator
+import re
+
 from . import story
 from .world import DIRS, WALL, WATER, World
 
@@ -29,10 +32,16 @@ STORY_TRAINERS = ("LEADER_", "ELITE_FOUR_", "CHAMPION_", "RIVAL_", "BOSS_")
 OBSTACLE_TRIES = 5  # tries (A, then A through the YES/NO) at one obstacle before it counts as a wall
 FAIL_REST = 300  # after finding no way to a goal, wait this many presses before looking again
 
+VAR_CMP = re.compile(r"(VAR_\w+?)(!=|==|>=|<=|>|<)(\d+)")
+VAR_TESTS = {"!=": operator.ne, "==": operator.eq, ">=": operator.ge, "<=": operator.le,
+             ">": operator.gt, "<": operator.lt}
+
 
 def boulder_puzzle(m) -> bool:
-    """A map where boulders go on floor switches (Victory Road)."""
-    return any("FloorSwitch" in t[4] for t in m.triggers) or m.name.startswith("VictoryRoad")
+    """A map where the way on means pushing boulders about: floor switches (Victory Road), or
+    any Strength boulders (Mt. Ember's Ruby Path, Seafoam), which a plain push may jam."""
+    return (any("FloorSwitch" in t[4] for t in m.triggers) or m.name.startswith("VictoryRoad")
+            or any("StrengthBoulder" in o[3] for o in m.objects))
 
 
 class Navigator:
@@ -63,10 +72,11 @@ class Navigator:
         so off the map they're clear."""
         if not flag_name or flag_name == "0":
             return False
-        if "!=" in flag_name:  # "VAR_NAME!=N", from a map's on-load script
-            var_name, value = flag_name.split("!=")
+        cmp = VAR_CMP.fullmatch(flag_name)
+        if cmp:  # "VAR_NAME!=N", "VAR_NAME>=N"...: from a map's on-load script
+            var_name, op, value = cmp.groups()
             n = self.game.vars.get(var_name.removeprefix("VAR_"))
-            return n is not None and s.var(n) != int(value)
+            return n is not None and VAR_TESTS[op](s.var(n), int(value))
         if flag_name.startswith("FLAG_TEMP_") and on != here:
             return False
         try:
@@ -100,8 +110,10 @@ class Navigator:
                         i = y * m.w + x
                         if 0 <= i < len(m.cells):
                             m.cells[i] = change(m.base_cells[i]) if on else m.base_cells[i]
-                for x, y in opened:
-                    # An opened door's warp works while it's open (the closed tile isn't a warp).
+                for x, y in opened + closed:
+                    # An opened door's warp works while it's open (the closed tile isn't a warp);
+                    # so does one a script swaps for a door you walk into (the Rocket Warehouse's,
+                    # unlocked by the password: still solid, but a door).
                     w = next((w for w in m.warps if (w[0], w[1]) == (x, y)), None)
                     if w is not None:
                         if on:
@@ -154,6 +166,9 @@ class Navigator:
                 can = HM_OBSTACLES.get(script)
                 if can is not None and can(s, self.game):
                     obstacles[(name, x, y)] = script
+                    continue
+                if "_EventScript_Item" in script and hide and hide != "0":
+                    obstacles[(name, x, y)] = script  # an item ball in the way: pick it up
                     continue
                 blocked.add((name, x, y))
             for t in m.triggers:

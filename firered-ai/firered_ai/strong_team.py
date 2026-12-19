@@ -99,3 +99,20 @@ def fill_dex(emu, addresses: dict, game, s) -> bool:
             emu.env.data.memory.assign(sb2 + off + i, "|u1", v)
     emu._invalidate()
     return True
+
+
+def assist_story(emu, addresses: dict, game, s) -> bool:
+    """Steps a continuity run takes as read: vanilla FireRed's party-menu field move at Ruin
+    Valley (Cut, facing the Dotted Hole's braille), which the bot doesn't do from the menu. Set
+    once the Rainbow Pass is in hand; the door opens when Ruin Valley next loads. True if it
+    wrote anything."""
+    from .ram import SB1_FLAGS
+    rainbow = game.flags.get("SYS_SEVII_MAP_4567")
+    braille = game.flags.get("USED_CUT_ON_RUIN_VALLEY_BRAILLE")
+    if rainbow is None or braille is None or not s.valid or not s.flag(rainbow) or s.flag(braille):
+        return False
+    sb1 = _u32(emu.read, addresses["gSaveBlock1Ptr"])
+    a = sb1 + SB1_FLAGS + braille // 8
+    emu.env.data.memory.assign(a, "|u1", emu.read(a, 1)[0] | 1 << (braille % 8))
+    emu._invalidate()
+    return True
