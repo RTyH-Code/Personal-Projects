@@ -278,7 +278,7 @@ STORY: list[Objective] = [
       needs=flag("HIDE_SAFFRON_ROCKETS")),
     # --- Cinnabar, Viridian, the League --------------------------------------------------------------
     O("secret_key", "Find the Secret Key in the Pokémon Mansion", flag("HIDE_POKEMON_MANSION_B1F_SECRET_KEY"),
-      S("PokemonMansion_B1F", talk=["ItemSecretKey", "Statue"]), needs=CAN_SURF),
+      S("PokemonMansion_B1F", talk=["ItemSecretKey"]), needs=CAN_SURF),  # statues: Explorer._mansion_switch
     O("badge7", "Beat Blaine (Volcano Badge)", badge(7),
       S("CinnabarIsland_Gym", talk=["Quiz", "Blaine"]), needs=flag("HIDE_POKEMON_MANSION_B1F_SECRET_KEY")),
     O("badge8", "Beat Giovanni at the Viridian Gym (Earth Badge)", badge(8),

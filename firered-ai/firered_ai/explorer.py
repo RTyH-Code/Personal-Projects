@@ -137,6 +137,19 @@ def tap(buttons, wait=20, tag=""):
     return Action(tuple(buttons), 6, wait, tag)
 
 
+class MansionOnly:
+    """An `avoid` set for World.route that holds every press leaving the Pokémon Mansion's
+    floors for anywhere else (it's asked "(map, x, y, direction) in avoid?")."""
+
+    def __init__(self, world):
+        self.world = world
+
+    def __contains__(self, press) -> bool:
+        m, x, y, d = press
+        r = self.world._step(self.world.maps[m], x, y, d, True)
+        return r is not None and not r[0].startswith("PokemonMansion")
+
+
 class Explorer:
     def __init__(self, rng: random.Random | None = None, map_visits=None, interact_prob=0.02, menu_prob=0.003,
                  catch_prob=0.35, game=None, world=None):
@@ -622,6 +635,10 @@ class Explorer:
             return None
         here = self.nav.name(s.map_id)
         steps = [st for st in o.steps if st.when(s, self.game)]
+        if here.startswith("PokemonMansion"):
+            a = self._mansion_switch(s, here, steps if o.key == "secret_key" else None)
+            if a is not None:
+                return a
         if here.startswith("RocketHideout"):
             a = self._hideout_lift(s, here, o.key)
             if a is not None:
@@ -644,6 +661,107 @@ class Explorer:
         if o.post_game and here not in {st.map for st in steps}:
             return self._ferry(s, o)
         return None
+
+    @staticmethod
+    def _after(w, last):
+        """Where the last press of a route lands: (x, y)."""
+        m, x, y, d = last
+        r = w._step(w.maps[m], x, y, d, True)
+        return (r[1], r[2]) if r else (x, y)
+
+    def _mansion_switch(self, s: GameState, here: str, steps) -> Action | None:
+        """The Pokémon Mansion's statues flip FLAG_POKEMON_MANSION_SWITCH_STATE, which opens
+        some doors and shuts others. Can't reach the Secret Key as things stand, but could
+        with the switch flipped: go and press the nearest statue (A, then YES)."""
+        flag_name = "FLAG_POKEMON_MANSION_SWITCH_STATE"
+        n = self.game.flags.get(flag_name.removeprefix("FLAG_"))
+        if n is None:
+            return None
+        w, nav = self.nav.world, self.nav
+        goal = set()
+        if steps is None:  # going somewhere else: the way out (next to a door to Cinnabar)
+            for name, m in w.maps.items():
+                if name.startswith("PokemonMansion"):
+                    for x, y, dest, *_ in m.warps:
+                        if not dest.startswith("PokemonMansion"):
+                            goal |= {(name, x + dx, y + dy) for dx, dy in DIRS.values()
+                                     if (c := m.cell(x + dx, y + dy)) is not None and not c & WALL}
+        else:
+            for st in steps:
+                for spots in nav.talk_spots(s, st.map, [p for p in st.talk if "Statue" not in p]):
+                    goal |= {(st.map, x, y) for x, y, _d in spots}
+        if not goal:
+            return None
+        if not here.startswith("PokemonMansion"):
+            return None  # the story step heads for the Mansion; this takes over inside
+        start = (here, s.x, s.y)
+        # Plan inside the Mansion only: a search that floods out over Kanto takes seconds.
+        outside = MansionOnly(w)
+        statues = {}  # statue -> {spot: facing}
+        for name, m in w.maps.items():
+            if name.startswith("PokemonMansion"):
+                for sx, sy, _t, sc in m.signs:
+                    if "Statue" in sc:
+                        statues[(name, sx, sy)] = {(name, x, y): d for x, y, d in
+                                                   w.adjacent_spots(name, sx, sy, counter=False)}
+
+        def with_switch(on, fn):
+            nav.flag_override[flag_name] = on
+            nav._cache_key = None
+            nav.obstacles(s)
+            try:
+                return fn()
+            finally:
+                nav.flag_override.pop(flag_name, None)
+                nav._cache_key = None
+                nav.obstacles(s)
+
+        def plan(frm, on, depth, last=None):
+            """Statue spots to press in turn (at most `depth`) so the Secret Key can be
+            reached, or None."""
+            route = lambda target: w.route(frm, lambda m, x, y: (m, x, y) in target, surf=True,  # noqa: E731
+                                           avoid=outside, limit=20_000)
+            if with_switch(on, lambda: route(goal)) is not None:
+                return []
+            if depth == 0:
+                return None
+            for statue, spots in statues.items():
+                if statue == last:
+                    continue  # pressing it twice running just puts things back
+                r = with_switch(on, lambda: route(spots))
+                if r is None:
+                    continue
+                spot = (r[-1][0], *self._after(w, r[-1])) if r else frm
+                if spot not in spots:
+                    continue
+                rest = plan(spot, not on, depth - 1, statue)
+                if rest is not None:
+                    return [spot] + rest
+            return None
+
+        # Worked out again every 500 presses or when the switch changes (routes across Kanto
+        # aren't cheap).
+        key = (bool(s.flag(n)), self.t // 500, steps is None)
+        if getattr(self, "mansion_key", None) != key:
+            self.mansion_key = key
+            self.mansion_plan = None
+            for depth in range(4):  # fewest presses first
+                self.mansion_plan = plan(start, bool(s.flag(n)), depth)
+                if self.mansion_plan is not None:
+                    break
+        if not self.mansion_plan:
+            return None
+        target = self.mansion_plan[0]
+        facings = {sp: d for spots in statues.values() for sp, d in spots.items()}
+        statues = {target: facings[target]}
+        facing = statues.get(start)
+        if facing is not None:
+            # "A secret switch!" / "Press it?" YES / "Who wouldn't?": one A per page, each
+            # given time to finish printing, and the switch flips once the last closes. No B
+            # (it would answer NO) and no fifth A (it would ask again and flip it back).
+            self.queue.extend([tap(("A",), 120, "switch") for _ in range(4)])
+            return tap((facing,), 10, "switch")
+        return self._nav_to(s, ("statue", here), lambda m, x, y: (m, x, y) in statues)
 
     def _hideout_lift(self, s: GameState, here: str, objective: str) -> Action | None:
         """The Rocket Hideout lift's door leads wherever its floor menu last sent it (a

@@ -41,6 +41,7 @@ class Navigator:
         self.fail_until: dict = {}  # goal key -> press until which not to look again
         self.obstacle_tries: dict = {}  # (map, x, y) -> times it pressed A at that obstacle
         self._cache_key = None
+        self.flag_override: dict = {}  # flag name -> pretend set/clear (what if a switch flipped)
         self._blocked = frozenset()
         self._obstacles: dict = {}
 
@@ -82,7 +83,9 @@ class Navigator:
         """Tiles scripts open when a flag is set (setmetatile on map load): walkable or not."""
         for name, m in self.world.maps.items():
             for flag_name, opened, closed in m.opens:
-                on = self._flag_set(flag_name, s, here, name)
+                on = self.flag_override.get(flag_name)
+                if on is None:
+                    on = self._flag_set(flag_name, s, here, name)
                 for tiles, change in ((opened, lambda c: c & ~WALL), (closed, lambda c: c | WALL)):
                     for x, y in tiles:
                         i = y * m.w + x

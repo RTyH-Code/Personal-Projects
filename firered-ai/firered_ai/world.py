@@ -25,9 +25,10 @@ DIRS = {"UP": (0, -1), "DOWN": (0, 1), "LEFT": (-1, 0), "RIGHT": (1, 0)}
 CONNECTION_DIRS = {"up": "UP", "down": "DOWN", "left": "LEFT", "right": "RIGHT"}
 LEDGE_DIRS = {1: "RIGHT", 2: "LEFT", 3: "UP", 4: "DOWN"}
 
-WALL, WATER, LAND_ENCOUNTERS, WATER_ENCOUNTERS = 1, 2, 4, 8
+WALL, WATER, LAND_ENCOUNTERS, WATER_ENCOUNTERS, COUNTER = 1, 2, 4, 8, 0x80
 
 
+FACINGS = {"NORTH": "UP", "SOUTH": "DOWN", "EAST": "RIGHT", "WEST": "LEFT"}
 SPIN_DIRS = {"R": "RIGHT", "L": "LEFT", "U": "UP", "D": "DOWN"}
 
 
@@ -44,9 +45,12 @@ class MapData:
         self.connections = {CONNECTION_DIRS[c[0]]: (c[1], c[2]) for c in d["connections"] if c[0] in CONNECTION_DIRS}
         # [local id, x, y, script, hide flag, trainer id ("" if not a trainer), double battle]
         self.objects = [o + ["", False][len(o) - 5:] if len(o) < 7 else o for o in d["objects"]]
-        self.signs = d["signs"]  # [x, y, type, script]
+        self.signs = [b[:4] for b in d["signs"]]  # [x, y, type, script]
+        # Signs read only facing one way (a statue's switch from the front): (x, y) -> direction
+        self.sign_facing = {(b[0], b[1]): FACINGS[b[4]] for b in d["signs"] if len(b) > 4 and b[4] in FACINGS}
         self.triggers = d["triggers"]  # [x, y, var, value, script]
-        self.warp_at = {(w[0], w[1]): w for w in self.warps}
+        # Warps that work (a landing-only one is where a hole above or a script puts you)
+        self.warp_at = {(w[0], w[1]): w for w in self.warps if not (len(w) > 4 and w[4])}
 
     def cell(self, x: int, y: int) -> int | None:
         if 0 <= x < self.w and 0 <= y < self.h:
@@ -60,6 +64,7 @@ class MapData:
 class World:
     def __init__(self, data: dict):
         self.maps = {name: MapData(name, d) for name, d in data["maps"].items()}
+        self.counter_bit = data.get("counter_bit", False)  # older data: any wall counts as a counter
 
     @classmethod
     def load(cls, game_name: str) -> "World | None":
@@ -213,6 +218,8 @@ class World:
             sx, sy = x - 2 * dx, y - 2 * dy
             c = m.cell(sx, sy)
             mid = m.cell(x - dx, y - dy)
-            if c is not None and not c & WALL and mid is not None and mid & WALL:
+            if c is not None and not c & WALL and mid is not None and mid & WALL and (mid & COUNTER or not self.counter_bit):
                 out.append((sx, sy, d))
+        if not counter and (x, y) in m.sign_facing:
+            out = [o for o in out if o[2] == m.sign_facing[(x, y)]]
         return out

@@ -32,6 +32,8 @@ LEDGES = {"MB_JUMP_EAST": 1, "MB_JUMP_WEST": 2, "MB_JUMP_NORTH": 3, "MB_JUMP_SOU
 SPINS = {"MB_SPIN_RIGHT": "R", "MB_SPIN_LEFT": "L", "MB_SPIN_UP": "U", "MB_SPIN_DOWN": "D",
          "MB_STOP_SPINNING": "S"}
 NUM_METATILES_IN_PRIMARY = 640
+WARP_BEHAVIORS: set = set()
+COUNTER = -1
 
 
 def read(root, path):
@@ -47,6 +49,11 @@ def behaviors(root):
     surfable = {names[n] for n in re.findall(r"\[(MB_\w+)\]\s*=\s*TRUE", table)}
     ledges = {names[n]: v for n, v in LEDGES.items()}
     ledges.update({names[n]: v for n, v in SPINS.items()})  # spins ride along: see grid()
+    # Tiles a warp event works on (IsWarpMetatileBehavior, arrow warps, stairs). A warp event
+    # on plain floor is only where something else lands you (a hole above, a script).
+    global WARP_BEHAVIORS, COUNTER
+    COUNTER = names.get("MB_COUNTER", -1)
+    WARP_BEHAVIORS = {v for n, v in names.items() if any(k in n for k in ("WARP", "DOOR", "LADDER", "ESCALATOR", "STAIR"))}
     return surfable, ledges
 
 
@@ -72,6 +79,7 @@ def grid(root, layout, attrs, surfable, ledges):
     secondary = attrs.get(layout["secondary_tileset"], [])
     cells = bytearray(w * h)
     spins = []
+    behaviors = [0] * (w * h)
     for i, b in enumerate(blocks):
         metatile, collision = b & 0x3FF, (b >> 10) & 3
         if metatile < NUM_METATILES_IN_PRIMARY:
@@ -80,6 +88,7 @@ def grid(root, layout, attrs, surfable, ledges):
             j = metatile - NUM_METATILES_IN_PRIMARY
             a = secondary[j] if j < len(secondary) else 0
         behavior, encounter = a & 0x1FF, (a >> 24) & 7
+        behaviors[i] = behavior
         c = 0
         if collision:
             c |= 1
@@ -89,13 +98,15 @@ def grid(root, layout, attrs, surfable, ledges):
             c |= 4
         if encounter == 2:
             c |= 8
+        if behavior == COUNTER:
+            c |= 0x80  # people can be talked to across it
         lj = ledges.get(behavior, 0)
         if isinstance(lj, str):
             spins.append([i % w, i // w, lj])
         else:
             c |= lj << 4
         cells[i] = c
-    return w, h, base64.b64encode(bytes(cells)).decode(), spins
+    return w, h, base64.b64encode(bytes(cells)).decode(), spins, behaviors
 
 
 def all_scripts(root):
@@ -121,7 +132,15 @@ def flag_opens(root, scripts, map_dir):
     out = []
     for label in re.findall(r"map_script MAP_SCRIPT_ON_LOAD,\s*(\w+)", text):
         for flag, callee in re.findall(r"call_if_set\s+(\w+),\s*(\w+)", scripts.get(label, "")):
-            sets = re.findall(r"setmetatile\s+(\d+),\s*(\d+),\s*\w+,\s*(\w+)", scripts.get(callee, ""))
+            body, seen, todo = "", set(), [callee]
+            while todo:  # the script and whatever it calls (OnLoadOpenDoor1 -> OpenDoor1)
+                name = todo.pop()
+                if name in seen:
+                    continue
+                seen.add(name)
+                body += scripts.get(name, "")
+                todo += re.findall(r"^\s*call\s+(\w+)", scripts.get(name, ""), re.M)
+            sets = re.findall(r"setmetatile\s+(\d+),\s*(\d+),\s*\w+,\s*(\w+)", body)
             opened = [[int(x), int(y)] for x, y, c in sets if c in ("0", "FALSE")]
             closed = [[int(x), int(y)] for x, y, c in sets if c in ("1", "TRUE")]
             if opened or closed:
@@ -186,14 +205,16 @@ def main():
         layout = layouts.get(d["layout"])
         if layout is None or "blockdata_filepath" not in layout:
             continue
-        w, h, cells, spins = grid(root, layout, attrs, surfable, ledges)
+        w, h, cells, spins, tile_behaviors = grid(root, layout, attrs, surfable, ledges)
+        landing = lambda e: 0 <= e["x"] < w and 0 <= e["y"] < h and tile_behaviors[e["y"] * w + e["x"]] not in WARP_BEHAVIORS  # noqa: E731
         map_dir = os.path.basename(os.path.dirname(files[raw.index(d)]))
         maps[d["name"]] = {
             "w": w, "h": h, "grid": cells,
             "opens": flag_opens(root, scripts, map_dir),
             "spins": spins,  # [x, y, R/L/U/D (arrow) or S (stop)]
             # dest_warp -1: a dynamic warp (back to wherever you came from: elevators, some exits)
-            "warps": [[e["x"], e["y"], id_to_name.get(e["dest_map"], e["dest_map"]), warp_id(e["dest_warp_id"])]
+            # [x, y, dest map, dest warp index (-1: dynamic), landing only (no way out from it)]
+            "warps": [[e["x"], e["y"], id_to_name.get(e["dest_map"], e["dest_map"]), warp_id(e["dest_warp_id"]), landing(e)]
                       for e in d.get("warp_events") or []],
             "connections": [[c["direction"], c["offset"], id_to_name.get(c["map"], c["map"])]
                             for c in d.get("connections") or []],
@@ -201,14 +222,17 @@ def main():
             "objects": [[o.get("local_id", ""), o["x"], o["y"], o.get("script", ""), o.get("flag", "0"),
                          *object_trainer(scripts, o.get("script", ""))]
                         for o in d.get("object_events") or [] if "x" in o],
-            "signs": [[b["x"], b["y"], b.get("type", ""), b.get("script", "")]
+            # [x, y, type, script, the way the player must face (BG_EVENT_PLAYER_FACING_...)]
+            "signs": [[b["x"], b["y"], b.get("type", ""), b.get("script", ""),
+                       b.get("player_facing_dir", "").removeprefix("BG_EVENT_PLAYER_FACING_")]
                       for b in d.get("bg_events") or []],
             # [x, y, var, value, script, gate]: the script runs when var == value; a gate turns you back
             "triggers": [[c["x"], c["y"], c.get("var", ""), str(c.get("var_value", "")), c.get("script", ""),
                           c.get("script", "") in gates]
                          for c in d.get("coord_events") or [] if c.get("type") != "weather"],
         }
-    json.dump({"maps": maps}, sys.stdout, separators=(",", ":"))
+    # counter_bit: cells mark counters (0x80); older data didn't, so anything WALL was one
+    json.dump({"maps": maps, "counter_bit": True}, sys.stdout, separators=(",", ":"))
     print(f"{len(maps)} maps", file=sys.stderr)
 
 
