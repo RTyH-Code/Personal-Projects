@@ -33,6 +33,15 @@ SPINS = {"MB_SPIN_RIGHT": "R", "MB_SPIN_LEFT": "L", "MB_SPIN_UP": "U", "MB_SPIN_
          "MB_STOP_SPINNING": "S"}
 NUM_METATILES_IN_PRIMARY = 640
 WARP_BEHAVIORS: set = set()
+ARROWS: dict = {}
+FALL_WARP = -1
+
+
+def arrow(tile_behaviors, w, h, e):
+    """The direction an arrow warp tile leaves by, or "" for other warps."""
+    if not (0 <= e["x"] < w and 0 <= e["y"] < h):
+        return ""
+    return ARROWS.get(tile_behaviors[e["y"] * w + e["x"]], "")
 COUNTER = -1
 
 
@@ -51,8 +60,11 @@ def behaviors(root):
     ledges.update({names[n]: v for n, v in SPINS.items()})  # spins ride along: see grid()
     # Tiles a warp event works on (IsWarpMetatileBehavior, arrow warps, stairs). A warp event
     # on plain floor is only where something else lands you (a hole above, a script).
-    global WARP_BEHAVIORS, COUNTER
+    global WARP_BEHAVIORS, COUNTER, ARROWS, FALL_WARP
     COUNTER = names.get("MB_COUNTER", -1)
+    FALL_WARP = names.get("MB_FALL_WARP", -1)
+    ARROWS = {names[f"MB_{k}_ARROW_WARP"]: d for k, d in
+              (("EAST", "RIGHT"), ("WEST", "LEFT"), ("NORTH", "UP"), ("SOUTH", "DOWN")) if f"MB_{k}_ARROW_WARP" in names}
     WARP_BEHAVIORS = {v for n, v in names.items() if any(k in n for k in ("WARP", "DOOR", "LADDER", "ESCALATOR", "STAIR"))}
     return surfable, ledges
 
@@ -78,10 +90,12 @@ def grid(root, layout, attrs, surfable, ledges):
     primary = attrs.get(layout["primary_tileset"], [])
     secondary = attrs.get(layout["secondary_tileset"], [])
     cells = bytearray(w * h)
+    elevation = bytearray(w * h)
     spins = []
     behaviors = [0] * (w * h)
     for i, b in enumerate(blocks):
         metatile, collision = b & 0x3FF, (b >> 10) & 3
+        elevation[i] = b >> 12
         if metatile < NUM_METATILES_IN_PRIMARY:
             a = primary[metatile] if metatile < len(primary) else 0
         else:
@@ -106,7 +120,9 @@ def grid(root, layout, attrs, surfable, ledges):
         else:
             c |= lj << 4
         cells[i] = c
-    return w, h, base64.b64encode(bytes(cells)).decode(), spins, behaviors
+    # Heights (0 and 15: any): walking between two other heights is blocked (cave platforms).
+    elev = base64.b64encode(bytes(elevation)).decode() if len(set(elevation) - {0, 15}) > 1 else ""
+    return w, h, base64.b64encode(bytes(cells)).decode(), spins, behaviors, elev
 
 
 def all_scripts(root):
@@ -131,7 +147,12 @@ def flag_opens(root, scripts, map_dir):
     alias = dict(re.findall(r"^\.equ\s+(\w+),\s*(\w+)", text, re.M))
     out = []
     for label in re.findall(r"map_script MAP_SCRIPT_ON_LOAD,\s*(\w+)", text):
-        for flag, callee in re.findall(r"call_if_set\s+(\w+),\s*(\w+)", scripts.get(label, "")):
+        conds = re.findall(r"call_if_set\s+(\w+),\s*(\w+)", scripts.get(label, ""))
+        # call_if_ne VAR, N, X: X runs while VAR isn't N (Victory Road's rock barriers, until a
+        # boulder is on the floor switch). Kept as "VAR_NAME!=N".
+        conds += [(f"{v}!={n}", c) for v, n, c in re.findall(r"call_if_ne\s+(VAR_\w+),\s*(\d+),\s*(\w+)",
+                                                               scripts.get(label, ""))]
+        for flag, callee in conds:
             body, seen, todo = "", set(), [callee]
             while todo:  # the script and whatever it calls (OnLoadOpenDoor1 -> OpenDoor1)
                 name = todo.pop()
@@ -205,23 +226,30 @@ def main():
         layout = layouts.get(d["layout"])
         if layout is None or "blockdata_filepath" not in layout:
             continue
-        w, h, cells, spins, tile_behaviors = grid(root, layout, attrs, surfable, ledges)
+        w, h, cells, spins, tile_behaviors, elev = grid(root, layout, attrs, surfable, ledges)
         landing = lambda e: 0 <= e["x"] < w and 0 <= e["y"] < h and tile_behaviors[e["y"] * w + e["x"]] not in WARP_BEHAVIORS  # noqa: E731
         map_dir = os.path.basename(os.path.dirname(files[raw.index(d)]))
         maps[d["name"]] = {
-            "w": w, "h": h, "grid": cells,
+            "w": w, "h": h, "grid": cells, "elevation": elev,
             "opens": flag_opens(root, scripts, map_dir),
             "spins": spins,  # [x, y, R/L/U/D (arrow) or S (stop)]
             # dest_warp -1: a dynamic warp (back to wherever you came from: elevators, some exits)
-            # [x, y, dest map, dest warp index (-1: dynamic), landing only (no way out from it)]
-            "warps": [[e["x"], e["y"], id_to_name.get(e["dest_map"], e["dest_map"]), warp_id(e["dest_warp_id"]), landing(e)]
+            # [x, y, dest map, dest warp index (-1: dynamic), landing only (no way out from it),
+            #  arrow (the direction an arrow warp leaves by; walking across it otherwise is fine)]
+            "warps": [[e["x"], e["y"], id_to_name.get(e["dest_map"], e["dest_map"]), warp_id(e["dest_warp_id"]), landing(e),
+                       arrow(tile_behaviors, w, h, e)]
                       for e in d.get("warp_events") or []],
             "connections": [[c["direction"], c["offset"], id_to_name.get(c["map"], c["map"])]
                             for c in d.get("connections") or []],
             # [local id, x, y, script, hide flag, trainer (TRAINER_ without the prefix, or ""), double battle]
+            # [local id, x, y, script, hide flag, trainer, double battle, reveal flag (a boulder
+            #  that drops down a hole clears it: Victory Road's twin on the floor below)]
             "objects": [[o.get("local_id", ""), o["x"], o["y"], o.get("script", ""), o.get("flag", "0"),
-                         *object_trainer(scripts, o.get("script", ""))]
+                         *object_trainer(scripts, o.get("script", "")),
+                         str(o.get("trainer_type", "")) if str(o.get("trainer_type", "")).startswith("FLAG_") else ""]
                         for o in d.get("object_events") or [] if "x" in o],
+            # Holes a boulder drops through (MB_FALL_WARP)
+            "holes": [[i % w, i // w] for i, b in enumerate(tile_behaviors) if b == FALL_WARP],
             # [x, y, type, script, the way the player must face (BG_EVENT_PLAYER_FACING_...)]
             "signs": [[b["x"], b["y"], b.get("type", ""), b.get("script", ""),
                        b.get("player_facing_dir", "").removeprefix("BG_EVENT_PLAYER_FACING_")]

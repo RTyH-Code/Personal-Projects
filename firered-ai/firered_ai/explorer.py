@@ -60,10 +60,10 @@ import random
 from collections import deque
 from dataclasses import dataclass, field
 
-from . import checklist, story
-from .navigate import OBSTACLE_TRIES, Navigator
+from . import boulders as boulders_mod, checklist, story
+from .navigate import OBSTACLE_TRIES, Navigator, boulder_puzzle
 from .ram import GameState
-from .world import LAND_ENCOUNTERS, WALL
+from .world import DIRS, LAND_ENCOUNTERS, WALL
 
 DIRS = {"UP": (0, -1), "DOWN": (0, 1), "LEFT": (-1, 0), "RIGHT": (1, 0)}
 FORGET_EVERY = 200  # at most this often, forget walls when the story flags change
@@ -643,6 +643,10 @@ class Explorer:
             a = self._mansion_switch(s, here, steps if o.key == "secret_key" else None)
             if a is not None:
                 return a
+        if boulder_puzzle(self.nav.world.maps[here]):
+            a = self._boulder_puzzle(s, here, steps)
+            if a is not None:
+                return a
         if here.startswith("RocketHideout"):
             a = self._hideout_lift(s, here, o.key)
             if a is not None:
@@ -766,6 +770,123 @@ class Explorer:
             self.queue.extend([tap(("A",), 120, "switch") for _ in range(4)])
             return tap((facing,), 10, "switch")
         return self._nav_to(s, ("statue", here), lambda m, x, y: (m, x, y) in statues)
+
+    def _boulder_puzzle(self, s: GameState, here: str, steps) -> Action | None:
+        """Victory Road: rock barriers stay up until a boulder sits on their floor switch, and
+        2F's second switch wants a boulder dropped down 3F's hole. With no way on foot to the
+        objective: push a boulder aside, onto a switch or down the hole (boulders.solve), or
+        head for the floor where there's one of those to do."""
+        w = self.nav.world
+        m = w.maps.get(here)
+        if m is None or not steps:
+            return None
+        family = here.split("_")[0]
+        maps = [n for n in w.maps if n.startswith(family + "_")]
+
+        def hidden(o):
+            return self.nav._flag_set(o[4], s, here, here)
+
+        def switches(name):
+            out = set()
+            for t in w.maps[name].triggers:
+                n = self.game.vars.get(t[2].removeprefix("VAR_")) if "FloorSwitch" in t[4] else None
+                if n is not None and s.var(n) != 100:
+                    out.add((t[0], t[1]))
+            return out
+
+        # Boulders still hidden on a floor whose switch wants one: their flag is cleared when
+        # the boulder above that reveals them drops down a hole.
+        wanted = {o[4] for n in maps if switches(n) for o in w.maps[n].objects
+                  if "StrengthBoulder" in o[3] and self.nav._flag_set(o[4], s, here, n)}
+
+        def jobs(name):
+            mm = w.maps[name]
+            stones = [o for o in mm.objects if "StrengthBoulder" in o[3] and not self.nav._flag_set(o[4], s, here, name)]
+            sw = switches(name) if stones else set()
+            drop = {i for i, o in enumerate(stones) if o[7] and o[7] in wanted} if mm.holes else set()
+            return sw, drop
+
+        live = {o[0]: (o[3], o[4]) for o in s.objects}
+        boulders, people = [], set()
+        for i, o in enumerate(m.objects):
+            if hidden(o):
+                continue
+            pos = live.get(i + 1, (o[1], o[2]))
+            if "StrengthBoulder" in o[3]:
+                boulders.append(pos)
+            else:
+                people.add(pos)
+        now = (s.x, s.y, tuple(boulders))
+        plan = getattr(self, "boulder_plan", None)
+        if plan is not None and plan["at"] != now:
+            plan = None if plan.get("next") != now else {**plan, "at": now, "i": plan["i"] + 1}
+        if plan is not None and plan.get("map") == here and plan["i"] < len(plan["moves"]):
+            return self._boulder_press(s, m, boulders, plan)  # on with the plan
+        blocked, _ = self.nav.obstacles(s)  # the barriers as they stand now, boulders in the way
+        goal_maps = {st.map for st in steps}
+        if w.route((here, s.x, s.y), lambda mp, x, y: mp in goal_maps, surf=True, blocked=blocked) is not None:
+            self.boulder_plan = None
+            return None  # a way round the boulders: the usual steps walk it
+        way = w.route((here, s.x, s.y), lambda mp, x, y: mp in goal_maps, surf=True)
+        reach = set()
+        if way is not None:
+            # A way if the boulders weren't there. Where it leaves this map: get there,
+            # pushing a boulder aside if one's in the way.
+            first = next((i for i, st in enumerate(way) if st[0] != here), len(way))
+            if first == 0:
+                return None
+            reach = {way[first - 1][1:3]}  # where it first leaves this map
+        here_switches, here_drop = jobs(here)
+        key = (here, tuple(boulders), tuple(reach))
+        if plan is None or plan["i"] >= len(plan["moves"]):
+            moves = None
+            if reach:
+                if boulders_mod.walk_to(w, here, (s.x, s.y), set(boulders) | people, reach):
+                    pass  # no boulder in the way of leaving here: the trouble is further on
+                elif getattr(self, "boulder_stuck", None) != key:
+                    moves = boulders_mod.solve(w, here, (s.x, s.y), boulders, people=people, reach=reach)
+                    if moves is None:
+                        self.boulder_stuck = key  # no way past by pushing one aside
+            if moves is None and here_switches:
+                moves = boulders_mod.solve(w, here, (s.x, s.y), boulders, here_switches, people)
+            if moves is None and here_drop:
+                moves = boulders_mod.solve(w, here, (s.x, s.y), boulders, m.holes, people, only=here_drop)
+            if moves is None:
+                self.boulder_plan = None
+                # Nothing to push here: the floor where there is.
+                for n in maps:
+                    if n != here and any(jobs(n)):
+                        a = self._nav_to(s, ("enter", n), lambda mp, x, y, n=n: mp == n)
+                        if a is not None:
+                            return a
+                return None
+            if not moves:
+                self.boulder_plan = None
+                return None
+            plan = {"at": now, "moves": moves, "i": 0, "map": here}
+        return self._boulder_press(s, m, boulders, plan)
+
+    def _boulder_press(self, s: GameState, m, boulders, plan) -> Action:
+        """The plan's next press (and Strength first, before the first push)."""
+        d, (px, py, bx, by) = plan["moves"][plan["i"]]
+        # Which boulder moves (if any): the one the push lands next to.
+        dx, dy = DIRS[d]
+        pushed = (s.x + dx, s.y + dy) in boulders
+        nxt = list(boulders)
+        if pushed:
+            j = nxt.index((s.x + dx, s.y + dy))
+            if (bx, by) in m.holes:
+                del nxt[j]  # down the hole
+            else:
+                nxt[j] = (bx, by)
+        plan["next"] = (px, py, tuple(nxt))
+        self.boulder_plan = plan
+        strength = self.game.flags.get("SYS_USE_STRENGTH")
+        if pushed and strength is not None and not s.flag(strength):
+            # Face it, A: "use Strength?" YES, and the message after.
+            self.queue.extend([tap(("A",), 90, "boulder") for _ in range(4)])
+            return tap((d,), 20, "boulder")
+        return Action((d,), 8, 40 if pushed else 16, "boulder")
 
     def _hideout_lift(self, s: GameState, here: str, objective: str) -> Action | None:
         """The Rocket Hideout lift's door leads wherever its floor menu last sent it (a

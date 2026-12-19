@@ -140,6 +140,12 @@ def save_layout(root, c):
     m = re.search(r"/\*(0x[0-9A-Fa-f]+)\*/\s*u8\s+hackNuzlockeAreas\[(\d+)\]", read(root, "include/global.h"))
     if m:
         layout["sb1_nuzlocke_areas"] = [int(m.group(1), 16), int(m.group(2))]
+    # The live object events (boulders' positions), from the build's symbol map if it's there.
+    sym = os.path.join(root, "pokefirered.map")
+    if os.path.exists(sym):
+        m = re.search(r"^\s+(0x[0-9a-f]+)\s+gObjectEvents$", open(sym, encoding="utf-8").read(), re.M)
+        if m:
+            layout["g_object_events"] = int(m.group(1), 16)
     return layout
 
 

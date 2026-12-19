@@ -42,6 +42,9 @@ SB1_MONEY = 0x290  # u32, XOR with SaveBlock2.encryptionKey
 SB1_FLAGS = 0xEE0
 SB1_VARS = 0x1000
 NUM_FLAG_BYTES = 0x120
+OBJECT_EVENT_SIZE = 0x24  # struct ObjectEvent (include/global.fieldmap.h)
+OBJECT_EVENTS_COUNT = 16
+MAP_OFFSET = 7  # object coordinates count from 7 tiles outside the map
 VARS_START = 0x4000
 
 # Vanilla values of the offsets that move with the species count.
@@ -156,6 +159,8 @@ class GameState:
     enemy: Mon | None = None  # the opposing lead, in battle
     enemy_party: list[Mon] = field(default_factory=list)  # the opposing team, in battle
     nuzlocke_areas: bytes = b""  # QoL + Hard: used-area bits
+    # Live object events on the loaded map: (local id, spawn x, spawn y, x, y), map coordinates.
+    objects: tuple = ()
 
     @property
     def map_id(self) -> tuple[int, int]:
@@ -312,7 +317,18 @@ def read_state(read: Reader, addrs: dict[str, int] = DEFAULT_ADDRESSES, layout: 
         off, size = lay["sb1_nuzlocke_areas"]
         areas = read(sb1 + off, size)
 
+    objects = []
+    if "g_object_events" in lay:
+        raw = read(lay["g_object_events"], OBJECT_EVENT_SIZE * OBJECT_EVENTS_COUNT)
+        for i in range(OBJECT_EVENTS_COUNT):
+            o = raw[i * OBJECT_EVENT_SIZE:(i + 1) * OBJECT_EVENT_SIZE]
+            # The player is local id 0xFF; slots left from another map name another map.
+            if o[8] == 0xFF or (o[0x0A], o[9]) != (group, num) or not any(o[0x0C:0x10]):
+                continue
+            ix, iy, cx, cy = struct.unpack("<hhhh", o[0x0C:0x14])
+            objects.append((o[8], ix - MAP_OFFSET, iy - MAP_OFFSET, cx - MAP_OFFSET, cy - MAP_OFFSET))
     return GameState(
+        objects=tuple(objects),
         valid=True,
         map_group=group,
         map_num=num,

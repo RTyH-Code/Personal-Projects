@@ -30,6 +30,11 @@ OBSTACLE_TRIES = 5  # tries (A, then A through the YES/NO) at one obstacle befor
 FAIL_REST = 300  # after finding no way to a goal, wait this many presses before looking again
 
 
+def boulder_puzzle(m) -> bool:
+    """A map where boulders go on floor switches (Victory Road)."""
+    return any("FloorSwitch" in t[4] for t in m.triggers) or m.name.startswith("VictoryRoad")
+
+
 class Navigator:
     def __init__(self, world: World, game):
         self.world = world
@@ -58,6 +63,10 @@ class Navigator:
         so off the map they're clear."""
         if not flag_name or flag_name == "0":
             return False
+        if "!=" in flag_name:  # "VAR_NAME!=N", from a map's on-load script
+            var_name, value = flag_name.split("!=")
+            n = self.game.vars.get(var_name.removeprefix("VAR_"))
+            return n is not None and s.var(n) != int(value)
         if flag_name.startswith("FLAG_TEMP_") and on != here:
             return False
         try:
@@ -95,18 +104,29 @@ class Navigator:
     def obstacles(self, s) -> tuple[frozenset, dict]:
         """(blocked tiles, HM obstacles that can be cleared now: tile -> what)."""
         here = self.name(s.map_id)
-        key = (bytes(s.flags or b""), bytes(getattr(s, "vars", b"") or b""), here)
+        # Boulder puzzles (Victory Road): this map's boulders where they really are, and in
+        # the way (Explorer._boulder_puzzle pushes them); elsewhere a boulder is pushed aside.
+        hm = self.world.maps.get(here)
+        live = {}
+        if hm is not None and boulder_puzzle(hm):
+            ids = {i + 1 for i, o in enumerate(hm.objects) if "StrengthBoulder" in o[3]}
+            live = {o[0]: (o[3], o[4]) for o in getattr(s, "objects", ()) if o[0] in ids}
+        key = (bytes(s.flags or b""), bytes(getattr(s, "vars", b"") or b""), here, tuple(sorted(live.items())))
         if key == self._cache_key:
             return self._blocked, self._obstacles
         blocked, obstacles = set(), {}
         self._sync_opens(s, here)
         for name, m in self.world.maps.items():
-            for o in m.objects:
+            puzzle = boulder_puzzle(m)  # boulders there are in the way unless pushed by plan
+            for i, o in enumerate(m.objects):
                 lid, x, y, script, hide = o[:5]
                 if lid:
                     x, y = story.placed(name, lid, x, y, s, self.game)
                 if self._flag_set(hide, s, here, name) or (x, y) in m.warp_at:
                     continue  # gone, or a cutscene's actor waiting on a doorway
+                if puzzle and "StrengthBoulder" in script:
+                    blocked.add((name, *(live.get(i + 1, (x, y)) if name == here else (x, y))))
+                    continue
                 can = HM_OBSTACLES.get(script)
                 if can is not None and can(s, self.game):
                     obstacles[(name, x, y)] = script

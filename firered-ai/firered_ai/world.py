@@ -38,13 +38,15 @@ class MapData:
         self.w, self.h = d["w"], d["h"]
         self.cells = bytearray(base64.b64decode(d["grid"]))
         self.base_cells = bytes(self.cells)
+        self.elevation = base64.b64decode(d["elevation"]) if d.get("elevation") else b""
         # [[flag, opened, closed]]: tiles walkable / blocked while the flag is set
         self.spins = {(x, y): k for x, y, k in d.get("spins", [])}  # arrow floors: R/L/U/D, S stops
         self.opens = [o + [[]] * (3 - len(o)) for o in d.get("opens", [])]
         self.warps = d["warps"]  # [x, y, dest map, dest warp index (-1: dynamic)]
         self.connections = {CONNECTION_DIRS[c[0]]: (c[1], c[2]) for c in d["connections"] if c[0] in CONNECTION_DIRS}
         # [local id, x, y, script, hide flag, trainer id ("" if not a trainer), double battle]
-        self.objects = [o + ["", False][len(o) - 5:] if len(o) < 7 else o for o in d["objects"]]
+        self.objects = [(o + ["", False, ""][len(o) - 5:])[:8] for o in d["objects"]]
+        self.holes = {tuple(h) for h in d.get("holes", [])}
         self.signs = [b[:4] for b in d["signs"]]  # [x, y, type, script]
         # Signs read only facing one way (a statue's switch from the front): (x, y) -> direction
         self.sign_facing = {(b[0], b[1]): FACINGS[b[4]] for b in d["signs"] if len(b) > 4 and b[4] in FACINGS}
@@ -56,6 +58,14 @@ class MapData:
         if 0 <= x < self.w and 0 <= y < self.h:
             return self.cells[y * self.w + x]
         return None
+
+    def height_change(self, x: int, y: int, nx: int, ny: int) -> bool:
+        """Whether a step from (x, y) to (nx, ny) climbs or drops between two heights,
+        which the game doesn't allow (0 and 15 go with any height)."""
+        if not self.elevation:
+            return False
+        a, b = self.elevation[y * self.w + x], self.elevation[ny * self.w + nx]
+        return a not in (0, 15) and b not in (0, 15) and a != b
 
     def grass(self) -> list[tuple[int, int]]:
         return [(i % self.w, i // self.w) for i, c in enumerate(self.cells) if c & LAND_ENCOUNTERS and not c & WALL]
@@ -114,6 +124,9 @@ class World:
             return None
         if c & WATER and not surf:
             return None
+        here_c = m.cell(x, y)
+        if here_c is not None and not (c | here_c) & WATER and m.height_change(x, y, nx, ny):
+            return None  # onto or off a platform away from its stairs
         if m.spins.get((nx, ny), "S") != "S":
             return self._slide(m, nx, ny)
         return m.name, nx, ny

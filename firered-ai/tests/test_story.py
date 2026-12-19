@@ -164,6 +164,12 @@ def test_the_whole_story_has_a_way_through(game_world):
             continue
         if getattr(o, "optional", False) and not o.needs(s, g):
             continue  # a side trip this walk doesn't take
+        if o.key == "reach_league" and hack:
+            # Victory Road's boulders on their floor switches (Explorer._boulder_puzzle; the
+            # puzzles themselves are checked in test_victory_road_boulders_can_reach_the_switches).
+            for v in [v for v in g.vars if v.startswith("MAP_SCENE_VICTORY_ROAD")]:
+                save.var(v, 100)
+            s = save.state(nav, pos)
         assert o.needs(s, g), f"{o.key}: its needs don't hold after the objectives before it"
         st = story.next_step(o, s, g)
         if st.talk:
@@ -553,3 +559,18 @@ def test_lt_surges_beams_open_once_both_switches_are_found():
     nav.obstacles(save.state(nav, ("VermilionCity_Gym", 5, 16)))
     nav._make_plan(save.state(nav, ("VermilionCity_Gym", 5, 16)), "surge", goal, set())
     assert nav.plan
+
+
+def test_victory_road_boulders_can_reach_the_switches():
+    """Each Victory Road floor switch can get a boulder pushed onto it, from the way in, and
+    the 3F boulder can drop down its hole (revealing the one 2F's second switch wants)."""
+    from firered_ai import boulders
+    w = World.load("firered_qol_hard")
+    cases = [("VictoryRoad_1F", (16, 18), {(20, 16)}), ("VictoryRoad_2F", (2, 10), {(2, 19)}),
+             ("VictoryRoad_2F", (31, 19), {(14, 19)}), ("VictoryRoad_3F", (23, 2), {(7, 7)}),
+             ("VictoryRoad_3F", (31, 18), w.maps["VictoryRoad_3F"].holes)]
+    for here, start, goal in cases:
+        m = w.maps[here]
+        stones = [(o[1], o[2]) for o in m.objects if "StrengthBoulder" in o[3]]
+        people = {(o[1], o[2]) for o in m.objects if "StrengthBoulder" not in o[3]}
+        assert boulders.solve(w, here, start, stones, goal, people), (here, goal)
