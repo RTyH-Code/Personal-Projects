@@ -75,6 +75,7 @@ TRAIN_HP = 0.6  # only go training with at least this much HP
 TRAINER_LEVEL_MARGIN = 3  # challenge trainers whose strongest is at most this many levels above ours
 TRAINER_LOSSES = 2  # losses to one trainer before leaving them alone for a while
 TRAIN_SHARE = 0.6  # share of overworld presses spent training (the rest keep exploring)
+MANSION_DEPTH = 6  # most statue presses the Mansion planner tries in a row
 ERRAND_SHARE = 0.6  # share of overworld presses spent heading for an errand's destination
 ERRAND_STEPS = 400  # presses to spend at an errand's destination before it counts as tried
 NO_B_AFTER_LEVEL_UP = 80  # presses without B after a battle with a level-up (B cancels evolution)
@@ -640,7 +641,8 @@ class Explorer:
         here = self.nav.name(s.map_id)
         steps = [st for st in o.steps if st.when(s, self.game)]
         if here.startswith("PokemonMansion"):
-            a = self._mansion_switch(s, here, steps if o.key == "secret_key" else None)
+            inside = o.key == "secret_key" or any(st.map.startswith("PokemonMansion") for st in steps)
+            a = self._mansion_switch(s, here, steps if inside else None)
             if a is not None:
                 return a
         if boulder_puzzle(self.nav.world.maps[here]):
@@ -669,6 +671,12 @@ class Explorer:
         a = self._via_puzzle(s, here, steps)
         if a is not None:
             return a
+        if not here.startswith("PokemonMansion") and any(st.map.startswith("PokemonMansion") for st in steps):
+            # No way on foot because the statues' doors are shut as things stand: go in,
+            # and _mansion_switch works out which statues to press.
+            a = self._nav_to(s, ("enter", "PokemonMansion_1F"), lambda m, x, y: m == "PokemonMansion_1F")
+            if a is not None:
+                return a
         if (o.post_game or getattr(o, "optional", False)) and here not in {st.map for st in steps}:
             return self._ferry(s, o)
         return None
@@ -784,7 +792,7 @@ class Explorer:
         if getattr(self, "mansion_key", None) != key:
             self.mansion_key = key
             self.mansion_plan = None
-            for depth in range(4):  # fewest presses first
+            for depth in range(MANSION_DEPTH):  # fewest presses first
                 self.mansion_plan = plan(start, bool(s.flag(n)), depth)
                 if self.mansion_plan is not None:
                     break
