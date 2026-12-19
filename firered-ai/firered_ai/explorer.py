@@ -313,6 +313,8 @@ class Explorer:
     def next(self, s: GameState) -> Action:
         self.t += 1
         self._observe(s)
+        if s.valid and not s.in_battle:
+            self.field_order = [mon.personality for mon in s.party]
         self.steps_since_forget += 1
         if s.valid and s.flags:
             # The story moved on (an event, a badge, a gift...): paths may have opened.
@@ -873,6 +875,17 @@ class Explorer:
         if w.route((here, s.x, s.y), lambda mp, x, y: mp in goal_maps, surf=True, blocked=blocked) is not None:
             self.boulder_plan = None
             return None  # a way round the boulders: the usual steps walk it
+        here_switches, here_drop = jobs(here)
+        if here_switches and (plan is None or plan["i"] >= len(plan["moves"])):
+            # A switch here wants a boulder: do that first (else the way round, through the
+            # floor above, comes straight back here, and back again).
+            skey = ("switch", here, tuple(boulders), tuple(sorted(here_switches)))
+            if getattr(self, "boulder_stuck", None) != skey:
+                moves = boulders_mod.solve(w, here, (s.x, s.y), boulders, here_switches, people)
+                if moves:
+                    plan = {"at": now, "moves": moves, "i": 0, "map": here}
+                    return self._boulder_press(s, m, boulders, plan)
+                self.boulder_stuck = skey
         way = w.route((here, s.x, s.y), lambda mp, x, y: mp in goal_maps, surf=True)
         reach = set()
         if way is not None:
@@ -905,7 +918,6 @@ class Explorer:
                     reach = {b}  # push one aside on the way out of here
                     break
                 return self._nav_to(s, ("boulders", mp, a), lambda m2, x, y, t=(mp, *a): (m2, x, y) == t)
-        here_switches, here_drop = jobs(here)
         key = (here, tuple(boulders), tuple(reach))
         if plan is None or plan["i"] >= len(plan["moves"]):
             moves = None
@@ -1370,6 +1382,17 @@ class Explorer:
                 q.append(n)
         return None
 
+    @staticmethod
+    def _needs_send_in(s: GameState, alive: list[int]) -> bool:
+        """Whether a Pokémon of ours in battle is down with a healthy one to replace it."""
+        out = 2 if s.battle_type & 1 else 1
+        if s.party_menu_open:
+            # The menu lists (and RAM holds) the party in battle order: ours out first.
+            return any(i >= out for i in alive)
+        slots = s.out_slots or tuple(range(out))
+        down = [i for i in slots if i < len(s.party) and s.party[i].hp == 0]
+        return bool(down) and any(i not in slots for i in alive)
+
     def _battle(self, s: GameState) -> Action:
         wild = not s.trainer_battle
         live = [mon for mon in s.party if not mon.is_egg]
@@ -1377,17 +1400,36 @@ class Explorer:
         alive = [i for i, mon in enumerate(s.party) if not mon.is_egg and mon.hp > 0]
         first_step = not self.was_in_battle
         self.was_in_battle = True
+        # The game puts the party in battle order (ours out first) only while its party
+        # menu is up, so a party out of its field order means that menu is open.
+        if getattr(self, "field_order", None) is None:
+            self.field_order = [mon.personality for mon in s.party]  # began mid-battle: a guess
+        s.party_menu_open = [mon.personality for mon in s.party] != self.field_order
         if first_step:
             self.fainted_seen = fainted
             self.battle_levels = [mon.level for mon in s.party]
-        elif fainted > self.fainted_seen and alive:
-            # One of ours fainted: the game asks to send in the next. YES, then pick the
-            # first that can fight (the party menu lists them top to bottom), SHIFT.
+        elif alive and not self.queue and self._needs_send_in(s, alive):
+            # One of ours is down and the game wants the next one: B shuts any SEND OUT
+            # box left open and the cursor (read from the menu itself) goes to the
+            # first on the bench that can fight. Retried every step until someone healthy is out, so a missed press
+            # can't leave it stuck on a fainted slot.
             self.fainted_seen = fainted
-            self.queue.append(tap(("A",), 60, "switch"))
+            out = 2 if s.battle_type & 1 else 1
+            if s.party_menu_open:
+                order = list(range(len(s.party)))  # RAM already holds the menu's order
+            else:
+                # The menu will list ours out first, then the rest. A gets past the faint
+                # text (or YES); if the menu is already up (the orders can't tell), the
+                # A just opens a box the B shuts.
+                slots = s.out_slots or tuple(range(out))
+                order = list(slots) + [i for i in range(len(s.party)) if i not in slots]
+                self.queue.append(tap(("A",), 60, "switch"))
             # In a double battle the first two slots are both out: send in one from the bench.
-            bench = [i for i in alive if i >= 2] if s.battle_type & 1 else alive
-            self.queue.extend(tap(("DOWN",), 20, "switch") for _ in range((bench or alive)[0]))
+            target = next(k for k, i in enumerate(order) if k >= out and i in alive)
+            cur = s.party_cursor if 0 <= s.party_cursor < 6 else 0
+            self.queue.append(tap(("B",), 30, "switch"))  # shut a SEND OUT box left open
+            step = "DOWN" if target >= cur else "UP"
+            self.queue.extend(tap((step,), 20, "switch") for _ in range(abs(target - cur)))
             self.queue.extend([tap(("A",), 40, "switch"), tap(("A",), 90, "switch")])
             return self.queue.popleft()
         self.run_cooldown -= 1

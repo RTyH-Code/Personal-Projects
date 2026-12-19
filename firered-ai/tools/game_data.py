@@ -146,6 +146,11 @@ def save_layout(root, c):
         m = re.search(r"^\s+(0x[0-9a-f]+)\s+gObjectEvents$", open(sym, encoding="utf-8").read(), re.M)
         if m:
             layout["g_object_events"] = int(m.group(1), 16)
+        # The party menu's cursor (gPartyMenu.slotId) and which party slots are out in battle.
+        for sym_name, key in (("gPartyMenu", "g_party_menu"), ("gBattlerPartyIndexes", "g_battler_party_indexes")):
+            m = re.search(rf"^\s+(0x[0-9a-f]+)\s+{sym_name}$", open(sym, encoding="utf-8").read(), re.M)
+            if m:
+                layout[key] = int(m.group(1), 16)
     return layout
 
 

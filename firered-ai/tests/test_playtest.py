@@ -636,7 +636,26 @@ def test_sends_in_the_next_pokemon_when_one_faints():
     emu.set_party([dict(level=8, hp=0, max_hp=20), dict(level=6, hp=15, max_hp=15)])
     first = ex.next(state(emu))
     pressed = [first] + [ex.queue.popleft() for _ in range(len(ex.queue))]
-    assert [a.buttons[0] for a in pressed] == ["A", "DOWN", "A", "A"]
+    assert [a.buttons[0] for a in pressed] == ["A", "B", "DOWN", "A", "A"]
+
+
+def test_send_in_follows_the_party_menu_cursor_once_the_menu_is_up():
+    # With the menu up the game holds the party in battle order (here the second one
+    # out first); the cursor sits on a fainted slot, so it walks up to the healthy one.
+    emu = FakeEmulator()
+    emu.set_party([dict(level=8, hp=20, max_hp=20), dict(level=6, hp=15, max_hp=15),
+                   dict(level=5, hp=10, max_hp=10)])
+    emu.set_in_battle(True)
+    ex = Explorer(random.Random(0), catch_prob=0)
+    ex.next(state(emu))
+    ex.field_order = [1, 2, 3]  # a field order the battle order doesn't match
+    s = state(emu)
+    s.party[2].hp = 0
+    s.party[0].hp = 0
+    s.party_cursor = 2
+    first = ex.next(s)
+    pressed = [first] + [ex.queue.popleft() for _ in range(len(ex.queue))]
+    assert [a.buttons[0] for a in pressed] == ["B", "UP", "A", "A"]
 
 
 def test_trains_in_known_grass_until_strong_enough():

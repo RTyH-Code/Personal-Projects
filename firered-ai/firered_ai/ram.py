@@ -139,6 +139,9 @@ class GameState:
     y: int = 0
     in_battle: bool = False
     battle_type: int = 0
+    party_cursor: int = -1  # the party menu's highlighted slot, -1 if unknown
+    party_menu_open: bool = False  # set by the explorer: in battle the party is then in battle order
+    out_slots: tuple[int, ...] = ()  # party slots of our battlers, in field order (menu closed)
     party: list[Mon] = field(default_factory=list)
     party_count: int = 0  # as the game stores it, before any sanity checks
     badges: int = 0  # bitmask, bit 0 = Boulder Badge
@@ -198,7 +201,11 @@ class GameState:
 
     @property
     def active(self) -> "Mon | None":
-        """Our Pokémon most likely in battle: the first one that can still fight."""
+        """Our Pokémon in battle (else most likely: the first one that can still fight)."""
+        if self.out_slots and not self.party_menu_open and self.out_slots[0] < len(self.party):
+            mon = self.party[self.out_slots[0]]
+            if mon.hp > 0:
+                return mon
         return next((m for m in self.party if not m.is_egg and m.hp > 0), None)
 
     @property
@@ -327,7 +334,16 @@ def read_state(read: Reader, addrs: dict[str, int] = DEFAULT_ADDRESSES, layout: 
                 continue
             ix, iy, cx, cy = struct.unpack("<hhhh", o[0x0C:0x14])
             objects.append((o[8], ix - MAP_OFFSET, iy - MAP_OFFSET, cx - MAP_OFFSET, cy - MAP_OFFSET))
+    cursor = -1
+    if "g_party_menu" in lay:
+        cursor = struct.unpack("<b", read(lay["g_party_menu"] + 9, 1))[0]
+    active = ()
+    if in_battle and "g_battler_party_indexes" in lay:
+        idx = struct.unpack("<4H", read(lay["g_battler_party_indexes"], 8))
+        active = (idx[0], idx[2]) if _u32(read, addrs["gBattleTypeFlags"]) & 1 else (idx[0],)
     return GameState(
+        party_cursor=cursor,
+        out_slots=active,
         objects=tuple(objects),
         valid=True,
         map_group=group,
