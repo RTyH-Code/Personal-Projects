@@ -100,6 +100,14 @@ class Navigator:
                         i = y * m.w + x
                         if 0 <= i < len(m.cells):
                             m.cells[i] = change(m.base_cells[i]) if on else m.base_cells[i]
+                for x, y in opened:
+                    # An opened door's warp works while it's open (the closed tile isn't a warp).
+                    w = next((w for w in m.warps if (w[0], w[1]) == (x, y)), None)
+                    if w is not None:
+                        if on:
+                            m.warp_at[(x, y)] = w
+                        elif len(w) > 4 and w[4]:
+                            m.warp_at.pop((x, y), None)
 
     def obstacles(self, s) -> tuple[frozenset, dict]:
         """(blocked tiles, HM obstacles that can be cleared now: tile -> what)."""
