@@ -17,8 +17,11 @@ plan (a person in the way, a battle warp, a cutscene) makes a new one.
 
 from __future__ import annotations
 
+import operator
+import re
+
 from . import story
-from .world import DIRS, WATER, World
+from .world import DIRS, WALL, WATER, World
 
 HM_OBSTACLES = {
     "EventScript_CutTree": story.CAN_CUT,
@@ -26,8 +29,19 @@ HM_OBSTACLES = {
     "EventScript_StrengthBoulder": story.CAN_STRENGTH,
 }
 STORY_TRAINERS = ("LEADER_", "ELITE_FOUR_", "CHAMPION_", "RIVAL_", "BOSS_")
-OBSTACLE_TRIES = 3  # presses of A at one obstacle before it counts as a wall
+OBSTACLE_TRIES = 5  # tries (A, then A through the YES/NO) at one obstacle before it counts as a wall
 FAIL_REST = 300  # after finding no way to a goal, wait this many presses before looking again
+
+VAR_CMP = re.compile(r"(VAR_\w+?)(!=|==|>=|<=|>|<)(\d+)")
+VAR_TESTS = {"!=": operator.ne, "==": operator.eq, ">=": operator.ge, "<=": operator.le,
+             ">": operator.gt, "<": operator.lt}
+
+
+def boulder_puzzle(m) -> bool:
+    """A map where the way on means pushing boulders about: floor switches (Victory Road), or
+    any Strength boulders (Mt. Ember's Ruby Path, Seafoam), which a plain push may jam."""
+    return (any("FloorSwitch" in t[4] for t in m.triggers) or m.name.startswith("VictoryRoad")
+            or any("StrengthBoulder" in o[3] for o in m.objects))
 
 
 class Navigator:
@@ -38,9 +52,10 @@ class Navigator:
         self.plan: list | None = None
         self.plan_key = None
         self.plan_at: dict = {}
-        self.fail_until: dict = {}  # goal key -> press until which not to look again
+        self.fail_until: dict = {}  # (goal key, map) -> press until which not to look again from that map
         self.obstacle_tries: dict = {}  # (map, x, y) -> times it pressed A at that obstacle
         self._cache_key = None
+        self.flag_override: dict = {}  # flag name -> pretend set/clear (what if a switch flipped)
         self._blocked = frozenset()
         self._obstacles: dict = {}
 
@@ -57,6 +72,11 @@ class Navigator:
         so off the map they're clear."""
         if not flag_name or flag_name == "0":
             return False
+        cmp = VAR_CMP.fullmatch(flag_name)
+        if cmp:  # "VAR_NAME!=N", "VAR_NAME>=N"...: from a map's on-load script
+            var_name, op, value = cmp.groups()
+            n = self.game.vars.get(var_name.removeprefix("VAR_"))
+            return n is not None and VAR_TESTS[op](s.var(n), int(value))
         if flag_name.startswith("FLAG_TEMP_") and on != here:
             return False
         try:
@@ -78,23 +98,77 @@ class Navigator:
         n = self.game.vars.get(var_name.removeprefix("VAR_"))
         return n is not None and s.var(n) == want
 
+    def _sync_opens(self, s, here: str) -> None:
+        """Tiles scripts open when a flag is set (setmetatile on map load): walkable or not."""
+        for name, m in self.world.maps.items():
+            for flag_name, opened, closed in m.opens:
+                on = self.flag_override.get(flag_name)
+                if on is None:
+                    on = self._flag_set(flag_name, s, here, name)
+                for tiles, change in ((opened, lambda c: c & ~WALL), (closed, lambda c: c | WALL)):
+                    for x, y in tiles:
+                        i = y * m.w + x
+                        if 0 <= i < len(m.cells):
+                            m.cells[i] = change(m.base_cells[i]) if on else m.base_cells[i]
+                for x, y in opened + closed:
+                    # An opened door's warp works while it's open (the closed tile isn't a warp);
+                    # so does one a script swaps for a door you walk into (the Rocket Warehouse's,
+                    # unlocked by the password: still solid, but a door).
+                    w = next((w for w in m.warps if (w[0], w[1]) == (x, y)), None)
+                    if w is not None:
+                        if on:
+                            m.warp_at[(x, y)] = w
+                        elif len(w) > 4 and w[4]:
+                            m.warp_at.pop((x, y), None)
+
+    def boulders_seen(self, s, here: str) -> dict:
+        """Local id -> where each of this map's boulders was last seen. The game only keeps
+        objects near the screen, so one out of sight is where it was last (a boulder on its
+        floor switch stays there for good; others go back when the map loads again)."""
+        m = self.world.maps[here]
+        ids = {i + 1 for i, o in enumerate(m.objects) if "StrengthBoulder" in o[3]}
+        if not hasattr(self, "_seen"):
+            self._seen, self._seen_on = {}, None
+        if self._seen_on != here:  # walked in: the map's loaded afresh
+            self._seen_on = here
+            switches = {(t[0], t[1]) for t in m.triggers if "FloorSwitch" in t[4]}
+            self._seen = {k: v for k, v in self._seen.items() if k[0] != here or v in switches}
+        for o in getattr(s, "objects", ()):
+            if o[0] in ids:
+                self._seen[(here, o[0])] = (o[3], o[4])
+        return {lid: pos for (mp, lid), pos in self._seen.items() if mp == here}
+
     def obstacles(self, s) -> tuple[frozenset, dict]:
         """(blocked tiles, HM obstacles that can be cleared now: tile -> what)."""
         here = self.name(s.map_id)
-        key = (bytes(s.flags or b""), bytes(getattr(s, "vars", b"") or b""), here)
+        # Boulder puzzles (Victory Road): this map's boulders where they really are, and in
+        # the way (Explorer._boulder_puzzle pushes them); elsewhere a boulder is pushed aside.
+        hm = self.world.maps.get(here)
+        live = {}
+        if hm is not None and boulder_puzzle(hm):
+            live = self.boulders_seen(s, here)
+        key = (bytes(s.flags or b""), bytes(getattr(s, "vars", b"") or b""), here, tuple(sorted(live.items())))
         if key == self._cache_key:
             return self._blocked, self._obstacles
         blocked, obstacles = set(), {}
+        self._sync_opens(s, here)
         for name, m in self.world.maps.items():
-            for o in m.objects:
+            puzzle = boulder_puzzle(m)  # boulders there are in the way unless pushed by plan
+            for i, o in enumerate(m.objects):
                 lid, x, y, script, hide = o[:5]
                 if lid:
                     x, y = story.placed(name, lid, x, y, s, self.game)
                 if self._flag_set(hide, s, here, name) or (x, y) in m.warp_at:
                     continue  # gone, or a cutscene's actor waiting on a doorway
+                if puzzle and "StrengthBoulder" in script:
+                    blocked.add((name, *(live.get(i + 1, (x, y)) if name == here else (x, y))))
+                    continue
                 can = HM_OBSTACLES.get(script)
                 if can is not None and can(s, self.game):
                     obstacles[(name, x, y)] = script
+                    continue
+                if "_EventScript_Item" in script and hide and hide != "0":
+                    obstacles[(name, x, y)] = script  # an item ball in the way: pick it up
                     continue
                 blocked.add((name, x, y))
             for t in m.triggers:
@@ -117,12 +191,13 @@ class Navigator:
         here = (self.name(s.map_id), s.x, s.y)
         if goal(*here):
             return None
-        if self.fail_until.get(key, -1) > t:
+        # A goal with no way from here may have one from the next map (a ferry landing).
+        if self.fail_until.get((key, s.map_id), -1) > t:
             return None
         if self.plan_key != key or here not in self.plan_at:
             self._make_plan(s, key, goal, avoid)
             if self.plan is None:
-                self.fail_until[key] = t + FAIL_REST
+                self.fail_until[(key, s.map_id)] = t + FAIL_REST
                 return None
         _m, x, y, d = self.plan[self.plan_at[here]]
         target = self._next_tile(here, d)
@@ -184,7 +259,8 @@ class Navigator:
                     out.append(self.world.adjacent_spots(map_name, o[1], o[2]))
             for sign in m.signs:
                 if part in sign[3]:
-                    out.append(self.world.adjacent_spots(map_name, sign[0], sign[1]))
+                    out.append(self.world.adjacent_spots(map_name, sign[0], sign[1], counter=False)
+                               or self.world.adjacent_spots(map_name, sign[0], sign[1]))
         return [spots for spots in out if spots]
 
     def trigger_tiles(self, map_name: str, parts) -> set:

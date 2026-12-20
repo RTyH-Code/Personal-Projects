@@ -84,12 +84,26 @@ def worker_main(config: dict, worker: int, stop) -> None:
         game = Game.load(config["game"])
         emu = Emulator(config["rom"])
         tester = Tester(emu, game, out, worker, seed=config["seed"] + worker,
-                        addresses=load_addresses(config.get("addresses")), log=log, stop=stop)
+                        addresses=load_addresses(config.get("addresses")), log=log, stop=stop,
+                        strong_team=load_bytes(config["strong_team"]) if config.get("strong_team") else None)
         starts = user_starts(config)
         rng = random.Random(config["seed"] * 1000 + worker)
+        done_file = out / f"checked-w{worker}.json"
+        if config.get("strong_team") and done_file.exists():
+            # a continuity run remembers what this worker has settled, across sessions and restarts
+            tester.explorer.checked |= set(json.loads(done_file.read_text()))
         while not stop.is_set():
-            start = pick_start(rng, starts, out, game)
+            if config.get("strong_team"):
+                # A continuity run: each worker plays one game through, carrying on from its own
+                # furthest point (or its own start the first time).
+                mine = out / "furthest" / f"w{worker}.state"
+                start = (Start("pool", "furthest", mine.read_bytes()) if mine.exists()
+                         else starts[worker % len(starts)])
+            else:
+                start = pick_start(rng, starts, out, game)
             tester.session(start, config["session_steps"])
+            if config.get("strong_team"):
+                done_file.write_text(json.dumps(sorted(tester.explorer.checked)))
             tmp = out / f"stats-w{worker}.tmp"
             tmp.write_text(json.dumps(tester.stats.to_json()))
             tmp.replace(out / f"stats-w{worker}.json")
@@ -244,6 +258,7 @@ def prepare(args, log=print) -> dict:
         "continued_from": continued_from,
         "hours": args.hours,
         "workers": args.workers,
+        "strong_team": os.path.abspath(args.strong_team) if getattr(args, "strong_team", None) else None,
     }
     (out / "config.json").write_text(json.dumps(config, indent=1))
     return config

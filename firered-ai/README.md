@@ -86,7 +86,9 @@ battle counts towards the difficulty numbers.
 - **Battles:** it picks the move that does the most damage against the
   opponent: power, same-type bonus, the type chart (Fairy included) and
   accuracy, skipping status moves, empty PP and moves like Self-Destruct.
-  When one of its Pokémon faints, it sends in the next one that can fight.
+  When one of its Pokémon faints, it sends in the next one that can fight,
+  reading the party menu's own order and cursor (in battle the menu lists the
+  Pokémon out first), and tries again until a healthy one is out.
   It runs from wild battles below half HP, sometimes throws a Poké Ball,
   and now and then presses something random so the bag and party screens
   get used too. Right after a level-up it avoids B, which would cancel an
@@ -226,6 +228,28 @@ Other options: `--workers N`, `--session-steps` (presses before it jumps to
 a new start point, default 6000: a new game needs about 3000 to get its
 Pokédex and reach the first hack checks in Viridian), `--out DIR`. Stop early with Ctrl+C; the
 report is written either way.
+
+**Continuity runs (story start to finish).** To check that the whole story
+plays through in order, without battles getting in the way, give it a strong
+party:
+
+```bash
+python playtest.py ~/roms/FireRed-QoL-Hard.gba --hours 9 --strong-team party.bin
+```
+
+`party.bin` is 600 bytes: the six Pokémon of `gPlayerParty`, saved from a
+game with the team you want. Once the starter is received the playtester
+swaps that party in, and it then follows the story objectives (each with the
+flags that open it) all the way to the round 2 Champion. Its route planning
+handles Strength boulder puzzles with several boulders, the Pokémon Mansion
+statue switches, Seagallop ferry menus, item balls in the way, and map edges
+that lead to more than one map. It also helps with a few things it can't do
+itself, by setting the flags the game would set (only in this mode):
+
+- it fills in the Kanto Pokédex owned flags (the National Dex needs 60);
+- the Ruin Valley door, which needs Cut used from the party menu;
+- the Icefall Cave scene, which needs thin ice and Waterfall: it sets the
+  scene's outcome (Lorelei's Rockets gone, the Ruin Valley scientist moved).
 
 ## Read the report
 

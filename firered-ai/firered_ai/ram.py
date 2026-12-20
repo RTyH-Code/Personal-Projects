@@ -42,6 +42,9 @@ SB1_MONEY = 0x290  # u32, XOR with SaveBlock2.encryptionKey
 SB1_FLAGS = 0xEE0
 SB1_VARS = 0x1000
 NUM_FLAG_BYTES = 0x120
+OBJECT_EVENT_SIZE = 0x24  # struct ObjectEvent (include/global.fieldmap.h)
+OBJECT_EVENTS_COUNT = 16
+MAP_OFFSET = 7  # object coordinates count from 7 tiles outside the map
 VARS_START = 0x4000
 
 # Vanilla values of the offsets that move with the species count.
@@ -102,6 +105,9 @@ def load_addresses(path: str | None) -> dict[str, int]:
     return addrs
 
 
+BATTLE_MON_PERSONALITY = 0x48  # struct BattlePokemon.personality
+
+
 @dataclass
 class Mon:
     level: int
@@ -136,6 +142,10 @@ class GameState:
     y: int = 0
     in_battle: bool = False
     battle_type: int = 0
+    party_cursor: int = -1  # the party menu's highlighted slot, -1 if unknown
+    party_menu_open: bool = False  # set by the explorer: in battle the party is then in battle order
+    out_slots: tuple[int, ...] = ()  # party slots of our battlers, in field order (menu closed)
+    out_personality: int | None = None  # the battle's own copy of our first battler
     party: list[Mon] = field(default_factory=list)
     party_count: int = 0  # as the game stores it, before any sanity checks
     badges: int = 0  # bitmask, bit 0 = Boulder Badge
@@ -156,6 +166,8 @@ class GameState:
     enemy: Mon | None = None  # the opposing lead, in battle
     enemy_party: list[Mon] = field(default_factory=list)  # the opposing team, in battle
     nuzlocke_areas: bytes = b""  # QoL + Hard: used-area bits
+    # Live object events on the loaded map: (local id, spawn x, spawn y, x, y), map coordinates.
+    objects: tuple = ()
 
     @property
     def map_id(self) -> tuple[int, int]:
@@ -193,7 +205,11 @@ class GameState:
 
     @property
     def active(self) -> "Mon | None":
-        """Our Pokémon most likely in battle: the first one that can still fight."""
+        """Our Pokémon in battle (else most likely: the first one that can still fight)."""
+        if self.out_slots and not self.party_menu_open and self.out_slots[0] < len(self.party):
+            mon = self.party[self.out_slots[0]]
+            if mon.hp > 0:
+                return mon
         return next((m for m in self.party if not m.is_egg and m.hp > 0), None)
 
     @property
@@ -312,7 +328,31 @@ def read_state(read: Reader, addrs: dict[str, int] = DEFAULT_ADDRESSES, layout: 
         off, size = lay["sb1_nuzlocke_areas"]
         areas = read(sb1 + off, size)
 
+    objects = []
+    if "g_object_events" in lay:
+        raw = read(lay["g_object_events"], OBJECT_EVENT_SIZE * OBJECT_EVENTS_COUNT)
+        for i in range(OBJECT_EVENTS_COUNT):
+            o = raw[i * OBJECT_EVENT_SIZE:(i + 1) * OBJECT_EVENT_SIZE]
+            # The player is local id 0xFF; slots left from another map name another map.
+            if o[8] == 0xFF or (o[0x0A], o[9]) != (group, num) or not any(o[0x0C:0x10]):
+                continue
+            ix, iy, cx, cy = struct.unpack("<hhhh", o[0x0C:0x14])
+            objects.append((o[8], ix - MAP_OFFSET, iy - MAP_OFFSET, cx - MAP_OFFSET, cy - MAP_OFFSET))
+    cursor = -1
+    if "g_party_menu" in lay:
+        cursor = struct.unpack("<b", read(lay["g_party_menu"] + 9, 1))[0]
+    active = ()
+    if in_battle and "g_battler_party_indexes" in lay:
+        idx = struct.unpack("<4H", read(lay["g_battler_party_indexes"], 8))
+        active = (idx[0], idx[2]) if _u32(read, addrs["gBattleTypeFlags"]) & 1 else (idx[0],)
+    out_pid = None
+    if in_battle and "g_battle_mons" in lay:
+        out_pid = _u32(read, lay["g_battle_mons"] + BATTLE_MON_PERSONALITY)
     return GameState(
+        party_cursor=cursor,
+        out_slots=active,
+        out_personality=out_pid,
+        objects=tuple(objects),
         valid=True,
         map_group=group,
         map_num=num,

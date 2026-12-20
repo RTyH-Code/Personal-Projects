@@ -31,6 +31,7 @@ from pathlib import Path
 
 import numpy as np
 
+from . import strong_team
 from . import checklist, story
 from .bootstrap import continue_from_save
 from .detectors import Detectors, Finding
@@ -75,6 +76,7 @@ class Stats:
     session_ends: list = field(default_factory=list)  # {badges, map, top_level, champion, objective} as each session ended
     story_stalls: dict = field(default_factory=dict)  # story objective -> times it was put aside, not getting done
     checklist: dict = field(default_factory=dict)  # checklist key -> {"pass": n, "fail": n, "unreached": n}
+    strong_team_swaps: int = 0  # times the --strong-team party was swapped in
 
     def to_json(self):
         d = asdict(self)
@@ -105,8 +107,9 @@ def screen_hash(screen: np.ndarray) -> int:
 class Tester:
     __test__ = False  # not a pytest test class
     def __init__(self, emu, game: Game, out: Path, worker: int = 0, seed: int | None = None,
-                 addresses=DEFAULT_ADDRESSES, log=print, stop=None, world=None):
+                 addresses=DEFAULT_ADDRESSES, log=print, stop=None, world=None, strong_team: bytes | None = None):
         self.emu = emu
+        self.strong_team = strong_team  # a party to swap in once the starter is received (--strong-team)
         self.game = game
         self.out = Path(out)
         self.worker = worker
@@ -182,6 +185,20 @@ class Tester:
                                      fatal=True, reproducible=False, extra={"traceback": traceback.format_exc()}))
                 break
             s = self.read()
+            if self.strong_team and (strong_team.wanted(s, self.game)
+                                     or (step % 20 == 0 and strong_team.worn(s))):
+                strong_team.inject(self.emu, self.addresses, self.strong_team)
+                s = self.read()
+                det = Detectors(self.game)  # the party changed on purpose: don't call it corruption
+                prev = s
+                self.stats.strong_team_swaps += 1
+            if self.strong_team and step % 20 == 0:
+                strong_team.keep_repel(self.emu, self.addresses, self.game, s)
+                if (strong_team.fill_dex(self.emu, self.addresses, self.game, s)
+                        | strong_team.assist_story(self.emu, self.addresses, self.game, s)):
+                    s = self.read()
+                    det = Detectors(self.game)  # the Pokédex changed on purpose
+                    prev = s
             screen = self.emu.screen()
             if step % CLIP_EVERY == 0:
                 clip.append(screen[::2, ::2].copy())

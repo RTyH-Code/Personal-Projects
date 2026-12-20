@@ -25,26 +25,53 @@ DIRS = {"UP": (0, -1), "DOWN": (0, 1), "LEFT": (-1, 0), "RIGHT": (1, 0)}
 CONNECTION_DIRS = {"up": "UP", "down": "DOWN", "left": "LEFT", "right": "RIGHT"}
 LEDGE_DIRS = {1: "RIGHT", 2: "LEFT", 3: "UP", 4: "DOWN"}
 
-WALL, WATER, LAND_ENCOUNTERS, WATER_ENCOUNTERS = 1, 2, 4, 8
+WALL, WATER, LAND_ENCOUNTERS, WATER_ENCOUNTERS, COUNTER = 1, 2, 4, 8, 0x80
+
+
+FACINGS = {"NORTH": "UP", "SOUTH": "DOWN", "EAST": "RIGHT", "WEST": "LEFT"}
+SPIN_DIRS = {"R": "RIGHT", "L": "LEFT", "U": "UP", "D": "DOWN"}
 
 
 class MapData:
     def __init__(self, name: str, d: dict):
         self.name = name
         self.w, self.h = d["w"], d["h"]
-        self.cells = base64.b64decode(d["grid"])
+        self.cells = bytearray(base64.b64decode(d["grid"]))
+        self.base_cells = bytes(self.cells)
+        self.elevation = base64.b64decode(d["elevation"]) if d.get("elevation") else b""
+        # [[flag, opened, closed]]: tiles walkable / blocked while the flag is set
+        self.spins = {(x, y): k for x, y, k in d.get("spins", [])}  # arrow floors: R/L/U/D, S stops
+        self.opens = [o + [[]] * (3 - len(o)) for o in d.get("opens", [])]
         self.warps = d["warps"]  # [x, y, dest map, dest warp index (-1: dynamic)]
         self.connections = {CONNECTION_DIRS[c[0]]: (c[1], c[2]) for c in d["connections"] if c[0] in CONNECTION_DIRS}
+        # Every connection on each side: an edge can lead to several maps along it (Six Island's
+        # Water Path: Green Path, Six Island and Ruin Valley all off its west edge).
+        self.links: dict[str, list[tuple[int, str]]] = {}
+        for c in d["connections"]:
+            if c[0] in CONNECTION_DIRS:
+                self.links.setdefault(CONNECTION_DIRS[c[0]], []).append((c[1], c[2]))
         # [local id, x, y, script, hide flag, trainer id ("" if not a trainer), double battle]
-        self.objects = [o + ["", False][len(o) - 5:] if len(o) < 7 else o for o in d["objects"]]
-        self.signs = d["signs"]  # [x, y, type, script]
+        self.objects = [(o + ["", False, ""][len(o) - 5:])[:8] for o in d["objects"]]
+        self.holes = {tuple(h) for h in d.get("holes", [])}
+        self.signs = [b[:4] for b in d["signs"]]  # [x, y, type, script]
+        # Signs read only facing one way (a statue's switch from the front): (x, y) -> direction
+        self.sign_facing = {(b[0], b[1]): FACINGS[b[4]] for b in d["signs"] if len(b) > 4 and b[4] in FACINGS}
         self.triggers = d["triggers"]  # [x, y, var, value, script]
-        self.warp_at = {(w[0], w[1]): w for w in self.warps}
+        # Warps that work (a landing-only one is where a hole above or a script puts you)
+        self.warp_at = {(w[0], w[1]): w for w in self.warps if not (len(w) > 4 and w[4])}
 
     def cell(self, x: int, y: int) -> int | None:
         if 0 <= x < self.w and 0 <= y < self.h:
             return self.cells[y * self.w + x]
         return None
+
+    def height_change(self, x: int, y: int, nx: int, ny: int) -> bool:
+        """Whether a step from (x, y) to (nx, ny) climbs or drops between two heights,
+        which the game doesn't allow (0 and 15 go with any height)."""
+        if not self.elevation:
+            return False
+        a, b = self.elevation[y * self.w + x], self.elevation[ny * self.w + nx]
+        return a not in (0, 15) and b not in (0, 15) and a != b
 
     def grass(self) -> list[tuple[int, int]]:
         return [(i % self.w, i // self.w) for i, c in enumerate(self.cells) if c & LAND_ENCOUNTERS and not c & WALL]
@@ -53,6 +80,7 @@ class MapData:
 class World:
     def __init__(self, data: dict):
         self.maps = {name: MapData(name, d) for name, d in data["maps"].items()}
+        self.counter_bit = data.get("counter_bit", False)  # older data: any wall counts as a counter
 
     @classmethod
     def load(cls, game_name: str) -> "World | None":
@@ -66,7 +94,7 @@ class World:
         """Which maps each map leads to directly."""
         out = {}
         for name, m in self.maps.items():
-            out[name] = {w[2] for w in m.warps if w[2] in self.maps} | {c[1] for c in m.connections.values()}
+            out[name] = {w[2] for w in m.warps if w[2] in self.maps} | {c[1] for ls in m.links.values() for c in ls}
         return out
 
     def _step(self, m: MapData, x: int, y: int, d: str, surf: bool):
@@ -75,17 +103,18 @@ class World:
         nx, ny = x + dx, y + dy
         c = m.cell(nx, ny)
         if c is None:  # off the edge: a connection?
-            conn = m.connections.get(d)
-            if conn is None:
-                return None
-            offset, dest = conn
-            t = self.maps.get(dest)
-            if t is None:
-                return None
-            if d in ("UP", "DOWN"):
-                tx, ty = nx - offset, (t.h - 1 if d == "UP" else 0)
+            for offset, dest in m.links.get(d, ()):
+                t = self.maps.get(dest)
+                if t is None:
+                    continue
+                if d in ("UP", "DOWN"):
+                    tx, ty = nx - offset, (t.h - 1 if d == "UP" else 0)
+                else:
+                    tx, ty = (t.w - 1 if d == "LEFT" else 0), ny - offset
+                if 0 <= tx < t.w and 0 <= ty < t.h:
+                    break  # the map along this stretch of the edge
             else:
-                tx, ty = (t.w - 1 if d == "LEFT" else 0), ny - offset
+                return None
             tc = t.cell(tx, ty)
             if tc is None or (tc & WALL and (tx, ty) not in t.warp_at):
                 return None
@@ -102,7 +131,33 @@ class World:
             return None
         if c & WATER and not surf:
             return None
+        here_c = m.cell(x, y)
+        if here_c is not None and not (c | here_c) & WATER and m.height_change(x, y, nx, ny):
+            return None  # onto or off a platform away from its stairs
+        if m.spins.get((nx, ny), "S") != "S":
+            return self._slide(m, nx, ny)
         return m.name, nx, ny
+
+    def _slide(self, m: MapData, x: int, y: int):
+        """Stepped on an arrow: carried along, turning at each arrow, until a stop tile
+        or something in the way (as the game's TryUpdatePlayerSpinDirection does)."""
+        d = SPIN_DIRS[m.spins[(x, y)]]
+        for _ in range(m.w * m.h):
+            k = m.spins.get((x, y))
+            if k == "S":
+                break
+            if k is not None:
+                d = SPIN_DIRS[k]
+            dx, dy = DIRS[d]
+            nx, ny = x + dx, y + dy
+            c = m.cell(nx, ny)
+            if c is None or c & (WALL | WATER):
+                break
+            warp = m.warp_at.get((nx, ny))
+            if warp is not None:
+                return self._arrive(warp) or (m.name, nx, ny)
+            x, y = nx, ny
+        return m.name, x, y
 
     def _arrive(self, warp):
         dest = self.maps.get(warp[2])
@@ -164,8 +219,11 @@ class World:
                 q.append(nxt)
         return None
 
-    def adjacent_spots(self, map_name: str, x: int, y: int) -> list[tuple[int, int, str]]:
-        """Tiles next to (x, y) to stand on, with the direction to face it (to talk to someone there)."""
+    def adjacent_spots(self, map_name: str, x: int, y: int,
+                       counter: bool = True) -> list[tuple[int, int, str]]:
+        """Tiles next to (x, y) to stand on, with the direction to face it (to talk to someone there).
+        counter=False for signs and other background events: the game only reaches across a
+        counter to people, so a PC behind a desk must be faced from an open side."""
         m = self.maps.get(map_name)
         out = []
         if m is None:
@@ -176,10 +234,12 @@ class World:
             if c is not None and not c & WALL:
                 out.append((sx, sy, d))
         # Across a counter (a nurse, a clerk): two tiles away, facing them.
-        for d, (dx, dy) in DIRS.items():
+        for d, (dx, dy) in (DIRS.items() if counter else ()):
             sx, sy = x - 2 * dx, y - 2 * dy
             c = m.cell(sx, sy)
             mid = m.cell(x - dx, y - dy)
-            if c is not None and not c & WALL and mid is not None and mid & WALL:
+            if c is not None and not c & WALL and mid is not None and mid & WALL and (mid & COUNTER or not self.counter_bit):
                 out.append((sx, sy, d))
+        if not counter and (x, y) in m.sign_facing:
+            out = [o for o in out if o[2] == m.sign_facing[(x, y)]]
         return out

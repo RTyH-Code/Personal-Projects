@@ -194,15 +194,20 @@ class Objective:
     steps: tuple
     needs: Cond = TRUE
     post_game: bool = False
+    optional: bool = False  # a side trip the player may never start (e.g. the Sevii detour)
 
 
-def O(key, title, done, *steps, needs=TRUE, post_game=False):
-    return Objective(key, title, done, tuple(steps), needs, post_game)
+def O(key, title, done, *steps, needs=TRUE, post_game=False, optional=False):
+    return Objective(key, title, done, tuple(steps), needs, post_game, optional)
 
 
 def S(map_name, talk=(), step=(), when=TRUE):
     return Step(map_name, tuple(talk), tuple(step), when)
 
+
+# Bill took the player to One Island and they haven't sailed back yet.
+ON_DETOUR = all_of(var("MAP_SCENE_ONE_ISLAND_POKEMON_CENTER_1F", ">=", 1),
+                   not_(var("MAP_SCENE_ONE_ISLAND_POKEMON_CENTER_1F", ">=", 3)))
 
 STORY: list[Objective] = [
     # --- Pallet Town and Viridian City --------------------------------------------------------
@@ -278,9 +283,26 @@ STORY: list[Objective] = [
       needs=flag("HIDE_SAFFRON_ROCKETS")),
     # --- Cinnabar, Viridian, the League --------------------------------------------------------------
     O("secret_key", "Find the Secret Key in the Pokémon Mansion", flag("HIDE_POKEMON_MANSION_B1F_SECRET_KEY"),
-      S("PokemonMansion_B1F", talk=["ItemSecretKey", "Statue"]), needs=CAN_SURF),
+      S("PokemonMansion_B1F", talk=["ItemSecretKey"]), needs=CAN_SURF),  # statues: Explorer._mansion_switch
     O("badge7", "Beat Blaine (Volcano Badge)", badge(7),
       S("CinnabarIsland_Gym", talk=["Quiz", "Blaine"]), needs=flag("HIDE_POKEMON_MANSION_B1F_SECRET_KEY")),
+    # --- the Sevii detour: Bill's One Island trip after Blaine, before the Earth Badge ----------------
+    # Only once the player has gone (One Island PC scene 1-2); declining Bill skips all of it.
+    O("detour_game_corner", "Sevii detour: hear about Lostelle at Two Island's Joyful Game Corner",
+      var("MAP_SCENE_TWO_ISLAND_JOYFUL_GAME_CORNER", ">=", 1),
+      S("TwoIsland_JoyfulGameCorner"), needs=ON_DETOUR, optional=True),
+    O("detour_bikers", "Sevii detour: drive the bikers out of Three Island",
+      var("MAP_SCENE_THREE_ISLAND", ">=", 4),
+      S("ThreeIsland", step=["BikerBossIntroTrigger"], when=var("MAP_SCENE_THREE_ISLAND", "==", 2)),
+      S("ThreeIsland", step=["BattleBikersTrigger"]), needs=ON_DETOUR, optional=True),
+    O("detour_lostelle", "Sevii detour: rescue Lostelle in Berry Forest", flag("RESCUED_LOSTELLE"),
+      S("ThreeIsland_BerryForest", talk=["Lostelle"]), needs=ON_DETOUR, optional=True),
+    O("detour_meteorite", "Sevii detour: give the Meteorite to Lostelle's daddy",
+      var("MAP_SCENE_ONE_ISLAND_POKEMON_CENTER_1F", ">=", 2),
+      S("TwoIsland_JoyfulGameCorner", talk=["LostellesDaddy"]), needs=ON_DETOUR, optional=True),
+    O("detour_return", "Sevii detour: sail back to Cinnabar with Bill",
+      var("MAP_SCENE_ONE_ISLAND_POKEMON_CENTER_1F", ">=", 3),
+      S("OneIsland_PokemonCenter_1F", step=["LeaveOneIsland"]), needs=ON_DETOUR, optional=True),
     O("badge8", "Beat Giovanni at the Viridian Gym (Earth Badge)", badge(8),
       S("ViridianCity_Gym", talk=["Giovanni"]), needs=all_of(*(badge(n) for n in range(2, 8)))),
     O("reach_league", "Cross Route 23 and Victory Road to the Indigo Plateau",
@@ -303,17 +325,39 @@ STORY: list[Objective] = [
       post_game=True),
     O("lostelle", "Rescue Lostelle in Three Island's Berry Forest", flag("RESCUED_LOSTELLE"),
       S("ThreeIsland_BerryForest", talk=["Lostelle"]), needs=flag("WORLD_MAP_ONE_ISLAND"), post_game=True),
+    O("hm06", "Get HM06 (Rock Smash) from the man in the Ember Spa", flag("GOT_HM06"),
+      S("OneIsland_KindleRoad_EmberSpa", talk=["RockSmashMan"]), needs=flag("SYS_SEVII_MAP_123"),
+      post_game=True),
+    O("celio_ruby", "Talk to Celio with the National Pokédex (he asks for the Ruby; Mt. Ember's cave opens)",
+      var("MAP_SCENE_ONE_ISLAND_POKEMON_CENTER_1F", ">=", 4),
+      S("OneIsland_PokemonCenter_1F", talk=["Celio"]), needs=all_of(flag("SYS_NATIONAL_DEX"), flag("SYS_SEVII_MAP_123")),
+      post_game=True),
     O("ruby", "Find the Ruby at the bottom of Mt. Ember", flag("GOT_RUBY"),
-      S("MtEmber_RubyPath_B5F", talk=["Ruby"]), needs=all_of(flag("SYS_GAME_CLEAR"), CAN_STRENGTH,
+      # The two Rockets at the cave mouth battle once Celio has asked, then leave.
+      S("MtEmber_Exterior", talk=["Grunt1", "Grunt2"], when=not_(flag("HIDE_MT_EMBER_EXTERIOR_ROCKETS"))),
+      S("MtEmber_RubyPath_B5F", talk=["Ruby"]), needs=all_of(var("MAP_SCENE_ONE_ISLAND_POKEMON_CENTER_1F", ">=", 4), CAN_STRENGTH,
                                                            CAN_ROCK_SMASH), post_game=True),
     O("rainbow_pass", "Give Celio the Ruby (the Rainbow Pass, Sevii Islands 4-7)", flag("SYS_SEVII_MAP_4567"),
       S("OneIsland_PokemonCenter_1F", talk=["Celio"]), needs=flag("GOT_RUBY"), post_game=True),
+    # Lorelei and the Rockets in Icefall Cave: afterwards the scientist outside Dotted Hole leaves.
+    O("icefall_cave", "Help Lorelei drive the Rockets out of Four Island's Icefall Cave",
+      var("MAP_SCENE_ICEFALL_CAVE_BACK", ">=", 1),
+      S("FourIsland_IcefallCave_Back", step=["LoreleiRocketsScene"]), needs=flag("SYS_SEVII_MAP_4567"),
+      post_game=True),
+    # Gideon snatches the Sapphire in Dotted Hole, and you overhear the warehouse password.
+    O("dotted_hole", "Find the Sapphire in Six Island's Dotted Hole (Gideon snatches it)",
+      flag("LEARNED_YES_NAH_CHANSEY"),
+      S("SixIsland_DottedHole_SapphireRoom", talk=["Sapphire"]), needs=flag("HIDE_RUIN_VALLEY_SCIENTIST"),
+      post_game=True),
     O("rocket_warehouse", "Clear the Rocket Warehouse on Five Island", flag("DEFEATED_ROCKETS_IN_WAREHOUSE"),
-      S("FiveIsland_RocketWarehouse", talk=["Gideon", "Admin1", "Admin2"]), needs=flag("SYS_SEVII_MAP_4567"),
+      S("FiveIsland_Meadow", talk=["WarehouseDoor"], when=not_(flag("UNLOCKED_ROCKET_WAREHOUSE"))),
+      S("FiveIsland_RocketWarehouse", talk=["Admin2", "Admin1", "Grunt2", "Grunt3"]),
+      needs=flag("LEARNED_YES_NAH_CHANSEY"), post_game=True),
+    O("sapphire", "Get the Sapphire back from Gideon in the Rocket Warehouse", flag("RECOVERED_SAPPHIRE"),
+      S("FiveIsland_RocketWarehouse", talk=["Gideon"]), needs=flag("DEFEATED_ROCKETS_IN_WAREHOUSE"),
       post_game=True),
-    O("sapphire", "Recover the Sapphire from Dotted Hole on Six Island", flag("RECOVERED_SAPPHIRE"),
-      S("SixIsland_DottedHole_SapphireRoom", talk=["Sapphire"]), needs=flag("SYS_SEVII_MAP_4567"),
-      post_game=True),
+    O("celio_sapphire", "Give Celio the Sapphire (opens the round 2 League)", flag("SYS_CAN_LINK_WITH_RS"),
+      S("OneIsland_PokemonCenter_1F", talk=["Celio"]), needs=flag("RECOVERED_SAPPHIRE"), post_game=True),
 ]
 
 BY_KEY = {o.key: o for o in STORY}
@@ -331,7 +375,7 @@ def current(s, game, skip=frozenset()) -> Objective | None:
 
 def progress(s, game) -> tuple[int, list[str]]:
     """How many main-story objectives are done, and which, in order."""
-    done = [o.key for o in STORY if not o.post_game and o.done(s, game)]
+    done = [o.key for o in STORY if not o.post_game and o.done(s, game)]  # side trips count once done, so progress through them is saved
     return len(done), done
 
 

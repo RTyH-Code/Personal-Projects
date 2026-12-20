@@ -162,6 +162,14 @@ def test_the_whole_story_has_a_way_through(game_world):
             if nav.plan is None:
                 stuck.append((o.key, pos[0], st.map))
             continue
+        if getattr(o, "optional", False) and not o.needs(s, g):
+            continue  # a side trip this walk doesn't take
+        if o.key == "reach_league" and hack:
+            # Victory Road's boulders on their floor switches (Explorer._boulder_puzzle; the
+            # puzzles themselves are checked in test_victory_road_boulders_can_reach_the_switches).
+            for v in [v for v in g.vars if v.startswith("MAP_SCENE_VICTORY_ROAD")]:
+                save.var(v, 100)
+            s = save.state(nav, pos)
         assert o.needs(s, g), f"{o.key}: its needs don't hold after the objectives before it"
         st = story.next_step(o, s, g)
         if st.talk:
@@ -227,7 +235,8 @@ def test_cut_trees_are_walls_until_cut_works_then_pressed():
     trees = [(o[1], o[2]) for o in w.maps["VermilionCity"].objects if o[3] == "EventScript_CutTree"]
     nav = Navigator(w, g)
     blocked, obstacles = nav.obstacles(save.state(nav, ("VermilionCity", 20, 20)))
-    assert ("VermilionCity", *trees[0]) in blocked and not obstacles
+    assert ("VermilionCity", *trees[0]) in blocked
+    assert not [k for k, v in obstacles.items() if not v.split("_EventScript_")[-1].startswith("Item")]
     save.items.add("HM01")
     save.flag("BADGE02_GET")
     nav = Navigator(w, g)
@@ -440,7 +449,7 @@ def test_trains_in_the_last_grass_before_the_next_gym():
     emu.set_var("MAP_SCENE_PALLET_TOWN_OAK", 3)
     emu.set_var("MAP_SCENE_VIRIDIAN_CITY_OLD_MAN", 2)
     ex = Explorer(random.Random(11), interact_prob=0, menu_prob=0, game=g, world=emu.world)
-    ex.checked |= {"level_cap_toggle", "exp_share_toggle", "team_tuner", "modern_tutor"}
+    ex.checked |= {"level_cap_toggle", "exp_share_toggle", "team_tuner", "modern_tutor", "pewter_machop", "cheri_berries"}
     from firered_ai.ram import DEFAULT_ADDRESSES, read_state
     assert ex._training_map(read_state(emu.read, DEFAULT_ADDRESSES, g.layout)) == "ViridianForest"
     n = run(emu, ex, g, 2000, lambda: emu.where()[0] == "ViridianForest")
@@ -495,7 +504,7 @@ def test_beats_the_gym_trainers_before_the_leader():
     g = Game.load("firered_qol_hard")
     emu = trainer_emulator(g, ("PewterCity_Gym", 6, 13), 60)
     ex = Explorer(random.Random(12), interact_prob=0, menu_prob=0, game=g, world=emu.world)
-    ex.checked |= {"level_cap_toggle", "exp_share_toggle", "team_tuner", "modern_tutor"}
+    ex.checked |= {"level_cap_toggle", "exp_share_toggle", "team_tuner", "modern_tutor", "pewter_machop", "cheri_berries"}
     run(emu, ex, g, 600, lambda: "LEADER_BROCK" in emu.beaten)
     assert emu.beaten[:2] == ["CAMPER_LIAM", "LEADER_BROCK"]
 
@@ -505,7 +514,7 @@ def test_trains_on_trainers_first_and_saves_the_gym_for_last():
     g = Game.load("firered_qol_hard")
     emu = trainer_emulator(g, ("PewterCity", 15, 17), 12)
     ex = Explorer(random.Random(13), interact_prob=0, menu_prob=0, game=g, world=emu.world)
-    ex.checked |= {"level_cap_toggle", "exp_share_toggle", "team_tuner", "modern_tutor"}
+    ex.checked |= {"level_cap_toggle", "exp_share_toggle", "team_tuner", "modern_tutor", "pewter_machop", "cheri_berries"}
     import firered_ai.explorer as explorer
     old = explorer.TRAIN_SHARE
     explorer.TRAIN_SHARE = 1.0
@@ -535,3 +544,71 @@ def test_exp_share_switch_and_a_wrong_pick_put_back(menu_frames, works):
     if not works:
         assert "wrong option" in results["exp_share_toggle"]["detail"]
     assert not emu.flag_on("HACK_LEVEL_CAP") and not emu.flag_on("HACK_PARTY_EXP_SHARE")  # rules as they were
+
+
+def test_lt_surges_beams_open_once_both_switches_are_found():
+    g, w = Game.load("firered_qol_hard"), World.load("firered_qol_hard")
+    nav = Navigator(w, g)
+    save = Save(g)
+    gym = w.maps["VermilionCity_Gym"]
+    surge = next(o for o in gym.objects if "LtSurge" in o[3])
+    goal = lambda m, x, y: m == "VermilionCity_Gym" and y == surge[2] + 1  # noqa: E731
+    nav.obstacles(save.state(nav, ("VermilionCity_Gym", 5, 16)))
+    nav._make_plan(save.state(nav, ("VermilionCity_Gym", 5, 16)), "surge", goal, set())
+    assert nav.plan is None
+    save.flag("FOUND_BOTH_VERMILION_GYM_SWITCHES")
+    nav.obstacles(save.state(nav, ("VermilionCity_Gym", 5, 16)))
+    nav._make_plan(save.state(nav, ("VermilionCity_Gym", 5, 16)), "surge", goal, set())
+    assert nav.plan
+
+
+def test_victory_road_boulders_can_reach_the_switches():
+    """Each Victory Road floor switch can get a boulder pushed onto it, from the way in, and
+    the 3F boulder can drop down its hole (revealing the one 2F's second switch wants)."""
+    from firered_ai import boulders
+    w = World.load("firered_qol_hard")
+    cases = [("VictoryRoad_1F", (16, 18), {(20, 16)}), ("VictoryRoad_2F", (2, 10), {(2, 19)}),
+             ("VictoryRoad_2F", (31, 19), {(14, 19)}), ("VictoryRoad_3F", (23, 2), {(7, 7)}),
+             ("VictoryRoad_3F", (31, 18), w.maps["VictoryRoad_3F"].holes)]
+    for here, start, goal in cases:
+        m = w.maps[here]
+        stones = [(o[1], o[2]) for o in m.objects if "StrengthBoulder" in o[3]]
+        people = {(o[1], o[2]) for o in m.objects if "StrengthBoulder" not in o[3]}
+        assert boulders.solve(w, here, start, stones, goal, people), (here, goal)
+
+
+def test_ruby_path_boulders_need_several_pushed():
+    """Mt. Ember's Ruby Path B2F: three boulders, each in the way of the next, between the way
+    in from B1F and the stairs down. No single boulder clears it; moving all of them does."""
+    from firered_ai import boulders
+    w = World.load("firered_qol_hard")
+    here = "MtEmber_RubyPath_B2F"
+    m = w.maps[here]
+    stones = [(o[1], o[2]) for o in m.objects if "StrengthBoulder" in o[3]]
+    people = {(o[1], o[2]) for o in m.objects if "StrengthBoulder" not in o[3]}
+    moves = boulders.solve(w, here, (1, 7), stones, people=people, reach={(14, 9)})
+    assert moves and moves[-1][1][:2] == (14, 9)
+    assert len({m2[1][2:] for m2 in moves if m2[1][2:] != (0, 0)}) >= 3  # three pushes at least
+
+
+def test_an_item_ball_in_the_way_is_picked_up_not_walked_round():
+    """Four Island's Stardust lies in the only gap to the water below Icefall Cave: until it's
+    picked up it's something to press A at, not a wall."""
+    g, w = Game.load("firered_qol_hard"), World.load("firered_qol_hard")
+    save = Save(g)
+    nav = Navigator(w, g)
+    blocked, obstacles = nav.obstacles(save.state(nav, ("FourIsland", 10, 27)))
+    assert ("FourIsland", 32, 19) in obstacles and ("FourIsland", 32, 19) not in blocked
+    save.flag("HIDE_FOUR_ISLAND_STARDUST")
+    nav = Navigator(w, g)
+    blocked, obstacles = nav.obstacles(save.state(nav, ("FourIsland", 10, 27)))
+    assert ("FourIsland", 32, 19) not in obstacles and ("FourIsland", 32, 19) not in blocked
+
+
+def test_an_edge_can_lead_to_several_maps():
+    """Six Island's Water Path has Green Path, Six Island and Ruin Valley all off its west
+    edge: walking off it leads to whichever lies alongside, and back to Six Island works."""
+    w = World.load("firered_qol_hard")
+    m = w.maps["SixIsland_WaterPath"]
+    assert {dest for _o, dest in m.links["LEFT"]} >= {"SixIsland", "SixIsland_RuinValley"}
+    assert w.route(("SixIsland_RuinValley", 40, 10), lambda mp, x, y: mp == "SixIsland", surf=True)

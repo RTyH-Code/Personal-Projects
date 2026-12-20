@@ -60,10 +60,10 @@ import random
 from collections import deque
 from dataclasses import dataclass, field
 
-from . import checklist, story
-from .navigate import OBSTACLE_TRIES, Navigator
+from . import boulders as boulders_mod, checklist, story
+from .navigate import OBSTACLE_TRIES, Navigator, boulder_puzzle
 from .ram import GameState
-from .world import LAND_ENCOUNTERS, WALL
+from .world import DIRS, LAND_ENCOUNTERS, WALL
 
 DIRS = {"UP": (0, -1), "DOWN": (0, 1), "LEFT": (-1, 0), "RIGHT": (1, 0)}
 FORGET_EVERY = 200  # at most this often, forget walls when the story flags change
@@ -75,6 +75,10 @@ TRAIN_HP = 0.6  # only go training with at least this much HP
 TRAINER_LEVEL_MARGIN = 3  # challenge trainers whose strongest is at most this many levels above ours
 TRAINER_LOSSES = 2  # losses to one trainer before leaving them alone for a while
 TRAIN_SHARE = 0.6  # share of overworld presses spent training (the rest keep exploring)
+MANSION_DEPTH = 6  # most statue presses the Mansion planner tries in a row
+# Seagallop ports in the ferry menu's order (SEAGALLOP_VERMILION_CITY ... SEAGALLOP_SEVEN_ISLAND).
+HARBORS = ("VermilionCity", "OneIsland_Harbor", "TwoIsland_Harbor", "ThreeIsland_Harbor", "FourIsland_Harbor",
+           "FiveIsland_Harbor", "SixIsland_Harbor", "SevenIsland_Harbor")
 ERRAND_SHARE = 0.6  # share of overworld presses spent heading for an errand's destination
 ERRAND_STEPS = 400  # presses to spend at an errand's destination before it counts as tried
 NO_B_AFTER_LEVEL_UP = 80  # presses without B after a battle with a level-up (B cancels evolution)
@@ -137,6 +141,19 @@ def tap(buttons, wait=20, tag=""):
     return Action(tuple(buttons), 6, wait, tag)
 
 
+class MansionOnly:
+    """An `avoid` set for World.route that holds every press leaving the Pokémon Mansion's
+    floors for anywhere else (it's asked "(map, x, y, direction) in avoid?")."""
+
+    def __init__(self, world):
+        self.world = world
+
+    def __contains__(self, press) -> bool:
+        m, x, y, d = press
+        r = self.world._step(self.world.maps[m], x, y, d, True)
+        return r is not None and not r[0].startswith("PokemonMansion")
+
+
 class Explorer:
     def __init__(self, rng: random.Random | None = None, map_visits=None, interact_prob=0.02, menu_prob=0.003,
                  catch_prob=0.35, game=None, world=None):
@@ -148,6 +165,7 @@ class Explorer:
         self.menu_prob = menu_prob
         self.catch_prob = catch_prob
         self.queue: deque[Action] = deque()
+        self.ferry_from = None
         self.last_move = None  # (map, x, y, dir)
         self.retrying = False
         self.heading = self.rng.choice(list(DIRS))
@@ -220,12 +238,12 @@ class Explorer:
         """B closes text and menus, but cancels an evolution: right after a level-up, use A."""
         return "A" if self.t < self.no_b_until else "B"
 
-    def _talk(self, map_id, x, y, facing) -> None:
+    def _talk(self, map_id, x, y, facing, presses: int = 3) -> None:
         """Press A at what's in front, then A a few more times: that reads the text and
         answers YES (a nurse asks "Shall I heal?"; B would mean no)."""
         self.last_talk = (map_id, x, y, facing, self.t)
         self.queue.append(tap(("A",), 30, "interact"))
-        for _ in range(3):
+        for _ in range(presses):
             self.queue.append(tap(("A",), 40, "talk"))
 
     def _learn_healing(self, s: GameState) -> None:
@@ -295,6 +313,8 @@ class Explorer:
     def next(self, s: GameState) -> Action:
         self.t += 1
         self._observe(s)
+        if s.valid and not s.in_battle:
+            self.field_order = [mon.personality for mon in s.party]
         self.steps_since_forget += 1
         if s.valid and s.flags:
             # The story moved on (an event, a badge, a gift...): paths may have opened.
@@ -303,6 +323,9 @@ class Explorer:
             self.flags_seen = s.flags
         if s.valid and s.flags and self.nav is not None:
             self._follow_up(s)
+        if self.queue and self.queue[0].tag == "ferry" and s.valid and s.map_id != self.ferry_from:
+            # Landed: the rest of the ferry presses would talk to this harbor's sailor and sail again.
+            self.queue = deque(a for a in self.queue if a.tag != "ferry")
         if self.queue:
             a = self.queue.popleft()
             if a.tag == "move" and s.valid:
@@ -446,7 +469,9 @@ class Explorer:
                 if key not in self.checked:
                     self._event(key, "fail", f"Pressed A at it {tries + 1} times at {target[0]} ({target[1]}, "
                                              f"{target[2]}) with the HM in the bag and the badge, and it stayed.")
-            self._talk(s.map_id, s.x, s.y, d)
+            # Two pages of text, then YES: a press can land while text prints and only
+            # finish it, so allow spares (spare A's after the tree falls do nothing).
+            self._talk(s.map_id, s.x, s.y, d, presses=6)
             return tap((d,), 10, "use")
         self.last_move = (s.map_id, s.x, s.y, d)
         return Action((d,), tag="move")
@@ -620,6 +645,23 @@ class Explorer:
             return None
         here = self.nav.name(s.map_id)
         steps = [st for st in o.steps if st.when(s, self.game)]
+        if here.startswith("PokemonMansion"):
+            inside = o.key == "secret_key" or any(st.map.startswith("PokemonMansion") for st in steps)
+            a = self._mansion_switch(s, here, steps if inside else None)
+            if a is not None:
+                return a
+        if boulder_puzzle(self.nav.world.maps[here]):
+            a = self._boulder_puzzle(s, here, steps)
+            if a is not None:
+                return a
+        if here.startswith("RocketHideout"):
+            a = self._hideout_lift(s, here, o.key)
+            if a is not None:
+                return a
+        if o.key == "badge3" and here == "VermilionCity_Gym":
+            a = self._trash_cans(s, here)
+            if a is not None:
+                return a
         if o.key.startswith("badge") and steps and steps[0].map.endswith("_Gym"):
             gym = steps[0].map  # the gym's trainers first, then the leader
             a = self._fight_trainers(s, lambda m: m == gym, gym)
@@ -631,9 +673,372 @@ class Explorer:
                 return None
             if a is not None:
                 return a
-        if o.post_game and here not in {st.map for st in steps}:
+        a = self._via_puzzle(s, here, steps)
+        if a is not None:
+            return a
+        if not here.startswith("PokemonMansion") and any(st.map.startswith("PokemonMansion") for st in steps):
+            # No way on foot because the statues' doors are shut as things stand: go in,
+            # and _mansion_switch works out which statues to press.
+            a = self._nav_to(s, ("enter", "PokemonMansion_1F"), lambda m, x, y: m == "PokemonMansion_1F")
+            if a is not None:
+                return a
+        if (o.post_game or getattr(o, "optional", False)) and here not in {st.map for st in steps}:
             return self._ferry(s, o)
         return None
+
+    def _via_puzzle(self, s: GameState, here: str, steps) -> Action | None:
+        """No way on foot because a boulder puzzle's barriers are up (Victory Road resets
+        whenever you walk in from Route 23): head for the puzzle, where _boulder_puzzle
+        takes over. Checked now and then, since it's a search over the whole world."""
+        w, nav = self.nav.world, self.nav
+        maps = {st.map for st in steps}
+        key = (tuple(sorted(maps)), here)
+        cached = getattr(self, "via_puzzle", None)
+        if cached is None or cached[0] != key or self.t - cached[1] > 300:
+            # Barriers only: an open that makes a way (Mt. Ember's cave) stays as it is.
+            names = {e[0] for m in w.maps.values() if boulder_puzzle(m) for e in m.opens if e[2] and not e[1]}
+            for n in names:
+                nav.flag_override[n] = False  # every barrier down
+            nav._cache_key = None
+            try:
+                blocked, _ = nav.obstacles(s)
+                # Boulders too: they move (Mt. Ember's Ruby Path has no barriers, only boulders).
+                blocked = {b for b in blocked if not boulder_puzzle(w.maps[b[0]])}
+                way = w.route((here, s.x, s.y), lambda mp, x, y: mp in maps, surf=True, blocked=blocked)
+            finally:
+                for n in names:
+                    nav.flag_override.pop(n, None)
+                nav._cache_key = None
+                nav.obstacles(s)
+            target = next((st[0] for st in way or () if boulder_puzzle(w.maps[st[0]])), None)
+            cached = self.via_puzzle = (key, self.t, target)
+        target = cached[2]
+        if target is None or target == here:
+            return None
+        return self._nav_to(s, ("enter", target), lambda mp, x, y: mp == target)
+
+    @staticmethod
+    def _after(w, last):
+        """Where the last press of a route lands: (x, y)."""
+        m, x, y, d = last
+        r = w._step(w.maps[m], x, y, d, True)
+        return (r[1], r[2]) if r else (x, y)
+
+    def _mansion_switch(self, s: GameState, here: str, steps) -> Action | None:
+        """The Pokémon Mansion's statues flip FLAG_POKEMON_MANSION_SWITCH_STATE, which opens
+        some doors and shuts others. Can't reach the Secret Key as things stand, but could
+        with the switch flipped: go and press the nearest statue (A, then YES)."""
+        flag_name = "FLAG_POKEMON_MANSION_SWITCH_STATE"
+        n = self.game.flags.get(flag_name.removeprefix("FLAG_"))
+        if n is None:
+            return None
+        w, nav = self.nav.world, self.nav
+        goal = set()
+        if steps is None:  # going somewhere else: the way out (next to a door to Cinnabar)
+            for name, m in w.maps.items():
+                if name.startswith("PokemonMansion"):
+                    for x, y, dest, *_ in m.warps:
+                        if not dest.startswith("PokemonMansion"):
+                            goal |= {(name, x + dx, y + dy) for dx, dy in DIRS.values()
+                                     if (c := m.cell(x + dx, y + dy)) is not None and not c & WALL}
+        else:
+            for st in steps:
+                for spots in nav.talk_spots(s, st.map, [p for p in st.talk if "Statue" not in p]):
+                    goal |= {(st.map, x, y) for x, y, _d in spots}
+        if not goal:
+            return None
+        if not here.startswith("PokemonMansion"):
+            return None  # the story step heads for the Mansion; this takes over inside
+        start = (here, s.x, s.y)
+        # Plan inside the Mansion only: a search that floods out over Kanto takes seconds.
+        outside = MansionOnly(w)
+        statues = {}  # statue -> {spot: facing}
+        for name, m in w.maps.items():
+            if name.startswith("PokemonMansion"):
+                for sx, sy, _t, sc in m.signs:
+                    if "Statue" in sc:
+                        statues[(name, sx, sy)] = {(name, x, y): d for x, y, d in
+                                                   w.adjacent_spots(name, sx, sy, counter=False)}
+
+        def with_switch(on, fn):
+            nav.flag_override[flag_name] = on
+            nav._cache_key = None
+            nav.obstacles(s)
+            try:
+                return fn()
+            finally:
+                nav.flag_override.pop(flag_name, None)
+                nav._cache_key = None
+                nav.obstacles(s)
+
+        def plan(frm, on, depth, last=None):
+            """Statue spots to press in turn (at most `depth`) so the Secret Key can be
+            reached, or None."""
+            route = lambda target: w.route(frm, lambda m, x, y: (m, x, y) in target, surf=True,  # noqa: E731
+                                           avoid=outside, limit=20_000)
+            if with_switch(on, lambda: route(goal)) is not None:
+                return []
+            if depth == 0:
+                return None
+            for statue, spots in statues.items():
+                if statue == last:
+                    continue  # pressing it twice running just puts things back
+                r = with_switch(on, lambda: route(spots))
+                if r is None:
+                    continue
+                spot = (r[-1][0], *self._after(w, r[-1])) if r else frm
+                if spot not in spots:
+                    continue
+                rest = plan(spot, not on, depth - 1, statue)
+                if rest is not None:
+                    return [spot] + rest
+            return None
+
+        # Worked out again every 500 presses or when the switch changes (routes across Kanto
+        # aren't cheap).
+        key = (bool(s.flag(n)), self.t // 500, steps is None)
+        if getattr(self, "mansion_key", None) != key:
+            self.mansion_key = key
+            self.mansion_plan = None
+            for depth in range(MANSION_DEPTH):  # fewest presses first
+                self.mansion_plan = plan(start, bool(s.flag(n)), depth)
+                if self.mansion_plan is not None:
+                    break
+        if not self.mansion_plan:
+            return None
+        target = self.mansion_plan[0]
+        facings = {sp: d for spots in statues.values() for sp, d in spots.items()}
+        statues = {target: facings[target]}
+        facing = statues.get(start)
+        if facing is not None:
+            # "A secret switch!" / "Press it?" YES / "Who wouldn't?": one A per page, each
+            # given time to finish printing, and the switch flips once the last closes. No B
+            # (it would answer NO) and no fifth A (it would ask again and flip it back).
+            self.queue.extend([tap(("A",), 120, "switch") for _ in range(4)])
+            return tap((facing,), 10, "switch")
+        return self._nav_to(s, ("statue", here), lambda m, x, y: (m, x, y) in statues)
+
+    def _boulder_puzzle(self, s: GameState, here: str, steps) -> Action | None:
+        """Victory Road: rock barriers stay up until a boulder sits on their floor switch, and
+        2F's second switch wants a boulder dropped down 3F's hole. With no way on foot to the
+        objective: push a boulder aside, onto a switch or down the hole (boulders.solve), or
+        head for the floor where there's one of those to do."""
+        w = self.nav.world
+        m = w.maps.get(here)
+        if m is None or not steps:
+            return None
+        family = here.split("_")[0]
+        maps = [n for n in w.maps if n.startswith(family + "_")]
+
+        def hidden(o):
+            return self.nav._flag_set(o[4], s, here, here)
+
+        def switches(name):
+            out = set()
+            for t in w.maps[name].triggers:
+                n = self.game.vars.get(t[2].removeprefix("VAR_")) if "FloorSwitch" in t[4] else None
+                if n is not None and s.var(n) != 100:
+                    out.add((t[0], t[1]))
+            return out
+
+        # Boulders still hidden on a floor whose switch wants one: their flag is cleared when
+        # the boulder above that reveals them drops down a hole.
+        wanted = {o[4] for n in maps if switches(n) for o in w.maps[n].objects
+                  if "StrengthBoulder" in o[3] and self.nav._flag_set(o[4], s, here, n)}
+
+        def jobs(name):
+            mm = w.maps[name]
+            stones = [o for o in mm.objects if "StrengthBoulder" in o[3] and not self.nav._flag_set(o[4], s, here, name)]
+            sw = switches(name) if stones else set()
+            drop = {i for i, o in enumerate(stones) if o[7] and o[7] in wanted} if mm.holes else set()
+            return sw, drop
+
+        live = {o[0]: (o[3], o[4]) for o in s.objects}
+        live.update(self.nav.boulders_seen(s, here))
+        boulders, people = [], set()
+        for i, o in enumerate(m.objects):
+            if hidden(o):
+                continue
+            pos = live.get(i + 1, (o[1], o[2]))
+            if "StrengthBoulder" in o[3]:
+                boulders.append(pos)
+            else:
+                people.add(pos)
+        now = (s.x, s.y, tuple(boulders))
+        plan = getattr(self, "boulder_plan", None)
+        if plan is not None and plan["at"] != now:
+            plan = None if plan.get("next") != now else {**plan, "at": now, "i": plan["i"] + 1}
+        if plan is not None and plan.get("map") == here and plan["i"] < len(plan["moves"]):
+            return self._boulder_press(s, m, boulders, plan)  # on with the plan
+        blocked, _ = self.nav.obstacles(s)  # the barriers as they stand now, boulders in the way
+        goal_maps = {st.map for st in steps}
+        if w.route((here, s.x, s.y), lambda mp, x, y: mp in goal_maps, surf=True, blocked=blocked) is not None:
+            self.boulder_plan = None
+            return None  # a way round the boulders: the usual steps walk it
+        here_switches, here_drop = jobs(here)
+        if here_switches and (plan is None or plan["i"] >= len(plan["moves"])):
+            # A switch here wants a boulder: do that first (else the way round, through the
+            # floor above, comes straight back here, and back again).
+            skey = ("switch", here, tuple(boulders), tuple(sorted(here_switches)))
+            if getattr(self, "boulder_stuck", None) != skey:
+                moves = boulders_mod.solve(w, here, (s.x, s.y), boulders, here_switches, people)
+                if moves:
+                    plan = {"at": now, "moves": moves, "i": 0, "map": here}
+                    return self._boulder_press(s, m, boulders, plan)
+                self.boulder_stuck = skey
+        way = w.route((here, s.x, s.y), lambda mp, x, y: mp in goal_maps, surf=True)
+        reach = set()
+        if way is not None:
+            # A way if the boulders weren't there. Find the first stretch of it (on one map)
+            # a boulder blocks: here, push it aside; further on, go to where that stretch starts.
+            stretches, i = [], 0
+            while i < len(way):
+                j = i
+                while j + 1 < len(way) and way[j + 1][0] == way[i][0]:
+                    j += 1
+                stretches.append((way[i][0], way[i][1:3], way[j][1:3]))
+                i = j + 1
+            for k, (mp, a, b) in enumerate(stretches):
+                mm = w.maps[mp]
+                if not boulder_puzzle(mm):
+                    continue
+                if mp == here:
+                    seen = self.nav.boulders_seen(s, here)
+                    live_here = {o[0]: (o[3], o[4]) for o in s.objects}
+                    live_here.update(seen)
+                else:
+                    live_here = {lid: pos for (m2, lid), pos in getattr(self.nav, "_seen", {}).items() if m2 == mp}
+                walls = set()
+                for n, o in enumerate(mm.objects):
+                    if not self.nav._flag_set(o[4], s, here, mp):
+                        walls.add(live_here.get(n + 1, (o[1], o[2])))
+                if boulders_mod.walk_to(w, mp, a, walls - {a}, {b}):
+                    continue
+                if k == 0 and mp == here:
+                    reach = {b}  # push one aside on the way out of here
+                    break
+                return self._nav_to(s, ("boulders", mp, a), lambda m2, x, y, t=(mp, *a): (m2, x, y) == t)
+        key = (here, tuple(boulders), tuple(reach))
+        if plan is None or plan["i"] >= len(plan["moves"]):
+            moves = None
+            if reach:
+                if boulders_mod.walk_to(w, here, (s.x, s.y), set(boulders) | people, reach):
+                    pass  # no boulder in the way of leaving here: the trouble is further on
+                elif getattr(self, "boulder_stuck", None) != key:
+                    moves = boulders_mod.solve(w, here, (s.x, s.y), boulders, people=people, reach=reach)
+                    if moves is None:
+                        self.boulder_stuck = key  # no way past by pushing one aside
+            if moves is None and here_switches:
+                moves = boulders_mod.solve(w, here, (s.x, s.y), boulders, here_switches, people)
+            if moves is None and here_drop:
+                moves = boulders_mod.solve(w, here, (s.x, s.y), boulders, m.holes, people, only=here_drop)
+            if moves is None:
+                self.boulder_plan = None
+                # Nothing to push here: the floor where there is.
+                for n in maps:
+                    if n != here and any(jobs(n)):
+                        a = self._nav_to(s, ("enter", n), lambda mp, x, y, n=n: mp == n)
+                        if a is not None:
+                            return a
+                return None
+            if not moves:
+                self.boulder_plan = None
+                return None
+            plan = {"at": now, "moves": moves, "i": 0, "map": here}
+        return self._boulder_press(s, m, boulders, plan)
+
+    def _boulder_press(self, s: GameState, m, boulders, plan) -> Action:
+        """The plan's next press (and Strength first, before the first push)."""
+        d, (px, py, bx, by) = plan["moves"][plan["i"]]
+        # Which boulder moves (if any): the one the push lands next to.
+        dx, dy = DIRS[d]
+        pushed = (s.x + dx, s.y + dy) in boulders
+        nxt = list(boulders)
+        if pushed:
+            j = nxt.index((s.x + dx, s.y + dy))
+            if (bx, by) in m.holes:
+                del nxt[j]  # down the hole
+            else:
+                nxt[j] = (bx, by)
+        plan["next"] = (px, py, tuple(nxt))
+        self.boulder_plan = plan
+        strength = self.game.flags.get("SYS_USE_STRENGTH")
+        if pushed and strength is not None and not s.flag(strength):
+            # Face it, A: "use Strength?" YES, and the message after.
+            self.queue.extend([tap(("A",), 90, "boulder") for _ in range(4)])
+            return tap((d,), 20, "boulder")
+        return Action((d,), 8, 40 if pushed else 16, "boulder")
+
+    def _hideout_lift(self, s: GameState, here: str, objective: str) -> Action | None:
+        """The Rocket Hideout lift's door leads wherever its floor menu last sent it (a
+        dynamic warp the world map can't follow). Ride it down to Giovanni (B4F) with the
+        Lift Key, and back up to B1F when there's no way out on foot."""
+        key = self.game.item("LIFT_KEY")
+        gio = self.game.flag("HIDE_HIDEOUT_GIOVANNI")
+        floor = self.game.vars.get("ELEVATOR_FLOOR")
+        if key is None or not s.item_count(key) or gio is None or floor is None:
+            return None
+        w = self.nav.world
+        if objective == "silph_scope" and not s.flag(gio):
+            want, choice = 0, 2  # B4F: VAR_ELEVATOR_FLOOR 0, third of B1F/B2F/B4F/EXIT
+            gm = w.maps["RocketHideout_B4F"]
+            goal = {("RocketHideout_B4F", x, y) for o in gm.objects if "Giovanni" in o[3]
+                    for x, y, _d in w.adjacent_spots("RocketHideout_B4F", o[1], o[2])}
+        else:
+            want, choice = 3, 0  # B1F, and from there out through the Game Corner
+            goal = None
+        if here != "RocketHideout_Elevator":
+            self.lift_set = False
+            reach = (lambda m, x, y: (m, x, y) in goal) if goal else (lambda m, x, y: m == "CeladonCity_GameCorner")
+            if w.route((here, s.x, s.y), reach, limit=40_000) is not None:
+                return None  # there's a way on foot: the usual steps walk it
+            if goal is None and here != "RocketHideout_B4F":
+                return None
+            return self._nav_to(s, ("enter", "RocketHideout_Elevator"), lambda m, x, y: m == "RocketHideout_Elevator")
+        if getattr(self, "lift_set", None) != choice or s.var(floor) != want:
+            # The panel, then the floor. The floor var starts at 0, which is also B4F's, so
+            # remember choosing it this ride.
+            m = w.maps[here]
+            spots = {(here, x, y): d for sx, sy, _t, sc in m.signs if "FloorSelect" in sc
+                     for x, y, d in w.adjacent_spots(here, sx, sy, counter=False)}
+            facing = spots.get((here, s.x, s.y))
+            if facing is None:
+                return self._nav_to(s, ("lift", "panel"), lambda mp, x, y: (mp, x, y) in spots)
+            self.queue.append(tap(("A",), 90, "lift"))  # the floor menu opens at once: no second A
+            self.queue.extend([tap(("UP",), 15, "lift") for _ in range(3)])
+            self.queue.extend([tap(("DOWN",), 15, "lift") for _ in range(choice)])
+            self.queue.extend([tap(("A",), 200, "lift")] + [tap(("B",), 40, "lift") for _ in range(2)])
+            self.lift_set = choice
+            return tap((facing,), 10, "lift")
+        # Step out through the door. Not every door tile works (the lift's left one doesn't):
+        # after a few presses on one, try the next.
+        doors = sorted((x, y) for x, y, *_ in w.maps[here].warps)
+        self.lift_presses = getattr(self, "lift_presses", 0)
+        door = doors[(self.lift_presses // 4) % len(doors)]
+        if (s.x, s.y) == door:
+            self.lift_presses += 1
+            return tap(("DOWN",), 10, "lift")
+        return self._nav_to(s, ("lift", "door", door), lambda mp, x, y: (mp, x, y) == (here, *door))
+
+    def _trash_cans(self, s: GameState, here: str) -> Action | None:
+        """Lt. Surge's switches: the game keeps the two cans in VAR_TEMP_0/1 (the first
+        found sets FLAG_TEMP_1). The puzzle isn't under test, so go straight to them."""
+        both = self.game.flag("FOUND_BOTH_VERMILION_GYM_SWITCHES")
+        if both is None or s.flag(both):
+            return None
+        can = s.var(0x4001 if s.flag(0x1) else 0x4000)
+        m = self.nav.world.maps[here]
+        spots = {}
+        for x, y, _t, script in m.signs:
+            if script.endswith(f"TrashCan{can}"):
+                spots = {(here, sx, sy): d for sx, sy, d in self.nav.world.adjacent_spots(here, x, y, counter=False)}
+        if not spots:
+            return None
+        facing = spots.get((here, s.x, s.y))
+        if facing is not None:
+            self._talk(s.map_id, s.x, s.y, facing)
+            return tap((facing,), 10, "story")
+        return self._nav_to(s, ("trash", can), lambda mp, x, y: (mp, x, y) in spots)
 
     def _story_step(self, s: GameState, o, st, here):
         """An Action for this step, "explore" (it's on the step's map with nothing better
@@ -676,8 +1081,15 @@ class Explorer:
                 spots = {(here, x, y): d for x, y, d in self.nav.world.adjacent_spots(here, obj[1], obj[2])}
                 facing = spots.get((here, s.x, s.y))
                 if facing is not None:
-                    self.queue.extend([tap(("A",), 40, "ferry") for _ in range(3)])
-                    self.queue.extend([tap(("DOWN",), 20, "ferry") for _ in range(self.rng.randint(0, 3))])
+                    self.ferry_from = s.map_id
+                    # One A: "Ahoy, there! Where do you want to sail?" and the island list once
+                    # it's printed (a press before then is lost).
+                    self.queue.append(tap(("A",), 200, "ferry"))
+                    presses = self._ferry_menu(s, here, o)
+                    if presses is None:  # no harbor known to lead there: any island will do
+                        presses = ["DOWN"] * self.rng.randint(0, 3)
+                    for b in presses:
+                        self.queue.append(tap((b,), 20 if b == "DOWN" else 80, "ferry"))
                     self.queue.extend([tap(("A",), 60, "ferry") for _ in range(4)])
                     return tap((facing,), 10, "ferry")
                 return self._nav_to(s, ("ferry", here), lambda mp, x, y: (mp, x, y) in spots)
@@ -687,6 +1099,66 @@ class Explorer:
                 if any(p in obj[3] for p in story.FERRY_SAILORS):
                     sailors.update({(name, x, y): d for x, y, d in self.nav.world.adjacent_spots(name, obj[1], obj[2])})
         return self._nav_to(s, "ferry", lambda mp, x, y: (mp, x, y) in sailors)
+
+    def _ferry_menu(self, s: GameState, here: str, o) -> list[str] | None:
+        """The Seagallop menu presses (before the last A) for a harbor with a way on foot to the
+        objective, or None. Before the Rainbow Pass the list is Vermilion and One to Three
+        Island; after it, page one is Vermilion and One to Four Island, then "Other" for Five
+        to Seven, each list leaving out where you are (DrawSeagallopDestinationMenu)."""
+        start = HARBORS.index(here) if here in HARBORS else None
+        n = self.game.vars.get("MAP_SCENE_ONE_ISLAND_POKEMON_CENTER_1F")
+        if start is None or n is None or s.var(n) < 1:
+            return None
+        rainbow = s.var(n) >= 5
+        dest = self._ferry_dest(s, o, HARBORS if rainbow else HARBORS[:4])
+        if dest is None or dest == start:
+            return None
+        presses = []
+        if rainbow and start == 0:
+            # Vermilion with an event ticket: Sevii Islands / Navel Rock / Birth Island first
+            # (A for Sevii), after "Oh, that ticket..." the first time it's seen.
+            for ship, ticket, shown in (("ENABLE_SHIP_NAVEL_ROCK", "MYSTIC_TICKET", "SHOWN_MYSTIC_TICKET"),
+                                        ("ENABLE_SHIP_BIRTH_ISLAND", "AURORA_TICKET", "SHOWN_AURORA_TICKET")):
+                f, i, sh = self.game.flags.get(ship), self.game.item(ticket), self.game.flags.get(shown)
+                if f is not None and i is not None and s.flag(f) and s.item_count(i):
+                    presses = presses or ["A"]
+                    if sh is not None and not s.flag(sh):
+                        presses.insert(0, "A")
+        if not rainbow:
+            items = [d for d in range(4) if d != start]
+            return presses + ["DOWN"] * items.index(dest)
+        page1 = [d for d in range(5) if d != start][:4]
+        if dest in page1:
+            return presses + ["DOWN"] * page1.index(dest)
+        page2, d = [], 5 if start < 5 else 4
+        while len(page2) < 3:
+            if d != start:
+                page2.append(d)
+            d = 0 if d == 7 else d + 1
+        return presses + ["DOWN"] * 4 + ["A"] + ["DOWN"] * page2.index(dest)
+
+    def _ferry_dest(self, s: GameState, o, harbors) -> int | None:
+        """Which harbor (an index into HARBORS) has a way on foot to the objective's maps."""
+        w = self.nav.world
+        goals = {st.map for st in o.steps if st.when(s, self.game)}
+        key = (o.key, tuple(sorted(goals)), self.t // 1000)
+        cached = getattr(self, "ferry_dest", None)
+        if cached is not None and cached[0] == key:
+            return cached[1]
+        blocked, _ = self.nav.obstacles(s)
+        best = None
+        for i, name in enumerate(harbors):
+            m = w.maps.get(name)
+            if m is None:
+                continue
+            spots = [(name, x, y) for obj in m.objects if any(p in obj[3] for p in story.FERRY_SAILORS)
+                     for x, y, _d in w.adjacent_spots(name, obj[1], obj[2])]
+            for sp in spots[:1]:
+                r = w.route(sp, lambda mp, x, y: mp in goals, surf=True, blocked=blocked, limit=150_000)
+                if r is not None and (best is None or len(r) < best[1]):
+                    best = (i, len(r))
+        self.ferry_dest = (key, best[0] if best else None)
+        return self.ferry_dest[1]
 
     # --- errands and training ----------------------------------------------------
 
@@ -910,6 +1382,17 @@ class Explorer:
                 q.append(n)
         return None
 
+    @staticmethod
+    def _needs_send_in(s: GameState, alive: list[int]) -> bool:
+        """Whether a Pokémon of ours in battle is down with a healthy one to replace it."""
+        out = 2 if s.battle_type & 1 else 1
+        if s.party_menu_open:
+            # The menu lists (and RAM holds) the party in battle order: ours out first.
+            return any(i >= out for i in alive)
+        slots = s.out_slots or tuple(range(out))
+        down = [i for i in slots if i < len(s.party) and s.party[i].hp == 0]
+        return bool(down) and any(i not in slots for i in alive)
+
     def _battle(self, s: GameState) -> Action:
         wild = not s.trainer_battle
         live = [mon for mon in s.party if not mon.is_egg]
@@ -917,15 +1400,48 @@ class Explorer:
         alive = [i for i, mon in enumerate(s.party) if not mon.is_egg and mon.hp > 0]
         first_step = not self.was_in_battle
         self.was_in_battle = True
+        # The game puts the party in battle order (ours out first) only while its party
+        # menu is up. The battle keeps its own copy of the one out: if the party slot it
+        # came from holds someone else, the party isn't in field order, so the menu is up.
+        k = s.out_slots[0] if s.out_slots else len(s.party)
+        if s.out_personality is not None and k < len(s.party):
+            s.party_menu_open = s.party[k].personality != s.out_personality
+        else:
+            if getattr(self, "field_order", None) is None:
+                self.field_order = [mon.personality for mon in s.party]  # began mid-battle: a guess
+            s.party_menu_open = [mon.personality for mon in s.party] != self.field_order
         if first_step:
             self.fainted_seen = fainted
             self.battle_levels = [mon.level for mon in s.party]
-        elif fainted > self.fainted_seen and alive:
-            # One of ours fainted: the game asks to send in the next. YES, then pick the
-            # first that can fight (the party menu lists them top to bottom), SHIFT.
+        elif not (alive and self._needs_send_in(s, alive)):
+            self.send_tries = 0
+        elif not self.queue:
+            # One of ours is down and the game wants the next one: B shuts any SEND OUT
+            # box left open and the cursor (read from the menu itself) goes to the
+            # first on the bench that can fight. Retried every step until someone healthy is out, so a missed press
+            # can't leave it stuck on a fainted slot.
             self.fainted_seen = fainted
-            self.queue.append(tap(("A",), 60, "switch"))
-            self.queue.extend(tap(("DOWN",), 20, "switch") for _ in range(alive[0]))
+            out = 2 if s.battle_type & 1 else 1
+            # Whether the menu is up is a guess when the orders match (or the battle was
+            # loaded with it up): every other try, take the other reading.
+            self.send_tries = getattr(self, "send_tries", 0) + 1
+            if self.send_tries % 2 == 0:
+                s.party_menu_open = not s.party_menu_open
+            if s.party_menu_open:
+                order = list(range(len(s.party)))  # RAM already holds the menu's order
+            else:
+                # The menu will list ours out first, then the rest. A gets past the faint
+                # text (or YES); if the menu is already up (the orders can't tell), the
+                # A just opens a box the B shuts.
+                slots = s.out_slots or tuple(range(out))
+                order = list(slots) + [i for i in range(len(s.party)) if i not in slots]
+                self.queue.append(tap(("A",), 60, "switch"))
+            # In a double battle the first two slots are both out: send in one from the bench.
+            target = next(k for k, i in enumerate(order) if k >= out and i in alive)
+            cur = s.party_cursor if 0 <= s.party_cursor < 6 else 0
+            self.queue.append(tap(("B",), 30, "switch"))  # shut a SEND OUT box left open
+            step = "DOWN" if target >= cur else "UP"
+            self.queue.extend(tap((step,), 20, "switch") for _ in range(abs(target - cur)))
             self.queue.extend([tap(("A",), 40, "switch"), tap(("A",), 90, "switch")])
             return self.queue.popleft()
         self.run_cooldown -= 1
@@ -945,8 +1461,11 @@ class Explorer:
             return self.queue.popleft()
         if self.game is not None and self.rng.random() < 0.85:
             return self._fight(s)
-        # Some random presses, so the bag, party and summary screens get used too.
-        b = "A" if self.rng.random() < 0.7 else self.rng.choice(["UP", "DOWN", "LEFT", "RIGHT"])
+        # Some random presses, so the bag, party and summary screens get used too. B among them
+        # backs out of a screen the move sequence can't leave (in a double battle the second
+        # Pokémon's cursor can rest on POKéMON, and the sequence then loops in the party screen).
+        r = self.rng.random()
+        b = "A" if r < 0.6 else "B" if r < 0.8 else self.rng.choice(["UP", "DOWN", "LEFT", "RIGHT"])
         return tap((b,), 40, "battle")
 
     def _fight(self, s: GameState) -> Action:
@@ -956,6 +1475,24 @@ class Explorer:
         slot = self.game.best_move(mon, foe) if mon is not None else 0
         seq = [tap(("UP",), 15, "fight"), tap(("LEFT",), 15, "fight"), tap(("A",), 40, "fight"),
                tap(("UP",), 15, "fight"), tap(("LEFT",), 15, "fight")]
+        # Nothing changing (no HP or PP moved) for several tries: a stray press left it in the
+        # bag or a submenu the sequence can't leave, so back out first. Not every time: in a
+        # double battle B would cancel the first Pokémon's move.
+        mark = (mon.hp if mon else None, foe.hp if foe else None, tuple(mon.pp) if mon else ())
+        self.fight_stall = getattr(self, "fight_stall", 0) + 1 if mark == getattr(self, "fight_mark", None) else 0
+        self.fight_mark = mark
+        if mark != getattr(self, "stall_mark", None):
+            self.stall_mark, self.stalls = mark, 0
+        if self.fight_stall >= 4:
+            self.fight_stall = 0
+            self.stalls += 1
+            seq = [tap(("B",), 30, "fight") for _ in range(4)] + seq
+            if self.stalls % 3 == 0:
+                # Still nothing: maybe the party screen that wants someone sent in (B can't
+                # leave it). Pick a Pokémon further down the list and SEND OUT.
+                down = self.rng.randint(1, 5)
+                seq = [tap(("DOWN",), 20, "fight") for _ in range(down)] + \
+                      [tap(("A",), 40, "fight"), tap(("A",), 90, "fight")] + seq
         if slot in (1, 3):
             seq.append(tap(("RIGHT",), 15, "fight"))
         if slot in (2, 3):

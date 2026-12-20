@@ -33,8 +33,9 @@ from .story import TRUE, S, all_of, any_of, badge, flag, item, not_, trainer
 TRIES = 3
 VERIFY_WITHIN = 60  # presses to wait for a try to show its result
 # A setting switch: A presses, one at a time, until the setting flips. The level-cap offer
-# runs four pages before its YES/NO, and an A while a page is still printing only finishes it.
-TOGGLE_A_PRESSES = 20
+# runs four pages before its YES/NO, and an A while a page is still printing only finishes it
+# (25 presses at the default text speed by release 40).
+TOGGLE_A_PRESSES = 40
 
 
 @dataclass(frozen=True)
@@ -50,6 +51,7 @@ class Check:
     flag: str = ""  # for toggle checks
     macro: tuple = ("A", "A", "A", "A")  # presses after facing them
     why: str = ""  # what in the hack it tests
+    optional: bool = False  # a story side trip the player may never start
 
 
 @dataclass(frozen=True)
@@ -69,7 +71,7 @@ def C(key, title, done, *steps, needs=TRUE, verify="done", flag_name="", macro=(
 
 
 def from_story(o: story.Objective) -> Check:
-    return Check(o.key, o.title, o.done, o.steps, o.needs, o.post_game, "story")
+    return Check(o.key, o.title, o.done, o.steps, o.needs, o.post_game, "story", optional=o.optional)
 
 
 TWO_ABLE = story.Cond("party", value=2)  # gym double battles need two Pokémon
@@ -98,6 +100,15 @@ HACK_BEFORE = {
         C("modern_tutor", "Talk to the modern move tutor in the Viridian Pokémon Center", TRUE,
           S("ViridianCity_PokemonCenter_1F", talk=["ModernTutor"]), needs=flag("SYS_POKEDEX_GET"), verify="visit",
           macro=("A", "A", "A", "A", "B", "B", "B", "B", "B"), why="Later moves: the modern tutor"),
+    ],
+    "badge1": [
+        C("pewter_machop", "Get the Machop from the old man in Pewter City (an answer to Brock)",
+          flag("HACK_GOT_PEWTER_MACHOP"), S("PewterCity_House2", talk=["OldMan"]),
+          needs=flag("SYS_POKEMON_GET"), macro=("A", "A", "A", "A", "B", "B", "B", "B", "B", "B"),
+          why="Release 39: a guaranteed answer to Brock"),
+        C("cheri_berries", "Take the Cheri Berries from the Viridian Forest item ball",
+          flag("HIDE_VIRIDIAN_FOREST_POTION_2"), S("ViridianForest", talk=["ItemCheriBerry"]),
+          needs=flag("SYS_POKEDEX_GET"), why="Release 39: Cheri Berries before Brock"),
     ],
     "reach_cerulean": [
         C("both_fossils", "Take the second fossil at Mt. Moon (the hack lets you have both)",
@@ -151,11 +162,16 @@ LEGENDARIES = [
 
 # After the story's post-game objectives: the post-game content the hack adds.
 HACK_AFTER = [
-    C(f"rematch_{leader.lower()}", f"Start a peak rematch with {leader} (six Lv. 100 Pokémon)", TRUE,
-      S(gym, talk=[f"EventScript_{leader}"]), needs=flag("SYS_GAME_CLEAR"), verify="battle", post_game=True,
-      why="Post-game Gym Leader rematches")
-    for gym, leader in GYM_LEADERS
-] + [
+    # FireRed QoL + Hard: the round 2 Elite Four and Champion. The Hall of Fame clears the
+    # DEFEATED_ flags, so the same rooms count again; beating the Champion sets HACK_TRUE_ENDGAME.
+    C("round2", "Beat the round 2 Elite Four and Champion", flag("HACK_TRUE_ENDGAME"),
+      S("PokemonLeague_ChampionsRoom", when=flag("DEFEATED_LANCE")),
+      S("PokemonLeague_LancesRoom", talk=["Lance"], when=flag("DEFEATED_AGATHA")),
+      S("PokemonLeague_AgathasRoom", talk=["Agatha"], when=flag("DEFEATED_BRUNO")),
+      S("PokemonLeague_BrunosRoom", talk=["Bruno"], when=flag("DEFEATED_LORELEI")),
+      S("PokemonLeague_LoreleisRoom", talk=["Lorelei"]),
+      needs=flag("SYS_CAN_LINK_WITH_RS"), post_game=True,
+      why="Release 38: the round 2 League"),
     C("move_relearner", "Talk to the Move Maniac on Two Island (the free full relearner)", TRUE,
       S("TwoIsland_House", talk=["MoveManiac"]), needs=all_of(flag("SYS_GAME_CLEAR"), flag("WORLD_MAP_TWO_ISLAND")),
       verify="visit", macro=("A", "A", "A", "B", "B", "B", "B", "B"), post_game=True, why="Full move relearner"),
@@ -165,6 +181,17 @@ HACK_AFTER = [
       needs=all_of(flag("SYS_GAME_CLEAR"), not_(flag(f"HACK_CAUGHT_{name.upper()}"))),
       verify="battle", post_game=True, why="One-time legendary encounters")
     for name, map_name in LEGENDARIES
+] + [
+    # Release 40: Mewtwo stays in Cerulean Cave but won't battle until the round 2 Champion is beaten.
+    C("mewtwo_locked", "Talk to Mewtwo before round 2 (a hint, no battle)", TRUE,
+      S("CeruleanCave_B1F", talk=["CeruleanCave_B1F_EventScript_Mewtwo"]),
+      needs=all_of(flag("SYS_GAME_CLEAR"), not_(flag("HACK_TRUE_ENDGAME")), not_(flag("FOUGHT_MEWTWO"))),
+      verify="visit", macro=("A", "B", "B", "B", "B"), post_game=True,
+      why="Release 40: Mewtwo waits for the round 2 Champion"),
+    C("mewtwo", "Battle Mewtwo after round 2", TRUE,
+      S("CeruleanCave_B1F", talk=["CeruleanCave_B1F_EventScript_Mewtwo"]),
+      needs=all_of(flag("HACK_TRUE_ENDGAME"), not_(flag("FOUGHT_MEWTWO"))),
+      verify="battle", post_game=True, why="Release 40: Mewtwo after the round 2 Champion"),
 ]
 
 WATCHES = [
@@ -174,6 +201,9 @@ WATCHES = [
     Watch("hof_tickets", "The Hall of Fame gives the Mystic and Aurora Tickets", after=flag("SYS_GAME_CLEAR"),
           expect=all_of(item("MYSTIC_TICKET"), item("AURORA_TICKET")), within=3000, post_game=True,
           why="Legendaries: Navel Rock and Birth Island tickets"),
+    Watch("special_candy", "Beating the round 2 Champion gives the Special Candy",
+          after=flag("HACK_TRUE_ENDGAME"), expect=item("SPECIAL_CANDY"), within=400, post_game=True,
+          why="True endgame: the Special Candy"),
 ]
 
 # Field moves straight from the overworld (the HM in the bag and its badge). The
