@@ -1,0 +1,65 @@
+From 804452c15f454934301aed9449b326ca1a2b948c Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 20 Dec 2026 22:46:14 +0000
+Subject: [PATCH 119/119] Balance log: R45 Brock's Onix Rock Throw
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01JQmLEZftLdDmGYX3wiQ71G
+---
+ tools/hack/balance/BALANCE.md | 17 +++++++++++++++++
+ tools/hack/balance/README.md  | 14 ++++++++++++++
+ 2 files changed, 31 insertions(+)
+
+diff --git a/tools/hack/balance/BALANCE.md b/tools/hack/balance/BALANCE.md
+index 3b139e1b6..063919093 100644
+--- a/tools/hack/balance/BALANCE.md
++++ b/tools/hack/balance/BALANCE.md
+@@ -204,6 +204,23 @@ Newest first. Champion counts are out of 100 runs.
+ | R42 | 59 | 0 | 0 | 37 (63% of 59) |
+ | R43 | 65 | 0 | 0 | 36 (55% of 65) |
+ | R44 | 65 | 0 | 0 | 36 (55% of 65) |
++| R45 | 64 | 0 | 0 | 39 (61% of 64) |
++
++### R45: Brock's Onix trades Rock Tomb for Rock Throw
++
++- **Why:** the curve player (tuned, but at the no-grind level, Lv. 10 at Brock) lost to Brock in
++  24 runs on HARD and 11 on NORMAL, nearly all with Charmander (22 of 35 and 11 of 35 runs).
++  Onix's Rock Tomb did most of it (1.18 KOs a fight). Tuned and casual players arrive near the
++  cap and barely lose (0 and 3).
++- **Tried (curve, 100 runs, Charmander runs lost):** Rock Throw 18/35 HARD, 4/35 NORMAL; Onix
++  Lv. 14 18 and 5 (needs Curse dropped, and moves the cap question); both 13 and 4. Metal Claw for
++  Charmander changes nothing: the bot can already teach it with the team tuner and prefers others.
++- **What:** Onix keeps Lv. 16, its Oran Berry, Dragon Breath, Curse and Tackle; Rock Tomb becomes
++  Rock Throw.
++- **Effect:** curve loses to Brock 18 times on HARD (was 24) and 4 on NORMAL (was 11); its
++  NORMAL Champion count is 69 (was 68). Tuned and casual Brock fights are unchanged. Other stops
++  move by a few runs because each run's random draws shift after Brock: tuned HARD Champion 64
++  (was 65), round 2 39; casual NORMAL Champion 58 (was 53).
+ 
+ ### R44: a NORMAL difficulty for casual players
+ 
+diff --git a/tools/hack/balance/README.md b/tools/hack/balance/README.md
+index cce3f205f..47c2c468b 100644
+--- a/tools/hack/balance/README.md
++++ b/tools/hack/balance/README.md
+@@ -546,3 +546,17 @@ bot's stats on each setting.
+ - IV cap tuning for the casual player: 15 → 77, 23 → 53, 31 → 16 Champions.
+ - On NORMAL the casual player's wall is the League (42 runs end there); Sabrina's stop ends 4.
+ - HARD is unchanged: every player's numbers are R43's exactly.
++
++## R45: Brock's Onix has Rock Throw
++
++Tracing the Brock fight (KOs by foe and move, losses by starter) showed that the curve
++player's Brock losses were Charmander runs, mostly to Onix's Rock Tomb. With Rock Throw:
++
++| Player | Lost to Brock (HARD) | Lost to Brock (NORMAL) | Champion (HARD) | Champion (NORMAL) |
++|---|--:|--:|--:|--:|
++| Tuned | 0 | 0 | 64 | 100 |
++| Curve | 18 (was 24) | 4 (was 11) | 0 | 69 |
++| Casual | 3 | 0 | 0 | 58 |
++
++- Later stops shift by a few runs because the random draws after Brock change, not because of
++  any later boss.
+-- 
+2.43.0
+

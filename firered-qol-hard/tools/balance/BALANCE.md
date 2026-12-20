@@ -204,6 +204,23 @@ Newest first. Champion counts are out of 100 runs.
 | R42 | 59 | 0 | 0 | 37 (63% of 59) |
 | R43 | 65 | 0 | 0 | 36 (55% of 65) |
 | R44 | 65 | 0 | 0 | 36 (55% of 65) |
+| R45 | 64 | 0 | 0 | 39 (61% of 64) |
+
+### R45: Brock's Onix trades Rock Tomb for Rock Throw
+
+- **Why:** the curve player (tuned, but at the no-grind level, Lv. 10 at Brock) lost to Brock in
+  24 runs on HARD and 11 on NORMAL, nearly all with Charmander (22 of 35 and 11 of 35 runs).
+  Onix's Rock Tomb did most of it (1.18 KOs a fight). Tuned and casual players arrive near the
+  cap and barely lose (0 and 3).
+- **Tried (curve, 100 runs, Charmander runs lost):** Rock Throw 18/35 HARD, 4/35 NORMAL; Onix
+  Lv. 14 18 and 5 (needs Curse dropped, and moves the cap question); both 13 and 4. Metal Claw for
+  Charmander changes nothing: the bot can already teach it with the team tuner and prefers others.
+- **What:** Onix keeps Lv. 16, its Oran Berry, Dragon Breath, Curse and Tackle; Rock Tomb becomes
+  Rock Throw.
+- **Effect:** curve loses to Brock 18 times on HARD (was 24) and 4 on NORMAL (was 11); its
+  NORMAL Champion count is 69 (was 68). Tuned and casual Brock fights are unchanged. Other stops
+  move by a few runs because each run's random draws shift after Brock: tuned HARD Champion 64
+  (was 65), round 2 39; casual NORMAL Champion 58 (was 53).
 
 ### R44: a NORMAL difficulty for casual players
 

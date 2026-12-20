@@ -8,6 +8,20 @@ made it, so you can see exactly what changed.
 previous release keeps working. In short, saves made on **release 7 or later**
 carry over to the current release. Older saves need a new game.
 
+## Release 45 (2026-12-20)
+Pull requests: [#105](https://github.com/RTyH-Code/Personal-Projects/pull/105)
+
+Brock was the first wall for a player who doesn't grind, and almost only
+with Charmander. Such a team reaches him at about Lv. 10, and his Lv. 16
+Onix's Rock Tomb knocked out more than a Pokémon a fight.
+- **Brock's Onix:** Rock Throw instead of Rock Tomb. Its level, Oran
+  Berry, Dragon Breath, Curse and Tackle are unchanged, and so is the
+  level cap.
+- **Effect (balance bot, a player who doesn't grind, 100 runs):** losses
+  to Brock fell from 24 to 18 on HARD and from 11 to 4 on NORMAL. Players
+  at the level cap were already beating him and still do.
+- **Saves:** release 44 saves carry over.
+
 ## Release 44 (2026-12-20)
 Pull requests: [#104](https://github.com/RTyH-Code/Personal-Projects/pull/104)
 

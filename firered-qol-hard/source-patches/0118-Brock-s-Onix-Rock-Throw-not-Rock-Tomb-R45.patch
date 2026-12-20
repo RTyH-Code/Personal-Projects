@@ -1,0 +1,69 @@
+From 578c0e98c2cbea4b1b2a8e241bb88e19e6f1b532 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 20 Dec 2026 21:30:21 +0000
+Subject: [PATCH 118/119] Brock's Onix: Rock Throw, not Rock Tomb (R45)
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01JQmLEZftLdDmGYX3wiQ71G
+---
+ HACK_NOTES.md              | 3 +++
+ include/hack_version.h     | 2 +-
+ src/data/trainer_parties.h | 2 +-
+ tools/hack/boss_teams.py   | 2 +-
+ 4 files changed, 6 insertions(+), 3 deletions(-)
+
+diff --git a/HACK_NOTES.md b/HACK_NOTES.md
+index 87353e635..db8b80fa3 100644
+--- a/HACK_NOTES.md
++++ b/HACK_NOTES.md
+@@ -526,6 +526,9 @@ How the cap works with each way of gaining levels:
+     for Power Gem, Swift and Thunder Wave. Voltorb's Sonic Boom and
+     Self-Destruct gave way to Swift and Screech, and Magnemite now sets up
+     Reflect alongside Voltorb's Light Screen.
++    Since Release 45, Brock's Onix has Rock Throw, not Rock Tomb: a player
++    who arrives without grinding (about Lv. 10), above all with Charmander,
++    loses far fewer runs to it.
+   - **Release 34:** Erika, Koga, Sabrina, Giovanni at the Game Corner and at
+     Silph Co., and the rival in the Pokémon Tower and at Silph Co.
+     - Sabrina has six: Mr. Mime, Hypno, Jynx, Slowbro, Exeggutor and
+diff --git a/include/hack_version.h b/include/hack_version.h
+index 6e52a3d83..234e922bb 100644
+--- a/include/hack_version.h
++++ b/include/hack_version.h
+@@ -3,6 +3,6 @@
+ 
+ // FireRed QoL+Hard release number, shown in the Options menu. Bump it with
+ // each release (see CHANGELOG.md in the Personal-Projects repository).
+-#define HACK_RELEASE_STRING "R44"
++#define HACK_RELEASE_STRING "R45"
+ 
+ #endif // GUARD_HACK_VERSION_H
+diff --git a/src/data/trainer_parties.h b/src/data/trainer_parties.h
+index 5dab15fbc..a9d599c54 100644
+--- a/src/data/trainer_parties.h
++++ b/src/data/trainer_parties.h
+@@ -5811,7 +5811,7 @@ static const struct TrainerMonItemCustomMoves sParty_LeaderBrock[] = {
+         .lvl = 16,
+         .species = SPECIES_ONIX,
+         .heldItem = ITEM_ORAN_BERRY,
+-        .moves = {MOVE_ROCK_TOMB, MOVE_DRAGON_BREATH, MOVE_CURSE, MOVE_TACKLE},
++        .moves = {MOVE_ROCK_THROW, MOVE_DRAGON_BREATH, MOVE_CURSE, MOVE_TACKLE},
+     },
+ };
+ 
+diff --git a/tools/hack/boss_teams.py b/tools/hack/boss_teams.py
+index c97d6d827..b6424421e 100644
+--- a/tools/hack/boss_teams.py
++++ b/tools/hack/boss_teams.py
+@@ -50,7 +50,7 @@ for st, ace in (("Squirtle", ("SQUIRTLE", ["TACKLE", "TAIL_WHIP", "WATER_GUN"]))
+ team("LeaderBrock",
+      ("GEODUDE", 13, "ORAN_BERRY", ["ROCK_TOMB", "BULLDOZE", "DEFENSE_CURL", "TACKLE"]),
+      ("RHYHORN", 13, "HARD_STONE", ["ROCK_TOMB", "BULLDOZE", "TAIL_WHIP", "TACKLE"]),
+-     ("ONIX", 16, "ORAN_BERRY", ["ROCK_TOMB", "DRAGON_BREATH", "CURSE", "TACKLE"]))
++     ("ONIX", 16, "ORAN_BERRY", ["ROCK_THROW", "DRAGON_BREATH", "CURSE", "TACKLE"]))
+ 
+ CERULEAN = [("PIDGEOTTO", 20, "SHARP_BEAK", ["AERIAL_ACE", "QUICK_ATTACK", "SAND_ATTACK", "WHIRLWIND"]),
+             ("ABRA", 18, "ORAN_BERRY", ["PSYSHOCK", "THUNDER_WAVE", "REFLECT"]),
+-- 
+2.43.0
+
