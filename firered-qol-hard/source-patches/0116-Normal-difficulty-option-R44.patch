@@ -1,0 +1,484 @@
+From 4507c82fcbfbb8485c247e8c99d18b4a2fac0efb Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 20 Dec 2026 17:46:24 +0000
+Subject: [PATCH 116/117] Normal difficulty option (R44)
+
+HARD (the default, and what older saves get) is the hack as balanced
+for a tuned Nuzlocke. NORMAL keeps every boss's team, levels, held
+items and moves, but drops their EVs and chosen natures and caps their
+IVs at 23 (HACK_NORMAL_IV). It's picked in the new-game challenge menu
+and can be changed at any time from the Viridian City settings NPC
+(FLAG_HACK_NORMAL_DIFFICULTY, an unused trainer flag: no save layout
+change).
+
+The balance bot learns the option (nuzlocke.py --difficulty normal,
+--normal-iv for tuning). The casual player, which never uses the team
+tuner, beats the Champion in 53 of 100 runs on NORMAL against 0 on
+HARD; IV caps of 15 and 31 gave 77 and 16.
+
+Also: the boy in the Viridian City Pokemon Center points out the team
+tuner. Playtest checks: Koga's lead has the bot's stats on each
+difficulty, the settings NPC switches to NORMAL, the tuner hint, and
+the challenge menu's new row.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01JQmLEZftLdDmGYX3wiQ71G
+---
+ HACK_NOTES.md                                 | 24 +++++++++----
+ .../ViridianCity_PokemonCenter_1F/scripts.inc | 20 ++++++++++-
+ .../ViridianCity_PokemonCenter_1F/text.inc    | 29 +++++++++++++--
+ include/constants/flags.h                     |  1 +
+ include/hack_challenge.h                      |  4 +++
+ include/hack_version.h                        |  2 +-
+ src/battle_main.c                             | 12 +++++--
+ src/hack_challenge.c                          | 32 ++++++++++++-----
+ src/script_menu.c                             |  2 ++
+ tools/hack/balance/data.py                    |  4 +--
+ tools/hack/balance/nuzlocke.py                | 19 ++++++++--
+ tools/hack/playtest/playtest.py               | 35 ++++++++++++++++++-
+ 12 files changed, 156 insertions(+), 28 deletions(-)
+
+diff --git a/HACK_NOTES.md b/HACK_NOTES.md
+index f1cbc8cc7..87353e635 100644
+--- a/HACK_NOTES.md
++++ b/HACK_NOTES.md
+@@ -118,7 +118,8 @@ every move the modern tutor can teach it.
+ 
+ ## Team tuner
+ A scientist stands beside the nurse in every Pokémon Center (behind the
+-counter; talk to him across it). He's free from the first center on, as
++counter; talk to him across it). The boy in the Viridian City Pokémon Center
++points him out. He's free from the first center on, as
+ often as you like. Pick what to tune, then the Pokémon:
+ 
+ - **Nature:** pick the stat to raise and the stat to lower (or Neutral).
+@@ -410,21 +411,30 @@ All 386 Pokémon can be caught, evolved or bred in a single FireRed save:
+ ## Difficulty
+ ### Challenge settings and Nuzlocke mode
+ When you wake up in your room at the start of a new game, a menu lets you
+-switch on any of these rules. Pick a rule to turn it ON or OFF, then choose
+-START ADVENTURE:
++pick the difficulty and switch on any of these rules. Pick a row to change it,
++then choose START ADVENTURE:
+ 
+ | Rule | What it does |
+ |---|---|
++| Difficulty | HARD (the default) or NORMAL; see below. |
+ | Nuzlocke mode | The core Nuzlocke rules below. |
+ | Level caps | The level caps described in the next section. |
+ | No items in battle | You can't use items from the Bag in battle, and neither can trainers (no Full Restores or Hyper Potions). Poké Balls and held items still work. |
+ | Set battle style | No free switch after you knock out a foe. The battle style option is locked to Set. |
+ | Party Exp. Share | Not a challenge: your whole team gets Exp. (see below). |
+ 
+-The rules are chosen once, for the whole run. Level caps and Party Exp. Share
+-are the exceptions: the scientist in the Viridian City Pokémon Center can
+-switch either on or off at any time, including on saves from before these
+-options existed.
++The rules are chosen once, for the whole run. The difficulty, level caps and
++Party Exp. Share are the exceptions: the scientist in the Viridian City Pokémon
++Center can change any of them at any time, including on saves from before these
++options existed (those start on HARD).
++
++**Difficulty** (Release 44): HARD is the hack as balanced for a tuned Nuzlocke:
++Gym Leaders, the Elite Four, the Champion and the other bosses have trained
++Pokémon (EVs, chosen natures, perfect IVs). On NORMAL they keep the same teams,
++levels, held items and moves, but without the EVs or chosen natures, and with
++IVs of 23 instead of 31. It's for players who don't use the team tuner much: a
++balance bot playing that way beats the Champion in about half its runs on
++NORMAL, against none on HARD.
+ 
+ **Party Exp. Share** works like the modern Exp. Share:
+ - Every Pokémon that battled gets the full Exp.
+diff --git a/data/maps/ViridianCity_PokemonCenter_1F/scripts.inc b/data/maps/ViridianCity_PokemonCenter_1F/scripts.inc
+index 20b648252..6653e90e4 100644
+--- a/data/maps/ViridianCity_PokemonCenter_1F/scripts.inc
++++ b/data/maps/ViridianCity_PokemonCenter_1F/scripts.inc
+@@ -32,13 +32,31 @@ ViridianCity_PokemonCenter_1F_EventScript_LevelCap::
+ 	faceplayer
+ 	message Hack_Text_SettingsWhich
+ 	waitmessage
+-	multichoice 18, 6, MULTICHOICE_HACK_SETTINGS, FALSE
++	multichoice 18, 4, MULTICHOICE_HACK_SETTINGS, FALSE
+ 	switch VAR_RESULT
+ 	case 0, ViridianCity_PokemonCenter_1F_EventScript_LevelCapMenu
+ 	case 1, ViridianCity_PokemonCenter_1F_EventScript_ExpShare
++	case 2, ViridianCity_PokemonCenter_1F_EventScript_Difficulty
+ 	goto ViridianCity_PokemonCenter_1F_EventScript_LevelCapDone
+ 	end
+ 
++ViridianCity_PokemonCenter_1F_EventScript_Difficulty::
++	goto_if_set FLAG_HACK_NORMAL_DIFFICULTY, ViridianCity_PokemonCenter_1F_EventScript_DifficultyIsNormal
++	msgbox Hack_Text_DifficultyOffer, MSGBOX_YESNO
++	goto_if_eq VAR_RESULT, NO, ViridianCity_PokemonCenter_1F_EventScript_LevelCapDone
++	setflag FLAG_HACK_NORMAL_DIFFICULTY
++	msgbox Hack_Text_DifficultyNowNormal
++	release
++	end
++
++ViridianCity_PokemonCenter_1F_EventScript_DifficultyIsNormal::
++	msgbox Hack_Text_DifficultyIsNormal, MSGBOX_YESNO
++	goto_if_eq VAR_RESULT, NO, ViridianCity_PokemonCenter_1F_EventScript_LevelCapDone
++	clearflag FLAG_HACK_NORMAL_DIFFICULTY
++	msgbox Hack_Text_DifficultyNowHard
++	release
++	end
++
+ ViridianCity_PokemonCenter_1F_EventScript_ExpShare::
+ 	goto_if_set FLAG_HACK_PARTY_EXP_SHARE, ViridianCity_PokemonCenter_1F_EventScript_ExpShareIsOn
+ 	msgbox Hack_Text_ExpShareOffer, MSGBOX_YESNO
+diff --git a/data/maps/ViridianCity_PokemonCenter_1F/text.inc b/data/maps/ViridianCity_PokemonCenter_1F/text.inc
+index cd918e595..1e53e6504 100644
+--- a/data/maps/ViridianCity_PokemonCenter_1F/text.inc
++++ b/data/maps/ViridianCity_PokemonCenter_1F/text.inc
+@@ -8,7 +8,11 @@ ViridianCity_PokemonCenter_1F_Text_PokeCenterInEveryTown::
+     .string "There's a POKéMON CENTER in every\n"
+     .string "town ahead.\p"
+     .string "They charge no money, so don't\n"
+-    .string "be shy about healing POKéMON.$"
++    .string "be shy about healing POKéMON.\p"
++    .string "And the scientist by the nurse\n"
++    .string "trains up your POKéMON for free!\p"
++    .string "Natures, abilities, moves… He's in\n"
++    .string "every POKéMON CENTER, you know.$"
+ 
+ ViridianCity_PokemonCenter_1F_Text_PokeCentersHealMons::
+     .string "POKéMON CENTERS heal your tired,\n"
+@@ -46,8 +50,27 @@ Hack_Text_LevelCapChampion::
+     .string "No level cap holds you back now.$"
+ 
+ Hack_Text_SettingsWhich::
+-    .string "I look after the LEVEL CAP and\n"
+-    .string "EXP. SHARE settings. Which one?$"
++    .string "I look after the LEVEL CAP, EXP.\n"
++    .string "SHARE and DIFFICULTY. Which one?$"
++
++Hack_Text_DifficultyOffer::
++    .string "The DIFFICULTY is HARD: GYM LEADERS\n"
++    .string "and other bosses train their POKéMON\l"
++    .string "to the limit.\p"
++    .string "On NORMAL they keep their teams, but\n"
++    .string "their POKéMON aren't trained or bred\l"
++    .string "for battle.\p"
++    .string "Switch to NORMAL?$"
++
++Hack_Text_DifficultyNowNormal::
++    .string "The DIFFICULTY is NORMAL.$"
++
++Hack_Text_DifficultyIsNormal::
++    .string "The DIFFICULTY is NORMAL.\n"
++    .string "Switch back to HARD?$"
++
++Hack_Text_DifficultyNowHard::
++    .string "The DIFFICULTY is HARD.$"
+ 
+ Hack_Text_ExpShareOffer::
+     .string "With PARTY EXP. SHARE, your whole\n"
+diff --git a/include/constants/flags.h b/include/constants/flags.h
+index 846f52efb..9a372f188 100644
+--- a/include/constants/flags.h
++++ b/include/constants/flags.h
+@@ -1330,6 +1330,7 @@
+ #define FLAG_HACK_PARTY_EXP_SHARE        (TRAINER_FLAGS_START + TRAINER_EXPERT_F) // modern party-wide Exp. Share
+ #define FLAG_HACK_GOT_LUCKY_EGG          (TRAINER_FLAGS_START + TRAINER_RS_FISHERMAN) // Koga's Lucky Egg gift
+ #define FLAG_HACK_LEVEL_CAP              (TRAINER_FLAGS_START + TRAINER_RS_BEAUTY) // optional level caps on
++#define FLAG_HACK_NORMAL_DIFFICULTY      (TRAINER_FLAGS_START + TRAINER_MAGMA_LEADER) // Normal difficulty (unset = Hard)
+ #define FLAG_HACK_GOT_PEWTER_MACHOP     FLAG_0x0B2 // the Pewter City old man's Machop, an answer to Brock
+ #define FLAG_HACK_TRADER_BALL           FLAG_0x0B0 // a Trainer Tower clear since the last Master Ball trade
+ #define FLAG_HACK_NUZLOCKE_EXHIBITION   FLAG_0x0B1 // whited out in an exhibition battle: show the run-goes-on message
+diff --git a/include/hack_challenge.h b/include/hack_challenge.h
+index e67e9819e..f5b0c6539 100644
+--- a/include/hack_challenge.h
++++ b/include/hack_challenge.h
+@@ -4,6 +4,10 @@
+ extern bool8 gHackRandomEncounter;
+ 
+ bool8 Hack_NuzlockeActive(void);
++// Normal difficulty (R44): bosses keep their teams, levels, items and moves, but not their EVs or
++// chosen natures, and their IVs are capped. tools/hack/balance/nuzlocke.py's NORMAL must match.
++#define HACK_NORMAL_IV 23
++bool8 Hack_NormalDifficulty(void);
+ bool8 Hack_NuzlockeBoxMonDead(struct BoxPokemon *boxMon);
+ bool8 Hack_NuzlockeMonDead(struct Pokemon *mon);
+ void Hack_NuzlockeMarkFainted(void);
+diff --git a/include/hack_version.h b/include/hack_version.h
+index 8ea442eaa..6e52a3d83 100644
+--- a/include/hack_version.h
++++ b/include/hack_version.h
+@@ -3,6 +3,6 @@
+ 
+ // FireRed QoL+Hard release number, shown in the Options menu. Bump it with
+ // each release (see CHANGELOG.md in the Personal-Projects repository).
+-#define HACK_RELEASE_STRING "R43"
++#define HACK_RELEASE_STRING "R44"
+ 
+ #endif // GUARD_HACK_VERSION_H
+diff --git a/src/battle_main.c b/src/battle_main.c
+index ecc2abe51..33862f34f 100644
+--- a/src/battle_main.c
++++ b/src/battle_main.c
+@@ -1555,6 +1555,7 @@ static u8 CreateNPCTrainerParty(struct Pokemon *party, u16 trainerNum)
+     u32 personalityValue;
+     u8 fixedIV;
+     s32 i, j;
++    bool8 normal;
+ 
+     if (trainerNum == TRAINER_SECRET_BASE)
+         return 0;
+@@ -1632,10 +1633,14 @@ static u8 CreateNPCTrainerParty(struct Pokemon *party, u16 trainerNum)
+                 personalityValue += nameHash << 8;
+                 // FireRed QoL+Hard: a chosen nature. Steps of 256 keep the low byte
+                 // (gender, ability) and reach every nature, as 256 % 25 = 6.
+-                if (partyData[i].nature)
++                // Normal difficulty: no chosen nature or EVs, and capped IVs.
++                normal = Hack_NormalDifficulty();
++                if (partyData[i].nature && !normal)
+                     while (personalityValue % NUM_NATURES != partyData[i].nature - 1)
+                         personalityValue += 256;
+                 fixedIV = partyData[i].iv * MAX_PER_STAT_IVS / 255;
++                if (normal && fixedIV > HACK_NORMAL_IV)
++                    fixedIV = HACK_NORMAL_IV;
+                 CreateMon(&party[i], Hack_RematchSpecies(partyData[i].species, partyData[i].lvl), Hack_RematchLevel(partyData[i].lvl), fixedIV, TRUE, personalityValue, OT_ID_RANDOM_NO_SHINY, 0);
+                 SetMonData(&party[i], MON_DATA_HELD_ITEM, &partyData[i].heldItem);
+                 if (partyData[i].abilityNum)
+@@ -1643,8 +1648,9 @@ static u8 CreateNPCTrainerParty(struct Pokemon *party, u16 trainerNum)
+                     u8 slot = partyData[i].abilityNum - 1;
+                     SetMonData(&party[i], MON_DATA_ABILITY_NUM, &slot);
+                 }
+-                for (j = 0; j < NUM_STATS; j++)
+-                    SetMonData(&party[i], MON_DATA_HP_EV + j, &partyData[i].evs[j]);
++                if (!normal)
++                    for (j = 0; j < NUM_STATS; j++)
++                        SetMonData(&party[i], MON_DATA_HP_EV + j, &partyData[i].evs[j]);
+                 CalculateMonStats(&party[i]);
+ 
+                 for (j = 0; j < MAX_MON_MOVES; j++)
+diff --git a/src/hack_challenge.c b/src/hack_challenge.c
+index 1e19967b3..5c3943bd4 100644
+--- a/src/hack_challenge.c
++++ b/src/hack_challenge.c
+@@ -41,6 +41,11 @@ bool8 Hack_NuzlockeActive(void)
+     return FlagGet(FLAG_HACK_NUZLOCKE) && FlagGet(FLAG_SYS_POKEDEX_GET);
+ }
+ 
++bool8 Hack_NormalDifficulty(void)
++{
++    return FlagGet(FLAG_HACK_NORMAL_DIFFICULTY);
++}
++
+ static bool8 IsPlayerPartyMon(struct Pokemon *mon)
+ {
+     return mon >= &gPlayerParty[0] && mon < &gPlayerParty[PARTY_SIZE];
+@@ -216,8 +221,10 @@ bool8 Hack_NoBattleItems(void)
+ // ---------------------------------------------------------------------------
+ // Challenge settings menu, shown the first time you wake up in your room.
+ 
+-#define ROW_DONE 5
++#define ROW_DONE 6
++#define ROW_PITCH 13
+ 
++static const u8 sText_Difficulty[] = _("DIFFICULTY");
+ static const u8 sText_Nuzlocke[]  = _("NUZLOCKE MODE");
+ static const u8 sText_LevelCaps[] = _("LEVEL CAPS");
+ static const u8 sText_NoItems[]   = _("NO ITEMS IN BATTLE");
+@@ -227,17 +234,20 @@ static const u8 sText_Done[]      = _("START ADVENTURE");
+ static const u8 sText_On[]        = _("ON");
+ static const u8 sText_Off[]       = _("OFF");
+ static const u8 sText_Cursor[]    = _("▶");
++static const u8 sText_Hard[]      = _("HARD");
++static const u8 sText_Normal[]    = _("NORMAL");
+ 
++static const u8 sDesc_Difficulty[] = _("NORMAL: bosses' POKéMON aren't fully\ntrained. HARD: the full challenge.");
+ static const u8 sDesc_Nuzlocke[]  = _("Only the first POKéMON in each area\ncan be caught. Fainted ones are lost.");
+ static const u8 sDesc_LevelCaps[] = _("Your POKéMON can't out-level the next\nGYM LEADER's strongest POKéMON.");
+ static const u8 sDesc_NoItems[]   = _("Nobody uses BAG items in battle.\nPOKé BALLS can still be thrown.");
+ static const u8 sDesc_SetOnly[]   = _("No free switch after you knock out\na foe. Locks the battle style option.");
+ static const u8 sDesc_ExpShare[]  = _("Your whole team gets EXP. Those that\ndidn't battle get half.");
+-static const u8 sDesc_Done[]      = _("Start with these rules. LEVEL CAPS and\nEXP. SHARE can change later (VIRIDIAN).");
++static const u8 sDesc_Done[]      = _("DIFFICULTY, CAPS and EXP. SHARE\ncan change later (VIRIDIAN CITY).");
+ 
+-static const u8 *const sRowNames[] = {sText_Nuzlocke, sText_LevelCaps, sText_NoItems, sText_SetOnly, sText_ExpShare, sText_Done};
+-static const u8 *const sRowDescs[] = {sDesc_Nuzlocke, sDesc_LevelCaps, sDesc_NoItems, sDesc_SetOnly, sDesc_ExpShare, sDesc_Done};
+-static const u16 sRowFlags[] = {FLAG_HACK_NUZLOCKE, FLAG_HACK_LEVEL_CAP, FLAG_HACK_NO_BATTLE_ITEMS, FLAG_HACK_SET_ONLY, FLAG_HACK_PARTY_EXP_SHARE};
++static const u8 *const sRowNames[] = {sText_Difficulty, sText_Nuzlocke, sText_LevelCaps, sText_NoItems, sText_SetOnly, sText_ExpShare, sText_Done};
++static const u8 *const sRowDescs[] = {sDesc_Difficulty, sDesc_Nuzlocke, sDesc_LevelCaps, sDesc_NoItems, sDesc_SetOnly, sDesc_ExpShare, sDesc_Done};
++static const u16 sRowFlags[] = {FLAG_HACK_NORMAL_DIFFICULTY, FLAG_HACK_NUZLOCKE, FLAG_HACK_LEVEL_CAP, FLAG_HACK_NO_BATTLE_ITEMS, FLAG_HACK_SET_ONLY, FLAG_HACK_PARTY_EXP_SHARE};
+ 
+ static const struct WindowTemplate sMenuWindow = {
+     .bg = 0, .tilemapLeft = 2, .tilemapTop = 1, .width = 26, .height = 12, .paletteNum = 15, .baseBlock = 0x008,
+@@ -258,11 +268,17 @@ static void DrawChallengeMenu(u8 taskId)
+     FillWindowPixelBuffer(tMenuWin, PIXEL_FILL(1));
+     for (i = 0; i <= ROW_DONE; i++)
+     {
++        const u8 *value = NULL;
++
++        if (i == 0)
++            value = FlagGet(sRowFlags[i]) ? sText_Normal : sText_Hard;
++        else if (i < ROW_DONE)
++            value = FlagGet(sRowFlags[i]) ? sText_On : sText_Off;
+         if (i == tCursor)
+-            AddTextPrinterParameterized(tMenuWin, FONT_NORMAL, sText_Cursor, 4, i * 16 + 1, TEXT_SKIP_DRAW, NULL);
+-        AddTextPrinterParameterized(tMenuWin, FONT_NORMAL, sRowNames[i], 16, i * 16 + 1, TEXT_SKIP_DRAW, NULL);
++            AddTextPrinterParameterized(tMenuWin, FONT_NORMAL, sText_Cursor, 4, i * ROW_PITCH + 1, TEXT_SKIP_DRAW, NULL);
++        AddTextPrinterParameterized(tMenuWin, FONT_NORMAL, sRowNames[i], 16, i * ROW_PITCH + 1, TEXT_SKIP_DRAW, NULL);
+         if (i < ROW_DONE)
+-            AddTextPrinterParameterized(tMenuWin, FONT_NORMAL, FlagGet(sRowFlags[i]) ? sText_On : sText_Off, 168, i * 16 + 1, TEXT_SKIP_DRAW, NULL);
++            AddTextPrinterParameterized(tMenuWin, FONT_NORMAL, value, 160, i * ROW_PITCH + 1, TEXT_SKIP_DRAW, NULL);
+     }
+     CopyWindowToVram(tMenuWin, COPYWIN_FULL);
+     FillWindowPixelBuffer(tDescWin, PIXEL_FILL(1));
+diff --git a/src/script_menu.c b/src/script_menu.c
+index 085f1320c..67ce84368 100644
+--- a/src/script_menu.c
++++ b/src/script_menu.c
+@@ -516,9 +516,11 @@ static const struct MenuAction sMultichoiceList_HackNatureAbility[] = {
+ 
+ static const u8 sText_HackLevelCaps[] = _("LEVEL CAPS");
+ static const u8 sText_HackExpShare[] = _("EXP. SHARE");
++static const u8 sText_HackDifficulty[] = _("DIFFICULTY");
+ static const struct MenuAction sMultichoiceList_HackSettings[] = {
+     { sText_HackLevelCaps },
+     { sText_HackExpShare },
++    { sText_HackDifficulty },
+     { gOtherText_Exit }
+ };
+ 
+diff --git a/tools/hack/balance/data.py b/tools/hack/balance/data.py
+index 1df478b66..bfa91af22 100644
+--- a/tools/hack/balance/data.py
++++ b/tools/hack/balance/data.py
+@@ -287,7 +287,7 @@ class Data:
+     def species_names(self) -> dict:
+         return dict(re.findall(r'\[(SPECIES_\w+)\] = _\("([^"]*)"\)', self.read("src/data/text/species_names.h")))
+ 
+-    def trainer_personalities(self, tid: str) -> list:
++    def trainer_personalities(self, tid: str, natures: bool = True) -> list:
+         """The personality value of each of a trainer's Pokemon, as CreateNPCTrainerParty
+         (battle_main.c) makes it: a base by gender, plus a name hash that is never reset
+         between Pokemon (each one adds the trainer's name and its own species' name again)."""
+@@ -297,7 +297,7 @@ class Data:
+         for p in t["party"]:
+             h += sum(self.encode(t["name"])) + sum(self.encode(self.species_names[p["species"]]))
+             pers = (base + (h << 8)) & 0xFFFFFFFF
+-            while p.get("nature") is not None and pers % 25 != p["nature"]:
++            while natures and p.get("nature") is not None and pers % 25 != p["nature"]:
+                 pers = (pers + 256) & 0xFFFFFFFF  # a chosen nature (R34): steps of 256 keep the low byte
+             out.append(pers)
+         return out
+diff --git a/tools/hack/balance/nuzlocke.py b/tools/hack/balance/nuzlocke.py
+index c53650a70..dd28a8a7e 100644
+--- a/tools/hack/balance/nuzlocke.py
++++ b/tools/hack/balance/nuzlocke.py
+@@ -396,12 +396,21 @@ def _item_bonus(item: str) -> float:
+             "ITEM_SALAC_BERRY": 0.1, "ITEM_ORAN_BERRY": 0.04, "ITEM_WHITE_HERB": 0.03}.get(item, 0.0)
+ 
+ 
++# Normal difficulty (R44): bosses keep their teams, levels, items and moves, but not their EVs or
++# chosen natures, and their IVs are capped: HACK_NORMAL_IV in include/hack_challenge.h.
++NORMAL = dict(iv=23)
++
++
+ def boss_team(d: Data, tid: str):
+     t = d.trainers[tid]
+     out = []
+-    for p, pers in zip(t["party"], d.trainer_personalities(tid)):
++    normal = P.get("difficulty") == "normal"
++    for p, pers in zip(t["party"], d.trainer_personalities(tid, natures=not normal)):
+         iv = p["iv"] * 31 // 255
+-        st = calc.stats(d, p["species"], p["lvl"], iv, p.get("evs"), *calc.nature_stats(pers % 25))
++        evs = p.get("evs")
++        if normal:
++            iv, evs = min(iv, P.get("normal_iv", NORMAL["iv"])), None
++        st = calc.stats(d, p["species"], p["lvl"], iv, evs, *calc.nature_stats(pers % 25))
+         slots = (d.species[p["species"]]["ability_slots"] + ["ABILITY_NONE"] * 3)[:3]
+         # GetAbilityBySpecies: slot 2 (hidden) or 1 if that slot has one, else slot 0.
+         slot = p["ability_slot"] if p.get("ability_slot") is not None else pers & 1  # chosen (R34) or by personality
+@@ -591,6 +600,9 @@ def main():
+     ap.add_argument("--give", action="append", default=[], metavar="ITEM@BOSS",
+                     help="what if: the item can be had from this boss on (e.g. ITEM_TM10@MISTY)")
+     ap.add_argument("--jobs", type=int, default=os.cpu_count() or 1)
++    ap.add_argument("--difficulty", choices=("hard", "normal"), default="hard",
++                    help="normal: bosses without EVs or chosen natures, IVs capped (the game's option)")
++    ap.add_argument("--normal-iv", type=int, help="tuning: Normal's IV cap (default %d)" % NORMAL["iv"])
+     ap.add_argument("--luck", choices=("normal", "worst"), default="normal",
+                     help="worst: every first encounter is the weakest new family in its area (gifts, statics "
+                          "and trades as usual)")
+@@ -607,6 +619,9 @@ def main():
+     P["luck"] = a.luck
+     P["team"] = a.team
+     P["legends"] = a.legends
++    P["difficulty"] = a.difficulty
++    if a.normal_iv is not None:
++        P["normal_iv"] = a.normal_iv
+     if a.items:
+         P["items"] = a.items == "on"
+     reached, won, deaths = Counter(), Counter(), defaultdict(list)
+diff --git a/tools/hack/playtest/playtest.py b/tools/hack/playtest/playtest.py
+index a5a7e8d88..d5c5d55c7 100644
+--- a/tools/hack/playtest/playtest.py
++++ b/tools/hack/playtest/playtest.py
+@@ -33,6 +33,7 @@ presses, then reads the save block to confirm the milestone happened:
+   daycare_egg, egg_hatch  faster breeding: an egg every 256 steps, hatching in half the steps
+   vr_rematch  the VS Seeker in Victory Road: Naomi's rematch team (Lv. 56 Persian)
+   brock       Brock's real gym script: battle won, Boulder Badge awarded
++  difficulty_hard, difficulty_normal  Koga's lead has the bot's stats on each difficulty (R44)
+ 
+ A check fails if its state isn't reached, which also catches crashes and
+ softlocks. Screenshots of every check go to the output directory.
+@@ -99,7 +100,8 @@ TALK_LEFT = "wait 120\npress L 2\nwait 30\npress A 6\nwait 300\n"
+ CHECKS = {
+     "boot": dict(
+         scenario=None,
+-        body="wait 200\n" + mash(2) + "".join("press D 6\nwait 15\n" for _ in range(5)) + "press A 6\nwait 60\n" + mash(10),
++        body="wait 200\n" + mash(2) + "shot challenge_menu\n" + "".join("press D 6\nwait 15\n" for _ in range(6))
++             + "shot challenge_done\npress A 6\nwait 60\n" + mash(10),
+         expect=[("var", "VAR_MAP_SCENE_PALLET_TOWN_PLAYERS_HOUSE_2F", 2)]),
+     "wild_exp": dict(
+         scenario={"party": [["RATTATA", 14, ["HYPER_FANG"]]], "set": ["FLAG_HACK_LEVEL_CAP"], "warp": VIRIDIAN,
+@@ -369,6 +371,32 @@ CHECKS = {
+               "press R 6\nwait 40\npress A 6\nwait 40\npress A 6\nwait 400\npress A 6\nwait 120\n"
+               "press U 6\nwait 30\npress U 12\nwait 60\npress A 6\nwait 150\n" + mash(6, 120) + "BATTLE_PEEK\n" + mash(10)),
+         expect=[("foe", "SPECIES_PERSIAN", 56)]),
++    # Difficulty (R44): Koga's lead on HARD has its EVs and chosen nature; on NORMAL it has neither and
++    # IVs of 23. The stats (max HP, Attack, Defense, Speed, Sp. Atk, Sp. Def) are the balance bot's,
++    # so these also check the bot builds bosses as the game does.
++    "difficulty_hard": dict(
++        scenario={"party": [["MEWTWO", 70, ["PSYCHIC"]]], "warp": VIRIDIAN,
++                  "patch": [gentleman(ONCE + "\ttrainerbattle_no_intro TRAINER_LEADER_KOGA, ViridianCity_PokemonCenter_1F_Text_FeelFreeToUsePC")]},
++        body=TALK_LEFT + mash(3, 120) + "BATTLE_PEEK\n" + mash(40, 90),
++        expect=[("foe_stats", "SPECIES_KOFFING", (108, 55, 117, 41, 59, 48))]),
++    "difficulty_normal": dict(
++        scenario={"party": [["MEWTWO", 70, ["PSYCHIC"]]], "set": ["FLAG_HACK_NORMAL_DIFFICULTY"], "warp": VIRIDIAN,
++                  "patch": [gentleman(ONCE + "\ttrainerbattle_no_intro TRAINER_LEADER_KOGA, ViridianCity_PokemonCenter_1F_Text_FeelFreeToUsePC")]},
++        body=TALK_LEFT + mash(3, 120) + "BATTLE_PEEK\n" + mash(40, 90),
++        expect=[("foe_stats", "SPECIES_KOFFING", (83, 60, 81, 38, 56, 45))]),
++    "difficulty_npc": dict(
++        # The settings NPC in the Viridian Pokemon Center switches the difficulty to NORMAL.
++        scenario={"party": [["PIDGEY", 5, ["TACKLE"]]], "warp": ["MAP_VIRIDIAN_CITY_POKEMON_CENTER_1F", 13, 4]},
++        body=("wait 150\npress U 2\nwait 30\npress A 6\nwait 120\nshot dnpc_menu\npress D 6\nwait 15\npress D 6\nwait 15\nshot dnpc_pick\n"
++              "press A 6\nwait 150\nshot dnpc_1\npress A 6\nwait 150\nshot dnpc_2\npress A 6\nwait 150\nshot dnpc_3\n"
++              "press A 6\nwait 150\nshot dnpc_4\npress A 6\nwait 150\nshot dnpc_5\npress A 6\nwait 150\nshot dnpc_6\n"
++              "press A 6\nwait 150\nshot dnpc_7\n"),
++        expect=[("flag", "FLAG_HACK_NORMAL_DIFFICULTY", 1)]),
++    "tuner_hint": dict(
++        # The boy in the Viridian Pokemon Center points out the team tuner.
++        scenario={"party": [["PIDGEY", 5, ["TACKLE"]]], "warp": ["MAP_VIRIDIAN_CITY_POKEMON_CENTER_1F", 4, 8]},
++        body="wait 150\npress U 2\nwait 30\npress A 6\nwait 120\n" + "".join(f"press A 6\nwait 120\nshot hint_{i}\n" for i in range(4)),
++        expect=[("map", None, "MAP_VIRIDIAN_CITY_POKEMON_CENTER_1F")]),
+     "boss_build": dict(
+         # Koga's party as the battle code builds it (R34): each Pokemon's chosen nature, EVs
+         # and ability. It's built into the player's party so the usual reads apply; the
+@@ -587,6 +615,11 @@ def check(name, spec, workdir, outdir):
+             what = "/".join(w[5:] for w in what)
+         elif kind == "exp":
+             got = party_exp(r["party"], what)
++        elif kind == "foe_stats":
++            b = r["battle"] or bytes(4 * 0x58)
++            w = lambda o: b[0x58 + o] | (b[0x58 + o + 1] << 8)
++            got = (w(0), (w(0x2C), w(2), w(4), w(6), w(8), w(10)))
++            want = (species_id(what), want)
+         elif kind == "foe":
+             b = r["battle"] or bytes(4 * 0x58)
+             got = (b[0x58] | (b[0x59] << 8), b[0x58 + 0x2A])
+-- 
+2.43.0
+

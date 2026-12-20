@@ -528,3 +528,21 @@ are now 3 levels lower (Lv. 37–41); his starter (Lv. 46) and Sabrina are uncha
 - The tuned Champion count is 65, about 5 over the 60 aim; round 2 is back inside 50–60%.
   [ANSWERS.md](ANSWERS.md) is from 400 runs on R43.
 - Watch list: the League now ends 31 tuned runs; Champion 2 stays the round 2 wall.
+
+## R44: a NORMAL difficulty for casual players
+
+`--difficulty normal` plays the game's NORMAL setting: bosses keep their teams, levels, items and
+moves, but have no EVs or chosen natures, and IVs of at most 23 (`--normal-iv` to try another
+cap; it must match `HACK_NORMAL_IV` in `include/hack_challenge.h`). The playtest's
+`difficulty_hard` and `difficulty_normal` checks confirm the game builds Koga's lead with the
+bot's stats on each setting.
+
+| Player | Champion (HARD) | Champion (NORMAL) |
+|---|--:|--:|
+| Tuned | 65 | 100 |
+| Curve | 0 | 68 |
+| Casual | 0 | 53 |
+
+- IV cap tuning for the casual player: 15 → 77, 23 → 53, 31 → 16 Champions.
+- On NORMAL the casual player's wall is the League (42 runs end there); Sabrina's stop ends 4.
+- HARD is unchanged: every player's numbers are R43's exactly.

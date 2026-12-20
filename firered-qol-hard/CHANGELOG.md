@@ -8,6 +8,29 @@ made it, so you can see exactly what changed.
 previous release keeps working. In short, saves made on **release 7 or later**
 carry over to the current release. Older saves need a new game.
 
+## Release 44 (2026-12-20)
+Pull requests: [#104](https://github.com/RTyH-Code/Personal-Projects/pull/104)
+
+A NORMAL difficulty, so the game can be won without the team tuner.
+The hack's bosses are balanced for a Nuzlocke player who tunes their
+team. A balance bot that plays casually (no team tuner, keeps a little
+under each level cap, uses items in battle) never beat the Champion.
+- **DIFFICULTY setting:** a new row at the top of the challenge menu
+  when you start a new game. HARD is the default and is exactly the game
+  as before. On NORMAL, Gym Leaders, the Elite Four, the Champion and
+  the other bosses keep the same teams, levels, held items and moves,
+  but their Pokémon have no EVs or chosen natures, and IVs of 23 instead
+  of 31.
+- **Change it any time:** the settings NPC in the Viridian City Pokémon
+  Center now looks after DIFFICULTY too, next to level caps and EXP.
+  SHARE. Saves from earlier releases are on HARD.
+- **Effect (balance bot, 100 runs on NORMAL):** the casual player beats
+  the Champion in 53 runs (0 on HARD). A player who levels with the
+  curve but doesn't tune wins 68.
+- **Team tuner hint:** the boy in the Viridian City Pokémon Center now
+  mentions the scientist beside the nurse.
+- **Saves:** release 43 saves carry over.
+
 ## Release 43 (2026-12-20)
 Pull requests: [#102](https://github.com/RTyH-Code/Personal-Projects/pull/102)
 

@@ -287,7 +287,7 @@ class Data:
     def species_names(self) -> dict:
         return dict(re.findall(r'\[(SPECIES_\w+)\] = _\("([^"]*)"\)', self.read("src/data/text/species_names.h")))
 
-    def trainer_personalities(self, tid: str) -> list:
+    def trainer_personalities(self, tid: str, natures: bool = True) -> list:
         """The personality value of each of a trainer's Pokemon, as CreateNPCTrainerParty
         (battle_main.c) makes it: a base by gender, plus a name hash that is never reset
         between Pokemon (each one adds the trainer's name and its own species' name again)."""
@@ -297,7 +297,7 @@ class Data:
         for p in t["party"]:
             h += sum(self.encode(t["name"])) + sum(self.encode(self.species_names[p["species"]]))
             pers = (base + (h << 8)) & 0xFFFFFFFF
-            while p.get("nature") is not None and pers % 25 != p["nature"]:
+            while natures and p.get("nature") is not None and pers % 25 != p["nature"]:
                 pers = (pers + 256) & 0xFFFFFFFF  # a chosen nature (R34): steps of 256 keep the low byte
             out.append(pers)
         return out

@@ -6,11 +6,14 @@ A quality-of-life, modernization and difficulty hack built on the pret/pokefirer
 
 > **Balance:** how hard each boss is for a strong team, measured over 100 simulated Nuzlocke runs, and what each release changed, is in [tools/balance/BALANCE.md](tools/balance/BALANCE.md).
 
-## What's new (releases 10–43)
+## What's new (releases 10–44)
 Coming back after a while? Here's the short version. Every detail is in
 [CHANGELOG.md](CHANGELOG.md), and the full feature list follows below.
 
 - **Options and challenge rules:**
+  - A NORMAL difficulty for players who don't tune their teams: bosses keep
+    their teams but lose their EVs and chosen natures, and have lower IVs.
+    Pick it at the start or switch any time in Viridian City (44).
   - Modern Exp. formula (release 10).
   - A FAST battle speed option (12).
   - A Nuzlocke tracker in the Start menu (12).
@@ -195,7 +198,8 @@ every move the modern tutor can teach it.
 
 ## Team tuner
 A scientist stands beside the nurse in every Pokémon Center (behind the
-counter; talk to him across it). He's free from the first center on, as
+counter; talk to him across it). The boy in the Viridian City Pokémon Center
+points him out. He's free from the first center on, as
 often as you like. Pick what to tune, then the Pokémon:
 
 - **Nature:** pick the stat to raise and the stat to lower (or Neutral).
@@ -487,21 +491,30 @@ All 386 Pokémon can be caught, evolved or bred in a single FireRed save:
 ## Difficulty
 ### Challenge settings and Nuzlocke mode
 When you wake up in your room at the start of a new game, a menu lets you
-switch on any of these rules. Pick a rule to turn it ON or OFF, then choose
-START ADVENTURE:
+pick the difficulty and switch on any of these rules. Pick a row to change it,
+then choose START ADVENTURE:
 
 | Rule | What it does |
 |---|---|
+| Difficulty | HARD (the default) or NORMAL; see below. |
 | Nuzlocke mode | The core Nuzlocke rules below. |
 | Level caps | The level caps described in the next section. |
 | No items in battle | You can't use items from the Bag in battle, and neither can trainers (no Full Restores or Hyper Potions). Poké Balls and held items still work. |
 | Set battle style | No free switch after you knock out a foe. The battle style option is locked to Set. |
 | Party Exp. Share | Not a challenge: your whole team gets Exp. (see below). |
 
-The rules are chosen once, for the whole run. Level caps and Party Exp. Share
-are the exceptions: the scientist in the Viridian City Pokémon Center can
-switch either on or off at any time, including on saves from before these
-options existed.
+The rules are chosen once, for the whole run. The difficulty, level caps and
+Party Exp. Share are the exceptions: the scientist in the Viridian City Pokémon
+Center can change any of them at any time, including on saves from before these
+options existed (those start on HARD).
+
+**Difficulty** (Release 44): HARD is the hack as balanced for a tuned Nuzlocke:
+Gym Leaders, the Elite Four, the Champion and the other bosses have trained
+Pokémon (EVs, chosen natures, perfect IVs). On NORMAL they keep the same teams,
+levels, held items and moves, but without the EVs or chosen natures, and with
+IVs of 23 instead of 31. It's for players who don't use the team tuner much: a
+balance bot playing that way beats the Champion in about half its runs on
+NORMAL, against none on HARD.
 
 **Party Exp. Share** works like the modern Exp. Share:
 - Every Pokémon that battled gets the full Exp.
