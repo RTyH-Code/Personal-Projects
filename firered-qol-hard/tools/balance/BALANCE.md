@@ -203,6 +203,23 @@ Newest first. Champion counts are out of 100 runs.
 | R41 | 59 | 0 | 0 | 38 (64% of 59) |
 | R42 | 59 | 0 | 0 | 37 (63% of 59) |
 | R43 | 65 | 0 | 0 | 36 (55% of 65) |
+| R44 | 65 | 0 | 0 | 36 (55% of 65) |
+
+### R44: a NORMAL difficulty for casual players
+
+- **Why:** the casual player (no team tuner, IVs 15, half the EVs, 2 levels under each cap,
+  items in battle) hadn't beaten the Champion since R36; on HARD 48 of its runs end at
+  Sabrina's stop and the rest at the League. Softening HARD for it would break the tuned
+  Nuzlocke balance, so it gets its own setting.
+- **What:** a DIFFICULTY option (new-game challenge menu, and the Viridian City settings NPC at
+  any time). NORMAL keeps every boss's team, levels, items and moves, but drops their EVs and
+  chosen natures and caps their IVs at 23. HARD, the default, is unchanged.
+- **Tuning (casual, 100 runs on NORMAL):** IV cap 15 → Champion 77; 31 (only EVs and natures
+  gone) → 16; 23 → 53, inside the 50–60% aim. The bot runs NORMAL with `--difficulty normal`.
+- **Effect on NORMAL:** casual 53 Champions (Sabrina's stop ends 4, the League 42; 39 also win
+  round 2); curve 68; tuned 100, a walkover, which is expected.
+- **HARD:** tuned, curve and casual are R43's numbers line for line. The release log above is
+  HARD; NORMAL's casual count is the one to watch.
 
 ### R43: the Silph Co. rival steps back from Sabrina
 

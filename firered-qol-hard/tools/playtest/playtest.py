@@ -33,6 +33,7 @@ presses, then reads the save block to confirm the milestone happened:
   daycare_egg, egg_hatch  faster breeding: an egg every 256 steps, hatching in half the steps
   vr_rematch  the VS Seeker in Victory Road: Naomi's rematch team (Lv. 56 Persian)
   brock       Brock's real gym script: battle won, Boulder Badge awarded
+  difficulty_hard, difficulty_normal  Koga's lead has the bot's stats on each difficulty (R44)
 
 A check fails if its state isn't reached, which also catches crashes and
 softlocks. Screenshots of every check go to the output directory.
@@ -99,7 +100,8 @@ TALK_LEFT = "wait 120\npress L 2\nwait 30\npress A 6\nwait 300\n"
 CHECKS = {
     "boot": dict(
         scenario=None,
-        body="wait 200\n" + mash(2) + "".join("press D 6\nwait 15\n" for _ in range(5)) + "press A 6\nwait 60\n" + mash(10),
+        body="wait 200\n" + mash(2) + "shot challenge_menu\n" + "".join("press D 6\nwait 15\n" for _ in range(6))
+             + "shot challenge_done\npress A 6\nwait 60\n" + mash(10),
         expect=[("var", "VAR_MAP_SCENE_PALLET_TOWN_PLAYERS_HOUSE_2F", 2)]),
     "wild_exp": dict(
         scenario={"party": [["RATTATA", 14, ["HYPER_FANG"]]], "set": ["FLAG_HACK_LEVEL_CAP"], "warp": VIRIDIAN,
@@ -369,6 +371,32 @@ CHECKS = {
               "press R 6\nwait 40\npress A 6\nwait 40\npress A 6\nwait 400\npress A 6\nwait 120\n"
               "press U 6\nwait 30\npress U 12\nwait 60\npress A 6\nwait 150\n" + mash(6, 120) + "BATTLE_PEEK\n" + mash(10)),
         expect=[("foe", "SPECIES_PERSIAN", 56)]),
+    # Difficulty (R44): Koga's lead on HARD has its EVs and chosen nature; on NORMAL it has neither and
+    # IVs of 23. The stats (max HP, Attack, Defense, Speed, Sp. Atk, Sp. Def) are the balance bot's,
+    # so these also check the bot builds bosses as the game does.
+    "difficulty_hard": dict(
+        scenario={"party": [["MEWTWO", 70, ["PSYCHIC"]]], "warp": VIRIDIAN,
+                  "patch": [gentleman(ONCE + "\ttrainerbattle_no_intro TRAINER_LEADER_KOGA, ViridianCity_PokemonCenter_1F_Text_FeelFreeToUsePC")]},
+        body=TALK_LEFT + mash(3, 120) + "BATTLE_PEEK\n" + mash(40, 90),
+        expect=[("foe_stats", "SPECIES_KOFFING", (108, 55, 117, 41, 59, 48))]),
+    "difficulty_normal": dict(
+        scenario={"party": [["MEWTWO", 70, ["PSYCHIC"]]], "set": ["FLAG_HACK_NORMAL_DIFFICULTY"], "warp": VIRIDIAN,
+                  "patch": [gentleman(ONCE + "\ttrainerbattle_no_intro TRAINER_LEADER_KOGA, ViridianCity_PokemonCenter_1F_Text_FeelFreeToUsePC")]},
+        body=TALK_LEFT + mash(3, 120) + "BATTLE_PEEK\n" + mash(40, 90),
+        expect=[("foe_stats", "SPECIES_KOFFING", (83, 60, 81, 38, 56, 45))]),
+    "difficulty_npc": dict(
+        # The settings NPC in the Viridian Pokemon Center switches the difficulty to NORMAL.
+        scenario={"party": [["PIDGEY", 5, ["TACKLE"]]], "warp": ["MAP_VIRIDIAN_CITY_POKEMON_CENTER_1F", 13, 4]},
+        body=("wait 150\npress U 2\nwait 30\npress A 6\nwait 120\nshot dnpc_menu\npress D 6\nwait 15\npress D 6\nwait 15\nshot dnpc_pick\n"
+              "press A 6\nwait 150\nshot dnpc_1\npress A 6\nwait 150\nshot dnpc_2\npress A 6\nwait 150\nshot dnpc_3\n"
+              "press A 6\nwait 150\nshot dnpc_4\npress A 6\nwait 150\nshot dnpc_5\npress A 6\nwait 150\nshot dnpc_6\n"
+              "press A 6\nwait 150\nshot dnpc_7\n"),
+        expect=[("flag", "FLAG_HACK_NORMAL_DIFFICULTY", 1)]),
+    "tuner_hint": dict(
+        # The boy in the Viridian Pokemon Center points out the team tuner.
+        scenario={"party": [["PIDGEY", 5, ["TACKLE"]]], "warp": ["MAP_VIRIDIAN_CITY_POKEMON_CENTER_1F", 4, 8]},
+        body="wait 150\npress U 2\nwait 30\npress A 6\nwait 120\n" + "".join(f"press A 6\nwait 120\nshot hint_{i}\n" for i in range(4)),
+        expect=[("map", None, "MAP_VIRIDIAN_CITY_POKEMON_CENTER_1F")]),
     "boss_build": dict(
         # Koga's party as the battle code builds it (R34): each Pokemon's chosen nature, EVs
         # and ability. It's built into the player's party so the usual reads apply; the
@@ -587,6 +615,11 @@ def check(name, spec, workdir, outdir):
             what = "/".join(w[5:] for w in what)
         elif kind == "exp":
             got = party_exp(r["party"], what)
+        elif kind == "foe_stats":
+            b = r["battle"] or bytes(4 * 0x58)
+            w = lambda o: b[0x58 + o] | (b[0x58 + o + 1] << 8)
+            got = (w(0), (w(0x2C), w(2), w(4), w(6), w(8), w(10)))
+            want = (species_id(what), want)
         elif kind == "foe":
             b = r["battle"] or bytes(4 * 0x58)
             got = (b[0x58] | (b[0x59] << 8), b[0x58 + 0x2A])

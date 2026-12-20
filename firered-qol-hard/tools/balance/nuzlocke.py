@@ -396,12 +396,21 @@ def _item_bonus(item: str) -> float:
             "ITEM_SALAC_BERRY": 0.1, "ITEM_ORAN_BERRY": 0.04, "ITEM_WHITE_HERB": 0.03}.get(item, 0.0)
 
 
+# Normal difficulty (R44): bosses keep their teams, levels, items and moves, but not their EVs or
+# chosen natures, and their IVs are capped: HACK_NORMAL_IV in include/hack_challenge.h.
+NORMAL = dict(iv=23)
+
+
 def boss_team(d: Data, tid: str):
     t = d.trainers[tid]
     out = []
-    for p, pers in zip(t["party"], d.trainer_personalities(tid)):
+    normal = P.get("difficulty") == "normal"
+    for p, pers in zip(t["party"], d.trainer_personalities(tid, natures=not normal)):
         iv = p["iv"] * 31 // 255
-        st = calc.stats(d, p["species"], p["lvl"], iv, p.get("evs"), *calc.nature_stats(pers % 25))
+        evs = p.get("evs")
+        if normal:
+            iv, evs = min(iv, P.get("normal_iv", NORMAL["iv"])), None
+        st = calc.stats(d, p["species"], p["lvl"], iv, evs, *calc.nature_stats(pers % 25))
         slots = (d.species[p["species"]]["ability_slots"] + ["ABILITY_NONE"] * 3)[:3]
         # GetAbilityBySpecies: slot 2 (hidden) or 1 if that slot has one, else slot 0.
         slot = p["ability_slot"] if p.get("ability_slot") is not None else pers & 1  # chosen (R34) or by personality
@@ -591,6 +600,9 @@ def main():
     ap.add_argument("--give", action="append", default=[], metavar="ITEM@BOSS",
                     help="what if: the item can be had from this boss on (e.g. ITEM_TM10@MISTY)")
     ap.add_argument("--jobs", type=int, default=os.cpu_count() or 1)
+    ap.add_argument("--difficulty", choices=("hard", "normal"), default="hard",
+                    help="normal: bosses without EVs or chosen natures, IVs capped (the game's option)")
+    ap.add_argument("--normal-iv", type=int, help="tuning: Normal's IV cap (default %d)" % NORMAL["iv"])
     ap.add_argument("--luck", choices=("normal", "worst"), default="normal",
                     help="worst: every first encounter is the weakest new family in its area (gifts, statics "
                          "and trades as usual)")
@@ -607,6 +619,9 @@ def main():
     P["luck"] = a.luck
     P["team"] = a.team
     P["legends"] = a.legends
+    P["difficulty"] = a.difficulty
+    if a.normal_iv is not None:
+        P["normal_iv"] = a.normal_iv
     if a.items:
         P["items"] = a.items == "on"
     reached, won, deaths = Counter(), Counter(), defaultdict(list)
