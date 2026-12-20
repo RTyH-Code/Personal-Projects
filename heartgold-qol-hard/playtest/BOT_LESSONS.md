@@ -5,6 +5,10 @@ from the bots built for this hack, HeartGold QoL + Hard (hg-engine), across abou
 general; HeartGold details are given as examples, marked **Example**. The files named here are in this folder and
 can be read as worked examples, but they are written for this hack's source tree and won't run on another one as-is.
 
+An editable copy, for lessons from other hacks, is the Claude Doc
+[Testing-bot lessons for Pokémon ROM hacks](https://claude.ai/artifact/GxQPoZWuhuv8FXQV4bVzKr). It opens only for
+people it has been shared with. Lessons added there may be newer than this file.
+
 The main lesson in one line: **a balance bot is only as strong as the tools it knows about.** Each tool the player has
 and the bot doesn't use makes the game look harder than it is, and leads to softening bosses for the wrong reason.
 
