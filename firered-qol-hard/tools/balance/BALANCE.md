@@ -201,6 +201,21 @@ Newest first. Champion counts are out of 100 runs.
 | R39 | 59 | 0 | 0 | 35 (59% of 59) |
 | R40 | 59 | 0 | 0 | 38 (64% of 59) |
 | R41 | 59 | 0 | 0 | 38 (64% of 59) |
+| R42 | 59 | 0 | 0 | 37 (63% of 59) |
+
+### R42: round 2 Bruno trims Stone Edge
+
+- **Why:** the boss answers check found Bruno 2 the biggest luck cost left: the unluckiest
+  quarter lost 1.6 Pokémon to him against 0.9 for the rest. Five of his six had Stone Edge, so
+  the Flying- and Bug-types that resist Fighting were hit super effectively anyway; runs with an
+  Annihilape (immune to Fighting) lost 0.72, those without 1.34.
+- **What:** Hitmonlee has Poison Jab and Annihilape Bulk Up in place of Stone Edge.
+- **Effect (answers check, 400 runs):** Bruno 2 deaths 1.08 → 0.89, wins 208 → 211 of 212;
+  unluckiest quarter 1.3 lost against 0.8 (was 1.6 against 0.9). Round 2 won by 55% of the runs
+  that entered it (was 56%). With and without Annihilape: 0.54 against 1.15, so his immunity
+  still matters, but everyone loses fewer.
+- **Bots (100 runs):** tuned, curve and casual match R40 up to the League; round 2 37 of 59 (38
+  before), within noise.
 
 ### R41: text fixes from the start-to-finish playthroughs
 

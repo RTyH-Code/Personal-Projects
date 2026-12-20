@@ -6,7 +6,7 @@ A quality-of-life, modernization and difficulty hack built on the pret/pokefirer
 
 > **Balance:** how hard each boss is for a strong team, measured over 100 simulated Nuzlocke runs, and what each release changed, is in [tools/balance/BALANCE.md](tools/balance/BALANCE.md).
 
-## What's new (releases 10–41)
+## What's new (releases 10–42)
 Coming back after a while? Here's the short version. Every detail is in
 [CHANGELOG.md](CHANGELOG.md), and the full feature list follows below.
 
@@ -34,7 +34,8 @@ Coming back after a while? Here's the short version. Every detail is in
     abilities from Koga on (34); Blaine, Giovanni and the rival before the
     League, six Pokémon each (35); the Elite Four and the Champion, six
     each, only the ace setting up (36), with a harder Agatha and Bruno (37);
-    and the round 2 League after the Sevii Islands, rebuilt the same way (38).
+    and the round 2 League after the Sevii Islands, rebuilt the same way (38),
+    with fewer Stone Edges on round 2 Bruno's team (42).
   - Answers placed before the first bosses: 3 Cheri Berries in Viridian
     Forest against early paralysis, and a Machop from an old man in Pewter
     City for Brock (39).
@@ -643,7 +644,9 @@ How the cap works with each way of gaining levels:
     join, since it's the post-game.
     - Lorelei: Cloyster, Walrein, Slowking, Mamoswine, Jynx and Lapras (Lv. 83).
     - Bruno: Steelix, Golem, Hitmonchan, Hitmonlee, Annihilape and Machamp
-      (Lv. 84, Bulk Up).
+      (Lv. 84, Bulk Up). Since Release 42, only Steelix, Golem and Machamp
+      have Stone Edge (Hitmonlee has Poison Jab, Annihilape Bulk Up), so
+      Flying- and Bug-types that resist Fighting aren't punished as hard.
     - Agatha: Arbok, Weezing (Levitate), Mismagius, Dusknoir, Banette and
       Gengar (Lv. 84, Nasty Plot).
     - Lance: Gyarados, Kingdra, Aerodactyl, Salamence, Dragonite and
