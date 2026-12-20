@@ -1,0 +1,33 @@
+From e69580a14cbe23ec4285886fff8542bced7bc433 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 19 Dec 2026 19:10:39 +0000
+Subject: [PATCH 111/111] Balance log: R41 is text only
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01JQmLEZftLdDmGYX3wiQ71G
+---
+ tools/hack/balance/BALANCE.md | 8 ++++++++
+ 1 file changed, 8 insertions(+)
+
+diff --git a/tools/hack/balance/BALANCE.md b/tools/hack/balance/BALANCE.md
+index 71d028f2f..8cf36cfb4 100644
+--- a/tools/hack/balance/BALANCE.md
++++ b/tools/hack/balance/BALANCE.md
+@@ -200,6 +200,14 @@ Newest first. Champion counts are out of 100 runs.
+ | R38 | 63 | 0 | 0 | 37 (59% of 63) |
+ | R39 | 59 | 0 | 0 | 35 (59% of 59) |
+ | R40 | 59 | 0 | 0 | 38 (64% of 59) |
++| R41 | 59 | 0 | 0 | 38 (64% of 59) |
++
++### R41: text fixes from the start-to-finish playthroughs
++
++- **What:** three texts only: the Indigo Plateau coach points to the team tuner before you're
++  Champion, the level cap offer says the League's cap is the Champion's, and the notes give the
++  round 2 levels.
++- **Effect:** none on battles, so the bots weren't rerun; the numbers are R40's.
+ 
+ ### R40: Mewtwo waits for the round 2 Champion
+ 
+-- 
+2.43.0
+

@@ -8,6 +8,23 @@ made it, so you can see exactly what changed.
 previous release keeps working. In short, saves made on **release 7 or later**
 carry over to the current release. Older saves need a new game.
 
+## Release 41 (2026-12-19)
+Pull requests: [#99](https://github.com/RTyH-Code/Personal-Projects/pull/99)
+
+Text fixes found by start-to-finish playthroughs of release 40. The
+playtester played the whole story with a strong team, from a new game
+through the Sevii Islands, the round 2 Champion and Mewtwo, and found no
+game bugs: every story step, the Hall of Fame save and Mewtwo's wait for
+round 2 work. It found three texts that said the wrong thing:
+- **Nature and ability coach (Indigo Plateau):** before you're Champion she
+  said she only helps "a true CHAMPION", though the team tuner in every
+  Pokémon Center already does the same for free. Now she points you to it.
+- **Level cap offer (Viridian City):** it only mentioned the next Gym
+  Leader. It now says that at the League the cap is the Champion's (Lv. 64).
+- **Notes:** said the round 2 Elite Four and Champion keep their levels.
+  They're much higher: aces Lv. 83–86.
+- **Saves:** release 40 saves carry over.
+
 ## Release 40 (2026-12-18)
 Pull requests: [#98](https://github.com/RTyH-Code/Personal-Projects/pull/98)
 

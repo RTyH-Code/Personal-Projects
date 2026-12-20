@@ -6,7 +6,7 @@ A quality-of-life, modernization and difficulty hack built on the pret/pokefirer
 
 > **Balance:** how hard each boss is for a strong team, measured over 100 simulated Nuzlocke runs, and what each release changed, is in [tools/balance/BALANCE.md](tools/balance/BALANCE.md).
 
-## What's new (releases 10–40)
+## What's new (releases 10–41)
 Coming back after a while? Here's the short version. Every detail is in
 [CHANGELOG.md](CHANGELOG.md), and the full feature list follows below.
 
@@ -40,6 +40,9 @@ Coming back after a while? Here's the short version. Every detail is in
     City for Brock (39).
   - Mewtwo won't battle until you've beaten the round 2 Champion: on its
     own it made round 2 a walkover (40).
+  - Clearer texts: the Indigo Plateau coach points you to the team tuner
+    before you're Champion, and the level cap offer says the League's cap
+    is the Champion's (41).
   - Purposeful movesets for every rival, Giovanni, the Gym Leaders (Brock
     aside) and the Elite Four, each with an answer to its team's counter
     (30).
@@ -240,7 +243,7 @@ Two Island are still there; the tuner does what they do and more.
 ## Nature and ability coach
 Once you're Champion, an old woman in the Indigo Plateau Pokémon Center (next
 to the League official) changes a party Pokémon's nature or ability, the same
-way the team tuner does.
+way the team tuner does. Before then, she points you to the team tuner.
 
 ## Modern battle mechanics
 - **Physical/special split.** Each move has its own category (from Gen 4
@@ -662,7 +665,8 @@ How the cap works with each way of gaining levels:
   closer to Giovanni (54): the Elite Four's aces are Lv. 60, 61, 62 and 63, the
   Champion's Lv. 64 (they were 62, 64, 67, 69 and 72), and the rival on Route
   22 tops out at Lv. 57. The level cap for the whole League is the Champion's
-  ace. The Elite Four and Champion rematches keep their levels.
+  ace. The round 2 rematches (after the Sevii Islands) are much higher: their
+  aces are Lv. 83–86 (see Release 38 above).
 - Diglett's Cave's Dugtrio are Lv. 27–28 (they were Lv. 29 and 31), so
   nothing you can catch before Lt. Surge is above his level cap.
 - **VS Seeker rematches catch up:**
