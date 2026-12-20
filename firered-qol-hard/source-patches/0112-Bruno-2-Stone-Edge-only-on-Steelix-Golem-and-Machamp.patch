@@ -1,0 +1,88 @@
+From 530387ac180b916c7b386129d783f6104e5a390e Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 20 Dec 2026 08:30:58 +0000
+Subject: [PATCH 112/113] Bruno 2: Stone Edge only on Steelix, Golem and
+ Machamp (R42)
+
+Hitmonlee gets Poison Jab and Annihilape Bulk Up in place of Stone Edge,
+so Fighting-resistant Flying and Bug Pokemon aren't punished as hard.
+400-run check: Bruno 2 deaths 1.08 -> 0.89, luck gap 0.7 -> 0.5,
+round 2 win rate unchanged (56% -> 55%).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01JQmLEZftLdDmGYX3wiQ71G
+---
+ HACK_NOTES.md              | 4 +++-
+ include/hack_version.h     | 2 +-
+ src/data/trainer_parties.h | 4 ++--
+ tools/hack/boss_teams.py   | 4 ++--
+ 4 files changed, 8 insertions(+), 6 deletions(-)
+
+diff --git a/HACK_NOTES.md b/HACK_NOTES.md
+index 6ff938ef0..94666237e 100644
+--- a/HACK_NOTES.md
++++ b/HACK_NOTES.md
+@@ -569,7 +569,9 @@ How the cap works with each way of gaining levels:
+     join, since it's the post-game.
+     - Lorelei: Cloyster, Walrein, Slowking, Mamoswine, Jynx and Lapras (Lv. 83).
+     - Bruno: Steelix, Golem, Hitmonchan, Hitmonlee, Annihilape and Machamp
+-      (Lv. 84, Bulk Up).
++      (Lv. 84, Bulk Up). Since Release 42, only Steelix, Golem and Machamp
++      have Stone Edge (Hitmonlee has Poison Jab, Annihilape Bulk Up), so
++      Flying- and Bug-types that resist Fighting aren't punished as hard.
+     - Agatha: Arbok, Weezing (Levitate), Mismagius, Dusknoir, Banette and
+       Gengar (Lv. 84, Nasty Plot).
+     - Lance: Gyarados, Kingdra, Aerodactyl, Salamence, Dragonite and
+diff --git a/include/hack_version.h b/include/hack_version.h
+index 07742732f..f0fab7230 100644
+--- a/include/hack_version.h
++++ b/include/hack_version.h
+@@ -3,6 +3,6 @@
+ 
+ // FireRed QoL+Hard release number, shown in the Options menu. Bump it with
+ // each release (see CHANGELOG.md in the Personal-Projects repository).
+-#define HACK_RELEASE_STRING "R41"
++#define HACK_RELEASE_STRING "R42"
+ 
+ #endif // GUARD_HACK_VERSION_H
+diff --git a/src/data/trainer_parties.h b/src/data/trainer_parties.h
+index 1292a838b..443267e30 100644
+--- a/src/data/trainer_parties.h
++++ b/src/data/trainer_parties.h
+@@ -11442,7 +11442,7 @@ static const struct TrainerMonItemCustomMoves sParty_EliteFourBruno2[] = {
+         .lvl = 83,
+         .species = SPECIES_HITMONLEE,
+         .heldItem = ITEM_CHOICE_BAND,
+-        .moves = {MOVE_HI_JUMP_KICK, MOVE_STONE_EDGE, MOVE_BULLET_PUNCH, MOVE_SUCKER_PUNCH},
++        .moves = {MOVE_HI_JUMP_KICK, MOVE_POISON_JAB, MOVE_BULLET_PUNCH, MOVE_SUCKER_PUNCH},
+         .nature = NATURE_JOLLY + 1,
+         .evs = {4, 252, 0, 252, 0, 0},
+     },
+@@ -11451,7 +11451,7 @@ static const struct TrainerMonItemCustomMoves sParty_EliteFourBruno2[] = {
+         .lvl = 83,
+         .species = SPECIES_ANNIHILAPE,
+         .heldItem = ITEM_SPELL_TAG,
+-        .moves = {MOVE_CLOSE_COMBAT, MOVE_SHADOW_CLAW, MOVE_STONE_EDGE, MOVE_GUNK_SHOT},
++        .moves = {MOVE_CLOSE_COMBAT, MOVE_SHADOW_CLAW, MOVE_BULK_UP, MOVE_GUNK_SHOT},
+         .nature = NATURE_JOLLY + 1,
+         .evs = {4, 252, 0, 252, 0, 0},
+         .abilityNum = 3,
+diff --git a/tools/hack/boss_teams.py b/tools/hack/boss_teams.py
+index cff8dd3a5..674db9002 100644
+--- a/tools/hack/boss_teams.py
++++ b/tools/hack/boss_teams.py
+@@ -356,9 +356,9 @@ team("EliteFourBruno2",
+       tuned("ADAMANT", ev(hp=252, atk=252, defn=4))),
+      ("HITMONCHAN", 83, "SITRUS_BERRY", ["DRAIN_PUNCH", "BULLET_PUNCH", "ICE_PUNCH", "THUNDER_PUNCH"],
+       tuned("ADAMANT", ev(hp=252, atk=252, defn=4))),
+-     ("HITMONLEE", 83, "CHOICE_BAND", ["HI_JUMP_KICK", "STONE_EDGE", "BULLET_PUNCH", "SUCKER_PUNCH"],
++     ("HITMONLEE", 83, "CHOICE_BAND", ["HI_JUMP_KICK", "POISON_JAB", "BULLET_PUNCH", "SUCKER_PUNCH"],
+       tuned("JOLLY", ev(atk=252, spe=252, hp=4))),
+-     ("ANNIHILAPE", 83, "SPELL_TAG", ["CLOSE_COMBAT", "SHADOW_CLAW", "STONE_EDGE", "GUNK_SHOT"],
++     ("ANNIHILAPE", 83, "SPELL_TAG", ["CLOSE_COMBAT", "SHADOW_CLAW", "BULK_UP", "GUNK_SHOT"],
+       tuned("JOLLY", ev(atk=252, spe=252, hp=4), "DEFIANT")),
+      ("MACHAMP", 84, "SITRUS_BERRY", ["CLOSE_COMBAT", "BULK_UP", "KNOCK_OFF", "STONE_EDGE"],
+       tuned("ADAMANT", ev(hp=252, atk=252, defn=4))))
+-- 
+2.43.0
+

@@ -393,8 +393,8 @@ In story order. The rival's team depends on the starter you chose.
 | Steelix | 82 | Leftovers | Adamant | — | 252 HP / 252 Atk / 4 Def | Earthquake, Iron Head, Stone Edge, Stealth Rock |
 | Golem | 82 | Hard Stone | Adamant | — | 252 HP / 252 Atk / 4 Def | Earthquake, Stone Edge, Sucker Punch, Heavy Slam |
 | Hitmonchan | 83 | Sitrus Berry | Adamant | — | 252 HP / 252 Atk / 4 Def | Drain Punch, Bullet Punch, Ice Punch, Thunder Punch |
-| Hitmonlee | 83 | Choice Band | Jolly | — | 4 HP / 252 Atk / 252 Spe | Hi Jump Kick, Stone Edge, Bullet Punch, Sucker Punch |
-| Annihilape | 83 | Spell Tag | Jolly | Defiant | 4 HP / 252 Atk / 252 Spe | Close Combat, Shadow Claw, Stone Edge, Gunk Shot |
+| Hitmonlee | 83 | Choice Band | Jolly | — | 4 HP / 252 Atk / 252 Spe | Hi Jump Kick, Poison Jab, Bullet Punch, Sucker Punch |
+| Annihilape | 83 | Spell Tag | Jolly | Defiant | 4 HP / 252 Atk / 252 Spe | Close Combat, Shadow Claw, Bulk Up, Gunk Shot |
 | Machamp | 84 | Sitrus Berry | Adamant | — | 252 HP / 252 Atk / 4 Def | Close Combat, Bulk Up, Knock Off, Stone Edge |
 
 ### Agatha, round 2 (after the Sevii Islands story)

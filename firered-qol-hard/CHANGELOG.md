@@ -8,6 +8,22 @@ made it, so you can see exactly what changed.
 previous release keeps working. In short, saves made on **release 7 or later**
 carry over to the current release. Older saves need a new game.
 
+## Release 42 (2026-12-20)
+Pull requests: [#101](https://github.com/RTyH-Code/Personal-Projects/pull/101)
+
+Round 2 Bruno leaned on Stone Edge: five of his six had it, so most
+Pokémon that resist Fighting (Flying- and Bug-types) were hit super
+effectively anyway, and a Nuzlocke run without a Fighting-immune Pokémon
+like Annihilape lost about twice as many to him.
+- **Round 2 Bruno:** Hitmonlee has Poison Jab and Annihilape Bulk Up in
+  place of Stone Edge. Steelix, Golem and Machamp keep theirs.
+- **Effect (balance bot, 400 runs):** Bruno 2 costs 0.89 Pokémon on
+  average (was 1.08), and the unluckiest quarter of runs loses 1.3 against
+  0.8 for the rest (was 1.6 against 0.9). Round 2 as a whole is as hard as
+  before (37 of 59 tuned runs win it, was 38). The rest of the game is
+  unchanged.
+- **Saves:** release 41 saves carry over.
+
 ## Release 41 (2026-12-19)
 Pull requests: [#99](https://github.com/RTyH-Code/Personal-Projects/pull/99)
 

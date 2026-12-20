@@ -13,32 +13,32 @@ the player's Pokémon lost per fight.
 
 | Fight | Main threat | Good answers by then | Odds | Guaranteed by | Unluckiest quarter | The rest |
 |---|---|--:|--:|---|---|---|
-| Rival, Route 22 | Normal 45%, Flying 27%, Fire 27% | 0 | 0% | — | ≤0 (74 had none): 25/25 won, 0.0 lost | median 0: 75/75 won, 0.0 lost |
-| Brock | Rock 43%, Ground 29% | 4 | 56% | Machop | ≤2 (0 had none): 25/25 won, 0.0 lost | median 2: 75/75 won, 0.0 lost |
-| Rival, Cerulean | Normal 41%, Psychic 20% | 3 | 10% | — | ≤1 (18 had none): 25/25 won, 0.0 lost | median 1: 75/75 won, 0.0 lost |
-| Misty | Water 46%, Normal 30% | 3 | 48% | Bulbasaur | ≤1 (18 had none): 25/25 won, 0.3 lost | median 1: 75/75 won, 0.2 lost |
-| Rival, S.S. Anne | Normal 34% | 10 | 78% | — | ≤3 (0 had none): 25/25 won, 0.0 lost | median 4: 75/75 won, 0.0 lost |
-| Lt. Surge | Electric 52% | 6 | 62% | — | ≤0 (31 had none): 25/25 won, 0.0 lost | median 1: 75/75 won, 0.0 lost |
-| Erika | Grass 44%, Poison 24% | 22 | 100% | Dragonair, Charmander | ≤8 (0 had none): 25/25 won, 0.1 lost | median 9: 75/75 won, 0.1 lost |
-| Giovanni, Rocket Hideout | Normal 30%, Rock 27%, Ground 25% | 17 | 100% | Machamp | ≤3 (1 had none): 25/25 won, 0.0 lost | median 4: 75/75 won, 0.0 lost |
-| Rival, Pokémon Tower | Psychic 16%, Normal 12% | 11 | 62% | Alakazam | ≤2 (0 had none): 25/25 won, 0.0 lost | median 3: 75/75 won, 0.0 lost |
-| Koga | Poison 48% | 20 | 100% | Scizor | ≤7 (0 had none): 25/25 won, 0.2 lost | median 8: 75/75 won, 0.5 lost |
-| Rival, Silph Co. | Water 15%, Grass 13% | 8 | 100% | Dragonair, Gyarados | ≤4 (0 had none): 25/25 won, 0.9 lost | median 5: 75/75 won, 0.9 lost |
-| Giovanni, Silph Co. | Ground 28% | 7 | 100% | Gyarados | ≤2 (0 had none): 25/25 won, 0.2 lost | median 2: 75/75 won, 0.2 lost |
-| Sabrina | Psychic 42% | 15 | 64% | Alakazam, Scizor | ≤3 (0 had none): 21/25 won, 1.2 lost | median 3: 63/75 won, 1.2 lost |
-| Blaine | Fire 45% | 13 | 98% | Dragonair | ≤3 (0 had none): 21/21 won, 0.9 lost | median 4: 63/63 won, 0.4 lost |
-| Giovanni | Ground 37% | 4 | 6% | — | ≤0 (76 had none): 21/21 won, 0.0 lost | median 0: 63/63 won, 0.0 lost |
-| Rival, Route 22 (late) | Ground 19%, Flying 15% | 19 | 100% | Aerodactyl, Dragonite, Gyarados | ≤6 (0 had none): 21/21 won, 0.1 lost | median 7: 63/63 won, 0.1 lost |
-| Lorelei | Ice 32%, Water 30%, Psychic 22% | 36 | 100% | Alakazam, Hypno, Lapras, Omastar, Scizor, Squirtle | ≤9 (0 had none): 20/21 won, 1.0 lost | median 10: 61/63 won, 0.7 lost |
-| Bruno | Fighting 28%, Rock 22% | 23 | 100% | Clefable, Bulbasaur | ≤7 (0 had none): 20/20 won, 0.3 lost | median 8: 60/61 won, 0.4 lost |
-| Agatha | Poison 34% | 24 | 100% | Aerodactyl, Scizor | ≤10 (0 had none): 20/20 won, 0.6 lost | median 11: 58/60 won, 0.6 lost |
-| Lance | Dragon 26% | 6 | 29% | Clefable | ≤1 (0 had none): 18/19 won, 1.0 lost | median 2: 53/59 won, 0.7 lost |
-| Champion | Psychic 13%, Normal 9% | 12 | 63% | Scizor | ≤3 (1 had none): 13/17 won, 1.4 lost | median 4: 46/54 won, 1.2 lost |
-| Lorelei 2 | Ice 33%, Water 24% | 26 | 100% | Gyarados, Lapras, Scizor, Squirtle | ≤8 (0 had none): 14/14 won, 0.6 lost | median 9: 45/45 won, 0.5 lost |
-| Bruno 2 | Fighting 28%, Rock 23% | 29 | 100% | Alakazam, Hypno | ≤6 (0 had none): 14/14 won, 1.7 lost | median 8: 45/45 won, 0.7 lost |
-| Agatha 2 | Poison 29%, Ghost 28% | 51 | 100% | Aerodactyl, Porygon Z, Scizor, Snorlax | ≤18 (0 had none): 12/14 won, 0.8 lost | median 19: 44/45 won, 0.5 lost |
-| Lance 2 | Dragon 25% | 7 | 32% | Clefable | ≤2 (0 had none): 14/14 won, 0.4 lost | median 2: 39/42 won, 0.5 lost |
-| Champion 2 | Fighting 12%, Psychic 11% | 12 | 33% | Clefable | ≤2 (0 had none): 11/13 won, 1.9 lost | median 3: 27/40 won, 1.6 lost |
+| Rival, Route 22 | Normal 45%, Flying 27%, Fire 27% | 0 | 0% | — | ≤0 (302 had none): 100/100 won, 0.0 lost | median 0: 300/300 won, 0.0 lost |
+| Brock | Rock 43%, Ground 29% | 4 | 56% | Machop | ≤2 (0 had none): 100/100 won, 0.0 lost | median 2: 300/300 won, 0.0 lost |
+| Rival, Cerulean | Normal 41%, Psychic 20% | 3 | 10% | — | ≤1 (65 had none): 100/100 won, 0.0 lost | median 1: 300/300 won, 0.0 lost |
+| Misty | Water 46%, Normal 30% | 3 | 48% | Bulbasaur | ≤1 (84 had none): 100/100 won, 0.3 lost | median 1: 300/300 won, 0.2 lost |
+| Rival, S.S. Anne | Normal 34% | 10 | 78% | — | ≤3 (0 had none): 100/100 won, 0.0 lost | median 4: 300/300 won, 0.0 lost |
+| Lt. Surge | Electric 52% | 6 | 62% | — | ≤0 (135 had none): 100/100 won, 0.0 lost | median 1: 300/300 won, 0.0 lost |
+| Erika | Grass 44%, Poison 24% | 22 | 100% | Dragonair, Charmander | ≤8 (0 had none): 100/100 won, 0.1 lost | median 9: 300/300 won, 0.1 lost |
+| Giovanni, Rocket Hideout | Normal 30%, Rock 27%, Ground 25% | 17 | 100% | Machamp | ≤3 (2 had none): 100/100 won, 0.0 lost | median 4: 300/300 won, 0.0 lost |
+| Rival, Pokémon Tower | Psychic 16%, Normal 12% | 11 | 62% | Alakazam | ≤2 (0 had none): 100/100 won, 0.0 lost | median 3: 300/300 won, 0.0 lost |
+| Koga | Poison 48% | 20 | 100% | Scizor | ≤7 (0 had none): 100/100 won, 0.5 lost | median 8: 299/300 won, 0.5 lost |
+| Rival, Silph Co. | Water 15%, Grass 13% | 8 | 100% | Dragonair, Gyarados | ≤4 (0 had none): 97/99 won, 0.9 lost | median 5: 299/300 won, 1.0 lost |
+| Giovanni, Silph Co. | Ground 28% | 7 | 100% | Gyarados | ≤2 (0 had none): 98/99 won, 0.3 lost | median 2: 297/297 won, 0.2 lost |
+| Sabrina | Psychic 42% | 15 | 64% | Alakazam, Scizor | ≤3 (0 had none): 88/98 won, 1.0 lost | median 3: 260/297 won, 1.1 lost |
+| Blaine | Fire 45% | 13 | 98% | Dragonair | ≤3 (0 had none): 87/87 won, 0.6 lost | median 4: 261/261 won, 0.3 lost |
+| Giovanni | Ground 37% | 4 | 6% | — | ≤0 (330 had none): 87/87 won, 0.0 lost | median 0: 261/261 won, 0.0 lost |
+| Rival, Route 22 (late) | Ground 19%, Flying 15% | 19 | 100% | Aerodactyl, Dragonite, Gyarados | ≤6 (0 had none): 87/87 won, 0.2 lost | median 8: 261/261 won, 0.0 lost |
+| Lorelei | Ice 32%, Water 30%, Psychic 22% | 36 | 100% | Alakazam, Hypno, Lapras, Omastar, Scizor, Squirtle | ≤9 (0 had none): 84/87 won, 1.0 lost | median 10: 255/261 won, 0.9 lost |
+| Bruno | Fighting 28%, Rock 22% | 23 | 100% | Clefable, Bulbasaur | ≤7 (0 had none): 82/84 won, 0.4 lost | median 8: 252/255 won, 0.5 lost |
+| Agatha | Poison 34% | 24 | 100% | Aerodactyl, Scizor | ≤10 (0 had none): 82/83 won, 0.6 lost | median 11: 234/251 won, 0.8 lost |
+| Lance | Dragon 26% | 6 | 29% | Clefable | ≤1 (0 had none): 70/79 won, 1.0 lost | median 2: 195/237 won, 0.9 lost |
+| Champion | Psychic 13%, Normal 9% | 12 | 63% | Scizor | ≤3 (2 had none): 50/66 won, 1.3 lost | median 4: 162/199 won, 1.2 lost |
+| Lorelei 2 | Ice 33%, Water 24% | 26 | 100% | Gyarados, Lapras, Scizor, Squirtle | ≤8 (0 had none): 53/53 won, 0.7 lost | median 9: 159/159 won, 0.6 lost |
+| Bruno 2 | Fighting 30% | 19 | 100% | Alakazam, Hypno | ≤4 (0 had none): 52/53 won, 1.3 lost | median 5: 159/159 won, 0.8 lost |
+| Agatha 2 | Poison 29%, Ghost 28% | 51 | 100% | Aerodactyl, Porygon Z, Scizor, Snorlax | ≤19 (0 had none): 43/52 won, 0.9 lost | median 20: 139/159 won, 0.7 lost |
+| Lance 2 | Dragon 25% | 7 | 32% | Clefable | ≤2 (0 had none): 40/45 won, 0.7 lost | median 2: 120/137 won, 0.7 lost |
+| Champion 2 | Fighting 12%, Psychic 11% | 12 | 33% | Clefable | ≤2 (0 had none): 27/40 won, 1.9 lost | median 3: 90/120 won, 1.5 lost |
 
 ## Gaps
 
@@ -211,10 +211,10 @@ the player's Pokémon lost per fight.
 
 ### Bruno 2
 
-- **Attacks:** Fighting 28%, Rock 23%, Ground 13%, Steel 11%, Dark 9%.
-- **Good answers (29):** Alakazam (Cerulean Cave, Route 24…); Hypno (Berry Forest, Route 11…); Annihilape (Cerulean Cave, Kanto Victory Road…); Azumarill (Route 6); and 25 more.
-- **Poison** (Annihilape's Gunk Shot): hold Lum Berry or Pecha Berry; 28 Pokémon that block it.
-- **Set-up** (Machamp's Bulk Up): 95 Pokémon by then learn Haze, Roar, Whirlwind, Taunt, Encore, Clear Smog, Dragon Tail or Circle Throw, or have Unaware.
+- **Attacks:** Fighting 30%, Rock 16%, Ground 13%, Steel 12%, Dark 9%.
+- **Good answers (19):** Alakazam (Cerulean Cave, Route 24…); Hypno (Berry Forest, Route 11…); Annihilape (Cerulean Cave, Kanto Victory Road…); Azumarill (Route 6); and 15 more.
+- **Poison** (Annihilape's Gunk Shot, Hitmonlee's Poison Jab): hold Lum Berry or Pecha Berry; 28 Pokémon that block it.
+- **Set-up** (Annihilape's Bulk Up, Machamp's Bulk Up): 95 Pokémon by then learn Haze, Roar, Whirlwind, Taunt, Encore, Clear Smog, Dragon Tail or Circle Throw, or have Unaware.
 
 ### Agatha 2
 

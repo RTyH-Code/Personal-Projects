@@ -494,3 +494,20 @@ others help less and are left to the player. `--legends all` no longer adds Mewt
 - Still on the watch list: Sabrina's stop ends 16 tuned runs, and Bruno 2 costs the unluckiest
   quarter more Pokémon (1.7 lost against 0.7, all won).
 
+## R42: round 2 Bruno trims Stone Edge
+
+Hitmonlee (Poison Jab) and Annihilape (Bulk Up) drop Stone Edge, so Flying- and Bug-types that
+resist Fighting aren't punished as hard.
+
+| Player | Champion | Ended at Brock | Round 2 |
+|---|--:|--:|--:|
+| Tuned | 59 | 0 | 37 of 59 (63%) |
+| Curve | 0 | 24 | — |
+| Casual | 0 | 3 | — |
+
+- Up to the League these are R40's numbers exactly; round 2 moves by one run.
+- Answers check, 400 runs: Bruno 2 costs 0.89 Pokémon (was 1.08); the unluckiest quarter loses
+  1.3 against 0.8 for the rest (was 1.6 against 0.9). [ANSWERS.md](ANSWERS.md) is now from these
+  400 runs.
+- Still on the watch list: Sabrina's stop ends 16 tuned runs; Champion 2 is the round 2 wall
+  (1.3–1.9 lost).
