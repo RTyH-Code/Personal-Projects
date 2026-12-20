@@ -9,7 +9,7 @@ previous release keeps working. In short, saves made on **release 7 or later**
 carry over to the current release. Older saves need a new game.
 
 ## Release 44 (2026-12-20)
-Pull requests: [#103](https://github.com/RTyH-Code/Personal-Projects/pull/103)
+Pull requests: [#104](https://github.com/RTyH-Code/Personal-Projects/pull/104)
 
 A NORMAL difficulty, so the game can be won without the team tuner.
 The hack's bosses are balanced for a Nuzlocke player who tunes their
