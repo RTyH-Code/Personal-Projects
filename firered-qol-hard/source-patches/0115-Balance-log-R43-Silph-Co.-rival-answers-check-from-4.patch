@@ -1,0 +1,114 @@
+From 3b423182f986af970af705b4e5eb7a73ddd1d48e Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 20 Dec 2026 13:25:52 +0000
+Subject: [PATCH 115/115] Balance log: R43 Silph Co. rival; answers check from
+ 400 runs
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01JQmLEZftLdDmGYX3wiQ71G
+---
+ tools/hack/balance/ANSWERS.md | 32 ++++++++++++++++----------------
+ tools/hack/balance/BALANCE.md | 18 ++++++++++++++++++
+ tools/hack/balance/README.md  | 17 +++++++++++++++++
+ 3 files changed, 51 insertions(+), 16 deletions(-)
+
+diff --git a/tools/hack/balance/ANSWERS.md b/tools/hack/balance/ANSWERS.md
+index cb0301840..749d15a86 100644
+--- a/tools/hack/balance/ANSWERS.md
++++ b/tools/hack/balance/ANSWERS.md
+@@ -23,22 +23,22 @@ the player's Pokémon lost per fight.
+ | Giovanni, Rocket Hideout | Normal 30%, Rock 27%, Ground 25% | 17 | 100% | Machamp | ≤3 (2 had none): 100/100 won, 0.0 lost | median 4: 300/300 won, 0.0 lost |
+ | Rival, Pokémon Tower | Psychic 16%, Normal 12% | 11 | 62% | Alakazam | ≤2 (0 had none): 100/100 won, 0.0 lost | median 3: 300/300 won, 0.0 lost |
+ | Koga | Poison 48% | 20 | 100% | Scizor | ≤7 (0 had none): 100/100 won, 0.5 lost | median 8: 299/300 won, 0.5 lost |
+-| Rival, Silph Co. | Water 15%, Grass 13% | 8 | 100% | Dragonair, Gyarados | ≤4 (0 had none): 97/99 won, 0.9 lost | median 5: 299/300 won, 1.0 lost |
+-| Giovanni, Silph Co. | Ground 28% | 7 | 100% | Gyarados | ≤2 (0 had none): 98/99 won, 0.3 lost | median 2: 297/297 won, 0.2 lost |
+-| Sabrina | Psychic 42% | 15 | 64% | Alakazam, Scizor | ≤3 (0 had none): 88/98 won, 1.0 lost | median 3: 260/297 won, 1.1 lost |
+-| Blaine | Fire 45% | 13 | 98% | Dragonair | ≤3 (0 had none): 87/87 won, 0.6 lost | median 4: 261/261 won, 0.3 lost |
+-| Giovanni | Ground 37% | 4 | 6% | — | ≤0 (330 had none): 87/87 won, 0.0 lost | median 0: 261/261 won, 0.0 lost |
+-| Rival, Route 22 (late) | Ground 19%, Flying 15% | 19 | 100% | Aerodactyl, Dragonite, Gyarados | ≤6 (0 had none): 87/87 won, 0.2 lost | median 8: 261/261 won, 0.0 lost |
+-| Lorelei | Ice 32%, Water 30%, Psychic 22% | 36 | 100% | Alakazam, Hypno, Lapras, Omastar, Scizor, Squirtle | ≤9 (0 had none): 84/87 won, 1.0 lost | median 10: 255/261 won, 0.9 lost |
+-| Bruno | Fighting 28%, Rock 22% | 23 | 100% | Clefable, Bulbasaur | ≤7 (0 had none): 82/84 won, 0.4 lost | median 8: 252/255 won, 0.5 lost |
+-| Agatha | Poison 34% | 24 | 100% | Aerodactyl, Scizor | ≤10 (0 had none): 82/83 won, 0.6 lost | median 11: 234/251 won, 0.8 lost |
+-| Lance | Dragon 26% | 6 | 29% | Clefable | ≤1 (0 had none): 70/79 won, 1.0 lost | median 2: 195/237 won, 0.9 lost |
+-| Champion | Psychic 13%, Normal 9% | 12 | 63% | Scizor | ≤3 (2 had none): 50/66 won, 1.3 lost | median 4: 162/199 won, 1.2 lost |
+-| Lorelei 2 | Ice 33%, Water 24% | 26 | 100% | Gyarados, Lapras, Scizor, Squirtle | ≤8 (0 had none): 53/53 won, 0.7 lost | median 9: 159/159 won, 0.6 lost |
+-| Bruno 2 | Fighting 30% | 19 | 100% | Alakazam, Hypno | ≤4 (0 had none): 52/53 won, 1.3 lost | median 5: 159/159 won, 0.8 lost |
+-| Agatha 2 | Poison 29%, Ghost 28% | 51 | 100% | Aerodactyl, Porygon Z, Scizor, Snorlax | ≤19 (0 had none): 43/52 won, 0.9 lost | median 20: 139/159 won, 0.7 lost |
+-| Lance 2 | Dragon 25% | 7 | 32% | Clefable | ≤2 (0 had none): 40/45 won, 0.7 lost | median 2: 120/137 won, 0.7 lost |
+-| Champion 2 | Fighting 12%, Psychic 11% | 12 | 33% | Clefable | ≤2 (0 had none): 27/40 won, 1.9 lost | median 3: 90/120 won, 1.5 lost |
++| Rival, Silph Co. | Water 15%, Grass 13% | 8 | 100% | Dragonair, Gyarados | ≤4 (0 had none): 99/99 won, 0.5 lost | median 5: 300/300 won, 0.5 lost |
++| Giovanni, Silph Co. | Ground 28% | 7 | 100% | Gyarados | ≤2 (0 had none): 99/99 won, 0.2 lost | median 2: 299/300 won, 0.2 lost |
++| Sabrina | Psychic 42% | 15 | 64% | Alakazam, Scizor | ≤3 (0 had none): 93/99 won, 1.1 lost | median 3: 280/299 won, 1.1 lost |
++| Blaine | Fire 45% | 13 | 98% | Dragonair | ≤3 (0 had none): 93/93 won, 0.5 lost | median 4: 280/280 won, 0.3 lost |
++| Giovanni | Ground 37% | 4 | 6% | — | ≤0 (354 had none): 93/93 won, 0.0 lost | median 0: 280/280 won, 0.0 lost |
++| Rival, Route 22 (late) | Ground 19%, Flying 15% | 19 | 100% | Aerodactyl, Dragonite, Gyarados | ≤6 (0 had none): 93/93 won, 0.1 lost | median 7: 280/280 won, 0.1 lost |
++| Lorelei | Ice 32%, Water 30%, Psychic 22% | 36 | 100% | Alakazam, Hypno, Lapras, Omastar, Scizor, Squirtle | ≤9 (0 had none): 91/93 won, 0.9 lost | median 10: 280/280 won, 0.7 lost |
++| Bruno | Fighting 28%, Rock 22% | 23 | 100% | Clefable, Bulbasaur | ≤7 (0 had none): 90/92 won, 0.5 lost | median 8: 276/279 won, 0.4 lost |
++| Agatha | Poison 34% | 24 | 100% | Aerodactyl, Scizor | ≤10 (0 had none): 88/91 won, 0.7 lost | median 12: 261/275 won, 0.7 lost |
++| Lance | Dragon 26% | 6 | 29% | Clefable | ≤1 (0 had none): 72/87 won, 1.0 lost | median 2: 229/262 won, 0.9 lost |
++| Champion | Psychic 13%, Normal 9% | 12 | 63% | Scizor | ≤3 (1 had none): 60/75 won, 0.8 lost | median 4: 188/226 won, 1.1 lost |
++| Lorelei 2 | Ice 33%, Water 24% | 26 | 100% | Gyarados, Lapras, Scizor, Squirtle | ≤8 (0 had none): 62/62 won, 0.7 lost | median 9: 186/186 won, 0.7 lost |
++| Bruno 2 | Fighting 30% | 19 | 100% | Alakazam, Hypno | ≤4 (0 had none): 61/62 won, 0.8 lost | median 5: 180/186 won, 0.8 lost |
++| Agatha 2 | Poison 29%, Ghost 28% | 51 | 100% | Aerodactyl, Porygon Z, Scizor, Snorlax | ≤19 (0 had none): 57/60 won, 0.7 lost | median 21: 162/181 won, 0.7 lost |
++| Lance 2 | Dragon 25% | 7 | 32% | Clefable | ≤2 (0 had none): 48/54 won, 0.6 lost | median 2: 154/165 won, 0.6 lost |
++| Champion 2 | Fighting 12%, Psychic 11% | 12 | 33% | Clefable | ≤2 (0 had none): 38/50 won, 1.7 lost | median 3: 104/152 won, 1.6 lost |
+ 
+ ## Gaps
+ 
+diff --git a/tools/hack/balance/BALANCE.md b/tools/hack/balance/BALANCE.md
+index e1fd9b4b3..4fcf4b2a8 100644
+--- a/tools/hack/balance/BALANCE.md
++++ b/tools/hack/balance/BALANCE.md
+@@ -202,6 +202,24 @@ Newest first. Champion counts are out of 100 runs.
+ | R40 | 59 | 0 | 0 | 38 (64% of 59) |
+ | R41 | 59 | 0 | 0 | 38 (64% of 59) |
+ | R42 | 59 | 0 | 0 | 37 (63% of 59) |
++| R43 | 65 | 0 | 0 | 36 (55% of 65) |
++
++### R43: the Silph Co. rival steps back from Sabrina
++
++- **Why:** Sabrina's stop ended 16 tuned runs since R39, but her own fight cost about one
++  Pokémon. The losses came from what came before her: runs that lost 0 Pokémon to the Silph Co.
++  rival and Giovanni then lost to her 2% of the time, 3 lost 44%, 4+ lost 75%. The rival (Lv.
++  40–46, all tuned) was nearly a second gym leader, and his Charizard team cost 1.26 against
++  0.57 for his Venusaur team, so the starter pick decided too much.
++- **What:** his four non-aces are 3 levels lower (Lv. 37–41; the Blastoise team's Exeggutor
++  stays Lv. 40 to keep Extrasensory); his starter is still Lv. 46. Sabrina is unchanged.
++- **Effect (answers check, 400 runs):** runs ending at Sabrina's stop 13% → 7%; the rival costs
++  0.47–0.53 Pokémon for every team; Sabrina's own fight 1.06 → 1.07.
++- **Bots (100 runs):** tuned: Sabrina's stop ends 16 → 4 runs, the League 25 → 31, Champion
++  59 → 65, round 2 37 of 59 → 36 of 65 (55%, inside the 50–60% aim). Curve: Sabrina 17 → 11
++  ended. Casual: Sabrina 62 → 48 ended. Neither reaches the Champion.
++- **Trade-off:** the tuned Champion count is about 5 over 60; most of the runs saved now end
++  at the League instead, so the walls are the League and round 2.
+ 
+ ### R42: round 2 Bruno trims Stone Edge
+ 
+diff --git a/tools/hack/balance/README.md b/tools/hack/balance/README.md
+index be722131d..18eeef119 100644
+--- a/tools/hack/balance/README.md
++++ b/tools/hack/balance/README.md
+@@ -511,3 +511,20 @@ resist Fighting aren't punished as hard.
+   400 runs.
+ - Still on the watch list: Sabrina's stop ends 16 tuned runs; Champion 2 is the round 2 wall
+   (1.3–1.9 lost).
++
++## R43: the Silph Co. rival steps back from Sabrina
++
++Sabrina's losses came from the Silph Co. rival just before her (two boss-level teams back to
++back): runs that lost 3+ Pokémon there then lost to her 44–75% of the time. His four non-aces
++are now 3 levels lower (Lv. 37–41); his starter (Lv. 46) and Sabrina are unchanged.
++
++| Player | Champion | Ended at Sabrina's stop | Round 2 |
++|---|--:|--:|--:|
++| Tuned | 65 | 4 (was 16) | 36 of 65 (55%) |
++| Curve | 0 | 11 (was 17) | — |
++| Casual | 0 | 48 (was 62) | — |
++
++- The rival now costs about half a Pokémon whichever starter you picked (was 0.57–1.26).
++- The tuned Champion count is 65, about 5 over the 60 aim; round 2 is back inside 50–60%.
++  [ANSWERS.md](ANSWERS.md) is from 400 runs on R43.
++- Watch list: the League now ends 31 tuned runs; Champion 2 stays the round 2 wall.
+-- 
+2.43.0
+

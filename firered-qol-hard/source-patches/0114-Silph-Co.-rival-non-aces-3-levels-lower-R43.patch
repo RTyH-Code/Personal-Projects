@@ -1,0 +1,177 @@
+From b86cd6ca571c70d3646aaf4d09aca93d2831916a Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 20 Dec 2026 12:50:24 +0000
+Subject: [PATCH 114/115] Silph Co. rival: non-aces 3 levels lower (R43)
+
+Losses to Sabrina came from fighting the Silph Co. rival right before her:
+runs that lost 3+ Pokemon to him and Giovanni then lost to Sabrina 44-75%
+of the time. His Pidgeot, Arcanine/Gyarados/Exeggutor and Alakazam drop
+from Lv. 40-44 to 37-41 (the Blastoise team's Exeggutor stays at 40 for
+Extrasensory); his starter stays Lv. 46.
+400-run check: runs ending at Sabrina's stop 13% -> 7%, the three rival
+teams even (0.47-0.53 lost each). Tuned bot: Sabrina 16 -> 4 runs ended,
+Champion 59 -> 65, round 2 63% -> 55%.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01JQmLEZftLdDmGYX3wiQ71G
+---
+ HACK_NOTES.md              |  4 +++-
+ include/hack_version.h     |  2 +-
+ src/data/trainer_parties.h | 22 +++++++++++-----------
+ tools/hack/boss_teams.py   |  6 +++---
+ 4 files changed, 18 insertions(+), 16 deletions(-)
+
+diff --git a/HACK_NOTES.md b/HACK_NOTES.md
+index 94666237e..f1cbc8cc7 100644
+--- a/HACK_NOTES.md
++++ b/HACK_NOTES.md
+@@ -526,7 +526,9 @@ How the cap works with each way of gaining levels:
+       Silph Co. rival's Gyarados has Aqua Tail, not Dragon Dance.
+     - At Silph Co., Giovanni's Nidorino and Rhyhorn have evolved
+       (Nidoking, Rhydon), and so have the rival's Growlithe and Exeggcute
+-      (Arcanine, Exeggutor).
++      (Arcanine, Exeggutor). Since Release 43, the Silph Co. rival's
++      four non-aces are 3 levels lower (Lv. 37–41; his starter is still
++      Lv. 46), so he and Sabrina are no longer two boss fights back to back.
+     - Moves they couldn't yet learn are gone: Weepinbell's Razor Leaf,
+       Exeggcute's Extrasensory, Victreebel's Leaf Blade, Golbat's Confuse
+       Ray, Rhyhorn's Megahorn, the rival's Pidgeotto's Wing Attack and
+diff --git a/include/hack_version.h b/include/hack_version.h
+index f0fab7230..8ea442eaa 100644
+--- a/include/hack_version.h
++++ b/include/hack_version.h
+@@ -3,6 +3,6 @@
+ 
+ // FireRed QoL+Hard release number, shown in the Options menu. Bump it with
+ // each release (see CHANGELOG.md in the Personal-Projects repository).
+-#define HACK_RELEASE_STRING "R42"
++#define HACK_RELEASE_STRING "R43"
+ 
+ #endif // GUARD_HACK_VERSION_H
+diff --git a/src/data/trainer_parties.h b/src/data/trainer_parties.h
+index 443267e30..5dab15fbc 100644
+--- a/src/data/trainer_parties.h
++++ b/src/data/trainer_parties.h
+@@ -6354,7 +6354,7 @@ static const struct TrainerMonItemCustomMoves sParty_RivalPokemonTowerCharmander
+ static const struct TrainerMonItemCustomMoves sParty_RivalSilphSquirtle[] = {
+     {
+         .iv = 255,
+-        .lvl = 43,
++        .lvl = 40,
+         .species = SPECIES_PIDGEOT,
+         .heldItem = ITEM_SHARP_BEAK,
+         .moves = {MOVE_BRAVE_BIRD, MOVE_QUICK_ATTACK, MOVE_STEEL_WING, MOVE_ROOST},
+@@ -6363,7 +6363,7 @@ static const struct TrainerMonItemCustomMoves sParty_RivalSilphSquirtle[] = {
+     },
+     {
+         .iv = 255,
+-        .lvl = 44,
++        .lvl = 41,
+         .species = SPECIES_ARCANINE,
+         .heldItem = ITEM_CHARCOAL,
+         .moves = {MOVE_FLARE_BLITZ, MOVE_CRUNCH, MOVE_WILD_CHARGE, MOVE_EXTREME_SPEED},
+@@ -6382,7 +6382,7 @@ static const struct TrainerMonItemCustomMoves sParty_RivalSilphSquirtle[] = {
+     },
+     {
+         .iv = 255,
+-        .lvl = 40,
++        .lvl = 37,
+         .species = SPECIES_ALAKAZAM,
+         .heldItem = ITEM_TWISTED_SPOON,
+         .moves = {MOVE_PSYCHIC, MOVE_SHADOW_BALL, MOVE_ENERGY_BALL, MOVE_RECOVER},
+@@ -6404,7 +6404,7 @@ static const struct TrainerMonItemCustomMoves sParty_RivalSilphSquirtle[] = {
+ static const struct TrainerMonItemCustomMoves sParty_RivalSilphBulbasaur[] = {
+     {
+         .iv = 255,
+-        .lvl = 43,
++        .lvl = 40,
+         .species = SPECIES_PIDGEOT,
+         .heldItem = ITEM_SHARP_BEAK,
+         .moves = {MOVE_BRAVE_BIRD, MOVE_QUICK_ATTACK, MOVE_STEEL_WING, MOVE_ROOST},
+@@ -6413,7 +6413,7 @@ static const struct TrainerMonItemCustomMoves sParty_RivalSilphBulbasaur[] = {
+     },
+     {
+         .iv = 255,
+-        .lvl = 44,
++        .lvl = 41,
+         .species = SPECIES_GYARADOS,
+         .heldItem = ITEM_LEFTOVERS,
+         .moves = {MOVE_WATERFALL, MOVE_CRUNCH, MOVE_AQUA_TAIL, MOVE_EARTHQUAKE},
+@@ -6423,7 +6423,7 @@ static const struct TrainerMonItemCustomMoves sParty_RivalSilphBulbasaur[] = {
+     },
+     {
+         .iv = 255,
+-        .lvl = 40,
++        .lvl = 37,
+         .species = SPECIES_ARCANINE,
+         .heldItem = ITEM_CHARCOAL,
+         .moves = {MOVE_FLARE_BLITZ, MOVE_CRUNCH, MOVE_WILD_CHARGE, MOVE_EXTREME_SPEED},
+@@ -6433,7 +6433,7 @@ static const struct TrainerMonItemCustomMoves sParty_RivalSilphBulbasaur[] = {
+     },
+     {
+         .iv = 255,
+-        .lvl = 40,
++        .lvl = 37,
+         .species = SPECIES_ALAKAZAM,
+         .heldItem = ITEM_TWISTED_SPOON,
+         .moves = {MOVE_PSYCHIC, MOVE_SHADOW_BALL, MOVE_ENERGY_BALL, MOVE_RECOVER},
+@@ -6455,7 +6455,7 @@ static const struct TrainerMonItemCustomMoves sParty_RivalSilphBulbasaur[] = {
+ static const struct TrainerMonItemCustomMoves sParty_RivalSilphCharmander[] = {
+     {
+         .iv = 255,
+-        .lvl = 43,
++        .lvl = 40,
+         .species = SPECIES_PIDGEOT,
+         .heldItem = ITEM_SHARP_BEAK,
+         .moves = {MOVE_BRAVE_BIRD, MOVE_QUICK_ATTACK, MOVE_STEEL_WING, MOVE_ROOST},
+@@ -6464,7 +6464,7 @@ static const struct TrainerMonItemCustomMoves sParty_RivalSilphCharmander[] = {
+     },
+     {
+         .iv = 255,
+-        .lvl = 44,
++        .lvl = 41,
+         .species = SPECIES_EXEGGUTOR,
+         .heldItem = ITEM_MIRACLE_SEED,
+         .moves = {MOVE_ENERGY_BALL, MOVE_EXTRASENSORY, MOVE_LEECH_SEED, MOVE_SYNTHESIS},
+@@ -6473,7 +6473,7 @@ static const struct TrainerMonItemCustomMoves sParty_RivalSilphCharmander[] = {
+     },
+     {
+         .iv = 255,
+-        .lvl = 40,
++        .lvl = 37,
+         .species = SPECIES_GYARADOS,
+         .heldItem = ITEM_LEFTOVERS,
+         .moves = {MOVE_WATERFALL, MOVE_CRUNCH, MOVE_AQUA_TAIL, MOVE_EARTHQUAKE},
+@@ -6483,7 +6483,7 @@ static const struct TrainerMonItemCustomMoves sParty_RivalSilphCharmander[] = {
+     },
+     {
+         .iv = 255,
+-        .lvl = 40,
++        .lvl = 37,
+         .species = SPECIES_ALAKAZAM,
+         .heldItem = ITEM_TWISTED_SPOON,
+         .moves = {MOVE_PSYCHIC, MOVE_SHADOW_BALL, MOVE_ENERGY_BALL, MOVE_RECOVER},
+diff --git a/tools/hack/boss_teams.py b/tools/hack/boss_teams.py
+index 674db9002..c97d6d827 100644
+--- a/tools/hack/boss_teams.py
++++ b/tools/hack/boss_teams.py
+@@ -175,13 +175,13 @@ SILPH = {"PIDGEOT": ("SHARP_BEAK", ["BRAVE_BIRD", "QUICK_ATTACK", "STEEL_WING",
+          "ALAKAZAM": ("TWISTED_SPOON", ["PSYCHIC", "SHADOW_BALL", "ENERGY_BALL", "RECOVER"],
+                       tuned("TIMID", ev(spa=252, spe=252, hp=4), "MAGIC_GUARD"))}
+ for st, order, ace in (
+-        ("Squirtle", (("PIDGEOT", 43), ("ARCANINE", 44), ("EXEGGUTOR", 40), ("ALAKAZAM", 40)),
++        ("Squirtle", (("PIDGEOT", 40), ("ARCANINE", 41), ("EXEGGUTOR", 40), ("ALAKAZAM", 37)),
+          ("BLASTOISE", 46, "SITRUS_BERRY", ["SURF", "ICE_BEAM", "DARK_PULSE", "RAPID_SPIN"],
+           tuned("MODEST", ev(hp=252, spa=252, spd=4)))),
+-        ("Bulbasaur", (("PIDGEOT", 43), ("GYARADOS", 44), ("ARCANINE", 40), ("ALAKAZAM", 40)),
++        ("Bulbasaur", (("PIDGEOT", 40), ("GYARADOS", 41), ("ARCANINE", 37), ("ALAKAZAM", 37)),
+          ("VENUSAUR", 46, "SITRUS_BERRY", ["ENERGY_BALL", "SLUDGE_BOMB", "SLEEP_POWDER", "SYNTHESIS"],
+           tuned("MODEST", ev(hp=252, spa=252, spd=4)))),
+-        ("Charmander", (("PIDGEOT", 43), ("EXEGGUTOR", 44), ("GYARADOS", 40), ("ALAKAZAM", 40)),
++        ("Charmander", (("PIDGEOT", 40), ("EXEGGUTOR", 41), ("GYARADOS", 37), ("ALAKAZAM", 37)),
+          ("CHARIZARD", 46, "SITRUS_BERRY", ["FLAMETHROWER", "AIR_SLASH", "DRAGON_PULSE", "FOCUS_BLAST"],
+           tuned("TIMID", ev(spa=252, spe=252, hp=4))))):
+     team(f"RivalSilph{st}", *[(sp, lv) + SILPH[sp] for sp, lv in order], ace)
+-- 
+2.43.0
+

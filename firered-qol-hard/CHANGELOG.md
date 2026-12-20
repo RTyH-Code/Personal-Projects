@@ -8,6 +8,24 @@ made it, so you can see exactly what changed.
 previous release keeps working. In short, saves made on **release 7 or later**
 carry over to the current release. Older saves need a new game.
 
+## Release 43 (2026-12-20)
+Pull requests: [#102](https://github.com/RTyH-Code/Personal-Projects/pull/102)
+
+Sabrina ended more Nuzlocke runs than any other Gym Leader, but not
+because of her own team. The rival at Silph Co. (Lv. 40–46, all tuned)
+comes right before her, with no catching or levelling in between, so a
+team that lost two or three Pokémon to him usually lost to her. Which
+starter you picked decided much of it: his Charizard team cost twice what
+his Venusaur team did.
+- **Silph Co. rival:** his four backup Pokémon are 3 levels lower (Lv.
+  37–41). His starter is still Lv. 46, and Sabrina is unchanged.
+- **Effect (balance bot):** runs ending at Sabrina's stop fell from 16 to
+  4 of 100 for the tuned player, and the rival now costs about half a
+  Pokémon whichever starter you picked. More runs reach the League: 65 of
+  100 tuned runs beat the Champion (was 59), and 55% of those also win
+  round 2.
+- **Saves:** release 42 saves carry over.
+
 ## Release 42 (2026-12-20)
 Pull requests: [#101](https://github.com/RTyH-Code/Personal-Projects/pull/101)
 
