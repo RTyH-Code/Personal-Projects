@@ -511,3 +511,20 @@ resist Fighting aren't punished as hard.
   400 runs.
 - Still on the watch list: Sabrina's stop ends 16 tuned runs; Champion 2 is the round 2 wall
   (1.3–1.9 lost).
+
+## R43: the Silph Co. rival steps back from Sabrina
+
+Sabrina's losses came from the Silph Co. rival just before her (two boss-level teams back to
+back): runs that lost 3+ Pokémon there then lost to her 44–75% of the time. His four non-aces
+are now 3 levels lower (Lv. 37–41); his starter (Lv. 46) and Sabrina are unchanged.
+
+| Player | Champion | Ended at Sabrina's stop | Round 2 |
+|---|--:|--:|--:|
+| Tuned | 65 | 4 (was 16) | 36 of 65 (55%) |
+| Curve | 0 | 11 (was 17) | — |
+| Casual | 0 | 48 (was 62) | — |
+
+- The rival now costs about half a Pokémon whichever starter you picked (was 0.57–1.26).
+- The tuned Champion count is 65, about 5 over the 60 aim; round 2 is back inside 50–60%.
+  [ANSWERS.md](ANSWERS.md) is from 400 runs on R43.
+- Watch list: the League now ends 31 tuned runs; Champion 2 stays the round 2 wall.

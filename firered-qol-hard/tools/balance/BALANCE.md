@@ -202,6 +202,24 @@ Newest first. Champion counts are out of 100 runs.
 | R40 | 59 | 0 | 0 | 38 (64% of 59) |
 | R41 | 59 | 0 | 0 | 38 (64% of 59) |
 | R42 | 59 | 0 | 0 | 37 (63% of 59) |
+| R43 | 65 | 0 | 0 | 36 (55% of 65) |
+
+### R43: the Silph Co. rival steps back from Sabrina
+
+- **Why:** Sabrina's stop ended 16 tuned runs since R39, but her own fight cost about one
+  Pokémon. The losses came from what came before her: runs that lost 0 Pokémon to the Silph Co.
+  rival and Giovanni then lost to her 2% of the time, 3 lost 44%, 4+ lost 75%. The rival (Lv.
+  40–46, all tuned) was nearly a second gym leader, and his Charizard team cost 1.26 against
+  0.57 for his Venusaur team, so the starter pick decided too much.
+- **What:** his four non-aces are 3 levels lower (Lv. 37–41; the Blastoise team's Exeggutor
+  stays Lv. 40 to keep Extrasensory); his starter is still Lv. 46. Sabrina is unchanged.
+- **Effect (answers check, 400 runs):** runs ending at Sabrina's stop 13% → 7%; the rival costs
+  0.47–0.53 Pokémon for every team; Sabrina's own fight 1.06 → 1.07.
+- **Bots (100 runs):** tuned: Sabrina's stop ends 16 → 4 runs, the League 25 → 31, Champion
+  59 → 65, round 2 37 of 59 → 36 of 65 (55%, inside the 50–60% aim). Curve: Sabrina 17 → 11
+  ended. Casual: Sabrina 62 → 48 ended. Neither reaches the Champion.
+- **Trade-off:** the tuned Champion count is about 5 over 60; most of the runs saved now end
+  at the League instead, so the walls are the League and round 2.
 
 ### R42: round 2 Bruno trims Stone Edge
 

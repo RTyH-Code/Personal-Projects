@@ -175,13 +175,13 @@ SILPH = {"PIDGEOT": ("SHARP_BEAK", ["BRAVE_BIRD", "QUICK_ATTACK", "STEEL_WING", 
          "ALAKAZAM": ("TWISTED_SPOON", ["PSYCHIC", "SHADOW_BALL", "ENERGY_BALL", "RECOVER"],
                       tuned("TIMID", ev(spa=252, spe=252, hp=4), "MAGIC_GUARD"))}
 for st, order, ace in (
-        ("Squirtle", (("PIDGEOT", 43), ("ARCANINE", 44), ("EXEGGUTOR", 40), ("ALAKAZAM", 40)),
+        ("Squirtle", (("PIDGEOT", 40), ("ARCANINE", 41), ("EXEGGUTOR", 40), ("ALAKAZAM", 37)),
          ("BLASTOISE", 46, "SITRUS_BERRY", ["SURF", "ICE_BEAM", "DARK_PULSE", "RAPID_SPIN"],
           tuned("MODEST", ev(hp=252, spa=252, spd=4)))),
-        ("Bulbasaur", (("PIDGEOT", 43), ("GYARADOS", 44), ("ARCANINE", 40), ("ALAKAZAM", 40)),
+        ("Bulbasaur", (("PIDGEOT", 40), ("GYARADOS", 41), ("ARCANINE", 37), ("ALAKAZAM", 37)),
          ("VENUSAUR", 46, "SITRUS_BERRY", ["ENERGY_BALL", "SLUDGE_BOMB", "SLEEP_POWDER", "SYNTHESIS"],
           tuned("MODEST", ev(hp=252, spa=252, spd=4)))),
-        ("Charmander", (("PIDGEOT", 43), ("EXEGGUTOR", 44), ("GYARADOS", 40), ("ALAKAZAM", 40)),
+        ("Charmander", (("PIDGEOT", 40), ("EXEGGUTOR", 41), ("GYARADOS", 37), ("ALAKAZAM", 37)),
          ("CHARIZARD", 46, "SITRUS_BERRY", ["FLAMETHROWER", "AIR_SLASH", "DRAGON_PULSE", "FOCUS_BLAST"],
           tuned("TIMID", ev(spa=252, spe=252, hp=4))))):
     team(f"RivalSilph{st}", *[(sp, lv) + SILPH[sp] for sp, lv in order], ace)

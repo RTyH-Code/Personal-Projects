@@ -228,30 +228,30 @@ In story order. The rival's team depends on the starter you chose.
 
 | Pokémon | Lv | Item | Nature | Ability | EVs | Moves |
 |---|---|---|---|---|---|---|
-| Pidgeot | 43 | Sharp Beak | Jolly | — | 4 HP / 252 Atk / 252 Spe | Brave Bird, Quick Attack, Steel Wing, Roost |
-| Exeggutor | 44 | Miracle Seed | Modest | — | 252 HP / 252 SpA / 4 SpD | Energy Ball, Extrasensory, Leech Seed, Synthesis |
-| Gyarados | 40 | Leftovers | Adamant | Intimidate | 4 HP / 252 Atk / 252 Spe | Waterfall, Crunch, Aqua Tail, Earthquake |
-| Alakazam | 40 | Twisted Spoon | Timid | Magic Guard | 4 HP / 252 Spe / 252 SpA | Psychic, Shadow Ball, Energy Ball, Recover |
+| Pidgeot | 40 | Sharp Beak | Jolly | — | 4 HP / 252 Atk / 252 Spe | Brave Bird, Quick Attack, Steel Wing, Roost |
+| Exeggutor | 41 | Miracle Seed | Modest | — | 252 HP / 252 SpA / 4 SpD | Energy Ball, Extrasensory, Leech Seed, Synthesis |
+| Gyarados | 37 | Leftovers | Adamant | Intimidate | 4 HP / 252 Atk / 252 Spe | Waterfall, Crunch, Aqua Tail, Earthquake |
+| Alakazam | 37 | Twisted Spoon | Timid | Magic Guard | 4 HP / 252 Spe / 252 SpA | Psychic, Shadow Ball, Energy Ball, Recover |
 | Charizard | 46 | Sitrus Berry | Timid | — | 4 HP / 252 Spe / 252 SpA | Flamethrower, Air Slash, Dragon Pulse, Focus Blast |
 
 ### Rival, Silph Co. (you chose Charmander)
 
 | Pokémon | Lv | Item | Nature | Ability | EVs | Moves |
 |---|---|---|---|---|---|---|
-| Pidgeot | 43 | Sharp Beak | Jolly | — | 4 HP / 252 Atk / 252 Spe | Brave Bird, Quick Attack, Steel Wing, Roost |
-| Arcanine | 44 | Charcoal | Adamant | Intimidate | 4 HP / 252 Atk / 252 Spe | Flare Blitz, Crunch, Wild Charge, Extreme Speed |
+| Pidgeot | 40 | Sharp Beak | Jolly | — | 4 HP / 252 Atk / 252 Spe | Brave Bird, Quick Attack, Steel Wing, Roost |
+| Arcanine | 41 | Charcoal | Adamant | Intimidate | 4 HP / 252 Atk / 252 Spe | Flare Blitz, Crunch, Wild Charge, Extreme Speed |
 | Exeggutor | 40 | Miracle Seed | Modest | — | 252 HP / 252 SpA / 4 SpD | Energy Ball, Extrasensory, Leech Seed, Synthesis |
-| Alakazam | 40 | Twisted Spoon | Timid | Magic Guard | 4 HP / 252 Spe / 252 SpA | Psychic, Shadow Ball, Energy Ball, Recover |
+| Alakazam | 37 | Twisted Spoon | Timid | Magic Guard | 4 HP / 252 Spe / 252 SpA | Psychic, Shadow Ball, Energy Ball, Recover |
 | Blastoise | 46 | Sitrus Berry | Modest | — | 252 HP / 252 SpA / 4 SpD | Surf, Ice Beam, Dark Pulse, Rapid Spin |
 
 ### Rival, Silph Co. (you chose Squirtle)
 
 | Pokémon | Lv | Item | Nature | Ability | EVs | Moves |
 |---|---|---|---|---|---|---|
-| Pidgeot | 43 | Sharp Beak | Jolly | — | 4 HP / 252 Atk / 252 Spe | Brave Bird, Quick Attack, Steel Wing, Roost |
-| Gyarados | 44 | Leftovers | Adamant | Intimidate | 4 HP / 252 Atk / 252 Spe | Waterfall, Crunch, Aqua Tail, Earthquake |
-| Arcanine | 40 | Charcoal | Adamant | Intimidate | 4 HP / 252 Atk / 252 Spe | Flare Blitz, Crunch, Wild Charge, Extreme Speed |
-| Alakazam | 40 | Twisted Spoon | Timid | Magic Guard | 4 HP / 252 Spe / 252 SpA | Psychic, Shadow Ball, Energy Ball, Recover |
+| Pidgeot | 40 | Sharp Beak | Jolly | — | 4 HP / 252 Atk / 252 Spe | Brave Bird, Quick Attack, Steel Wing, Roost |
+| Gyarados | 41 | Leftovers | Adamant | Intimidate | 4 HP / 252 Atk / 252 Spe | Waterfall, Crunch, Aqua Tail, Earthquake |
+| Arcanine | 37 | Charcoal | Adamant | Intimidate | 4 HP / 252 Atk / 252 Spe | Flare Blitz, Crunch, Wild Charge, Extreme Speed |
+| Alakazam | 37 | Twisted Spoon | Timid | Magic Guard | 4 HP / 252 Spe / 252 SpA | Psychic, Shadow Ball, Energy Ball, Recover |
 | Venusaur | 46 | Sitrus Berry | Modest | — | 252 HP / 252 SpA / 4 SpD | Energy Ball, Sludge Bomb, Sleep Powder, Synthesis |
 
 ### Giovanni, Silph Co.
@@ -1179,9 +1179,9 @@ Includes the rival's earlier battles; which team you face depends on your starte
 | Team Rocket Grunt | Sandshrew Lv33, Sandslash Lv33 |
 | Team Rocket Grunt | Raticate Lv30, Zubat Lv30, Golbat Lv30, Rattata Lv30 |
 | Scientist Joshua | Electrode Lv33, Muk Lv33 |
-| Rival (your rival) | Pidgeot Lv43, Arcanine Lv44, Exeggutor Lv40, Alakazam Lv40, Blastoise Lv46 — items: Pidgeot @ Sharp Beak, Arcanine @ Charcoal, Exeggutor @ Miracle Seed, Alakazam @ Twisted Spoon, Blastoise @ Sitrus Berry |
-| Rival (your rival) | Pidgeot Lv43, Gyarados Lv44, Arcanine Lv40, Alakazam Lv40, Venusaur Lv46 — items: Pidgeot @ Sharp Beak, Gyarados @ Leftovers, Arcanine @ Charcoal, Alakazam @ Twisted Spoon, Venusaur @ Sitrus Berry |
-| Rival (your rival) | Pidgeot Lv43, Exeggutor Lv44, Gyarados Lv40, Alakazam Lv40, Charizard Lv46 — items: Pidgeot @ Sharp Beak, Exeggutor @ Miracle Seed, Gyarados @ Leftovers, Alakazam @ Twisted Spoon, Charizard @ Sitrus Berry |
+| Rival (your rival) | Pidgeot Lv40, Arcanine Lv41, Exeggutor Lv40, Alakazam Lv37, Blastoise Lv46 — items: Pidgeot @ Sharp Beak, Arcanine @ Charcoal, Exeggutor @ Miracle Seed, Alakazam @ Twisted Spoon, Blastoise @ Sitrus Berry |
+| Rival (your rival) | Pidgeot Lv40, Gyarados Lv41, Arcanine Lv37, Alakazam Lv37, Venusaur Lv46 — items: Pidgeot @ Sharp Beak, Gyarados @ Leftovers, Arcanine @ Charcoal, Alakazam @ Twisted Spoon, Venusaur @ Sitrus Berry |
+| Rival (your rival) | Pidgeot Lv40, Exeggutor Lv41, Gyarados Lv37, Alakazam Lv37, Charizard Lv46 — items: Pidgeot @ Sharp Beak, Exeggutor @ Miracle Seed, Gyarados @ Leftovers, Alakazam @ Twisted Spoon, Charizard @ Sitrus Berry |
 
 ### Silph Co. 8F
 

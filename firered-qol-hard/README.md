@@ -6,7 +6,7 @@ A quality-of-life, modernization and difficulty hack built on the pret/pokefirer
 
 > **Balance:** how hard each boss is for a strong team, measured over 100 simulated Nuzlocke runs, and what each release changed, is in [tools/balance/BALANCE.md](tools/balance/BALANCE.md).
 
-## What's new (releases 10–42)
+## What's new (releases 10–43)
 Coming back after a while? Here's the short version. Every detail is in
 [CHANGELOG.md](CHANGELOG.md), and the full feature list follows below.
 
@@ -35,7 +35,9 @@ Coming back after a while? Here's the short version. Every detail is in
     League, six Pokémon each (35); the Elite Four and the Champion, six
     each, only the ace setting up (36), with a harder Agatha and Bruno (37);
     and the round 2 League after the Sevii Islands, rebuilt the same way (38),
-    with fewer Stone Edges on round 2 Bruno's team (42).
+    with fewer Stone Edges on round 2 Bruno's team (42). The Silph Co.
+    rival's backup Pokémon are 3 levels lower, so he and Sabrina are no
+    longer two boss fights back to back (43).
   - Answers placed before the first bosses: 3 Cheri Berries in Viridian
     Forest against early paralysis, and a Machop from an old man in Pewter
     City for Brock (39).
@@ -601,7 +603,9 @@ How the cap works with each way of gaining levels:
       Silph Co. rival's Gyarados has Aqua Tail, not Dragon Dance.
     - At Silph Co., Giovanni's Nidorino and Rhyhorn have evolved
       (Nidoking, Rhydon), and so have the rival's Growlithe and Exeggcute
-      (Arcanine, Exeggutor).
+      (Arcanine, Exeggutor). Since Release 43, the Silph Co. rival's
+      four non-aces are 3 levels lower (Lv. 37–41; his starter is still
+      Lv. 46), so he and Sabrina are no longer two boss fights back to back.
     - Moves they couldn't yet learn are gone: Weepinbell's Razor Leaf,
       Exeggcute's Extrasensory, Victreebel's Leaf Blade, Golbat's Confuse
       Ray, Rhyhorn's Megahorn, the rival's Pidgeotto's Wing Attack and
