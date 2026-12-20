@@ -6,7 +6,7 @@ A quality-of-life, modernization and difficulty hack built on the pret/pokefirer
 
 > **Balance:** how hard each boss is for a strong team, measured over 100 simulated Nuzlocke runs, and what each release changed, is in [tools/balance/BALANCE.md](tools/balance/BALANCE.md).
 
-## What's new (releases 10–44)
+## What's new (releases 10–45)
 Coming back after a while? Here's the short version. Every detail is in
 [CHANGELOG.md](CHANGELOG.md), and the full feature list follows below.
 
@@ -40,7 +40,8 @@ Coming back after a while? Here's the short version. Every detail is in
     and the round 2 League after the Sevii Islands, rebuilt the same way (38),
     with fewer Stone Edges on round 2 Bruno's team (42). The Silph Co.
     rival's backup Pokémon are 3 levels lower, so he and Sabrina are no
-    longer two boss fights back to back (43).
+    longer two boss fights back to back (43). Brock's Onix has Rock Throw,
+    not Rock Tomb, so a team that hasn't grinded has a fairer shot (45).
   - Answers placed before the first bosses: 3 Cheri Berries in Viridian
     Forest against early paralysis, and a Machop from an old man in Pewter
     City for Brock (39).
@@ -606,6 +607,9 @@ How the cap works with each way of gaining levels:
     for Power Gem, Swift and Thunder Wave. Voltorb's Sonic Boom and
     Self-Destruct gave way to Swift and Screech, and Magnemite now sets up
     Reflect alongside Voltorb's Light Screen.
+    Since Release 45, Brock's Onix has Rock Throw, not Rock Tomb: a player
+    who arrives without grinding (about Lv. 10), above all with Charmander,
+    loses far fewer runs to it.
   - **Release 34:** Erika, Koga, Sabrina, Giovanni at the Game Corner and at
     Silph Co., and the rival in the Pokémon Tower and at Silph Co.
     - Sabrina has six: Mr. Mime, Hypno, Jynx, Slowbro, Exeggutor and
