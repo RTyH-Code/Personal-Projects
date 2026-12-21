@@ -6,7 +6,7 @@ A quality-of-life, modernization and difficulty hack built on the pret/pokefirer
 
 > **Balance:** how hard each boss is for a strong team, measured over 100 simulated Nuzlocke runs, and what each release changed, is in [tools/balance/BALANCE.md](tools/balance/BALANCE.md).
 
-## What's new (releases 10–45)
+## What's new (releases 10–46)
 Coming back after a while? Here's the short version. Every detail is in
 [CHANGELOG.md](CHANGELOG.md), and the full feature list follows below.
 
@@ -82,6 +82,7 @@ Coming back after a while? Here's the short version. Every detail is in
     (13, 21, 22).
   - VS Seeker rematch teams (16).
   - Shop stock by progress (15).
+  - What NORMAL difficulty changes about every boss team (46).
 
 ## Quality of life
 - Running Shoes work from the start (hold B).

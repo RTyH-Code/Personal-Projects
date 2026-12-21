@@ -8,6 +8,8 @@ Regular trainers use their normal level-up moves unless moves are listed.
 
 From Koga on, boss Pokémon have a nature and EVs. **Ability** is shown where one was chosen; a dash means the species' usual ability.
 
+**NORMAL difficulty** (chosen at the start, or from the settings NPC in the Viridian City Pokémon Center) keeps every team below as it is: the same Pokémon, levels, held items and moves. But no boss Pokémon has EVs or a chosen nature, and no trainer's IVs go above 23 (bosses have 31 on HARD).
+
 ## Gym Leaders
 
 ### Brock

@@ -8,6 +8,21 @@ made it, so you can see exactly what changed.
 previous release keeps working. In short, saves made on **release 7 or later**
 carry over to the current release. Older saves need a new game.
 
+## Release 46 (2026-12-21)
+Pull requests: [#106](https://github.com/RTyH-Code/Personal-Projects/pull/106)
+
+A small release: the spoiler guide now covers NORMAL difficulty. Gameplay
+is the same as release 45.
+- **Spoiler guide:** the trainers page explains that on NORMAL every boss
+  team is the same (Pokémon, levels, held items and moves), but without
+  EVs or chosen natures, and with IVs of at most 23.
+- **Balance log:** a player who uses the team tuner but doesn't grind
+  reaches the League on HARD about 9 levels under the cap and doesn't win
+  it. This is kept on purpose: HARD expects a team at the level caps by
+  the League, and NORMAL is there for players who don't grind (that
+  player wins 69 of 100 runs on NORMAL).
+- **Saves:** release 45 saves carry over.
+
 ## Release 45 (2026-12-20)
 Pull requests: [#105](https://github.com/RTyH-Code/Personal-Projects/pull/105)
 
