@@ -560,3 +560,9 @@ player's Brock losses were Charmander runs, mostly to Onix's Rock Tomb. With Roc
 
 - Later stops shift by a few runs because the random draws after Brock change, not because of
   any later boss.
+
+## R46: the curve player's HARD League
+
+The curve player wins no HARD League because it arrives at Lv. 55, 9 under the cap. With only
+its League level changed (100 runs): Lv. 58 → 0 Champions, 61 → 11; the tuned player at 64 wins 64.
+Kept as it is: HARD expects a team at the level caps, and NORMAL is for players who don't grind.

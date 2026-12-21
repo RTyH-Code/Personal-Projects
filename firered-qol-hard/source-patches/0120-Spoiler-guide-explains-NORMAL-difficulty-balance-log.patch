@@ -1,0 +1,86 @@
+From 8d71a4f6d88fb8eca58341f63eee2fb6ac9a2a23 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 21 Dec 2026 13:46:50 +0000
+Subject: [PATCH] Spoiler guide explains NORMAL difficulty; balance log: curve
+ player's HARD League (R46)
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01JQmLEZftLdDmGYX3wiQ71G
+---
+ include/hack_version.h        |  2 +-
+ tools/hack/balance/BALANCE.md | 14 ++++++++++++++
+ tools/hack/balance/README.md  |  6 ++++++
+ tools/hack/spoiler_guide.py   |  6 +++++-
+ 4 files changed, 26 insertions(+), 2 deletions(-)
+
+diff --git a/include/hack_version.h b/include/hack_version.h
+index 234e922bb..1da7eda03 100644
+--- a/include/hack_version.h
++++ b/include/hack_version.h
+@@ -3,6 +3,6 @@
+ 
+ // FireRed QoL+Hard release number, shown in the Options menu. Bump it with
+ // each release (see CHANGELOG.md in the Personal-Projects repository).
+-#define HACK_RELEASE_STRING "R45"
++#define HACK_RELEASE_STRING "R46"
+ 
+ #endif // GUARD_HACK_VERSION_H
+diff --git a/tools/hack/balance/BALANCE.md b/tools/hack/balance/BALANCE.md
+index 063919093..393c984ff 100644
+--- a/tools/hack/balance/BALANCE.md
++++ b/tools/hack/balance/BALANCE.md
+@@ -205,6 +205,20 @@ Newest first. Champion counts are out of 100 runs.
+ | R43 | 65 | 0 | 0 | 36 (55% of 65) |
+ | R44 | 65 | 0 | 0 | 36 (55% of 65) |
+ | R45 | 64 | 0 | 0 | 39 (61% of 64) |
++| R46 | 64 | 0 | 0 | 39 (61% of 64) |
++
++### R46: the curve player's HARD League (findings, no change)
++
++- **What happens:** the curve player reaches the League on HARD in 48 runs and wins none. Lorelei
++  and Bruno end most of them.
++- **Why:** the no-grind level curve reaches the League at Lv. 55, 9 under the cap of 64 (it's 3 to 6
++  under before every other boss). Victory Road and Route 23 add only 4 levels after Giovanni.
++- **Level alone decides it (curve, HARD, 100 runs, only the League level changed):** Lv. 55 → 0
++  Champions, 58 → 0, 61 → 11 (of 48 that reach the League); tuned at 64 → 64 of 94.
++- **Decision:** kept. HARD expects a team at each level cap by the League (about 75 wild KOs before
++  Lorelei gets a no-grind team to the Elite Four's average level); NORMAL covers players who don't
++  grind (curve 69 Champions). Softening the League for Lv. 55 would make it a walkover at the cap.
++- **R46 itself** changes only the spoiler guide (NORMAL explained in TRAINERS.md) and the version.
+ 
+ ### R45: Brock's Onix trades Rock Tomb for Rock Throw
+ 
+diff --git a/tools/hack/balance/README.md b/tools/hack/balance/README.md
+index 47c2c468b..999b11d1f 100644
+--- a/tools/hack/balance/README.md
++++ b/tools/hack/balance/README.md
+@@ -560,3 +560,9 @@ player's Brock losses were Charmander runs, mostly to Onix's Rock Tomb. With Roc
+ 
+ - Later stops shift by a few runs because the random draws after Brock change, not because of
+   any later boss.
++
++## R46: the curve player's HARD League
++
++The curve player wins no HARD League because it arrives at Lv. 55, 9 under the cap. With only
++its League level changed (100 runs): Lv. 58 → 0 Champions, 61 → 11; the tuned player at 64 wins 64.
++Kept as it is: HARD expects a team at the level caps, and NORMAL is for players who don't grind.
+diff --git a/tools/hack/spoiler_guide.py b/tools/hack/spoiler_guide.py
+index 37ebc09e7..d6fab09ad 100644
+--- a/tools/hack/spoiler_guide.py
++++ b/tools/hack/spoiler_guide.py
+@@ -535,7 +535,11 @@ def write_trainers():
+            "rematches stay worth fighting. The teams below are the first battles.", "",
+            "Regular trainers use their normal level-up moves unless moves are listed.", "",
+            "From Koga on, boss Pokémon have a nature and EVs. **Ability** is shown where one was chosen; "
+-           "a dash means the species' usual ability.", ""]
++           "a dash means the species' usual ability.", "",
++           "**NORMAL difficulty** (chosen at the start, or from the settings NPC in the Viridian City "
++           "Pokémon Center) keeps every team below as it is: the same Pokémon, levels, held items and "
++           "moves. But no boss Pokémon has EVs or a chosen nature, and no trainer's IVs go above 23 (bosses "
++           "have 31 on HARD).", ""]
+     gyms = [("Brock", "LEADER_BROCK"), ("Misty", "LEADER_MISTY"), ("Lt. Surge", "LEADER_LT_SURGE"),
+             ("Erika", "LEADER_ERIKA"), ("Koga", "LEADER_KOGA"), ("Sabrina", "LEADER_SABRINA"),
+             ("Blaine", "LEADER_BLAINE"), ("Giovanni", "LEADER_GIOVANNI")]
+-- 
+2.43.0
+

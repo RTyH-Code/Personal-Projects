@@ -205,6 +205,20 @@ Newest first. Champion counts are out of 100 runs.
 | R43 | 65 | 0 | 0 | 36 (55% of 65) |
 | R44 | 65 | 0 | 0 | 36 (55% of 65) |
 | R45 | 64 | 0 | 0 | 39 (61% of 64) |
+| R46 | 64 | 0 | 0 | 39 (61% of 64) |
+
+### R46: the curve player's HARD League (findings, no change)
+
+- **What happens:** the curve player reaches the League on HARD in 48 runs and wins none. Lorelei
+  and Bruno end most of them.
+- **Why:** the no-grind level curve reaches the League at Lv. 55, 9 under the cap of 64 (it's 3 to 6
+  under before every other boss). Victory Road and Route 23 add only 4 levels after Giovanni.
+- **Level alone decides it (curve, HARD, 100 runs, only the League level changed):** Lv. 55 → 0
+  Champions, 58 → 0, 61 → 11 (of 48 that reach the League); tuned at 64 → 64 of 94.
+- **Decision:** kept. HARD expects a team at each level cap by the League (about 75 wild KOs before
+  Lorelei gets a no-grind team to the Elite Four's average level); NORMAL covers players who don't
+  grind (curve 69 Champions). Softening the League for Lv. 55 would make it a walkover at the cap.
+- **R46 itself** changes only the spoiler guide (NORMAL explained in TRAINERS.md) and the version.
 
 ### R45: Brock's Onix trades Rock Tomb for Rock Throw
 
