@@ -6,8 +6,9 @@ script mashes A through the dialogue. On the naming screens, START jumps to
 OK and A confirms, so it presses START now and then too.
 
 FireRed QoL + Hard then shows its challenge menu in the bedroom
-(src/hack_challenge.c). Its rows are Nuzlocke, level caps, no items in
-battle, Set battle style and party Exp. Share, then START ADVENTURE. The
+(src/hack_challenge.c). Its rows are DIFFICULTY (from release 44), Nuzlocke,
+level caps, no items in battle, Set battle style and party Exp. Share, then
+START ADVENTURE. The "normal" rule sets DIFFICULTY to NORMAL. The
 script picks rules like this:
 - B advances the intro text. In the menu, B only moves the cursor to START
   ADVENTURE, so extra presses are harmless.
@@ -21,8 +22,9 @@ from __future__ import annotations
 
 from .ram import DEFAULT_ADDRESSES, read_state
 
-CHALLENGE_ROWS = ["nuzlocke", "level_caps", "no_items", "set_style", "exp_share"]
+CHALLENGE_ROWS = ["normal", "nuzlocke", "level_caps", "no_items", "set_style", "exp_share"]
 CHALLENGE_FLAGS = {
+    "normal": "HACK_NORMAL_DIFFICULTY",
     "nuzlocke": "HACK_NUZLOCKE",
     "level_caps": "HACK_LEVEL_CAP",
     "no_items": "HACK_NO_BATTLE_ITEMS",
@@ -74,13 +76,15 @@ def skip_intro(emu, game=None, rules=(), addresses=DEFAULT_ADDRESSES, max_presse
         s = read_state(emu.read, addresses, layout)
         return s.valid and s.map_id == bedroom
 
-    unknown = set(rules) - set(CHALLENGE_ROWS)
+    # releases before 44 have no DIFFICULTY row
+    rows = [r for r in CHALLENGE_ROWS if r != "normal" or "HACK_NORMAL_DIFFICULTY" in game.flags]
+    unknown = set(rules) - set(rows)
     if unknown:
         raise ValueError(f"unknown challenge rule(s): {', '.join(sorted(unknown))}")
     for _ in range(40):  # through the intro text; the menu cursor ends on START ADVENTURE
         tap(emu, ("B",), 20)
     tap(emu, ("DOWN",), 20)  # wrap to the first row
-    for row in CHALLENGE_ROWS:
+    for row in rows:
         if row in rules:
             tap(emu, ("A",), 20)
         tap(emu, ("DOWN",), 20)
@@ -93,7 +97,7 @@ def skip_intro(emu, game=None, rules=(), addresses=DEFAULT_ADDRESSES, max_presse
     s = read_state(emu.read, addresses, layout)
     if not (s.valid and s.map_id == bedroom):
         return False
-    got = {r for r, f in CHALLENGE_FLAGS.items() if s.flag(game.flags[f])}
+    got = {r for r, f in CHALLENGE_FLAGS.items() if f in game.flags and s.flag(game.flags[f])}
     if got != set(rules):
         if log:
             log(f"  challenge menu: asked for {sorted(rules)}, got {sorted(got)}")

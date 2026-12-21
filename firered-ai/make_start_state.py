@@ -4,7 +4,8 @@
     python make_start_state.py path/to/rom.gba states/nuzlocke.state --rules nuzlocke,level_caps
 
 For FireRed QoL + Hard, --rules picks the challenge settings from the menu in
-the bedroom: nuzlocke, level_caps, no_items, set_style, exp_share. Leave it
+the bedroom: normal (DIFFICULTY NORMAL), nuzlocke, level_caps, no_items,
+set_style, exp_share. Leave it
 out for none. Making one state per rule set lets the playtester test them all.
 """
 

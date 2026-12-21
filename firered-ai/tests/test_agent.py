@@ -145,7 +145,7 @@ class ChallengeMenuEmulator(IntroEmulator):
     """The QoL + Hard bedroom: intro text, the challenge menu, then "Is this OK?".
 
     Follows Task_ChallengeMenu (src/hack_challenge.c) and the bedroom script:
-    the cursor starts on row 0; Up/Down wrap; B jumps to START ADVENTURE; A or
+    the cursor starts on row 0 (DIFFICULTY, from release 44); Up/Down wrap; B jumps to START ADVENTURE; A or
     Left/Right toggle a rule; A on START ADVENTURE closes the menu; on the
     YES/NO box A is YES and B is NO (back to the menu); with Nuzlocke on, a
     rules message follows.
@@ -168,15 +168,15 @@ class ChallengeMenuEmulator(IntroEmulator):
                 self.phase = "menu"
         elif self.phase == "menu":
             if b == "DOWN":
-                self.cursor = (self.cursor + 1) % 6
+                self.cursor = (self.cursor + 1) % 7
             elif b == "UP":
-                self.cursor = (self.cursor - 1) % 6
-            elif b == "B" and self.cursor != 5:
-                self.cursor = 5
-            elif self.cursor < 5 and b in ("A", "LEFT", "RIGHT"):
+                self.cursor = (self.cursor - 1) % 7
+            elif b == "B" and self.cursor != 6:
+                self.cursor = 6
+            elif self.cursor < 6 and b in ("A", "LEFT", "RIGHT"):
                 flag = self.game.flags[CHALLENGE_FLAGS[CHALLENGE_ROWS[self.cursor]]]
                 self.set_flag(flag, not ram.read_state(self.read).flag(flag))
-            elif self.cursor == 5 and b == "A":
+            elif self.cursor == 6 and b == "A":
                 self.phase = "confirm"
         elif self.phase == "confirm":
             if b == "A":
@@ -188,7 +188,7 @@ class ChallengeMenuEmulator(IntroEmulator):
             self.phase = "free"
 
 
-@pytest.mark.parametrize("rules", [[], ["nuzlocke"], ["level_caps", "exp_share"], CHALLENGE_ROWS])
+@pytest.mark.parametrize("rules", [[], ["nuzlocke"], ["level_caps", "exp_share"], ["normal", "nuzlocke"], CHALLENGE_ROWS])
 def test_challenge_menu(rules):
     game = Game.load("firered_qol_hard")
     emu = ChallengeMenuEmulator(game)

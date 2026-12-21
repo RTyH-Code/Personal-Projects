@@ -127,6 +127,8 @@ class Mon:
     ot_id: int = 0
     moves: tuple[int, ...] = ()  # move numbers (0 = empty slot)
     pp: tuple[int, ...] = ()
+    ivs: tuple[int, ...] = ()  # HP, Atk, Def, Speed, Sp. Atk, Sp. Def (the game's order)
+    evs: tuple[int, ...] = ()  # HP, Atk, Def, Speed, Sp. Atk, Sp. Def
 
     def is_shiny(self, odds: int = 8) -> bool:
         p, t = self.personality, self.ot_id
@@ -245,6 +247,7 @@ def decode_mon(raw: bytes) -> Mon:
     pos = SUBSTRUCT_POS[personality % 24]
     growth = plain[pos[0] * 12 : pos[0] * 12 + 12]
     attacks = plain[pos[1] * 12 : pos[1] * 12 + 12]
+    effort = plain[pos[2] * 12 : pos[2] * 12 + 12]
     misc = plain[pos[3] * 12 : pos[3] * 12 + 12]
     moves = struct.unpack_from("<4H", attacks)
     pp = struct.unpack_from("<4B", attacks, 8)
@@ -269,6 +272,8 @@ def decode_mon(raw: bytes) -> Mon:
         ot_id=ot_id,
         moves=moves,
         pp=pp,
+        ivs=tuple(ivs >> (5 * k) & 31 for k in range(6)),
+        evs=tuple(effort[:6]),
     )
 
 

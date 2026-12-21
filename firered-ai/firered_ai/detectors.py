@@ -24,6 +24,7 @@ from .ram import GameState
 
 KEY_BITS = {"A": 0, "B": 1, "SELECT": 2, "START": 3, "RIGHT": 4, "LEFT": 5, "UP": 6, "DOWN": 7, "R": 8, "L": 9}
 MAX_EXP = 1_640_000  # the most any growth rate needs for level 100
+NORMAL_MAX_IV = 23  # HACK_NORMAL_IV in the hack's include/hack_challenge.h
 
 # How long things must last before they count, in tester steps (one step is
 # a button press plus a wait, about 0.4 s of game time).
@@ -91,6 +92,7 @@ class Detectors:
             "nuzlocke": on("HACK_NUZLOCKE") and s.has_pokedex,
             "no_items": on("HACK_NO_BATTLE_ITEMS"),
             "level_caps": on("HACK_LEVEL_CAP"),
+            "normal": on("HACK_NORMAL_DIFFICULTY"),
         }
 
     # --- the checks ---------------------------------------------------------
@@ -208,6 +210,18 @@ class Detectors:
                     add("rule", "nuzlocke", "A fainted Nuzlocke Pokémon has HP again",
                         f"Party slot {i + 1} ({g.species_name(m.species)}) is marked as fainted for good but has "
                         f"{m.hp} HP.")
+
+        # NORMAL difficulty (R44): no trainer's Pokemon has an IV above 23 or any EVs.
+        if rules["normal"] and s.in_battle and s.trainer_battle:
+            for i, m in enumerate(s.enemy_party):
+                if not m.checksum_ok or not m.species or not m.ivs:
+                    continue
+                hard = max(m.ivs) > NORMAL_MAX_IV or any(m.evs)
+                if self._persist(f"normal{i}|{m.personality}", hard, seen):
+                    add("feature", "normal_difficulty", "A trainer's Pokémon is built like HARD on NORMAL",
+                        f"Opponent's slot {i + 1} ({g.species_name(m.species)}, Lv. {m.level}) has IVs "
+                        f"{list(m.ivs)} and EVs {list(m.evs)}; NORMAL caps IVs at {NORMAL_MAX_IV} and "
+                        "gives no EVs.")
 
         for k in list(self.pending):
             if k not in seen:
