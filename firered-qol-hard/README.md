@@ -6,14 +6,15 @@ A quality-of-life, modernization and difficulty hack built on the pret/pokefirer
 
 > **Balance:** how hard each boss is for a strong team, measured over 100 simulated Nuzlocke runs, and what each release changed, is in [tools/balance/BALANCE.md](tools/balance/BALANCE.md).
 
-## What's new (releases 10–46)
+## What's new (releases 10–47)
 Coming back after a while? Here's the short version. Every detail is in
 [CHANGELOG.md](CHANGELOG.md), and the full feature list follows below.
 
 - **Options and challenge rules:**
   - A NORMAL difficulty for players who don't tune their teams: bosses keep
     their teams but lose their EVs and chosen natures, and have lower IVs.
-    Pick it at the start or switch any time in Viridian City (44).
+    Pick it at the start or switch any time in Viridian City (44). Since
+    47 it caps every trainer's IVs, not just the bosses'.
   - Modern Exp. formula (release 10).
   - A FAST battle speed option (12).
   - A Nuzlocke tracker in the Start menu (12).
@@ -514,7 +515,8 @@ options existed (those start on HARD).
 Gym Leaders, the Elite Four, the Champion and the other bosses have trained
 Pokémon (EVs, chosen natures, perfect IVs). On NORMAL they keep the same teams,
 levels, held items and moves, but without the EVs or chosen natures, and with
-IVs of 23 instead of 31. It's for players who don't use the team tuner much: a
+IVs of 23 instead of 31. Since Release 47, no other trainer's IVs go above 23
+on NORMAL either (the rival's first battle in Oak's Lab had 31). It's for players who don't use the team tuner much: a
 balance bot playing that way beats the Champion in about half its runs on
 NORMAL, against none on HARD.
 

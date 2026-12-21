@@ -8,6 +8,19 @@ made it, so you can see exactly what changed.
 previous release keeps working. In short, saves made on **release 7 or later**
 carry over to the current release. Older saves need a new game.
 
+## Release 47 (2026-12-21)
+Pull requests: [#107](https://github.com/RTyH-Code/Personal-Projects/pull/107)
+
+A NORMAL difficulty fix, found by the playtester's new NORMAL check.
+- **NORMAL caps every trainer's IVs at 23:** before, only the rebuilt
+  boss teams were capped. The rival's first battle in Oak's Lab still had
+  perfect IVs (31) on NORMAL, and thirteen other trainers had 24 to 26 (a
+  Team Rocket Admin and twelve VS Seeker rematch teams). HARD is
+  unchanged.
+- **Balance:** unchanged. The balance bot already capped every trainer
+  on NORMAL, so its numbers stand.
+- **Saves:** release 46 saves carry over.
+
 ## Release 46 (2026-12-21)
 Pull requests: [#106](https://github.com/RTyH-Code/Personal-Projects/pull/106)
 

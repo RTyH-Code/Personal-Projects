@@ -206,6 +206,19 @@ Newest first. Champion counts are out of 100 runs.
 | R44 | 65 | 0 | 0 | 36 (55% of 65) |
 | R45 | 64 | 0 | 0 | 39 (61% of 64) |
 | R46 | 64 | 0 | 0 | 39 (61% of 64) |
+| R47 | 64 | 0 | 0 | 39 (61% of 64) |
+
+### R47: NORMAL caps every trainer's IVs
+
+- **Found by** the playtester's new NORMAL check (an opponent in a trainer battle with an IV above
+  23 or any EVs): the rival's Charmander in Oak's Lab had IVs of 31 on NORMAL.
+- **Why:** R44 capped IVs only for parties with held items and custom moves (the rebuilt boss
+  teams). Sixteen other parties went over 23: the rival's three Oak's Lab teams (31) and thirteen
+  trainers at 24-26 (a Rocket admin and twelve VS Seeker rematch teams). The cap now applies
+  to every party format.
+- **Bot numbers:** unchanged. `boss_team` already capped every trainer on NORMAL, so the bot had
+  been modelling the intended game; HARD is untouched. The playtest's `difficulty_normal_rival`
+  check confirms the game now builds the lab rival with the bot's NORMAL stats.
 
 ### R46: the curve player's HARD League (findings, no change)
 

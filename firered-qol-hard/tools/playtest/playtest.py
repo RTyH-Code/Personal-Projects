@@ -384,6 +384,13 @@ CHECKS = {
                   "patch": [gentleman(ONCE + "\ttrainerbattle_no_intro TRAINER_LEADER_KOGA, ViridianCity_PokemonCenter_1F_Text_FeelFreeToUsePC")]},
         body=TALK_LEFT + mash(3, 120) + "BATTLE_PEEK\n" + mash(40, 90),
         expect=[("foe_stats", "SPECIES_KOFFING", (83, 60, 81, 38, 56, 45))]),
+    "difficulty_normal_rival": dict(
+        # R47: NORMAL caps the IVs of every trainer, not just the rebuilt boss teams. The rival's
+        # first team (Oak's Lab) has IVs of 31 on HARD: Lv. 6 Charmander 22/14/12/12/14/12.
+        scenario={"party": [["MEWTWO", 70, ["PSYCHIC"]]], "set": ["FLAG_HACK_NORMAL_DIFFICULTY"], "warp": VIRIDIAN,
+                  "patch": [gentleman(ONCE + "\ttrainerbattle_no_intro TRAINER_RIVAL_OAKS_LAB_CHARMANDER, ViridianCity_PokemonCenter_1F_Text_FeelFreeToUsePC")]},
+        body=TALK_LEFT + mash(3, 120) + "BATTLE_PEEK\n" + mash(40, 90),
+        expect=[("foe_stats", "SPECIES_CHARMANDER", (22, 13, 11, 12, 13, 12))]),
     "difficulty_npc": dict(
         # The settings NPC in the Viridian Pokemon Center switches the difficulty to NORMAL.
         scenario={"party": [["PIDGEY", 5, ["TACKLE"]]], "warp": ["MAP_VIRIDIAN_CITY_POKEMON_CENTER_1F", 13, 4]},
