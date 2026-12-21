@@ -622,8 +622,12 @@ class Explorer:
         self.last_talk = (s.map_id, s.x, s.y, facing, self.t)
         if restoring:  # straight after the first conversation, from the queue
             self.queue.append(tap((facing,), 10, "check"))
-        # The first A starts the conversation: give its message and menu time to appear.
-        self.queue.extend(tap((b,), 180 if i == 0 else 40, "check") for i, b in enumerate(c.macro))
+        # The first A starts the conversation: give its message and menu time to appear. A settings
+        # menu (toggle) comes after a two-line question ("I look after the LEVEL CAP, EXP. SHARE and
+        # DIFFICULTY. Which one?" since R44), so it gets longer: Down pressed while the text is still
+        # printing is lost, and the A meant for the third option picks the first.
+        first = 320 if c.verify == "toggle" else 180
+        self.queue.extend(tap((b,), first if i == 0 else 40, "check") for i, b in enumerate(c.macro))
         return tap((facing,), 10, "check")
 
     def _story(self, s: GameState) -> Action | None:
