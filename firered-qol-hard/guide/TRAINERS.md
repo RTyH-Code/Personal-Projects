@@ -16,7 +16,7 @@ From Koga on, boss Pokémon have a nature and EVs. **Ability** is shown where on
 |---|---|---|---|
 | Geodude | 13 | Oran Berry | Rock Tomb, Bulldoze, Defense Curl, Tackle |
 | Rhyhorn | 13 | Hard Stone | Rock Tomb, Bulldoze, Tail Whip, Tackle |
-| Onix | 16 | Oran Berry | Rock Tomb, Dragon Breath, Curse, Tackle |
+| Onix | 16 | Oran Berry | Rock Throw, Dragon Breath, Curse, Tackle |
 
 ### Misty
 

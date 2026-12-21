@@ -546,3 +546,17 @@ bot's stats on each setting.
 - IV cap tuning for the casual player: 15 → 77, 23 → 53, 31 → 16 Champions.
 - On NORMAL the casual player's wall is the League (42 runs end there); Sabrina's stop ends 4.
 - HARD is unchanged: every player's numbers are R43's exactly.
+
+## R45: Brock's Onix has Rock Throw
+
+Tracing the Brock fight (KOs by foe and move, losses by starter) showed that the curve
+player's Brock losses were Charmander runs, mostly to Onix's Rock Tomb. With Rock Throw:
+
+| Player | Lost to Brock (HARD) | Lost to Brock (NORMAL) | Champion (HARD) | Champion (NORMAL) |
+|---|--:|--:|--:|--:|
+| Tuned | 0 | 0 | 64 | 100 |
+| Curve | 18 (was 24) | 4 (was 11) | 0 | 69 |
+| Casual | 3 | 0 | 0 | 58 |
+
+- Later stops shift by a few runs because the random draws after Brock change, not because of
+  any later boss.
