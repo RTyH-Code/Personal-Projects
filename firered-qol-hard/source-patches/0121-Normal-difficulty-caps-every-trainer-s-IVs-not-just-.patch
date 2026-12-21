@@ -1,0 +1,113 @@
+From 24bd42e5ffe21172802fcebb44d6e37cd3c89415 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 21 Dec 2026 22:26:02 +0000
+Subject: [PATCH 121/122] Normal difficulty caps every trainer's IVs, not just
+ the rebuilt boss teams (R47)
+
+The cap only applied to parties with held items and custom moves. Sixteen
+others kept IVs above 23 on NORMAL: the rival's three Oak's Lab teams (31)
+and thirteen trainers at 24-26.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01JQmLEZftLdDmGYX3wiQ71G
+---
+ HACK_NOTES.md                   | 3 ++-
+ include/hack_version.h          | 2 +-
+ src/battle_main.c               | 8 +++++++-
+ tools/hack/playtest/playtest.py | 7 +++++++
+ 4 files changed, 17 insertions(+), 3 deletions(-)
+
+diff --git a/HACK_NOTES.md b/HACK_NOTES.md
+index db8b80fa3..0e0cbe0d0 100644
+--- a/HACK_NOTES.md
++++ b/HACK_NOTES.md
+@@ -432,7 +432,8 @@ options existed (those start on HARD).
+ Gym Leaders, the Elite Four, the Champion and the other bosses have trained
+ Pokémon (EVs, chosen natures, perfect IVs). On NORMAL they keep the same teams,
+ levels, held items and moves, but without the EVs or chosen natures, and with
+-IVs of 23 instead of 31. It's for players who don't use the team tuner much: a
++IVs of 23 instead of 31. Since Release 47, no other trainer's IVs go above 23
++on NORMAL either (the rival's first battle in Oak's Lab had 31). It's for players who don't use the team tuner much: a
+ balance bot playing that way beats the Champion in about half its runs on
+ NORMAL, against none on HARD.
+ 
+diff --git a/include/hack_version.h b/include/hack_version.h
+index 1da7eda03..a407217a0 100644
+--- a/include/hack_version.h
++++ b/include/hack_version.h
+@@ -3,6 +3,6 @@
+ 
+ // FireRed QoL+Hard release number, shown in the Options menu. Bump it with
+ // each release (see CHANGELOG.md in the Personal-Projects repository).
+-#define HACK_RELEASE_STRING "R46"
++#define HACK_RELEASE_STRING "R47"
+ 
+ #endif // GUARD_HACK_VERSION_H
+diff --git a/src/battle_main.c b/src/battle_main.c
+index 33862f34f..0baec7039 100644
+--- a/src/battle_main.c
++++ b/src/battle_main.c
+@@ -1564,6 +1564,7 @@ static u8 CreateNPCTrainerParty(struct Pokemon *party, u16 trainerNum)
+      && !(gBattleTypeFlags & (BATTLE_TYPE_BATTLE_TOWER | BATTLE_TYPE_EREADER_TRAINER | BATTLE_TYPE_TRAINER_TOWER)))
+     {
+         ZeroEnemyPartyMons();
++        normal = Hack_NormalDifficulty(); // Normal difficulty caps every trainer's IVs
+         for (i = 0; i < gTrainers[trainerNum].partySize; i++)
+         {
+ 
+@@ -1588,6 +1589,8 @@ static u8 CreateNPCTrainerParty(struct Pokemon *party, u16 trainerNum)
+ 
+                 personalityValue += nameHash << 8;
+                 fixedIV = partyData[i].iv * MAX_PER_STAT_IVS / 255;
++                if (normal && fixedIV > HACK_NORMAL_IV)
++                    fixedIV = HACK_NORMAL_IV;
+                 CreateMon(&party[i], Hack_RematchSpecies(partyData[i].species, partyData[i].lvl), Hack_RematchLevel(partyData[i].lvl), fixedIV, TRUE, personalityValue, OT_ID_RANDOM_NO_SHINY, 0);
+                 break;
+             }
+@@ -1600,6 +1603,8 @@ static u8 CreateNPCTrainerParty(struct Pokemon *party, u16 trainerNum)
+ 
+                 personalityValue += nameHash << 8;
+                 fixedIV = partyData[i].iv * MAX_PER_STAT_IVS / 255;
++                if (normal && fixedIV > HACK_NORMAL_IV)
++                    fixedIV = HACK_NORMAL_IV;
+                 CreateMon(&party[i], Hack_RematchSpecies(partyData[i].species, partyData[i].lvl), Hack_RematchLevel(partyData[i].lvl), fixedIV, TRUE, personalityValue, OT_ID_RANDOM_NO_SHINY, 0);
+ 
+                 for (j = 0; j < MAX_MON_MOVES; j++)
+@@ -1618,6 +1623,8 @@ static u8 CreateNPCTrainerParty(struct Pokemon *party, u16 trainerNum)
+ 
+                 personalityValue += nameHash << 8;
+                 fixedIV = partyData[i].iv * MAX_PER_STAT_IVS / 255;
++                if (normal && fixedIV > HACK_NORMAL_IV)
++                    fixedIV = HACK_NORMAL_IV;
+                 CreateMon(&party[i], Hack_RematchSpecies(partyData[i].species, partyData[i].lvl), Hack_RematchLevel(partyData[i].lvl), fixedIV, TRUE, personalityValue, OT_ID_RANDOM_NO_SHINY, 0);
+ 
+                 SetMonData(&party[i], MON_DATA_HELD_ITEM, &partyData[i].heldItem);
+@@ -1634,7 +1641,6 @@ static u8 CreateNPCTrainerParty(struct Pokemon *party, u16 trainerNum)
+                 // FireRed QoL+Hard: a chosen nature. Steps of 256 keep the low byte
+                 // (gender, ability) and reach every nature, as 256 % 25 = 6.
+                 // Normal difficulty: no chosen nature or EVs, and capped IVs.
+-                normal = Hack_NormalDifficulty();
+                 if (partyData[i].nature && !normal)
+                     while (personalityValue % NUM_NATURES != partyData[i].nature - 1)
+                         personalityValue += 256;
+diff --git a/tools/hack/playtest/playtest.py b/tools/hack/playtest/playtest.py
+index d5c5d55c7..616d1f4b7 100644
+--- a/tools/hack/playtest/playtest.py
++++ b/tools/hack/playtest/playtest.py
+@@ -384,6 +384,13 @@ CHECKS = {
+                   "patch": [gentleman(ONCE + "\ttrainerbattle_no_intro TRAINER_LEADER_KOGA, ViridianCity_PokemonCenter_1F_Text_FeelFreeToUsePC")]},
+         body=TALK_LEFT + mash(3, 120) + "BATTLE_PEEK\n" + mash(40, 90),
+         expect=[("foe_stats", "SPECIES_KOFFING", (83, 60, 81, 38, 56, 45))]),
++    "difficulty_normal_rival": dict(
++        # R47: NORMAL caps the IVs of every trainer, not just the rebuilt boss teams. The rival's
++        # first team (Oak's Lab) has IVs of 31 on HARD: Lv. 6 Charmander 22/14/12/12/14/12.
++        scenario={"party": [["MEWTWO", 70, ["PSYCHIC"]]], "set": ["FLAG_HACK_NORMAL_DIFFICULTY"], "warp": VIRIDIAN,
++                  "patch": [gentleman(ONCE + "\ttrainerbattle_no_intro TRAINER_RIVAL_OAKS_LAB_CHARMANDER, ViridianCity_PokemonCenter_1F_Text_FeelFreeToUsePC")]},
++        body=TALK_LEFT + mash(3, 120) + "BATTLE_PEEK\n" + mash(40, 90),
++        expect=[("foe_stats", "SPECIES_CHARMANDER", (22, 13, 11, 12, 13, 12))]),
+     "difficulty_npc": dict(
+         # The settings NPC in the Viridian Pokemon Center switches the difficulty to NORMAL.
+         scenario={"party": [["PIDGEY", 5, ["TACKLE"]]], "warp": ["MAP_VIRIDIAN_CITY_POKEMON_CENTER_1F", 13, 4]},
+-- 
+2.43.0
+

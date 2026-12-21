@@ -566,3 +566,8 @@ player's Brock losses were Charmander runs, mostly to Onix's Rock Tomb. With Roc
 The curve player wins no HARD League because it arrives at Lv. 55, 9 under the cap. With only
 its League level changed (100 runs): Lv. 58 → 0 Champions, 61 → 11; the tuned player at 64 wins 64.
 Kept as it is: HARD expects a team at the level caps, and NORMAL is for players who don't grind.
+
+## R47: NORMAL caps every trainer's IVs
+
+The game now caps IVs at 23 on NORMAL for every trainer, as `boss_team` already assumed (before,
+only the rebuilt boss teams were capped). The bot's numbers don't change.

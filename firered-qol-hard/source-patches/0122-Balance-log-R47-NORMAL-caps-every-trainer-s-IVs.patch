@@ -1,0 +1,52 @@
+From 22c55afcd0ea829ee981a07718f20258b8a09d03 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 21 Dec 2026 22:34:10 +0000
+Subject: [PATCH 122/122] Balance log: R47 NORMAL caps every trainer's IVs
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01JQmLEZftLdDmGYX3wiQ71G
+---
+ tools/hack/balance/BALANCE.md | 13 +++++++++++++
+ tools/hack/balance/README.md  |  5 +++++
+ 2 files changed, 18 insertions(+)
+
+diff --git a/tools/hack/balance/BALANCE.md b/tools/hack/balance/BALANCE.md
+index 393c984ff..b088d9a30 100644
+--- a/tools/hack/balance/BALANCE.md
++++ b/tools/hack/balance/BALANCE.md
+@@ -206,6 +206,19 @@ Newest first. Champion counts are out of 100 runs.
+ | R44 | 65 | 0 | 0 | 36 (55% of 65) |
+ | R45 | 64 | 0 | 0 | 39 (61% of 64) |
+ | R46 | 64 | 0 | 0 | 39 (61% of 64) |
++| R47 | 64 | 0 | 0 | 39 (61% of 64) |
++
++### R47: NORMAL caps every trainer's IVs
++
++- **Found by** the playtester's new NORMAL check (an opponent in a trainer battle with an IV above
++  23 or any EVs): the rival's Charmander in Oak's Lab had IVs of 31 on NORMAL.
++- **Why:** R44 capped IVs only for parties with held items and custom moves (the rebuilt boss
++  teams). Sixteen other parties went over 23: the rival's three Oak's Lab teams (31) and thirteen
++  trainers at 24-26 (a Rocket admin and twelve VS Seeker rematch teams). The cap now applies
++  to every party format.
++- **Bot numbers:** unchanged. `boss_team` already capped every trainer on NORMAL, so the bot had
++  been modelling the intended game; HARD is untouched. The playtest's `difficulty_normal_rival`
++  check confirms the game now builds the lab rival with the bot's NORMAL stats.
+ 
+ ### R46: the curve player's HARD League (findings, no change)
+ 
+diff --git a/tools/hack/balance/README.md b/tools/hack/balance/README.md
+index 999b11d1f..9a97b51da 100644
+--- a/tools/hack/balance/README.md
++++ b/tools/hack/balance/README.md
+@@ -566,3 +566,8 @@ player's Brock losses were Charmander runs, mostly to Onix's Rock Tomb. With Roc
+ The curve player wins no HARD League because it arrives at Lv. 55, 9 under the cap. With only
+ its League level changed (100 runs): Lv. 58 → 0 Champions, 61 → 11; the tuned player at 64 wins 64.
+ Kept as it is: HARD expects a team at the level caps, and NORMAL is for players who don't grind.
++
++## R47: NORMAL caps every trainer's IVs
++
++The game now caps IVs at 23 on NORMAL for every trainer, as `boss_team` already assumed (before,
++only the rebuilt boss teams were capped). The bot's numbers don't change.
+-- 
+2.43.0
+
