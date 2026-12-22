@@ -294,9 +294,13 @@ class Explorer:
             return
         key = (x, y, d)
         dx, dy = DIRS[d]
-        if any((o[3], o[4]) == (x + dx, y + dy) for o in getattr(s, "objects", ())):
-            return  # someone standing there: people move (a trainer who walked up stays only
-            #         until the map loads again), and those who don't are in Navigator.obstacles
+        tx, ty = x + dx, y + dy
+        if any((o[1], o[2]) != (o[3], o[4]) and abs(o[3] - tx) + abs(o[4] - ty) <= 1
+               for o in getattr(s, "objects", ())):
+            return  # someone away from their own tile, there or next to it: a walker pacing
+            #         through (Kindle Road's black belts), or a trainer who walked up (there only
+            #         until the map loads again). Not a wall. Someone standing on their own tile
+            #         counts as a miss like a wall: else the d-pad presses into them for ever.
         m.misses[key] = m.misses.get(key, 0) + 1
         if m.misses[key] >= 2:
             m.blocked.add(key)

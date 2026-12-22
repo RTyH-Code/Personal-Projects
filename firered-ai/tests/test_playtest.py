@@ -739,6 +739,27 @@ def test_no_b_right_after_a_level_up():
     assert ex._close_button() == "B"
 
 
+def test_walkers_are_not_walls_but_people_standing_still_are():
+    """A press into a walker pacing across a gap (Kindle Road's black belts) isn't a wall: it
+    once walled off the only way back to One Island. A press into someone standing on their
+    own tile is: else the explorer pressed LEFT into the Ember Spa's old woman for 1000 presses."""
+    from types import SimpleNamespace
+    ex = Explorer(random.Random(5), interact_prob=0, menu_prob=0)
+    at = lambda objs: SimpleNamespace(valid=True, in_battle=False, map_id=(5, 4), x=6, y=4, party=[],
+                                      hp_fraction=1.0, objects=objs)
+    for objs in ([(1, 9, 5, 6, 5)], [(1, 9, 5, 7, 5)]):  # the walker in the way, then just past it
+        for _ in range(3):
+            ex.last_move = ((5, 4), 6, 4, "DOWN")
+            ex._observe(at(objs))
+            ex.queue.clear()
+    assert (6, 4, "DOWN") not in ex.maps[(5, 4)].blocked
+    for _ in range(2):  # the old woman, at home
+        ex.last_move = ((5, 4), 6, 4, "LEFT")
+        ex._observe(at([(1, 5, 4, 5, 4)]))
+        ex.queue.clear()
+    assert (6, 4, "LEFT") in ex.maps[(5, 4)].blocked
+
+
 def test_turning_in_place_does_not_wall_in_open_ground():
     """A short tap towards a new direction only turns the player: a miss. Those misses
     mustn't add up over many visits until open ground looks walled in (it once left the
