@@ -54,6 +54,7 @@ class Navigator:
         self.plan_at: dict = {}
         self.fail_until: dict = {}  # (goal key, map) -> press until which not to look again from that map
         self.obstacle_tries: dict = {}  # (map, x, y) -> times it pressed A at that obstacle
+        self._tries_map = None  # the map the tries above were last counted on
         self._cache_key = None
         self.flag_override: dict = {}  # flag name -> pretend set/clear (what if a switch flipped)
         self._blocked = frozenset()
@@ -189,6 +190,8 @@ class Navigator:
         if not self.knows(s.map_id):
             return None
         here = (self.name(s.map_id), s.x, s.y)
+        if here[0] != self._tries_map:
+            self.walked_in(here[0])
         if goal(*here):
             return None
         # A goal with no way from here may have one from the next map (a ferry landing).
@@ -208,6 +211,15 @@ class Navigator:
                 self.plan_key = None  # look again once it's cleared
                 return "use", d
         return "move", d
+
+    def walked_in(self, here: str) -> None:
+        """Cut trees and Rock Smash rocks come back whenever a map loads (their hide flags are
+        temporary), so the tries at this map's obstacles start again: otherwise one cleared a
+        few visits ago counts as a wall for good (Erika's gym tree, cut on every visit)."""
+        self._tries_map = here
+        if any(k[0] == here for k in self.obstacle_tries):
+            self.obstacle_tries = {k: n for k, n in self.obstacle_tries.items() if k[0] != here}
+            self.plan_key = None
 
     def _next_tile(self, here, d):
         dx, dy = DIRS[d]

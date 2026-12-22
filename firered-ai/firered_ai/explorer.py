@@ -219,6 +219,9 @@ class Explorer:
         self.retrying = False
         self.was_in_battle = False
         self.errand_steps.clear()
+        if self.nav is not None:  # a fresh load: cleared obstacles are back
+            self.nav.obstacle_tries.clear()
+            self.nav.plan_key = None
 
     def forget_walls(self) -> None:
         """Some walls are scripts that stop the player (Oak at the edge of Pallet Town)

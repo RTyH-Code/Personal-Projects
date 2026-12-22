@@ -244,6 +244,26 @@ def test_cut_trees_are_walls_until_cut_works_then_pressed():
     assert ("VermilionCity", *trees[0]) in obstacles and ("VermilionCity", *trees[0]) not in blocked
 
 
+def test_a_cut_tree_is_tried_again_on_every_visit():
+    """Cut trees grow back whenever their map loads. Erika's gym tree takes a couple of tries
+    each visit, and the tries used to add up across visits until it counted as a wall for good:
+    no way to Erika, and badge 4 stalled for a whole stretch (R47 Normal playthrough)."""
+    g, w = Game.load("firered_qol_hard"), World.load("firered_qol_hard")
+    save = Save(g)
+    save.items.add("HM01")
+    save.flag("BADGE02_GET")
+    nav = Navigator(w, g)
+    erika = lambda m, x, y: m == "CeladonCity_Gym" and (x, y) == (6, 5)
+    tree = ("CeladonCity_Gym", 6, 8)
+    for _visit in range(4):
+        nav.step(save.state(nav, ("CeladonCity", 30, 20)), "badge4", erika, 0)
+        pressed = []
+        for t in range(3):
+            pressed.append(nav.step(save.state(nav, ("CeladonCity_Gym", 6, 9)), "badge4", erika, t))
+        assert ("use", "UP") in pressed
+    assert nav.obstacle_tries.get(tree, 0) < 5
+
+
 def test_a_tester_walks_from_the_bedroom_to_the_mart_for_oaks_parcel():
     """With a starter and nothing else, the next objective is Oak's Parcel: it should head
     straight for the Viridian Mart and talk to the clerk across the counter."""
