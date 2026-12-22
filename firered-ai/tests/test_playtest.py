@@ -813,3 +813,22 @@ def test_round_2_is_never_dropped_as_out_of_reach():
     from firered_ai import checklist
     c = next(c for c in checklist.CHECKS if c.key == "round2")
     assert c.journey and c.part == "hack"
+
+
+def test_round_2_passes_when_the_champion_falls():
+    """Round 2 is walked as story steps, never tried and watched: so it passes on the flag, and the
+    furthest save counts it (stretch 10 beat the round 2 Champion nine times, and recorded none)."""
+    from types import SimpleNamespace
+    from firered_ai import story
+    flags = {n for name, n in HACK.flags.items() if name in ("HACK_TRUE_ENDGAME", "SYS_CAN_LINK_WITH_RS")}
+    s = SimpleNamespace(valid=True, in_battle=False, map_id=(1, 1), x=1, y=1, flags=True,
+                        flag=lambda n: n in flags, var=lambda n: 0, item_count=lambda n: 0,
+                        party=[], badge_count=8, owned=frozenset(), dex_owned=0)
+    endgame = HACK.flags["HACK_TRUE_ENDGAME"]
+    before = story.progress(SimpleNamespace(**{**vars(s), "flag": lambda n: n in flags - {endgame}}), HACK)[0]
+    assert story.progress(s, HACK)[0] == before + 1 and "round2" in story.progress(s, HACK)[1]
+    ex = Explorer(random.Random(0), catch_prob=0, game=HACK)
+    ex.nav = SimpleNamespace(name=lambda m: "PokemonLeague_ChampionsRoom")
+    ex.t = 10
+    ex._follow_up(s)
+    assert {"key": "round2", "result": "pass", "detail": ""} in ex.events and "round2" in ex.checked

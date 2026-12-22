@@ -378,6 +378,9 @@ def progress(s, game) -> tuple[int, list[str]]:
     once done, so progress through them is saved: else the furthest save stays at the credits,
     and every later run has to win the Ruby again."""
     done = [o.key for o in STORY if o.done(s, game)]
+    from . import checklist  # round 2 is a checklist journey, but as far into the game as the story goes
+    if checklist.is_hack(game):
+        done += [c.key for c in checklist.CHECKS if c.journey and c.done(s, game)]
     return len(done), done
 
 

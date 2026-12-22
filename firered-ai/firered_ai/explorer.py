@@ -568,6 +568,10 @@ class Explorer:
             key = checklist.FIELD_MOVES[tried[0]][0]
             if key not in self.checked:
                 self._event(key, "pass")
+        for c in checklist.CHECKS if hack else ():
+            # A journey (round 2) is walked as story steps, not tried and watched: it passes when it's done.
+            if c.journey and c.key not in self.checked and c.done(s, g):
+                self._event(c.key, "pass")
         for o in story.STORY:
             now = o.done(s, g)
             if now and self.story_prev.get(o.key) is False:
