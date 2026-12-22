@@ -798,3 +798,11 @@ def test_tries_at_a_tree_count_per_visit():
     assert ("Route2", 15, 69) in ex.field_tries
     ex._nav_to(at((3, 20)), "k", lambda *a: False)  # ...and back: the tree is back, the tries start again
     assert ("Route2", 15, 69) not in ex.field_tries and ("Route8", 3, 3) in ex.field_tries
+
+
+def test_round_2_is_never_dropped_as_out_of_reach():
+    """Round 2 is Victory Road and five battles from One Island: a hack check's 1500 presses
+    (dropped after two goes) once left the workers with nothing to do after the Sapphire."""
+    from firered_ai import checklist
+    c = next(c for c in checklist.CHECKS if c.key == "round2")
+    assert c.journey and c.part == "hack"

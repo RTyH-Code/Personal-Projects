@@ -663,11 +663,12 @@ class Explorer:
         if o is None:
             return None
         n = self.story_presses[o.key] = self.story_presses.get(o.key, 0) + 1
-        if n % (STORY_BUDGET if o.part == "story" else CHECK_BUDGET) == 0:
+        long = o.part == "story" or getattr(o, "journey", False)  # round 2: Victory Road and five battles
+        if n % (STORY_BUDGET if long else CHECK_BUDGET) == 0:
             # Not getting anywhere: put it aside, look around, and come back to it later.
             self.story_rest[o.key] = self.t + STORY_REST
             self.story_stalls[o.key] = self.story_stalls.get(o.key, 0) + 1
-            if o.part == "hack" and self.story_stalls[o.key] >= CHECK_GIVE_UP:
+            if not long and self.story_stalls[o.key] >= CHECK_GIVE_UP:
                 self._event(o.key, "unreached", f"Couldn't get it done in {n} presses.")
             return None
         here = self.nav.name(s.map_id)
