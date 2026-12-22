@@ -86,7 +86,9 @@ def doubles(city, who, trainer_id, gym, script, *needs):
 HACK_BEFORE = {
     "viridian_old_man": [
         C("level_cap_toggle", "Switch level caps with the Viridian Pokémon Center scientist (and back)", TRUE,
-          S("ViridianCity_PokemonCenter_1F", talk=["EventScript_LevelCap"]), needs=flag("SYS_POKEDEX_GET"),
+          S("ViridianCity_PokemonCenter_1F", talk=["EventScript_LevelCap"]),
+          # After the Hall of Fame he only says the caps are over, by design.
+          needs=all_of(flag("SYS_POKEDEX_GET"), not_(flag("SYS_GAME_CLEAR"))),
           verify="toggle", flag_name="HACK_LEVEL_CAP", macro=("A",),
           why="Challenge settings: level caps can be switched any time"),
         C("exp_share_toggle", "Switch Party Exp. Share with the same scientist (and back)", TRUE,
