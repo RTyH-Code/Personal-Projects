@@ -177,7 +177,12 @@ class Tester:
         """The Hall of Fame saves the game, the credits roll, and the game starts again at the
         title: CONTINUE, as a player would (back in Pallet Town). Done here and now, because the
         save is on the flash chip, which save states don't keep: a state saved in the Hall of
-        Fame and loaded by another session has no save to continue (it starts a new game)."""
+        Fame and loaded by another session has no save to continue (it starts a new game).
+        The flash is blanked first: an older session's save with a higher save counter would win
+        over the Hall of Fame's, and CONTINUE would load it (a Mt. Ember save after the round 2
+        Champion, in stretch 11 of the R47 Normal playthrough, read as bag corruption)."""
+        if hasattr(self.emu, "clear_flash"):
+            self.emu.clear_flash()
         for _ in range(CREDITS_PRESSES):
             self.emu.press(("A",), 6)
             self.emu.press((), 60)
