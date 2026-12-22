@@ -832,3 +832,53 @@ def test_round_2_passes_when_the_champion_falls():
     ex.t = 10
     ex._follow_up(s)
     assert {"key": "round2", "result": "pass", "detail": ""} in ex.events and "round2" in ex.checked
+
+
+def test_a_ledge_landing_does_not_wall_the_way_on():
+    """Landing from a ledge swallows the next press and the player faces down, so the next tap
+    only turns them: two misses that once walled Route 4's way back to Mt. Moon (and Jirachi)."""
+    from types import SimpleNamespace
+    ex = Explorer(random.Random(5), interact_prob=0, menu_prob=0)
+    at = lambda x, y: SimpleNamespace(valid=True, in_battle=False, map_id=(3, 4), x=x, y=y, party=[],
+                                      hp_fraction=1.0, objects=[])
+    ex.last_move = ((3, 4), 96, 6, "DOWN")
+    ex._observe(at(96, 8))  # jumped the ledge
+    for _ in range(2):  # lost in the landing, then only turned
+        ex.last_move = ((3, 4), 96, 8, "LEFT")
+        ex._observe(at(96, 8))
+        ex.queue.clear()
+    assert (96, 8, "LEFT") not in ex.maps[(3, 4)].blocked
+
+
+def test_seafoam_currents_are_walls_to_the_world_map():
+    """A current carries the player wherever it flows: routes through Seafoam's water swept the
+    explorer down to B4F, when a dry way runs to Kyogre (B2F, the far west ladder, row 11)."""
+    from firered_ai.world import World
+    w = World.load("firered_qol_hard")
+    r = w.route(("SeafoamIslands_B2F", 7, 16), lambda m, x, y: m == "SeafoamIslands_B3F" and (x, y) == (19, 14))
+    assert r is not None and all(m != "SeafoamIslands_B4F" for m, *_ in r)
+    m = w.maps["SeafoamIslands_B3F"]
+    assert m.cells[12 * m.w + 20] & 1  # a southward current on row 12
+
+
+def test_presses_on_a_map_preview_are_not_walls():
+    """Pattern Bush opens on a full-screen preview that swallows presses for seconds: they once
+    walled the way in, and with it the only way to Outcast Island (Latias)."""
+    from types import SimpleNamespace
+    ex = Explorer(random.Random(5), interact_prob=0, menu_prob=0)
+    at = lambda m, x, y: SimpleNamespace(valid=True, in_battle=False, map_id=m, x=x, y=y, party=[],
+                                         hp_fraction=1.0, objects=[])
+    ex.last_move = ((3, 1), 64, 11, "UP")
+    ex._observe(at((3, 2), 55, 26))  # through the door
+    for _ in range(4):
+        ex.t += 1
+        ex.last_move = ((3, 2), 55, 26, "UP")
+        ex._observe(at((3, 2), 55, 26))
+        ex.queue.clear()
+    assert (55, 26, "UP") not in ex.maps[(3, 2)].blocked
+    ex.t += 20  # long after: a wall is a wall
+    for _ in range(2):
+        ex.last_move = ((3, 2), 55, 26, "LEFT")
+        ex._observe(at((3, 2), 55, 26))
+        ex.queue.clear()
+    assert (55, 26, "LEFT") in ex.maps[(3, 2)].blocked

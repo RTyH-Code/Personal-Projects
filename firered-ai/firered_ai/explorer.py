@@ -87,6 +87,7 @@ STORY_BUDGET = 3000  # presses on one story objective before putting it aside fo
 CHECK_BUDGET = 1500  # the same for a hack feature check
 CHECK_GIVE_UP = 2  # a hack check put aside this many times is dropped as out of reach
 WALKER_WAITS = 6  # presses into a walker not counted as misses, before they are
+ARRIVAL_PRESSES = 10  # presses after arriving on a map that can't be misses (a map's preview screen)
 STORY_REST = 1500  # presses an objective stays put aside
 
 # FireRed's item-gated story: holding the item, go to one of these maps.
@@ -217,6 +218,8 @@ class Explorer:
         self.story_prev: dict[str, bool] = {}
         self.field_tries: dict = {}  # obstacle tile -> (kind, tries), this visit to its map
         self.field_map = None
+        self.landed = False  # the last step jumped a ledge
+        self.arrived_t = -ARRIVAL_PRESSES - 1  # when the last step onto a new map came
         self.events: list[dict] = []  # {"key", "result": pass/fail/unreached, "detail"}
 
     def new_session(self) -> None:
@@ -292,9 +295,20 @@ class Explorer:
             self.mem(map_id).misses.pop((x, y, d), None)
             self.mem(map_id).waits.pop((x, y, d), None)
             self.retrying = False
+            # Landing from a ledge (two tiles in one step) swallows the next press, and the player
+            # faces down: Route 4's ledges back towards Mt. Moon once read as a wall that way.
+            self.landed = s.map_id == map_id and abs(s.x - x) + abs(s.y - y) == 2
             if s.map_id != map_id:
+                self.arrived_t = self.t
                 self.mem(map_id).exits[(x, y, d)] = s.map_id
                 self.map_visits[s.map_id] = self.map_visits.get(s.map_id, 0) + 1
+            return
+        if self.landed:
+            self.landed = False
+            return
+        if self.t - self.arrived_t <= ARRIVAL_PRESSES:
+            # Just arrived: some maps open on a full-screen preview (Pattern Bush, Viridian Forest)
+            # that swallows presses for seconds. They once walled the only way to Outcast Island.
             return
         key = (x, y, d)
         dx, dy = DIRS[d]
@@ -674,7 +688,10 @@ class Explorer:
             return None
         n = self.story_presses[o.key] = self.story_presses.get(o.key, 0) + 1
         long = o.part == "story" or getattr(o, "journey", False)  # round 2: Victory Road and five battles
-        if n % (STORY_BUDGET if long else CHECK_BUDGET) == 0:
+        # The post-game's checks are trips (One Island to Mt. Ember's depths took 1600 presses, to
+        # Outcast Island a ferry and a long surf): the story's budget, though still dropped in the end.
+        far = long or getattr(o, "post_game", False)
+        if n % (STORY_BUDGET if far else CHECK_BUDGET) == 0:
             # Not getting anywhere: put it aside, look around, and come back to it later.
             self.story_rest[o.key] = self.t + STORY_REST
             self.story_stalls[o.key] = self.story_stalls.get(o.key, 0) + 1
