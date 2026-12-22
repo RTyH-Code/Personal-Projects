@@ -117,5 +117,13 @@ class Emulator:
             memory.assign(FLASH_BASE + i, "|u1", b)
         self._invalidate()
 
+    def clear_flash(self) -> None:
+        """Blank the cartridge's flash chip. Save states don't include it, so a worker's flash holds
+        saves from every session it has run: one with a higher save counter wins over the game's
+        next save when the title screen loads it."""
+        memory = self.env.data.memory
+        for i in range(FLASH_SIZE):
+            memory.assign(FLASH_BASE + i, "|u1", 0xFF)
+
     def close(self) -> None:
         self.env.close()

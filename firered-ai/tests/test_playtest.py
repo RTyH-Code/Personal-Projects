@@ -739,6 +739,34 @@ def test_no_b_right_after_a_level_up():
     assert ex._close_button() == "B"
 
 
+def test_walkers_are_not_walls_but_people_standing_still_are():
+    """A press into a walker pacing across a gap (Kindle Road's black belts) isn't a wall: it
+    once walled off the only way back to One Island. A press into someone standing on their
+    own tile is: else the explorer pressed LEFT into the Ember Spa's old woman for 1000 presses."""
+    from types import SimpleNamespace
+    ex = Explorer(random.Random(5), interact_prob=0, menu_prob=0)
+    at = lambda objs: SimpleNamespace(valid=True, in_battle=False, map_id=(5, 4), x=6, y=4, party=[],
+                                      hp_fraction=1.0, objects=objs)
+    for objs in ([(1, 9, 5, 6, 5)], [(1, 9, 5, 7, 5)]):  # the walker in the way, then just past it
+        for _ in range(3):
+            ex.last_move = ((5, 4), 6, 4, "DOWN")
+            ex._observe(at(objs))
+            ex.queue.clear()
+    assert (6, 4, "DOWN") not in ex.maps[(5, 4)].blocked
+    for _ in range(2):  # the old woman, at home
+        ex.last_move = ((5, 4), 6, 4, "LEFT")
+        ex._observe(at([(1, 5, 4, 5, 4)]))
+        ex.queue.clear()
+    assert (6, 4, "LEFT") in ex.maps[(5, 4)].blocked
+    # A walker the player stands in the way of can't move on either (Shea on Kindle Road, stuck
+    # beside the player on his own path for 4000 presses): after a few presses it's a wall.
+    for _ in range(10):
+        ex.last_move = ((5, 4), 6, 4, "UP")
+        ex._observe(at([(1, 6, 1, 6, 3)]))
+        ex.queue.clear()
+    assert (6, 4, "UP") in ex.maps[(5, 4)].blocked
+
+
 def test_turning_in_place_does_not_wall_in_open_ground():
     """A short tap towards a new direction only turns the player: a miss. Those misses
     mustn't add up over many visits until open ground looks walled in (it once left the
@@ -762,3 +790,45 @@ def test_turning_in_place_does_not_wall_in_open_ground():
     ex.last_move = ((5, 4), 6, 4, "RIGHT")
     ex._observe(at(6, 4))  # one more turn-only tap: a retry, not blocked again at once
     assert (6, 4, "RIGHT") not in ex.maps[(5, 4)].blocked
+
+
+def test_tries_at_a_tree_count_per_visit():
+    """Trees grow back when a map loads: a tree cut on five trips mustn't read as one that won't go."""
+    from types import SimpleNamespace
+    ex = Explorer(random.Random(5), interact_prob=0, menu_prob=0)
+    ex.field_map = "Route2"
+    ex.field_tries = {("Route2", 15, 69): ("EventScript_CutTree", 4), ("Route8", 3, 3): ("EventScript_CutTree", 1)}
+    names = {(3, 20): "Route2", (3, 1): "ViridianCity"}
+    ex.nav = SimpleNamespace(name=lambda m: names[m], step=lambda *a, **k: None, avoid_from=lambda m: set())
+    at = lambda m: SimpleNamespace(valid=True, in_battle=False, map_id=m, x=1, y=1, party=[], hp_fraction=1.0)
+    ex._nav_to(at((3, 1)), "k", lambda *a: False)  # off to Viridian...
+    assert ("Route2", 15, 69) in ex.field_tries
+    ex._nav_to(at((3, 20)), "k", lambda *a: False)  # ...and back: the tree is back, the tries start again
+    assert ("Route2", 15, 69) not in ex.field_tries and ("Route8", 3, 3) in ex.field_tries
+
+
+def test_round_2_is_never_dropped_as_out_of_reach():
+    """Round 2 is Victory Road and five battles from One Island: a hack check's 1500 presses
+    (dropped after two goes) once left the workers with nothing to do after the Sapphire."""
+    from firered_ai import checklist
+    c = next(c for c in checklist.CHECKS if c.key == "round2")
+    assert c.journey and c.part == "hack"
+
+
+def test_round_2_passes_when_the_champion_falls():
+    """Round 2 is walked as story steps, never tried and watched: so it passes on the flag, and the
+    furthest save counts it (stretch 10 beat the round 2 Champion nine times, and recorded none)."""
+    from types import SimpleNamespace
+    from firered_ai import story
+    flags = {n for name, n in HACK.flags.items() if name in ("HACK_TRUE_ENDGAME", "SYS_CAN_LINK_WITH_RS")}
+    s = SimpleNamespace(valid=True, in_battle=False, map_id=(1, 1), x=1, y=1, flags=True,
+                        flag=lambda n: n in flags, var=lambda n: 0, item_count=lambda n: 0,
+                        party=[], badge_count=8, owned=frozenset(), dex_owned=0)
+    endgame = HACK.flags["HACK_TRUE_ENDGAME"]
+    before = story.progress(SimpleNamespace(**{**vars(s), "flag": lambda n: n in flags - {endgame}}), HACK)[0]
+    assert story.progress(s, HACK)[0] == before + 1 and "round2" in story.progress(s, HACK)[1]
+    ex = Explorer(random.Random(0), catch_prob=0, game=HACK)
+    ex.nav = SimpleNamespace(name=lambda m: "PokemonLeague_ChampionsRoom")
+    ex.t = 10
+    ex._follow_up(s)
+    assert {"key": "round2", "result": "pass", "detail": ""} in ex.events and "round2" in ex.checked

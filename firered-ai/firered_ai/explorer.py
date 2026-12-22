@@ -86,6 +86,7 @@ STORY_SHARE = 0.95  # share of overworld presses spent on the checklist (the res
 STORY_BUDGET = 3000  # presses on one story objective before putting it aside for a while
 CHECK_BUDGET = 1500  # the same for a hack feature check
 CHECK_GIVE_UP = 2  # a hack check put aside this many times is dropped as out of reach
+WALKER_WAITS = 6  # presses into a walker not counted as misses, before they are
 STORY_REST = 1500  # presses an objective stays put aside
 
 # FireRed's item-gated story: holding the item, go to one of these maps.
@@ -124,6 +125,7 @@ class MapMemory:
     visited: set = field(default_factory=set)  # (x, y)
     blocked: set = field(default_factory=set)  # (x, y, dir)
     misses: dict = field(default_factory=dict)  # (x, y, dir) -> failed tries
+    waits: dict = field(default_factory=dict)  # (x, y, dir) -> presses into a walker
     interacted: set = field(default_factory=set)  # (x, y, dir)
     exits: dict = field(default_factory=dict)  # (x, y, dir) -> map id it leads to
 
@@ -135,6 +137,11 @@ class MapMemory:
             if (x + dx, y + dy) not in self.visited:
                 out.append(d)
         return out
+
+
+# Rocket Hideout lift: VAR_ELEVATOR_FLOOR (3 B1F, 2 B2F, 0 B4F) -> where its floor menu's
+# cursor starts (B1F, B2F, B4F, EXIT).
+LIFT_MENU_POS = {3: 0, 2: 1, 0: 2}
 
 
 def tap(buttons, wait=20, tag=""):
@@ -208,7 +215,8 @@ class Explorer:
         self.watching: dict[str, int] = {}  # watch key -> press its `after` became true
         self.watch_prev: dict[str, bool] = {}
         self.story_prev: dict[str, bool] = {}
-        self.field_tries: dict = {}  # obstacle tile -> (kind, tries)
+        self.field_tries: dict = {}  # obstacle tile -> (kind, tries), this visit to its map
+        self.field_map = None
         self.events: list[dict] = []  # {"key", "result": pass/fail/unreached, "detail"}
 
     def new_session(self) -> None:
@@ -219,6 +227,9 @@ class Explorer:
         self.retrying = False
         self.was_in_battle = False
         self.errand_steps.clear()
+        if self.nav is not None:  # a fresh load: cleared obstacles are back
+            self.nav.obstacle_tries.clear()
+            self.nav.plan_key = None
 
     def forget_walls(self) -> None:
         """Some walls are scripts that stop the player (Oak at the edge of Pallet Town)
@@ -279,12 +290,24 @@ class Explorer:
             # turned the player (a short press towards a new direction) counts as a miss, and
             # those would otherwise add up over many visits until open ground looks walled in.
             self.mem(map_id).misses.pop((x, y, d), None)
+            self.mem(map_id).waits.pop((x, y, d), None)
             self.retrying = False
             if s.map_id != map_id:
                 self.mem(map_id).exits[(x, y, d)] = s.map_id
                 self.map_visits[s.map_id] = self.map_visits.get(s.map_id, 0) + 1
             return
         key = (x, y, d)
+        dx, dy = DIRS[d]
+        tx, ty = x + dx, y + dy
+        if any((o[1], o[2]) != (o[3], o[4]) and abs(o[3] - tx) + abs(o[4] - ty) <= 1
+               for o in getattr(s, "objects", ())):
+            # Someone away from their own tile, there or next to it: a walker pacing through
+            # (Kindle Road's black belts), or a trainer who walked up (there only until the map
+            # loads again). Not a wall, for a few presses: a walker the player stands in the way
+            # of can't move on either, so after that it counts like anyone else.
+            waits = m.waits[key] = m.waits.get(key, 0) + 1
+            if waits <= WALKER_WAITS:
+                return
         m.misses[key] = m.misses.get(key, 0) + 1
         if m.misses[key] >= 2:
             m.blocked.add(key)
@@ -453,6 +476,12 @@ class Explorer:
 
     def _nav_to(self, s: GameState, key, goal) -> Action | None:
         """One press along the world map's way to a tile where goal(map, x, y) holds."""
+        here = self.nav.name(s.map_id)
+        if self.field_map != here:
+            # Trees and rocks grow back whenever a map loads: count the tries at them per
+            # visit, or a tree cut on five trips (and walked round) reads as one that won't go.
+            self.field_map = here
+            self.field_tries = {k: v for k, v in self.field_tries.items() if k[0] != here}
         r = self.nav.step(s, key, goal, self.t, avoid=lambda: self.nav.avoid_from(self.maps))
         if r is None:
             return None
@@ -539,6 +568,10 @@ class Explorer:
             key = checklist.FIELD_MOVES[tried[0]][0]
             if key not in self.checked:
                 self._event(key, "pass")
+        for c in checklist.CHECKS if hack else ():
+            # A journey (round 2) is walked as story steps, not tried and watched: it passes when it's done.
+            if c.journey and c.key not in self.checked and c.done(s, g):
+                self._event(c.key, "pass")
         for o in story.STORY:
             now = o.done(s, g)
             if now and self.story_prev.get(o.key) is False:
@@ -622,8 +655,12 @@ class Explorer:
         self.last_talk = (s.map_id, s.x, s.y, facing, self.t)
         if restoring:  # straight after the first conversation, from the queue
             self.queue.append(tap((facing,), 10, "check"))
-        # The first A starts the conversation: give its message and menu time to appear.
-        self.queue.extend(tap((b,), 180 if i == 0 else 40, "check") for i, b in enumerate(c.macro))
+        # The first A starts the conversation: give its message and menu time to appear. A settings
+        # menu (toggle) comes after a two-line question ("I look after the LEVEL CAP, EXP. SHARE and
+        # DIFFICULTY. Which one?" since R44), so it gets longer: Down pressed while the text is still
+        # printing is lost, and the A meant for the third option picks the first.
+        first = 320 if c.verify == "toggle" else 180
+        self.queue.extend(tap((b,), first if i == 0 else 40, "check") for i, b in enumerate(c.macro))
         return tap((facing,), 10, "check")
 
     def _story(self, s: GameState) -> Action | None:
@@ -636,11 +673,12 @@ class Explorer:
         if o is None:
             return None
         n = self.story_presses[o.key] = self.story_presses.get(o.key, 0) + 1
-        if n % (STORY_BUDGET if o.part == "story" else CHECK_BUDGET) == 0:
+        long = o.part == "story" or getattr(o, "journey", False)  # round 2: Victory Road and five battles
+        if n % (STORY_BUDGET if long else CHECK_BUDGET) == 0:
             # Not getting anywhere: put it aside, look around, and come back to it later.
             self.story_rest[o.key] = self.t + STORY_REST
             self.story_stalls[o.key] = self.story_stalls.get(o.key, 0) + 1
-            if o.part == "hack" and self.story_stalls[o.key] >= CHECK_GIVE_UP:
+            if not long and self.story_stalls[o.key] >= CHECK_GIVE_UP:
                 self._event(o.key, "unreached", f"Couldn't get it done in {n} presses.")
             return None
         here = self.nav.name(s.map_id)
@@ -979,10 +1017,13 @@ class Explorer:
         if key is None or not s.item_count(key) or gio is None or floor is None:
             return None
         w = self.nav.world
-        if objective == "silph_scope" and not s.flag(gio):
+        if objective == "silph_scope":
             want, choice = 0, 2  # B4F: VAR_ELEVATOR_FLOOR 0, third of B1F/B2F/B4F/EXIT
+            # Giovanni, then the Silph Scope he leaves behind (heading back up once he was
+            # beaten left the scope on the floor, for a whole stretch).
+            who = "SilphScope" if s.flag(gio) else "Giovanni"
             gm = w.maps["RocketHideout_B4F"]
-            goal = {("RocketHideout_B4F", x, y) for o in gm.objects if "Giovanni" in o[3]
+            goal = {("RocketHideout_B4F", x, y) for o in gm.objects if who in o[3]
                     for x, y, _d in w.adjacent_spots("RocketHideout_B4F", o[1], o[2])}
         else:
             want, choice = 3, 0  # B1F, and from there out through the Game Corner
@@ -1005,8 +1046,11 @@ class Explorer:
             if facing is None:
                 return self._nav_to(s, ("lift", "panel"), lambda mp, x, y: (mp, x, y) in spots)
             self.queue.append(tap(("A",), 90, "lift"))  # the floor menu opens at once: no second A
-            self.queue.extend([tap(("UP",), 15, "lift") for _ in range(3)])
-            self.queue.extend([tap(("DOWN",), 15, "lift") for _ in range(choice)])
+            # The cursor starts on the lift's floor (B1F, B2F, B4F) and wraps round past the
+            # ends, so move from there: Up three times from B1F landed on EXIT.
+            start = LIFT_MENU_POS.get(s.var(floor), 0)
+            d = "DOWN" if choice >= start else "UP"
+            self.queue.extend([tap((d,), 15, "lift") for _ in range(abs(choice - start))])
             self.queue.extend([tap(("A",), 200, "lift")] + [tap(("B",), 40, "lift") for _ in range(2)])
             self.lift_set = choice
             return tap((facing,), 10, "lift")
@@ -1052,8 +1096,8 @@ class Explorer:
                 facing = spots.get((here, s.x, s.y))
                 if facing is not None:
                     self.story_target[o.key] = i + 1  # someone else next time
-                    if getattr(o, "part", "story") == "hack":
-                        return self._try_check(s, o, facing)
+                    if getattr(o, "part", "story") == "hack" and not getattr(o, "journey", False):
+                        return self._try_check(s, o, facing)  # round 2 is a journey: each talk is a step
                     self._talk(s.map_id, s.x, s.y, facing)
                     return tap((facing,), 10, "story")
                 a = self._nav_to(s, ("talk", o.key, i), lambda m, x, y, sp=spots: (m, x, y) in sp)

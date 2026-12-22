@@ -52,6 +52,7 @@ class Check:
     macro: tuple = ("A", "A", "A", "A")  # presses after facing them
     why: str = ""  # what in the hack it tests
     optional: bool = False  # a story side trip the player may never start
+    journey: bool = False  # as long as a story objective: the story's press budget, never dropped
 
 
 @dataclass(frozen=True)
@@ -66,8 +67,9 @@ class Watch:
 
 
 def C(key, title, done, *steps, needs=TRUE, verify="done", flag_name="", macro=("A", "A", "A", "A"), why="",
-      post_game=False):
-    return Check(key, title, done, tuple(steps), needs, post_game, "hack", verify, flag_name, macro, why)
+      post_game=False, journey=False):
+    return Check(key, title, done, tuple(steps), needs, post_game, "hack", verify, flag_name, macro, why,
+                 journey=journey)
 
 
 def from_story(o: story.Objective) -> Check:
@@ -86,13 +88,19 @@ def doubles(city, who, trainer_id, gym, script, *needs):
 HACK_BEFORE = {
     "viridian_old_man": [
         C("level_cap_toggle", "Switch level caps with the Viridian Pokémon Center scientist (and back)", TRUE,
-          S("ViridianCity_PokemonCenter_1F", talk=["EventScript_LevelCap"]), needs=flag("SYS_POKEDEX_GET"),
+          S("ViridianCity_PokemonCenter_1F", talk=["EventScript_LevelCap"]),
+          # After the Hall of Fame he only says the caps are over, by design.
+          needs=all_of(flag("SYS_POKEDEX_GET"), not_(flag("SYS_GAME_CLEAR"))),
           verify="toggle", flag_name="HACK_LEVEL_CAP", macro=("A",),
           why="Challenge settings: level caps can be switched any time"),
         C("exp_share_toggle", "Switch Party Exp. Share with the same scientist (and back)", TRUE,
           S("ViridianCity_PokemonCenter_1F", talk=["EventScript_LevelCap"]), needs=flag("SYS_POKEDEX_GET"),
           verify="toggle", flag_name="HACK_PARTY_EXP_SHARE", macro=("A", "DOWN"),
           why="Party Exp. Share option"),
+        C("difficulty_toggle", "Switch DIFFICULTY with the same scientist (and back)", TRUE,
+          S("ViridianCity_PokemonCenter_1F", talk=["EventScript_LevelCap"]), needs=flag("SYS_POKEDEX_GET"),
+          verify="toggle", flag_name="HACK_NORMAL_DIFFICULTY", macro=("A", "DOWN", "DOWN"),
+          why="DIFFICULTY (HARD or NORMAL) can be switched any time"),
         C("team_tuner", "Talk to the team tuner beside the Viridian Pokémon Center nurse", TRUE,
           S("ViridianCity_PokemonCenter_1F", talk=["TeamTuner"]), verify="visit",
           macro=("A", "A", "B", "A", "B", "B", "B"),
@@ -170,7 +178,7 @@ HACK_AFTER = [
       S("PokemonLeague_AgathasRoom", talk=["Agatha"], when=flag("DEFEATED_BRUNO")),
       S("PokemonLeague_BrunosRoom", talk=["Bruno"], when=flag("DEFEATED_LORELEI")),
       S("PokemonLeague_LoreleisRoom", talk=["Lorelei"]),
-      needs=flag("SYS_CAN_LINK_WITH_RS"), post_game=True,
+      needs=flag("SYS_CAN_LINK_WITH_RS"), post_game=True, journey=True,
       why="Release 38: the round 2 League"),
     C("move_relearner", "Talk to the Move Maniac on Two Island (the free full relearner)", TRUE,
       S("TwoIsland_House", talk=["MoveManiac"]), needs=all_of(flag("SYS_GAME_CLEAR"), flag("WORLD_MAP_TWO_ISLAND")),

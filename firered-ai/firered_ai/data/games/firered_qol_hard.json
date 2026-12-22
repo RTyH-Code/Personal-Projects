@@ -1,7 +1,7 @@
 {
  "name": "firered_qol_hard",
  "release": {
-  "release": "R40",
+  "release": "R46",
   "signature": [
    203,
    227,
@@ -10922,6 +10922,7 @@
   "HACK_NORMAL_BATTLE_SPEED": 1315,
   "HACK_PARTY_EXP_SHARE": 1316,
   "HACK_GOT_LUCKY_EGG": 1319,
+  "HACK_NORMAL_DIFFICULTY": 1349,
   "SYS_SAFARI_MODE": 2048,
   "SYS_VS_SEEKER_CHARGING": 2049,
   "SYS_CRUISE_MODE": 2050,

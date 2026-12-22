@@ -171,6 +171,8 @@ class World:
         warp = m.warp_at.get((x, y))
         if warp is None:
             return None
+        if len(warp) > 5 and warp[5] and d != warp[5]:
+            return None  # an arrow warp or sideways stairs: only that way works
         dx, dy = DIRS[d]
         c = m.cell(x + dx, y + dy)
         if c is None and d not in m.connections or (c is not None and c & WALL):

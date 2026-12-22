@@ -69,6 +69,11 @@ def behaviors(root):
     FALL_WARP = names.get("MB_FALL_WARP", -1)
     ARROWS = {names[f"MB_{k}_ARROW_WARP"]: d for k, d in
               (("EAST", "RIGHT"), ("WEST", "LEFT"), ("NORTH", "UP"), ("SOUTH", "DOWN")) if f"MB_{k}_ARROW_WARP" in names}
+    # Sideways stairs (the Game Corner's hidden stairs) work only walking into them sideways
+    # (IsDirectionalStairWarpMetatileBehavior): east for the right-hand ones, west for the left.
+    ARROWS.update({names[f"MB_{k}_STAIR_WARP"]: d for k, d in
+                   (("UP_RIGHT", "RIGHT"), ("DOWN_RIGHT", "RIGHT"), ("UP_LEFT", "LEFT"), ("DOWN_LEFT", "LEFT"))
+                   if f"MB_{k}_STAIR_WARP" in names})
     WARP_BEHAVIORS = {v for n, v in names.items() if any(k in n for k in ("WARP", "DOOR", "LADDER", "ESCALATOR", "STAIR"))}
     return surfable, ledges
 
@@ -149,9 +154,14 @@ def flag_opens(root, scripts, map_dir):
         return []
     text = open(path, encoding="utf-8").read()
     alias = dict(re.findall(r"^\.equ\s+(\w+),\s*(\w+)", text, re.M))
+    with open(os.path.join(root, "data", "maps", map_dir, "map.json"), encoding="utf-8") as f:
+        warp_tiles = {(w["x"], w["y"]) for w in json.load(f).get("warp_events", [])}
     out = []
     for label in re.findall(r"map_script MAP_SCRIPT_ON_LOAD,\s*(\w+)", text):
         conds = re.findall(r"call_if_set\s+(\w+),\s*(\w+)", scripts.get(label, ""))
+        # call_if_unset FLAG, X: X runs until the flag is set (the Game Corner hides the Rocket
+        # Hideout's stairs until the poster's switch is pushed). Kept as "!FLAG".
+        conds += [("!" + f, c) for f, c in re.findall(r"call_if_unset\s+(\w+),\s*(\w+)", scripts.get(label, ""))]
         # call_if_ne VAR, N, X: X runs while VAR isn't N (Victory Road's rock barriers, until a
         # boulder is on the floor switch); call_if_ge (Mt. Ember's cave, once Celio asks for
         # the Ruby) and the rest likewise. Kept as "VAR_NAME!=N", "VAR_NAME>=N"...
@@ -170,7 +180,11 @@ def flag_opens(root, scripts, map_dir):
             opened = [[int(x), int(y)] for x, y, c in sets if c in ("0", "FALSE")]
             closed = [[int(x), int(y)] for x, y, c in sets if c in ("1", "TRUE")]
             if opened or closed:
-                out.append([alias.get(flag, flag), opened, closed])
+                neg = flag.startswith("!")
+                flag = flag.lstrip("!")
+                if neg and not any(t in warp_tiles for t in map(tuple, opened)):
+                    continue  # only hidden stairs: Silph Co.'s doors open with the Card Key (A at them)
+                out.append([("!" if neg else "") + alias.get(flag, flag), opened, closed])
     return out
 
 

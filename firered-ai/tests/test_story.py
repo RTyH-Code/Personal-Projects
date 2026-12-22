@@ -244,6 +244,88 @@ def test_cut_trees_are_walls_until_cut_works_then_pressed():
     assert ("VermilionCity", *trees[0]) in obstacles and ("VermilionCity", *trees[0]) not in blocked
 
 
+def test_a_cut_tree_is_tried_again_on_every_visit():
+    """Cut trees grow back whenever their map loads. Erika's gym tree takes a couple of tries
+    each visit, and the tries used to add up across visits until it counted as a wall for good:
+    no way to Erika, and badge 4 stalled for a whole stretch (R47 Normal playthrough)."""
+    g, w = Game.load("firered_qol_hard"), World.load("firered_qol_hard")
+    save = Save(g)
+    save.items.add("HM01")
+    save.flag("BADGE02_GET")
+    nav = Navigator(w, g)
+    erika = lambda m, x, y: m == "CeladonCity_Gym" and (x, y) == (6, 5)
+    tree = ("CeladonCity_Gym", 6, 8)
+    for _visit in range(4):
+        nav.step(save.state(nav, ("CeladonCity", 30, 20)), "badge4", erika, 0)
+        pressed = []
+        for t in range(3):
+            pressed.append(nav.step(save.state(nav, ("CeladonCity_Gym", 6, 9)), "badge4", erika, t))
+        assert ("use", "UP") in pressed
+    assert nav.obstacle_tries.get(tree, 0) < 5
+
+
+def test_sideways_stairs_are_taken_sideways():
+    """The Game Corner's hidden stairs (and Silph Co.'s, Pokémon Tower's...) work only walking into
+    them sideways. Pressing Up on them did nothing, for thousands of presses (R47 Normal playthrough)."""
+    w = World.load("firered_qol_hard")
+    plan = w.route(("CeladonCity_GameCorner", 15, 2), lambda m, x, y: m == "RocketHideout_B1F")
+    assert plan == [("CeladonCity_GameCorner", 15, 2, "RIGHT")]
+    plan = w.route(("PokemonTower_2F", 4, 10), lambda m, x, y: m == "PokemonTower_3F")
+    assert plan == [("PokemonTower_2F", 4, 10, "LEFT")]
+
+
+def test_the_hideout_stairs_are_there_only_once_the_poster_is_pushed():
+    """The Game Corner hides the Rocket Hideout's stairs until the switch behind the poster is
+    pushed, and a Rocket stands in front of the poster: beat him first, then the poster."""
+    g, w = Game.load("firered_qol_hard"), World.load("firered_qol_hard")
+    save = Save(g)
+    nav = Navigator(w, g)
+    hideout = lambda m, x, y: m == "RocketHideout_B1F"
+    nav._make_plan(save.state(nav, ("CeladonCity_GameCorner", 15, 2)), "hideout", hideout, set())
+    assert nav.plan is None
+    spots = nav.talk_spots(save.state(nav, ("CeladonCity_GameCorner", 9, 12)), "CeladonCity_GameCorner",
+                           ["RocketGrunt", "Poster"])
+    assert (11, 3, "UP") in spots[0]  # the Rocket first
+    save.flag("OPENED_ROCKET_HIDEOUT")
+    nav = Navigator(w, g)
+    nav._make_plan(save.state(nav, ("CeladonCity_GameCorner", 15, 2)), "hideout", hideout, set())
+    assert nav.plan == [("CeladonCity_GameCorner", 15, 2, "RIGHT")]
+
+
+def test_a_trainer_who_walked_up_and_blocks_the_way_is_left_behind():
+    """A trainer who spots you walks up and stays put until the map loads again. Viridian Gym's
+    Takashi stops in its one corridor up to Giovanni, and was pressed into for thousands of
+    presses: the way on is round by the spinners to the tile he left (or, with none, out and
+    back in, which puts him back: Navigator.way_out) (R47 Normal playthrough)."""
+    g, w = Game.load("firered_qol_hard"), World.load("firered_qol_hard")
+    nav = Navigator(w, g)
+    spots = {(x, y) for x, y, _ in w.adjacent_spots("ViridianCity_Gym", 2, 2)}
+    giovanni = lambda m, x, y: m == "ViridianCity_Gym" and (x, y) in spots
+    s = Save(g).state(nav, ("ViridianCity_Gym", 10, 5))
+    s.objects = ((1, 10, 2, 10, 4),)  # local id 1, Takashi: started at (10, 2), now (10, 4)
+    assert nav.strays(s, "ViridianCity_Gym") == {(10, 2): (10, 4)}
+    assert ("ViridianCity_Gym", 10, 4) in nav.obstacles(s)[0]
+    assert nav.step(s, "badge8", giovanni, 0) == ("move", "DOWN")
+    assert ("ViridianCity_Gym", 10, 4) not in {p[:3] for p in nav.plan}  # round by the spinners
+    # The game's own record of where he started can move with him (over a save and reload).
+    s.objects = ((1, 10, 4, 10, 4),)
+    assert nav.strays(s, "ViridianCity_Gym") == {(10, 2): (10, 4)}
+    # Back in, he's home: straight up the corridor.
+    nav2 = Navigator(w, g)
+    s.objects = ((1, 10, 2, 10, 2),)
+    assert nav2.step(s, "badge8", giovanni, 0) == ("move", "UP")
+
+
+def test_a_press_into_a_warp_is_never_given_up():
+    """Route 22's gate guard checks the badge on the tile before the exit, and the press after it
+    can go nowhere. Twice, and the exit was remembered as a wall: no way to the League."""
+    g, w = Game.load("firered_qol_hard"), World.load("firered_qol_hard")
+    nav = Navigator(w, g)
+    s = Save(g).state(nav, ("Route22_NorthEntrance", 7, 2))
+    nav._make_plan(s, "league", lambda m, x, y: m == "Route23", {("Route22_NorthEntrance", 7, 2, "UP")})
+    assert nav.plan == [("Route22_NorthEntrance", 7, 2, "UP")]
+
+
 def test_a_tester_walks_from_the_bedroom_to_the_mart_for_oaks_parcel():
     """With a starter and nothing else, the next objective is Oak's Parcel: it should head
     straight for the Viridian Mart and talk to the clerk across the counter."""
@@ -449,7 +531,7 @@ def test_trains_in_the_last_grass_before_the_next_gym():
     emu.set_var("MAP_SCENE_PALLET_TOWN_OAK", 3)
     emu.set_var("MAP_SCENE_VIRIDIAN_CITY_OLD_MAN", 2)
     ex = Explorer(random.Random(11), interact_prob=0, menu_prob=0, game=g, world=emu.world)
-    ex.checked |= {"level_cap_toggle", "exp_share_toggle", "team_tuner", "modern_tutor", "pewter_machop", "cheri_berries"}
+    ex.checked |= {"level_cap_toggle", "exp_share_toggle", "difficulty_toggle", "team_tuner", "modern_tutor", "pewter_machop", "cheri_berries"}
     from firered_ai.ram import DEFAULT_ADDRESSES, read_state
     assert ex._training_map(read_state(emu.read, DEFAULT_ADDRESSES, g.layout)) == "ViridianForest"
     n = run(emu, ex, g, 2000, lambda: emu.where()[0] == "ViridianForest")
@@ -504,7 +586,7 @@ def test_beats_the_gym_trainers_before_the_leader():
     g = Game.load("firered_qol_hard")
     emu = trainer_emulator(g, ("PewterCity_Gym", 6, 13), 60)
     ex = Explorer(random.Random(12), interact_prob=0, menu_prob=0, game=g, world=emu.world)
-    ex.checked |= {"level_cap_toggle", "exp_share_toggle", "team_tuner", "modern_tutor", "pewter_machop", "cheri_berries"}
+    ex.checked |= {"level_cap_toggle", "exp_share_toggle", "difficulty_toggle", "team_tuner", "modern_tutor", "pewter_machop", "cheri_berries"}
     run(emu, ex, g, 600, lambda: "LEADER_BROCK" in emu.beaten)
     assert emu.beaten[:2] == ["CAMPER_LIAM", "LEADER_BROCK"]
 
@@ -514,7 +596,7 @@ def test_trains_on_trainers_first_and_saves_the_gym_for_last():
     g = Game.load("firered_qol_hard")
     emu = trainer_emulator(g, ("PewterCity", 15, 17), 12)
     ex = Explorer(random.Random(13), interact_prob=0, menu_prob=0, game=g, world=emu.world)
-    ex.checked |= {"level_cap_toggle", "exp_share_toggle", "team_tuner", "modern_tutor", "pewter_machop", "cheri_berries"}
+    ex.checked |= {"level_cap_toggle", "exp_share_toggle", "difficulty_toggle", "team_tuner", "modern_tutor", "pewter_machop", "cheri_berries"}
     import firered_ai.explorer as explorer
     old = explorer.TRAIN_SHARE
     explorer.TRAIN_SHARE = 1.0

@@ -256,8 +256,8 @@ STORY: list[Objective] = [
       S("CeladonCity_Condominiums_1F", talk=["TeaWoman"]), needs=flag("WORLD_MAP_CELADON_CITY")),
     O("silph_scope", "Clear the Rocket Hideout under the Game Corner and take the Silph Scope",
       any_of(item("SILPH_SCOPE"), flag("RESCUED_MR_FUJI")),
-      S("RocketHideout_B4F", talk=["Giovanni", "SilphScope", "LiftKey"]),
-      S("CeladonCity_GameCorner", talk=["Poster"]), needs=flag("WORLD_MAP_CELADON_CITY")),
+      S("RocketHideout_B4F", talk=["Giovanni", "SilphScope", "LiftKey"], when=flag("OPENED_ROCKET_HIDEOUT")),
+      S("CeladonCity_GameCorner", talk=["RocketGrunt", "Poster"]), needs=flag("WORLD_MAP_CELADON_CITY")),
     O("mr_fuji", "Climb Pokémon Tower with the Silph Scope and rescue Mr. Fuji", flag("RESCUED_MR_FUJI"),
       S("PokemonTower_7F", talk=["MrFuji"]), needs=item("SILPH_SCOPE")),
     O("poke_flute", "Get the Poké Flute from Mr. Fuji", flag("GOT_POKE_FLUTE"),
@@ -374,8 +374,13 @@ def current(s, game, skip=frozenset()) -> Objective | None:
 
 
 def progress(s, game) -> tuple[int, list[str]]:
-    """How many main-story objectives are done, and which, in order."""
-    done = [o.key for o in STORY if not o.post_game and o.done(s, game)]  # side trips count once done, so progress through them is saved
+    """How many story objectives are done, and which, in order. Side trips and the post-game count
+    once done, so progress through them is saved: else the furthest save stays at the credits,
+    and every later run has to win the Ruby again."""
+    done = [o.key for o in STORY if o.done(s, game)]
+    from . import checklist  # round 2 is a checklist journey, but as far into the game as the story goes
+    if checklist.is_hack(game):
+        done += [c.key for c in checklist.CHECKS if c.journey and c.done(s, game)]
     return len(done), done
 
 

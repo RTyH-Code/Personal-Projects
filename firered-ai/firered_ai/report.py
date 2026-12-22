@@ -137,7 +137,7 @@ def summarize(data: dict) -> dict:
                                                             f["top_level"], f["dex_owned"]), reverse=True),
         "checklist": checklist_rows(total["checklist"], checklist.is_hack(game)),
         "story_stalls": sorted(total["story_stalls"].items(), key=lambda kv: -kv[1]),
-        "story_total": sum(1 for o in story.STORY if not o.post_game and not o.optional),
+        "story_total": len(story.STORY) + sum(c.journey for c in checklist.CHECKS),
         "session_ends": progress_summary(total["session_ends"]),
         "continued_from": data["config"].get("continued_from"),
     }

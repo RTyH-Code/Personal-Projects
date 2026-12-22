@@ -42,6 +42,8 @@ from .world import World
 
 RING_EVERY = 50  # presses between rolling save states
 RING_KEEP = 3
+HALL_OF_FAME = "PokemonLeague_HallOfFame"
+CREDITS_PRESSES = 800  # A every 66 frames: the Hall of Fame and credits take about 20,000 frames
 CLIP_EVERY = 2  # record every Nth press
 CLIP_FRAMES = 150
 MAX_CAPTURES_PER_SIGNATURE = 2
@@ -100,6 +102,25 @@ def pool_rank(path) -> str:
     return head if head.isdigit() and len(head) == 10 else ""
 
 
+SB2_TEXT_SPEED = 0x14  # SaveBlock2: optionsTextSpeed is the low 3 bits (0 SLOW, 1 MID, 2 FAST)
+TEXT_SPEED_FAST = 2
+
+
+def fast_text(emu, addresses) -> None:
+    """Play with FAST text, as a tester would. The presses are timed for it: on SLOW text a
+    settings menu or the Cut prompt is still printing when the next press comes, and the check
+    reports a feature that works as broken (worker 2 of the R47 Normal playthrough)."""
+    if getattr(emu, "env", None) is None:  # the tests' stand-in emulators
+        return
+    sb2 = int.from_bytes(emu.read(addresses["gSaveBlock2Ptr"], 4), "little")
+    if not 0x02000000 <= sb2 < 0x02040000:
+        return
+    b = emu.read(sb2 + SB2_TEXT_SPEED, 1)[0]
+    if b & 7 != TEXT_SPEED_FAST:
+        emu.env.data.memory.assign(sb2 + SB2_TEXT_SPEED, "|u1", (b & ~7) | TEXT_SPEED_FAST)
+        emu._invalidate()
+
+
 def screen_hash(screen: np.ndarray) -> int:
     return hash(screen[::4, ::4].tobytes())
 
@@ -144,8 +165,49 @@ class Tester:
     def load(self, start: Start) -> bool:
         if start.kind == "sav":
             self.emu.boot_with_save(start.data)
-            return continue_from_save(self.emu, self.game, self.addresses, log=None)
+            ok = continue_from_save(self.emu, self.game, self.addresses, log=None)
+            if ok:
+                fast_text(self.emu, self.addresses)
+            return ok
         self.emu.load_state(start.data)
+        fast_text(self.emu, self.addresses)
+        return True
+
+    def _through_credits(self) -> bool:
+        """The Hall of Fame saves the game, the credits roll, and the game starts again at the
+        title: CONTINUE, as a player would (back in Pallet Town). Done here and now, because the
+        save is on the flash chip, which save states don't keep: a state saved in the Hall of
+        Fame and loaded by another session has no save to continue (it starts a new game).
+        The flash is blanked first: an older session's save with a higher save counter would win
+        over the Hall of Fame's, and CONTINUE would load it (a Mt. Ember save after the round 2
+        Champion, in stretch 11 of the R47 Normal playthrough, read as bag corruption)."""
+        if hasattr(self.emu, "clear_flash"):
+            self.emu.clear_flash()
+        for _ in range(CREDITS_PRESSES):
+            self.emu.press(("A",), 6)
+            self.emu.press((), 60)
+            s = self.read()
+            if not s.valid or s.map_id == (0, 0):  # reset: the save blocks are cleared
+                break
+        else:
+            return False
+        # The game reads the save again for the main menu, so the map it names is the Hall of
+        # Fame's until CONTINUE takes the player on (or the recap shows somewhere else).
+        for i in range(120):
+            self.emu.press(("START",) if i % 2 == 0 else ("A",), 6)
+            self.emu.press((), 90)
+            s = self.read()
+            if s.valid and s.map_id not in ((0, 0),) and self.game.map_name(*s.map_id) != HALL_OF_FAME:
+                break
+        else:
+            return False
+        for _ in range(25):  # "Previously on your quest...": its scenes name other maps
+            self.emu.press(("B",), 6)
+            self.emu.press((), 40)
+        s = self.read()
+        if not s.valid or not s.champion or self.game.map_name(*s.map_id) == HALL_OF_FAME:
+            return False
+        fast_text(self.emu, self.addresses)
         return True
 
     # --- a session ----------------------------------------------------------------
@@ -185,6 +247,14 @@ class Tester:
                                      fatal=True, reproducible=False, extra={"traceback": traceback.format_exc()}))
                 break
             s = self.read()
+            if s.valid and self.game.map_name(*s.map_id) == HALL_OF_FAME:
+                if not self._through_credits():
+                    self.log(f"[{self.worker}] couldn't continue after the Hall of Fame")
+                    break
+                s = self.read()
+                det = Detectors(self.game)  # a fresh load: not corruption
+                prev = s
+                self.explorer.new_session()
             if self.strong_team and (strong_team.wanted(s, self.game)
                                      or (step % 20 == 0 and strong_team.worn(s))):
                 strong_team.inject(self.emu, self.addresses, self.strong_team)
@@ -312,6 +382,8 @@ class Tester:
         """
         if not s.valid or s.in_battle or s.all_fainted or not s.party or s.map_id not in self.game.maps:
             return
+        if self.game.map_name(*s.map_id) == HALL_OF_FAME:  # no save to continue from: _through_credits
+            return
         top = max((m.level for m in s.party if not m.is_egg), default=0)
         done = story.progress(s, self.game)[0] if s.flags else 0
         key = (s.champion, s.badge_count, done, top, s.dex_owned)
@@ -340,6 +412,8 @@ class Tester:
         playtester progresses instead of keeping the first states it saw.
         """
         if not s.valid or s.in_battle or s.all_fainted or s.map_id not in self.game.maps:
+            return
+        if self.game.map_name(*s.map_id) == HALL_OF_FAME:  # no save to continue from: _through_credits
             return
         if self.rng.random() > 0.02:  # not on the first step in: let the map settle
             return
