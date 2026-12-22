@@ -292,6 +292,40 @@ def test_the_hideout_stairs_are_there_only_once_the_poster_is_pushed():
     assert nav.plan == [("CeladonCity_GameCorner", 15, 2, "RIGHT")]
 
 
+def test_a_trainer_who_walked_up_and_blocks_the_way_is_left_behind():
+    """A trainer who spots you walks up and stays put until the map loads again. Viridian Gym's
+    Takashi stops in its one corridor up to Giovanni, and was pressed into for thousands of
+    presses: the way on is round by the spinners to the tile he left (or, with none, out and
+    back in, which puts him back: Navigator.way_out) (R47 Normal playthrough)."""
+    g, w = Game.load("firered_qol_hard"), World.load("firered_qol_hard")
+    nav = Navigator(w, g)
+    spots = {(x, y) for x, y, _ in w.adjacent_spots("ViridianCity_Gym", 2, 2)}
+    giovanni = lambda m, x, y: m == "ViridianCity_Gym" and (x, y) in spots
+    s = Save(g).state(nav, ("ViridianCity_Gym", 10, 5))
+    s.objects = ((1, 10, 2, 10, 4),)  # local id 1, Takashi: started at (10, 2), now (10, 4)
+    assert nav.strays(s, "ViridianCity_Gym") == {(10, 2): (10, 4)}
+    assert ("ViridianCity_Gym", 10, 4) in nav.obstacles(s)[0]
+    assert nav.step(s, "badge8", giovanni, 0) == ("move", "DOWN")
+    assert ("ViridianCity_Gym", 10, 4) not in {p[:3] for p in nav.plan}  # round by the spinners
+    # The game's own record of where he started can move with him (over a save and reload).
+    s.objects = ((1, 10, 4, 10, 4),)
+    assert nav.strays(s, "ViridianCity_Gym") == {(10, 2): (10, 4)}
+    # Back in, he's home: straight up the corridor.
+    nav2 = Navigator(w, g)
+    s.objects = ((1, 10, 2, 10, 2),)
+    assert nav2.step(s, "badge8", giovanni, 0) == ("move", "UP")
+
+
+def test_a_press_into_a_warp_is_never_given_up():
+    """Route 22's gate guard checks the badge on the tile before the exit, and the press after it
+    can go nowhere. Twice, and the exit was remembered as a wall: no way to the League."""
+    g, w = Game.load("firered_qol_hard"), World.load("firered_qol_hard")
+    nav = Navigator(w, g)
+    s = Save(g).state(nav, ("Route22_NorthEntrance", 7, 2))
+    nav._make_plan(s, "league", lambda m, x, y: m == "Route23", {("Route22_NorthEntrance", 7, 2, "UP")})
+    assert nav.plan == [("Route22_NorthEntrance", 7, 2, "UP")]
+
+
 def test_a_tester_walks_from_the_bedroom_to_the_mart_for_oaks_parcel():
     """With a starter and nothing else, the next objective is Oak's Parcel: it should head
     straight for the Viridian Mart and talk to the clerk across the counter."""

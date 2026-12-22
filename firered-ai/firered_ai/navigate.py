@@ -131,6 +131,39 @@ class Navigator:
                         elif len(w) > 4 and w[4]:
                             m.warp_at.pop((x, y), None)
 
+    def strays(self, s, here: str) -> dict:
+        """This map's people who aren't where they started: {start tile: tile now}. A trainer who
+        spots the player walks up and stays there until the map loads again, and can stand in
+        the only way on (Viridian Gym's Takashi, in its one corridor up to Giovanni)."""
+        m = self.world.maps.get(here)
+        if m is None or boulder_puzzle(m):
+            return {}
+        out = {}
+        for o in getattr(s, "objects", ()):
+            if not 1 <= o[0] <= len(m.objects):
+                continue
+            mo = m.objects[o[0] - 1]  # local ids count from 1 in map.json order
+            start = story.placed(here, mo[0], mo[1], mo[2], s, self.game) if mo[0] else (mo[1], mo[2])
+            # Where it started by the map data: the game's own record can move with it (it
+            # keeps the spot over a save and reload).
+            if (o[3], o[4]) != start:
+                out[start] = (o[3], o[4])
+        return out
+
+    def way_out(self, s, goal, surf: bool):
+        """No way to the goal with people where they stand, but one with them back where they
+        started: the presses out of this map (walking back in puts them back), else None."""
+        here = (self.name(s.map_id), s.x, s.y)
+        strays = self.strays(s, here[0])
+        if not strays:
+            return None
+        blocked, _ = self.obstacles(s)
+        moved = {(here[0], *t) for t in strays.values()}
+        home = (blocked - moved) | {(here[0], *t) for t in strays}
+        if self.world.route(here, goal, surf=surf, blocked=home) is None:
+            return None
+        return self.world.route(here, lambda mp, x, y: mp != here[0], surf=surf, blocked=blocked)
+
     def boulders_seen(self, s, here: str) -> dict:
         """Local id -> where each of this map's boulders was last seen. The game only keeps
         objects near the screen, so one out of sight is where it was last (a boulder on its
@@ -157,7 +190,9 @@ class Navigator:
         live = {}
         if hm is not None and boulder_puzzle(hm):
             live = self.boulders_seen(s, here)
-        key = (bytes(s.flags or b""), bytes(getattr(s, "vars", b"") or b""), here, tuple(sorted(live.items())))
+        strays = self.strays(s, here)
+        key = (bytes(s.flags or b""), bytes(getattr(s, "vars", b"") or b""), here, tuple(sorted(live.items())),
+               tuple(sorted(strays.items())))
         if key == self._cache_key:
             return self._blocked, self._obstacles
         blocked, obstacles = set(), {}
@@ -180,6 +215,8 @@ class Navigator:
                 if "_EventScript_Item" in script and hide and hide != "0":
                     obstacles[(name, x, y)] = script  # an item ball in the way: pick it up
                     continue
+                if name == here and (x, y) in strays:
+                    x, y = strays[(x, y)]  # walked up to battle: there until the map loads again
                 blocked.add((name, x, y))
             for t in m.triggers:
                 if len(t) >= 6 and self.gate_active(t, s, here, name):
@@ -206,8 +243,15 @@ class Navigator:
         # A goal with no way from here may have one from the next map (a ferry landing).
         if self.fail_until.get((key, s.map_id), -1) > t:
             return None
-        if self.plan_key != key or here not in self.plan_at:
+        stale = self.plan_key == key and here in self.plan_at and \
+            self._next_tile(here, self.plan[self.plan_at[here]][3]) in self.obstacles(s)[0]
+        if self.plan_key != key or here not in self.plan_at or stale:  # stale: someone's walked into the way
             self._make_plan(s, key, goal, avoid)
+            if self.plan is None:
+                out = self.way_out(s, goal, story.CAN_SURF(s, self.game))
+                if out:
+                    self.plan, self.plan_key = out, key
+                    self.plan_at = {p[:3]: i for i, p in enumerate(out)}
             if self.plan is None:
                 self.fail_until[(key, s.map_id)] = t + FAIL_REST
                 return None
@@ -254,8 +298,11 @@ class Navigator:
                  or self._next_tile(a[:3], a[3]) in tried_out}
         # Nor the presses that take a warp: stairs take a moment to warp, so the press can look
         # as if it didn't move (Rocket Hideout B3F's stairs, then avoided for good).
+        # Likewise presses into a warp: a script on the tile before can eat the press (Route 22's
+        # gate guard checks the badge on the last tile, and the next UP goes nowhere).
         avoid = {a for a in avoid if a[0] not in self.world.maps
-                 or self.world._exit_from_warp(self.world.maps[a[0]], a[1], a[2], a[3]) is None}
+                 or (self.world._exit_from_warp(self.world.maps[a[0]], a[1], a[2], a[3]) is None
+                     and self._next_tile(a[:3], a[3])[1:] not in self.world.maps[a[0]].warp_at)}
         plan = self.world.route(here, goal, surf=surf, avoid=avoid, blocked=blocked | tried_out)
         self.plan, self.plan_key = plan, key
         self.plan_at = {p[:3]: i for i, p in enumerate(plan or [])}

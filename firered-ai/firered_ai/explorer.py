@@ -293,6 +293,10 @@ class Explorer:
                 self.map_visits[s.map_id] = self.map_visits.get(s.map_id, 0) + 1
             return
         key = (x, y, d)
+        dx, dy = DIRS[d]
+        if any((o[3], o[4]) == (x + dx, y + dy) for o in getattr(s, "objects", ())):
+            return  # someone standing there: people move (a trainer who walked up stays only
+            #         until the map loads again), and those who don't are in Navigator.obstacles
         m.misses[key] = m.misses.get(key, 0) + 1
         if m.misses[key] >= 2:
             m.blocked.add(key)
