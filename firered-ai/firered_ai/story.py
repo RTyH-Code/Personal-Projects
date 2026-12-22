@@ -374,8 +374,10 @@ def current(s, game, skip=frozenset()) -> Objective | None:
 
 
 def progress(s, game) -> tuple[int, list[str]]:
-    """How many main-story objectives are done, and which, in order."""
-    done = [o.key for o in STORY if not o.post_game and o.done(s, game)]  # side trips count once done, so progress through them is saved
+    """How many story objectives are done, and which, in order. Side trips and the post-game count
+    once done, so progress through them is saved: else the furthest save stays at the credits,
+    and every later run has to win the Ruby again."""
+    done = [o.key for o in STORY if o.done(s, game)]
     return len(done), done
 
 

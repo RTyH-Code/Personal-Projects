@@ -783,3 +783,18 @@ def test_turning_in_place_does_not_wall_in_open_ground():
     ex.last_move = ((5, 4), 6, 4, "RIGHT")
     ex._observe(at(6, 4))  # one more turn-only tap: a retry, not blocked again at once
     assert (6, 4, "RIGHT") not in ex.maps[(5, 4)].blocked
+
+
+def test_tries_at_a_tree_count_per_visit():
+    """Trees grow back when a map loads: a tree cut on five trips mustn't read as one that won't go."""
+    from types import SimpleNamespace
+    ex = Explorer(random.Random(5), interact_prob=0, menu_prob=0)
+    ex.field_map = "Route2"
+    ex.field_tries = {("Route2", 15, 69): ("EventScript_CutTree", 4), ("Route8", 3, 3): ("EventScript_CutTree", 1)}
+    names = {(3, 20): "Route2", (3, 1): "ViridianCity"}
+    ex.nav = SimpleNamespace(name=lambda m: names[m], step=lambda *a, **k: None, avoid_from=lambda m: set())
+    at = lambda m: SimpleNamespace(valid=True, in_battle=False, map_id=m, x=1, y=1, party=[], hp_fraction=1.0)
+    ex._nav_to(at((3, 1)), "k", lambda *a: False)  # off to Viridian...
+    assert ("Route2", 15, 69) in ex.field_tries
+    ex._nav_to(at((3, 20)), "k", lambda *a: False)  # ...and back: the tree is back, the tries start again
+    assert ("Route2", 15, 69) not in ex.field_tries and ("Route8", 3, 3) in ex.field_tries

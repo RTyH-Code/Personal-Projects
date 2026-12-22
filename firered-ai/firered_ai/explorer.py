@@ -213,7 +213,8 @@ class Explorer:
         self.watching: dict[str, int] = {}  # watch key -> press its `after` became true
         self.watch_prev: dict[str, bool] = {}
         self.story_prev: dict[str, bool] = {}
-        self.field_tries: dict = {}  # obstacle tile -> (kind, tries)
+        self.field_tries: dict = {}  # obstacle tile -> (kind, tries), this visit to its map
+        self.field_map = None
         self.events: list[dict] = []  # {"key", "result": pass/fail/unreached, "detail"}
 
     def new_session(self) -> None:
@@ -469,6 +470,12 @@ class Explorer:
 
     def _nav_to(self, s: GameState, key, goal) -> Action | None:
         """One press along the world map's way to a tile where goal(map, x, y) holds."""
+        here = self.nav.name(s.map_id)
+        if self.field_map != here:
+            # Trees and rocks grow back whenever a map loads: count the tries at them per
+            # visit, or a tree cut on five trips (and walked round) reads as one that won't go.
+            self.field_map = here
+            self.field_tries = {k: v for k, v in self.field_tries.items() if k[0] != here}
         r = self.nav.step(s, key, goal, self.t, avoid=lambda: self.nav.avoid_from(self.maps))
         if r is None:
             return None
