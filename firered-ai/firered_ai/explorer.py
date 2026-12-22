@@ -86,6 +86,7 @@ STORY_SHARE = 0.95  # share of overworld presses spent on the checklist (the res
 STORY_BUDGET = 3000  # presses on one story objective before putting it aside for a while
 CHECK_BUDGET = 1500  # the same for a hack feature check
 CHECK_GIVE_UP = 2  # a hack check put aside this many times is dropped as out of reach
+WALKER_WAITS = 6  # presses into a walker not counted as misses, before they are
 STORY_REST = 1500  # presses an objective stays put aside
 
 # FireRed's item-gated story: holding the item, go to one of these maps.
@@ -124,6 +125,7 @@ class MapMemory:
     visited: set = field(default_factory=set)  # (x, y)
     blocked: set = field(default_factory=set)  # (x, y, dir)
     misses: dict = field(default_factory=dict)  # (x, y, dir) -> failed tries
+    waits: dict = field(default_factory=dict)  # (x, y, dir) -> presses into a walker
     interacted: set = field(default_factory=set)  # (x, y, dir)
     exits: dict = field(default_factory=dict)  # (x, y, dir) -> map id it leads to
 
@@ -288,6 +290,7 @@ class Explorer:
             # turned the player (a short press towards a new direction) counts as a miss, and
             # those would otherwise add up over many visits until open ground looks walled in.
             self.mem(map_id).misses.pop((x, y, d), None)
+            self.mem(map_id).waits.pop((x, y, d), None)
             self.retrying = False
             if s.map_id != map_id:
                 self.mem(map_id).exits[(x, y, d)] = s.map_id
@@ -298,10 +301,13 @@ class Explorer:
         tx, ty = x + dx, y + dy
         if any((o[1], o[2]) != (o[3], o[4]) and abs(o[3] - tx) + abs(o[4] - ty) <= 1
                for o in getattr(s, "objects", ())):
-            return  # someone away from their own tile, there or next to it: a walker pacing
-            #         through (Kindle Road's black belts), or a trainer who walked up (there only
-            #         until the map loads again). Not a wall. Someone standing on their own tile
-            #         counts as a miss like a wall: else the d-pad presses into them for ever.
+            # Someone away from their own tile, there or next to it: a walker pacing through
+            # (Kindle Road's black belts), or a trainer who walked up (there only until the map
+            # loads again). Not a wall, for a few presses: a walker the player stands in the way
+            # of can't move on either, so after that it counts like anyone else.
+            waits = m.waits[key] = m.waits.get(key, 0) + 1
+            if waits <= WALKER_WAITS:
+                return
         m.misses[key] = m.misses.get(key, 0) + 1
         if m.misses[key] >= 2:
             m.blocked.add(key)
@@ -1086,8 +1092,8 @@ class Explorer:
                 facing = spots.get((here, s.x, s.y))
                 if facing is not None:
                     self.story_target[o.key] = i + 1  # someone else next time
-                    if getattr(o, "part", "story") == "hack":
-                        return self._try_check(s, o, facing)
+                    if getattr(o, "part", "story") == "hack" and not getattr(o, "journey", False):
+                        return self._try_check(s, o, facing)  # round 2 is a journey: each talk is a step
                     self._talk(s.map_id, s.x, s.y, facing)
                     return tap((facing,), 10, "story")
                 a = self._nav_to(s, ("talk", o.key, i), lambda m, x, y, sp=spots: (m, x, y) in sp)

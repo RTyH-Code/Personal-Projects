@@ -758,6 +758,13 @@ def test_walkers_are_not_walls_but_people_standing_still_are():
         ex._observe(at([(1, 5, 4, 5, 4)]))
         ex.queue.clear()
     assert (6, 4, "LEFT") in ex.maps[(5, 4)].blocked
+    # A walker the player stands in the way of can't move on either (Shea on Kindle Road, stuck
+    # beside the player on his own path for 4000 presses): after a few presses it's a wall.
+    for _ in range(10):
+        ex.last_move = ((5, 4), 6, 4, "UP")
+        ex._observe(at([(1, 6, 1, 6, 3)]))
+        ex.queue.clear()
+    assert (6, 4, "UP") in ex.maps[(5, 4)].blocked
 
 
 def test_turning_in_place_does_not_wall_in_open_ground():
