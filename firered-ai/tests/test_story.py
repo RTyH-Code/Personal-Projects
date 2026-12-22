@@ -264,6 +264,34 @@ def test_a_cut_tree_is_tried_again_on_every_visit():
     assert nav.obstacle_tries.get(tree, 0) < 5
 
 
+def test_sideways_stairs_are_taken_sideways():
+    """The Game Corner's hidden stairs (and Silph Co.'s, Pokémon Tower's...) work only walking into
+    them sideways. Pressing Up on them did nothing, for thousands of presses (R47 Normal playthrough)."""
+    w = World.load("firered_qol_hard")
+    plan = w.route(("CeladonCity_GameCorner", 15, 2), lambda m, x, y: m == "RocketHideout_B1F")
+    assert plan == [("CeladonCity_GameCorner", 15, 2, "RIGHT")]
+    plan = w.route(("PokemonTower_2F", 4, 10), lambda m, x, y: m == "PokemonTower_3F")
+    assert plan == [("PokemonTower_2F", 4, 10, "LEFT")]
+
+
+def test_the_hideout_stairs_are_there_only_once_the_poster_is_pushed():
+    """The Game Corner hides the Rocket Hideout's stairs until the switch behind the poster is
+    pushed, and a Rocket stands in front of the poster: beat him first, then the poster."""
+    g, w = Game.load("firered_qol_hard"), World.load("firered_qol_hard")
+    save = Save(g)
+    nav = Navigator(w, g)
+    hideout = lambda m, x, y: m == "RocketHideout_B1F"
+    nav._make_plan(save.state(nav, ("CeladonCity_GameCorner", 15, 2)), "hideout", hideout, set())
+    assert nav.plan is None
+    spots = nav.talk_spots(save.state(nav, ("CeladonCity_GameCorner", 9, 12)), "CeladonCity_GameCorner",
+                           ["RocketGrunt", "Poster"])
+    assert (11, 3, "UP") in spots[0]  # the Rocket first
+    save.flag("OPENED_ROCKET_HIDEOUT")
+    nav = Navigator(w, g)
+    nav._make_plan(save.state(nav, ("CeladonCity_GameCorner", 15, 2)), "hideout", hideout, set())
+    assert nav.plan == [("CeladonCity_GameCorner", 15, 2, "RIGHT")]
+
+
 def test_a_tester_walks_from_the_bedroom_to_the_mart_for_oaks_parcel():
     """With a starter and nothing else, the next objective is Oak's Parcel: it should head
     straight for the Viridian Mart and talk to the clerk across the counter."""

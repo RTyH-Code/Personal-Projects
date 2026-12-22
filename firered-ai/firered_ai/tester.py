@@ -100,6 +100,25 @@ def pool_rank(path) -> str:
     return head if head.isdigit() and len(head) == 10 else ""
 
 
+SB2_TEXT_SPEED = 0x14  # SaveBlock2: optionsTextSpeed is the low 3 bits (0 SLOW, 1 MID, 2 FAST)
+TEXT_SPEED_FAST = 2
+
+
+def fast_text(emu, addresses) -> None:
+    """Play with FAST text, as a tester would. The presses are timed for it: on SLOW text a
+    settings menu or the Cut prompt is still printing when the next press comes, and the check
+    reports a feature that works as broken (worker 2 of the R47 Normal playthrough)."""
+    if getattr(emu, "env", None) is None:  # the tests' stand-in emulators
+        return
+    sb2 = int.from_bytes(emu.read(addresses["gSaveBlock2Ptr"], 4), "little")
+    if not 0x02000000 <= sb2 < 0x02040000:
+        return
+    b = emu.read(sb2 + SB2_TEXT_SPEED, 1)[0]
+    if b & 7 != TEXT_SPEED_FAST:
+        emu.env.data.memory.assign(sb2 + SB2_TEXT_SPEED, "|u1", (b & ~7) | TEXT_SPEED_FAST)
+        emu._invalidate()
+
+
 def screen_hash(screen: np.ndarray) -> int:
     return hash(screen[::4, ::4].tobytes())
 
@@ -144,8 +163,12 @@ class Tester:
     def load(self, start: Start) -> bool:
         if start.kind == "sav":
             self.emu.boot_with_save(start.data)
-            return continue_from_save(self.emu, self.game, self.addresses, log=None)
+            ok = continue_from_save(self.emu, self.game, self.addresses, log=None)
+            if ok:
+                fast_text(self.emu, self.addresses)
+            return ok
         self.emu.load_state(start.data)
+        fast_text(self.emu, self.addresses)
         return True
 
     # --- a session ----------------------------------------------------------------

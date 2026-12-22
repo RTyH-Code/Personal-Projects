@@ -103,9 +103,13 @@ class Navigator:
         """Tiles scripts open when a flag is set (setmetatile on map load): walkable or not."""
         for name, m in self.world.maps.items():
             for flag_name, opened, closed in m.opens:
+                hides = flag_name.startswith("!")  # the changes hold until the flag is set
+                flag_name = flag_name.lstrip("!")
                 on = self.flag_override.get(flag_name)
                 if on is None:
                     on = self._flag_set(flag_name, s, here, name)
+                if hides:
+                    on = not on
                 for tiles, change in ((opened, lambda c: c & ~WALL), (closed, lambda c: c | WALL)):
                     for x, y in tiles:
                         i = y * m.w + x
@@ -117,7 +121,12 @@ class Navigator:
                     # unlocked by the password: still solid, but a door).
                     w = next((w for w in m.warps if (w[0], w[1]) == (x, y)), None)
                     if w is not None:
-                        if on:
+                        if hides:  # hidden stairs: a warp only once they're shown
+                            if on:
+                                m.warp_at.pop((x, y), None)
+                            else:
+                                m.warp_at[(x, y)] = w
+                        elif on:
                             m.warp_at[(x, y)] = w
                         elif len(w) > 4 and w[4]:
                             m.warp_at.pop((x, y), None)
@@ -243,6 +252,10 @@ class Navigator:
         # Don't avoid the presses into an obstacle we can clear: they failed because it was there.
         avoid = {a for a in avoid if self._next_tile(a[:3], a[3]) not in obstacles
                  or self._next_tile(a[:3], a[3]) in tried_out}
+        # Nor the presses that take a warp: stairs take a moment to warp, so the press can look
+        # as if it didn't move (Rocket Hideout B3F's stairs, then avoided for good).
+        avoid = {a for a in avoid if a[0] not in self.world.maps
+                 or self.world._exit_from_warp(self.world.maps[a[0]], a[1], a[2], a[3]) is None}
         plan = self.world.route(here, goal, surf=surf, avoid=avoid, blocked=blocked | tried_out)
         self.plan, self.plan_key = plan, key
         self.plan_at = {p[:3]: i for i, p in enumerate(plan or [])}

@@ -137,6 +137,11 @@ class MapMemory:
         return out
 
 
+# Rocket Hideout lift: VAR_ELEVATOR_FLOOR (3 B1F, 2 B2F, 0 B4F) -> where its floor menu's
+# cursor starts (B1F, B2F, B4F, EXIT).
+LIFT_MENU_POS = {3: 0, 2: 1, 0: 2}
+
+
 def tap(buttons, wait=20, tag=""):
     return Action(tuple(buttons), 6, wait, tag)
 
@@ -986,10 +991,13 @@ class Explorer:
         if key is None or not s.item_count(key) or gio is None or floor is None:
             return None
         w = self.nav.world
-        if objective == "silph_scope" and not s.flag(gio):
+        if objective == "silph_scope":
             want, choice = 0, 2  # B4F: VAR_ELEVATOR_FLOOR 0, third of B1F/B2F/B4F/EXIT
+            # Giovanni, then the Silph Scope he leaves behind (heading back up once he was
+            # beaten left the scope on the floor, for a whole stretch).
+            who = "SilphScope" if s.flag(gio) else "Giovanni"
             gm = w.maps["RocketHideout_B4F"]
-            goal = {("RocketHideout_B4F", x, y) for o in gm.objects if "Giovanni" in o[3]
+            goal = {("RocketHideout_B4F", x, y) for o in gm.objects if who in o[3]
                     for x, y, _d in w.adjacent_spots("RocketHideout_B4F", o[1], o[2])}
         else:
             want, choice = 3, 0  # B1F, and from there out through the Game Corner
@@ -1012,8 +1020,11 @@ class Explorer:
             if facing is None:
                 return self._nav_to(s, ("lift", "panel"), lambda mp, x, y: (mp, x, y) in spots)
             self.queue.append(tap(("A",), 90, "lift"))  # the floor menu opens at once: no second A
-            self.queue.extend([tap(("UP",), 15, "lift") for _ in range(3)])
-            self.queue.extend([tap(("DOWN",), 15, "lift") for _ in range(choice)])
+            # The cursor starts on the lift's floor (B1F, B2F, B4F) and wraps round past the
+            # ends, so move from there: Up three times from B1F landed on EXIT.
+            start = LIFT_MENU_POS.get(s.var(floor), 0)
+            d = "DOWN" if choice >= start else "UP"
+            self.queue.extend([tap((d,), 15, "lift") for _ in range(abs(choice - start))])
             self.queue.extend([tap(("A",), 200, "lift")] + [tap(("B",), 40, "lift") for _ in range(2)])
             self.lift_set = choice
             return tap((facing,), 10, "lift")
