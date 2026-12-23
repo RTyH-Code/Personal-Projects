@@ -922,3 +922,45 @@ def test_an_arrival_lost_in_the_fade_still_counts():
         ex._observe(at((3, 2), 55, 26))
         ex.queue.clear()
     assert (55, 26, "UP") not in ex.maps[(3, 2)].blocked
+
+
+def test_a_garbled_read_at_a_battle_start_passes_nothing():
+    """The battle start copies the save blocks in one long run that can outlast a frame: a read
+    in the middle comes back garbled, the round 2 Champion's flag among hundreds flipped
+    (R47 own-team stretch 1: round 2 "passed" and the Special Candy "failed" in Viridian Forest).
+    One read alone is never acted on; two in a row are."""
+    from firered_ai.world import World
+    emu = FakeEmulator()
+    emu.set_map(1, 0)
+    ex = Explorer(random.Random(0), catch_prob=0, game=HACK, world=World.load(HACK.name))
+    ex.checked |= {c.key for c in __import__("firered_ai.checklist", fromlist=["x"]).CHECKS if c.key != "round2"}
+    for _ in range(10):
+        ex.next(state(emu, HACK))
+    endgame = HACK.flags["HACK_TRUE_ENDGAME"]
+    emu.set_flag(endgame)
+    ex.t = 9  # the next read is a watch-and-journey one (every fifth press)
+    ex.next(state(emu, HACK))  # the garbled read
+    emu.set_flag(endgame, False)
+    for _ in range(10):
+        ex.next(state(emu, HACK))
+    assert "round2" not in ex.checked
+    emu.set_flag(endgame)
+    for _ in range(10):
+        ex.next(state(emu, HACK))
+    assert "round2" in ex.checked
+
+
+def test_a_garbled_read_beats_no_trainers(tmp_path):
+    emu = FakeEmulator()
+    emu.set_map(1, 0)
+    t = Tester(emu, HACK, tmp_path, worker=0, log=None)
+    t.steady_flags, t._lost, t._battle = None, None, None
+    flag = HACK.trainer_flags_start + next(iter(HACK.fightable_trainers))
+    a = t.read(); t._account(a, t.read())
+    emu.set_flag(flag); b = t.read()
+    emu.set_flag(flag, False); c = t.read()
+    t._account(a, b); t._account(b, c); t._account(c, t.read())
+    assert t.stats.trainers_beaten == {}
+    emu.set_flag(flag); d = t.read(); e = t.read()
+    t._account(c, d); t._account(d, e)
+    assert t.stats.trainers_beaten == {str(next(iter(HACK.fightable_trainers))): 1}

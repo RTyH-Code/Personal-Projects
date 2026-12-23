@@ -179,6 +179,7 @@ class Explorer:
         self.heading = self.rng.choice(list(DIRS))
         self.was_in_battle = False
         self.flags_seen = None
+        self.flags_last = None  # the flags the last read had (see _observe)
         self.steps_since_forget = 0
         self.t = 0  # presses so far
         # Healing: where talking to someone healed the party (Mom, a Pokémon Center
@@ -370,7 +371,13 @@ class Explorer:
             if self.flags_seen is not None and s.flags != self.flags_seen and self.steps_since_forget >= FORGET_EVERY:
                 self.forget_walls()
             self.flags_seen = s.flags
-        if s.valid and s.flags and self.nav is not None:
+        # A read in the middle of the battle start's save-block copy (it runs past the end of a
+        # frame) comes back garbled for that one read: a map like Battle Colosseum and hundreds
+        # of flags flipped, the round 2 Champion's among them. Act on flags only once two reads
+        # in a row agree.
+        steady = s.valid and s.flags and s.flags == self.flags_last
+        self.flags_last = s.flags if s.valid else None
+        if steady and self.nav is not None:
             self._follow_up(s)
         if self.queue and self.queue[0].tag == "ferry" and s.valid and s.map_id != self.ferry_from:
             # Landed: the rest of the ferry presses would talk to this harbor's sailor and sail again.

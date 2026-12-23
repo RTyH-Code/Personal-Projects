@@ -227,6 +227,7 @@ class Tester:
         prev = s
         self._battle = None
         self._lost = None
+        self.steady_flags = None  # a new start: its trainers aren't beaten in this session
         self.explorer.new_session()
         for step in range(steps):
             if self.stop is not None and self.stop.is_set():
@@ -326,13 +327,17 @@ class Tester:
         st.species_owned |= set(s.owned)
         if not p.valid:
             return
-        # Trainers beaten: their flags turned on.
+        # Trainers beaten: their flags turned on. Compared between steady reads (two in a row
+        # that agree), so a read garbled by the battle start's save-block copy doesn't count.
         start = g.trainer_flags_start
-        if p.flags and s.flags and p.flags != s.flags:
-            for t in g.fightable_trainers:
-                f = start + t
-                if s.flag(f) and not p.flag(f):
-                    st.trainers_beaten[str(t)] = st.trainers_beaten.get(str(t), 0) + 1
+        if p.flags and s.flags == p.flags:
+            seen = getattr(self, "steady_flags", None)
+            if seen is not None and seen != s.flags:
+                for t in g.fightable_trainers:
+                    f = start + t
+                    if s.flag(f) and not (f // 8 < len(seen) and seen[f // 8] >> (f % 8) & 1):
+                        st.trainers_beaten[str(t)] = st.trainers_beaten.get(str(t), 0) + 1
+            self.steady_flags = s.flags
         b = st.battles.setdefault(name, new_battle_counts())
         self._check_whiteout(s)
         if s.in_battle and not p.in_battle:
