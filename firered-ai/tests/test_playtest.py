@@ -467,16 +467,41 @@ def test_pool_keeps_the_most_advanced_states(tmp_path):
     (pool / "0123abcdef.state").write_bytes(b"old, unranked")  # from an older version
     for level in [5, 6, 7]:
         emu.set_party([dict(level=level)])
-        t._maybe_pool(state(emu))
+        s = state(emu); t._maybe_pool(s, s)
     names = sorted(p.name.split("_")[0] for p in pool.glob("*.state"))
     assert names == ["0000005000", "0000006000", "0000007000"]  # the unranked one went first
     emu.set_party([dict(level=3)])
-    t._maybe_pool(state(emu))  # less advanced: not kept
+    s = state(emu); t._maybe_pool(s, s)  # less advanced: not kept
     assert len(list(pool.glob("0000003000_*"))) == 0
     emu.set_flag(ram.FLAG_SYS_POKEMON_GET)
-    t._maybe_pool(state(emu))  # having a Pokémon beats any level without one
+    s = state(emu); t._maybe_pool(s, s)  # having a Pokémon beats any level without one
     names = sorted(p.name.split("_")[0] for p in pool.glob("*.state"))
     assert names == ["0000006000", "0000007000", "0001003000"]
+
+
+def test_a_garbled_read_ranks_no_save_state(tmp_path):
+    """R47 own-team stretch 2: a read garbled by the battle start's save-block copy (Battle
+    Colosseum, 6 badges where there were 5) became worker 1's furthest point and pinned it there."""
+    emu = FakeEmulator()
+    emu.set_map(3, 19)
+    emu.set_party([dict(level=20)])
+    t = Tester(emu, VANILLA, tmp_path, worker=0, log=None)
+    t.rng = random.Random(0)
+    t.rng.random = lambda: 0.0  # the pool always saves
+    start = Start(kind="state", label="test", data=b"")
+    a = state(emu); b = state(emu)
+    t._maybe_furthest(b, start, 0, a)
+    assert json.loads((tmp_path / "furthest" / "w0.json").read_text())["badges"] == 0
+    emu.set_flag(ram.FLAG_BADGE01); emu.set_map(0, 117)
+    garbled = state(emu)
+    t._maybe_furthest(garbled, start, 1, b)
+    t._maybe_pool(garbled, b)
+    assert json.loads((tmp_path / "furthest" / "w0.json").read_text())["badges"] == 0
+    assert not (tmp_path / "pool" / "0_117").exists()
+    emu.set_map(3, 19)
+    c = state(emu); d = state(emu)  # a real badge: two reads agree
+    t._maybe_furthest(d, start, 2, c)
+    assert json.loads((tmp_path / "furthest" / "w0.json").read_text())["badges"] == 1
 
 
 def test_blackout_needs_a_whiteout(tmp_path):

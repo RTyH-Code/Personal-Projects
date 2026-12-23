@@ -276,8 +276,8 @@ class Tester:
             new = det.check(s, a.buttons, screen_hash(screen), held, step, last_was_move=a.tag == "move")
             new += self._checklist_events(s, step)
             self._account(prev, s)
-            self._maybe_pool(s)
-            self._maybe_furthest(s, start, step)
+            self._maybe_pool(s, prev)
+            self._maybe_furthest(s, start, step, prev)
             prev = s
             for f in new:
                 f.extra.setdefault("start", start.label)
@@ -378,13 +378,23 @@ class Tester:
         else:
             b["lost_no_blackout"] += 1
 
-    def _maybe_furthest(self, s, start: Start, step: int) -> None:
+    @staticmethod
+    def _steady(s, prev) -> bool:
+        """Two reads in a row agree on the map and the flags: a read in the middle of the battle
+        start's save-block copy comes back garbled (another map, hundreds of flags and badges
+        flipped) and is never one to rank a save state by."""
+        return (prev is not None and s.valid and prev.valid and s.map_id == prev.map_id
+                and bool(s.flags) and s.flags == prev.flags)
+
+    def _maybe_furthest(self, s, start: Start, step: int, prev) -> None:
         """Keep a save state of the furthest point this worker has reached.
 
         "Furthest" is the Hall of Fame first, then badges, then story objectives, then the strongest
         Pokémon's level, then Pokédex size. Kept in furthest/w<n>.state, so a
         person can load it in mGBA and later runs can carry on from it.
         """
+        if not self._steady(s, prev):
+            return
         if not s.valid or s.in_battle or s.all_fainted or not s.party or s.map_id not in self.game.maps:
             return
         if self.game.map_name(*s.map_id) == HALL_OF_FAME:  # no save to continue from: _through_credits
@@ -409,13 +419,15 @@ class Tester:
         tmp.replace(d / f"w{self.worker}.state")
         (d / f"w{self.worker}.json").write_text(json.dumps(info, indent=1))
 
-    def _maybe_pool(self, s) -> None:
+    def _maybe_pool(self, s, prev) -> None:
         """Keep the most advanced few save states per map, so later sessions start all over the game.
 
         A state in a map's pool is replaced when a worker is on that map further
         into the game (see progress_rank), so the pool moves forward as the
         playtester progresses instead of keeping the first states it saw.
         """
+        if not self._steady(s, prev):
+            return
         if not s.valid or s.in_battle or s.all_fainted or s.map_id not in self.game.maps:
             return
         if self.game.map_name(*s.map_id) == HALL_OF_FAME:  # no save to continue from: _through_credits
