@@ -63,7 +63,10 @@
   "g_battler_party_indexes": 33700814,
   "g_battle_mons": 33700836,
   "s_mon_summary_screen": 33796428,
-  "s_move_selection_cursor_pos": 33796473
+  "s_move_selection_cursor_pos": 33796473,
+  "g_tasks": 50352272,
+  "multichoice_task": 134887396,
+  "s_menu": 33795568
  },
  "num_species": 419,
  "dex_count": 415,

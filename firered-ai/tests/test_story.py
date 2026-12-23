@@ -471,14 +471,22 @@ def viridian_pc_emulator(g, flips=True, menu_frames=60):
             conv["a"] = 0
             e.talking = False
 
+    def menu_up(e):
+        return conv["a"] == 1 and e.frame - conv["start"] >= menu_frames
+
     def press(e, b):
         if b == "B":
             conv["a"] = 0
             e.talking = False
-        elif b == "DOWN" and conv["a"] == 1 and e.frame - conv["start"] >= menu_frames:
-            conv["option"] = 1
+        elif b in ("DOWN", "UP") and menu_up(e):
+            conv["option"] = max(0, min(len(settings) - 1, conv["option"] + (1 if b == "DOWN" else -1)))
+
+    def tick(e):
+        if "s_menu" in g.layout:
+            e.set_multichoice(conv["option"] if menu_up(e) else None)
     emu.on_talk = talk
     emu.on_press = press
+    emu.on_tick = tick
     return emu
 
 
@@ -624,12 +632,16 @@ def test_trains_on_trainers_first_and_saves_the_gym_for_last():
     assert all(not t.startswith(("LEADER_", "RIVAL_")) for t in outside)
 
 
-@pytest.mark.parametrize("menu_frames,works", [(150, True), (400, False)])
-def test_exp_share_switch_and_a_wrong_pick_put_back(menu_frames, works):
-    """Exp. Share is the menu's second option. If the DOWN is lost (the menu slow to appear),
-    the A presses switch level caps instead: that's put back at once, and the check fails
-    with a note that it picked the wrong option."""
+@pytest.mark.parametrize("menu_frames,reads_menu,works", [(150, True, True), (400, True, True),
+                                                           (150, False, True), (400, False, False)])
+def test_exp_share_switch_and_a_wrong_pick_put_back(menu_frames, reads_menu, works):
+    """Exp. Share is the menu's second option. Reading the menu, it waits for it however slow
+    it is. Without (a game whose menu it can't read), a DOWN pressed before the menu is up is
+    lost and the A presses switch level caps instead: that's put back at once, and the check
+    fails with a note that it picked the wrong option."""
     g = Game.load("firered_qol_hard")
+    if not reads_menu:
+        g.layout = {k: v for k, v in g.layout.items() if k not in ("g_tasks", "multichoice_task", "s_menu")}
     emu = viridian_pc_emulator(g, menu_frames=menu_frames)
     ex = Explorer(random.Random(14), interact_prob=0, menu_prob=0, game=g, world=emu.world)
     ex.checked |= {"level_cap_toggle"}

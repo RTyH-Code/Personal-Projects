@@ -654,7 +654,21 @@ class Explorer:
             return
         if self.queue:
             return
-        if p["a_left"] > 0:
+        if "option" in p and not p.get("picked"):
+            # Pick the row from the menu itself: wait for it to open, then move the cursor
+            # there by reading it. (Downs pressed before it opens are lost, and an A meant for
+            # the third row then picks the first.) Until it opens, no A: talking to nobody
+            # shouldn't turn into A presses that start another conversation.
+            if s.multichoice_open and 0 <= s.menu_cursor < 8:
+                if s.menu_cursor != p["option"]:
+                    self.queue.append(tap(("DOWN" if p["option"] > s.menu_cursor else "UP",), 20, "check"))
+                else:
+                    p["picked"] = True
+                    self.queue.append(tap(("A",), 40, "check"))
+                return
+            if self.t - p["t"] <= checklist.VERIFY_WITHIN:
+                return
+        elif p["a_left"] > 0:
             p["a_left"] -= 1
             self.queue.append(tap(("A",), 40, "check"))
             return
@@ -682,6 +696,10 @@ class Explorer:
                 "playtester probably picked the wrong option in the menu.") if wrong else ""
         self._event(c.key, "fail", f"Tried {tries} times ({c.why}): {c.flag} didn't change.{note}")
 
+    def _reads_menus(self) -> bool:
+        lay = self.game.layout if self.game is not None else {}
+        return all(k in lay for k in ("g_tasks", "multichoice_task", "s_menu"))
+
     def _flag(self, s, name) -> bool:
         n = self.game.flags.get(name)
         return n is not None and bool(s.flag(n))
@@ -699,6 +717,11 @@ class Explorer:
         # DIFFICULTY. Which one?" since R44), so it gets longer: Down pressed while the text is still
         # printing is lost, and the A meant for the third option picks the first.
         first = 320 if c.verify == "toggle" else 180
+        if c.verify == "toggle" and self._reads_menus():
+            # Only the A that starts the conversation: the row is picked off the menu's own cursor.
+            self.pending["option"] = c.macro.count("DOWN")
+            self.queue.append(tap(("A",), 60, "check"))
+            return tap((facing,), 10, "check")
         self.queue.extend(tap((b,), first if i == 0 else 40, "check") for i, b in enumerate(c.macro))
         return tap((facing,), 10, "check")
 

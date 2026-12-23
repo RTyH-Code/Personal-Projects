@@ -166,6 +166,22 @@ def save_layout(root, c):
                 m = re.search(rf"^([0-9a-f]+) d {sym_name}$", out, re.M)
                 if m:
                     layout[key] = int(sec.group(1), 16) + int(m.group(1), 16)
+        # A script's multichoice menu: open while its input task runs (gTasks holds it), and
+        # its cursor is sMenu.cursorPos. Both file-local, found the same way.
+        text = open(sym, encoding="utf-8").read()
+        m = re.search(r"^\s+(0x[0-9a-f]+)\s+gTasks = \.$", text, re.M)
+        if m:
+            layout["g_tasks"] = int(m.group(1), 16)
+        for obj_name, section, sym_name, kind, key in (
+                ("script_menu", r"\.text", "Task_MultichoiceMenu_HandleInput", "t", "multichoice_task"),
+                ("menu", "ewram_data", "sMenu", "d", "s_menu")):
+            sec = re.search(rf"^ {section}\s+(0x[0-9a-f]+)\s+0x[0-9a-f]+ src/{obj_name}\.o$", text, re.M)
+            obj = os.path.join(root, "build", "firered", "src", obj_name + ".o")
+            if sec and os.path.exists(obj) and shutil.which("arm-none-eabi-nm"):
+                out = subprocess.run(["arm-none-eabi-nm", obj], capture_output=True, text=True).stdout
+                m = re.search(rf"^([0-9a-f]+) {kind} {sym_name}$", out, re.M)
+                if m:
+                    layout[key] = int(sec.group(1), 16) + int(m.group(1), 16)
     return layout
 
 

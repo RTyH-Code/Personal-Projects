@@ -110,6 +110,8 @@ BATTLE_MON_PERSONALITY = 0x48  # struct BattlePokemon.personality
 # the move picker that comes up when a fifth move wants in.
 PSS_MODE, PSS_MOVE_IDS, PSS_CURRENT_MON = 0x3208, 0x3258, 0x3290
 PSS_MODE_SELECT_MOVE = 2
+TASK_SIZE, NUM_TASKS = 0x28, 16  # struct Task: func, isActive, prev, next, priority, data[16]
+MENU_CURSOR_POS = 2  # struct Menu: left, top, cursorPos
 
 
 @dataclass
@@ -156,6 +158,8 @@ class GameState:
     forget_moves: tuple[int, ...] = ()  # the move picker is up: the 4 known moves, then the new one
     forget_cursor: int = -1  # its cursor, 0-4 (4: the new move, i.e. don't learn it)
     forget_species: int = 0  # whose moves they are
+    multichoice_open: bool = False  # a script's multichoice menu is up
+    menu_cursor: int = -1  # its highlighted row (sMenu.cursorPos), -1 if unknown or closed
     party: list[Mon] = field(default_factory=list)
     party_count: int = 0  # as the game stores it, before any sanity checks
     badges: int = 0  # bitmask, bit 0 = Boulder Badge
@@ -372,6 +376,13 @@ def read_state(read: Reader, addrs: dict[str, int] = DEFAULT_ADDRESSES, layout: 
             forget = struct.unpack("<5H", read(pss + PSS_MOVE_IDS, 10))
             forget_cursor = read(lay["s_move_selection_cursor_pos"], 1)[0]
             forget_species = decode_mon(read(pss + PSS_CURRENT_MON, MON_SIZE)).species
+    multichoice, menu_cursor = False, -1
+    if "g_tasks" in lay and "multichoice_task" in lay and "s_menu" in lay:
+        tasks = read(lay["g_tasks"], TASK_SIZE * NUM_TASKS)
+        multichoice = any(tasks[i * TASK_SIZE + 4] and _u32(lambda a, n: tasks[a:a + n], i * TASK_SIZE)
+                          == lay["multichoice_task"] | 1 for i in range(NUM_TASKS))
+        if multichoice:
+            menu_cursor = struct.unpack("<b", read(lay["s_menu"] + MENU_CURSOR_POS, 1))[0]
     out_pid = None
     if in_battle and "g_battle_mons" in lay:
         out_pid = _u32(read, lay["g_battle_mons"] + BATTLE_MON_PERSONALITY)
@@ -382,6 +393,8 @@ def read_state(read: Reader, addrs: dict[str, int] = DEFAULT_ADDRESSES, layout: 
         forget_moves=forget,
         forget_cursor=forget_cursor,
         forget_species=forget_species,
+        multichoice_open=multichoice,
+        menu_cursor=menu_cursor,
         out_personality=out_pid,
         objects=tuple(objects),
         valid=True,
