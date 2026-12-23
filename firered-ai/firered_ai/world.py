@@ -173,6 +173,8 @@ class World:
             return None
         if len(warp) > 5 and warp[5] and d != warp[5]:
             return None  # an arrow warp or sideways stairs: only that way works
+        if len(warp) > 6 and warp[6]:
+            return None  # a ladder or a cave mouth: step off and back on
         dx, dy = DIRS[d]
         c = m.cell(x + dx, y + dy)
         if c is None and d not in m.connections or (c is not None and c & WALL):

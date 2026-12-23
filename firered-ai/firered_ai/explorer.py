@@ -1548,19 +1548,30 @@ class Explorer:
             # Whether the menu is up is a guess when the orders match (or the battle was
             # loaded with it up): every other try, take the other reading.
             self.send_tries = getattr(self, "send_tries", 0) + 1
-            if self.send_tries % 2 == 0:
-                s.party_menu_open = not s.party_menu_open
-            if s.party_menu_open:
-                order = list(range(len(s.party)))  # RAM already holds the menu's order
-            else:
-                # The menu will list ours out first, then the rest. A gets past the faint
-                # text (or YES); if the menu is already up (the orders can't tell), the
-                # A just opens a box the B shuts.
+
+            def menu_order(up: bool) -> list[int]:
+                if up:
+                    return list(range(len(s.party)))  # RAM already holds the menu's order
+                # The menu will list ours out first, then the rest.
                 slots = s.out_slots or tuple(range(out))
-                order = list(slots) + [i for i in range(len(s.party)) if i not in slots]
+                return list(slots) + [i for i in range(len(s.party)) if i not in slots]
+
+            def bench(order: list[int]) -> int | None:
+                # In a double battle the first two slots are both out: send in one from the bench.
+                return next((k for k, i in enumerate(order) if k >= out and i in alive), None)
+
+            if self.send_tries % 2 == 0 and bench(menu_order(not s.party_menu_open)) is not None:
+                # Only take the other reading where it has someone healthy on the bench:
+                # the one the send-in was decided on always has.
+                s.party_menu_open = not s.party_menu_open
+            order = menu_order(s.party_menu_open)
+            target = bench(order)
+            if target is None:
+                return tap(("B",), 30, "switch")
+            if not s.party_menu_open:
+                # A gets past the faint text (or YES); if the menu is already up (the orders
+                # can't tell), the A just opens a box the B shuts.
                 self.queue.append(tap(("A",), 60, "switch"))
-            # In a double battle the first two slots are both out: send in one from the bench.
-            target = next(k for k, i in enumerate(order) if k >= out and i in alive)
             cur = s.party_cursor if 0 <= s.party_cursor < 6 else 0
             self.queue.append(tap(("B",), 30, "switch"))  # shut a SEND OUT box left open
             step = "DOWN" if target >= cur else "UP"

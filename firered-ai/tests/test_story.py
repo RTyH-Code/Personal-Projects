@@ -274,6 +274,19 @@ def test_sideways_stairs_are_taken_sideways():
     assert plan == [("PokemonTower_2F", 4, 10, "LEFT")]
 
 
+def test_standing_on_a_ladder_it_takes_a_step_off_and_back_on():
+    # Mt. Moon B1F's ladder up to 1F: the game warps only when you step onto a ladder
+    # (pressing into the wall from on it does nothing), so the way up starts with a step off.
+    w = World.load("firered_qol_hard")
+    plan = w.route(("MtMoon_B1F", 43, 21), lambda m, x, y: m == "MtMoon_1F")
+    assert plan is not None and len(plan) == 2
+    off, on = plan
+    assert (off[1], off[2]) == (43, 21) and (on[1], on[2]) != (43, 21)
+    # A doormat (an arrow warp) still works from on it, pressing the way it points.
+    plan = w.route(("PalletTown_PlayersHouse_1F", 4, 8), lambda m, x, y: m == "PalletTown")
+    assert plan == [("PalletTown_PlayersHouse_1F", 4, 8, "DOWN")]
+
+
 def test_the_hideout_stairs_are_there_only_once_the_poster_is_pushed():
     """The Game Corner hides the Rocket Hideout's stairs until the switch behind the poster is
     pushed, and a Rocket stands in front of the poster: beat him first, then the poster."""

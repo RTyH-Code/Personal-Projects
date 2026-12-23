@@ -658,6 +658,27 @@ def test_send_in_follows_the_party_menu_cursor_once_the_menu_is_up():
     assert [a.buttons[0] for a in pressed] == ["B", "UP", "A", "A"]
 
 
+def test_send_in_never_takes_a_reading_with_nobody_on_the_bench():
+    # The last healthy one sits in the slot the menu would list first. The send-in was
+    # decided with the menu down (the fainted one out, the healthy one on the bench); the
+    # second try's other reading (menu up: the healthy one is "out") has nobody to send in,
+    # so it keeps the first reading instead of crashing.
+    emu = FakeEmulator()
+    emu.set_party([dict(level=8, hp=20, max_hp=20), dict(level=6, hp=15, max_hp=15)])
+    emu.set_in_battle(True)
+    ex = Explorer(random.Random(0), catch_prob=0)
+    ex.next(state(emu))
+    for _ in range(2):
+        s = state(emu)
+        s.party[0].hp = 15
+        s.party[1].hp = 0
+        s.out_slots = (1,)
+        s.out_personality = s.party[1].personality
+        a = ex.next(s)
+        pressed = [a] + [ex.queue.popleft() for _ in range(len(ex.queue))]
+        assert [p.buttons[0] for p in pressed] == ["A", "B", "DOWN", "A", "A"]
+
+
 def test_trains_in_known_grass_until_strong_enough():
     emu = FakeEmulator()
     emu.set_map(3, 19)
