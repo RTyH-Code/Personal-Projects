@@ -747,7 +747,10 @@ class Explorer:
             a = self._nav_to(s, ("enter", "PokemonMansion_1F"), lambda m, x, y: m == "PokemonMansion_1F")
             if a is not None:
                 return a
-        if (o.post_game or getattr(o, "optional", False)) and here not in {st.map for st in steps}:
+        sevii = self.game.flags.get("WORLD_MAP_ONE_ISLAND")
+        if ((o.post_game or getattr(o, "optional", False) or (sevii is not None and s.flag(sevii)))
+                and here not in {st.map for st in steps}):
+            # Islands, or Kanto from the islands (the Viridian checks, carried on from Two Island).
             return self._ferry(s, o)
         return None
 
@@ -1158,7 +1161,7 @@ class Explorer:
                     self.queue.append(tap(("A",), 200, "ferry"))
                     presses = self._ferry_menu(s, here, o)
                     if presses is None:  # no harbor known to lead there: any island will do
-                        presses = ["DOWN"] * self.rng.randint(0, 3)
+                        presses = ["DOWN"] * self.rng.randint(0, 2)
                     for b in presses:
                         self.queue.append(tap((b,), 20 if b == "DOWN" else 80, "ferry"))
                     self.queue.extend([tap(("A",), 60, "ferry") for _ in range(4)])
@@ -1169,7 +1172,42 @@ class Explorer:
             for obj in mm.objects:
                 if any(p in obj[3] for p in story.FERRY_SAILORS):
                     sailors.update({(name, x, y): d for x, y, d in self.nav.world.adjacent_spots(name, obj[1], obj[2])})
+        if not self._sailable(s, o):
+            # No harbor the ferry goes to yet leads there (Kanto before Bill's trip home to
+            # Cinnabar): put it aside now, not after its whole budget at sea.
+            self.story_rest[o.key] = self.t + STORY_REST
+            self.story_stalls[o.key] = self.story_stalls.get(o.key, 0) + 1
+            return None
         return self._nav_to(s, "ferry", lambda mp, x, y: (mp, x, y) in sailors)
+
+    def _ports(self, s: GameState, start: int | None) -> list[int] | None:
+        """The harbors (indices into HARBORS) the ferry sails to from `start`, in its menu's
+        order, or None before the Tri-Pass. Before the Rainbow Pass it's One to Three Island
+        less where you are, with Vermilion first only once Bill has seen you home to Cinnabar
+        (VAR_MAP_SCENE_CINNABAR_ISLAND 4; seagallop.inc's ChooseDestFrom... menus)."""
+        n = self.game.vars.get("MAP_SCENE_ONE_ISLAND_POKEMON_CENTER_1F")
+        if n is None or s.var(n) < 1:
+            return None
+        if s.var(n) >= 5:
+            return [d for d in range(len(HARBORS)) if d != start]
+        c = self.game.vars.get("MAP_SCENE_CINNABAR_ISLAND")
+        home = c is None or s.var(c) >= 4 or start == 0
+        return [d for d in range(4) if d != start and (d != 0 or home)]
+
+    def _sailable(self, s: GameState, o) -> bool:
+        """Whether the ferry can take you, from wherever you are, to a harbor with a way on foot
+        to the objective (True when that can't be told: the ferry is worth a try)."""
+        here = self.nav.name(s.map_id)
+        ports = self._ports(s, HARBORS.index(here) if here in HARBORS else None)
+        if ports is None:
+            return True
+        if here.startswith(("OneIsland", "TwoIsland", "ThreeIsland")) or here in HARBORS:
+            reach = set(ports) | ({HARBORS.index(here)} if here in HARBORS else set())
+            if here not in HARBORS:  # any of One to Three Island's harbors is a walk or a sail away
+                reach |= {d for d in (1, 2, 3)} | set(self._ports(s, 1))
+        else:
+            reach = set(self._ports(s, 0)) | {0}  # Kanto: the Vermilion sailor
+        return self._ferry_dest(s, o, sorted(reach)) is not None
 
     def _ferry_menu(self, s: GameState, here: str, o) -> list[str] | None:
         """The Seagallop menu presses (before the last A) for a harbor with a way on foot to the
@@ -1177,11 +1215,12 @@ class Explorer:
         Island; after it, page one is Vermilion and One to Four Island, then "Other" for Five
         to Seven, each list leaving out where you are (DrawSeagallopDestinationMenu)."""
         start = HARBORS.index(here) if here in HARBORS else None
-        n = self.game.vars.get("MAP_SCENE_ONE_ISLAND_POKEMON_CENTER_1F")
-        if start is None or n is None or s.var(n) < 1:
+        ports = self._ports(s, start)
+        if start is None or ports is None:
             return None
-        rainbow = s.var(n) >= 5
-        dest = self._ferry_dest(s, o, HARBORS if rainbow else HARBORS[:4])
+        rainbow = self.game.vars.get("MAP_SCENE_ONE_ISLAND_POKEMON_CENTER_1F") is not None and \
+            s.var(self.game.vars["MAP_SCENE_ONE_ISLAND_POKEMON_CENTER_1F"]) >= 5
+        dest = self._ferry_dest(s, o, ports)
         if dest is None or dest == start:
             return None
         presses = []
@@ -1196,8 +1235,7 @@ class Explorer:
                     if sh is not None and not s.flag(sh):
                         presses.insert(0, "A")
         if not rainbow:
-            items = [d for d in range(4) if d != start]
-            return presses + ["DOWN"] * items.index(dest)
+            return presses + ["DOWN"] * ports.index(dest)
         page1 = [d for d in range(5) if d != start][:4]
         if dest in page1:
             return presses + ["DOWN"] * page1.index(dest)
@@ -1208,17 +1246,19 @@ class Explorer:
             d = 0 if d == 7 else d + 1
         return presses + ["DOWN"] * 4 + ["A"] + ["DOWN"] * page2.index(dest)
 
-    def _ferry_dest(self, s: GameState, o, harbors) -> int | None:
-        """Which harbor (an index into HARBORS) has a way on foot to the objective's maps."""
+    def _ferry_dest(self, s: GameState, o, ports) -> int | None:
+        """Which of the harbors `ports` (indices into HARBORS) has a way on foot to the
+        objective's maps."""
         w = self.nav.world
         goals = {st.map for st in o.steps if st.when(s, self.game)}
-        key = (o.key, tuple(sorted(goals)), self.t // 1000)
+        key = (o.key, tuple(sorted(goals)), tuple(ports), self.t // 1000)
         cached = getattr(self, "ferry_dest", None)
         if cached is not None and cached[0] == key:
             return cached[1]
         blocked, _ = self.nav.obstacles(s)
         best = None
-        for i, name in enumerate(harbors):
+        for i in ports:
+            name = HARBORS[i]
             m = w.maps.get(name)
             if m is None:
                 continue

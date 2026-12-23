@@ -720,3 +720,48 @@ def test_the_pewter_machop_check_cannot_say_yes_to_a_nickname():
     # the naming screen, and the check failed there.
     c = next(c for c in checklist.CHECKS if c.key == "pewter_machop")
     assert c.macro[0] == "A" and "A" not in c.macro[1:]
+
+
+def _sevii_save(g, cinnabar):
+    save = Save(g)
+    for o in story.STORY:
+        if not o.post_game:
+            save.satisfy(o.done)  # the main story done (the S.S. Anne gone from Vermilion's pier...)
+    save.flag("WORLD_MAP_ONE_ISLAND")
+    save.var("MAP_SCENE_ONE_ISLAND_POKEMON_CENTER_1F", 1)
+    save.var("MAP_SCENE_CINNABAR_ISLAND", cinnabar)
+    return save
+
+
+def test_the_ferry_menu_leaves_out_vermilion_until_bill_sees_you_home():
+    """Before the Rainbow Pass, Two Island's sailor offers One and Three Island, and Vermilion
+    first only once Bill has seen you home to Cinnabar. Taking Vermilion as always listed sent
+    a worker between One and Two Island for two stretches, never reaching Three Island."""
+    from firered_ai.world import World
+    g, w = Game.load("firered_qol_hard"), World.load("firered_qol_hard")
+    nav = Navigator(w, g)
+    bikers = next(o for o in story.STORY if o.key == "detour_bikers")
+    for cinnabar, menu in ((2, ["DOWN"]), (4, ["DOWN", "DOWN"])):
+        save = _sevii_save(g, cinnabar)
+        save.var("MAP_SCENE_THREE_ISLAND", 2)
+        ex = Explorer(random.Random(9), game=g, world=w)
+        s = save.state(nav, ("TwoIsland_Harbor", 8, 5))
+        assert ex._ports(s, 2) == ([1, 3] if cinnabar == 2 else [0, 1, 3])
+        assert ex._ferry_menu(s, "TwoIsland_Harbor", bikers) == menu
+
+
+def test_kanto_checks_are_put_aside_on_the_islands_until_the_ferry_goes_there():
+    """Carried on from Two Island before Bill's trip home, the Viridian checks can't be
+    reached: they're put aside at once, not walked about for their whole budget."""
+    from firered_ai.world import World
+    g, w = Game.load("firered_qol_hard"), World.load("firered_qol_hard")
+    nav = Navigator(w, g)
+    import dataclasses
+    tuner = next(c for c in checklist.CHECKS if c.key == "team_tuner")
+    # The same check in Vermilion's center: Viridian needs more of the story in this bare save.
+    tuner = dataclasses.replace(tuner, steps=tuple(dataclasses.replace(st, map="VermilionCity_PokemonCenter_1F")
+                                                   for st in tuner.steps))
+    for cinnabar, sailable in ((2, False), (4, True)):
+        ex = Explorer(random.Random(9), game=g, world=w)
+        s = _sevii_save(g, cinnabar).state(nav, ("TwoIsland", 39, 9))
+        assert ex._sailable(s, tuner) is sailable
