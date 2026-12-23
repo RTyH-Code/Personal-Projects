@@ -65,8 +65,15 @@
   "s_mon_summary_screen": 33796428,
   "s_move_selection_cursor_pos": 33796473,
   "g_tasks": 50352272,
+  "g_battler_controller_funcs": 50352096,
+  "g_action_selection_cursor": 33701880,
+  "g_move_selection_cursor": 33701884,
+  "battle_main_cb2": 134287616,
   "multichoice_task": 134887396,
-  "s_menu": 33795568
+  "s_menu": 33795568,
+  "input_choose_action": 134423312,
+  "input_choose_move": 134424808,
+  "input_choose_target": 134423884
  },
  "num_species": 419,
  "dex_count": 415,

@@ -112,6 +112,8 @@ PSS_MODE, PSS_MOVE_IDS, PSS_CURRENT_MON = 0x3208, 0x3258, 0x3290
 PSS_MODE_SELECT_MOVE = 2
 TASK_SIZE, NUM_TASKS = 0x28, 16  # struct Task: func, isActive, prev, next, priority, data[16]
 MENU_CURSOR_POS = 2  # struct Menu: left, top, cursorPos
+BATTLE_MENU_KEYS = ("g_battler_controller_funcs", "g_action_selection_cursor", "g_move_selection_cursor",
+                    "battle_main_cb2", "input_choose_action", "input_choose_move", "input_choose_target")
 
 
 @dataclass
@@ -160,6 +162,10 @@ class GameState:
     forget_species: int = 0  # whose moves they are
     multichoice_open: bool = False  # a script's multichoice menu is up
     menu_cursor: int = -1  # its highlighted row (sMenu.cursorPos), -1 if unknown or closed
+    battle_menu: str | None = None  # "action", "move" or "target" when a battler of ours waits on one
+    battle_menu_battler: int = -1  # which of ours (0: the left / only one, 2: the right in doubles)
+    battle_cursor: int = -1  # that menu's cursor: 0 1 / 2 3 (FIGHT BAG / POKéMON RUN, or the moves)
+    battle_screen: bool = True  # False when the bag or party screen is over the battle
     party: list[Mon] = field(default_factory=list)
     party_count: int = 0  # as the game stores it, before any sanity checks
     badges: int = 0  # bitmask, bit 0 = Boulder Badge
@@ -383,6 +389,18 @@ def read_state(read: Reader, addrs: dict[str, int] = DEFAULT_ADDRESSES, layout: 
                           == lay["multichoice_task"] | 1 for i in range(NUM_TASKS))
         if multichoice:
             menu_cursor = struct.unpack("<b", read(lay["s_menu"] + MENU_CURSOR_POS, 1))[0]
+    battle_menu, menu_battler, battle_cursor, battle_screen = None, -1, -1, True
+    if in_battle and all(k in lay for k in BATTLE_MENU_KEYS):
+        funcs = struct.unpack("<4I", read(lay["g_battler_controller_funcs"], 16))
+        kinds = {lay["input_choose_action"] | 1: "action", lay["input_choose_move"] | 1: "move",
+                 lay["input_choose_target"] | 1: "target"}
+        for b in (0, 2):
+            if funcs[b] in kinds:
+                battle_menu, menu_battler = kinds[funcs[b]], b
+                cur = "g_move_selection_cursor" if battle_menu == "move" else "g_action_selection_cursor"
+                battle_cursor = read(lay[cur] + b, 1)[0]
+                break
+        battle_screen = _u32(read, addrs["gMain"] + 4) == lay["battle_main_cb2"] | 1
     out_pid = None
     if in_battle and "g_battle_mons" in lay:
         out_pid = _u32(read, lay["g_battle_mons"] + BATTLE_MON_PERSONALITY)
@@ -395,6 +413,10 @@ def read_state(read: Reader, addrs: dict[str, int] = DEFAULT_ADDRESSES, layout: 
         forget_species=forget_species,
         multichoice_open=multichoice,
         menu_cursor=menu_cursor,
+        battle_menu=battle_menu,
+        battle_menu_battler=menu_battler,
+        battle_cursor=battle_cursor,
+        battle_screen=battle_screen,
         out_personality=out_pid,
         objects=tuple(objects),
         valid=True,

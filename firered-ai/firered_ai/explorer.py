@@ -63,12 +63,14 @@ from dataclasses import dataclass, field
 
 from . import boulders as boulders_mod, checklist, story
 from .navigate import OBSTACLE_TRIES, Navigator, boulder_puzzle
+from . import ram
 from .ram import GameState
 from .world import DIRS, LAND_ENCOUNTERS, WALL
 
 DIRS = {"UP": (0, -1), "DOWN": (0, 1), "LEFT": (-1, 0), "RIGHT": (1, 0)}
 FORGET_EVERY = 200  # at most this often, forget walls when the story flags change
 HEAL_BELOW = 0.4  # go back to a known healing spot when the party's HP is below this
+TOP_UP_BELOW = 0.85  # in a town with a Pokémon Center: heal below this (or anyone fainted or out of a move)
 RUN_BELOW = 0.5  # run from wild battles when the party's HP is below this
 HEAL_SEEN_WITHIN = 15  # a full heal this many presses after talking to someone: they heal
 TRAIN_MARGIN = 2  # train until the strongest Pokémon is this close to the next Gym Leader's level
@@ -471,7 +473,26 @@ class Explorer:
         if not live or not (self.heal_spots or self.nav is not None):
             return False
         out_of_pp = self.game is not None and not any(self.game.has_damaging_pp(mon) for mon in live)
-        return s.hp_fraction < HEAL_BELOW or out_of_pp
+        return s.hp_fraction < HEAL_BELOW or out_of_pp or self._wants_top_up(s)
+
+    def _wants_top_up(self, s: GameState) -> bool:
+        """Passing through a town with a Pokémon Center, a person heals anyone hurt, fainted or out
+        of a move, not only a party nearly down. A Venusaur took on the Route 22 rival at 88 HP
+        with SolarBeam out of PP, next door to the Viridian nurse (R47 own-team stretch 4)."""
+        if self.nav is None or self.game is None or not self.nav.knows(s.map_id):
+            return False
+        team = [m for m in s.party if not m.is_egg]
+        hurt = (s.hp_fraction < TOP_UP_BELOW or any(m.hp == 0 for m in team)
+                or any(self.game.move_score(m, k, None) == -1.0 and k < len(m.moves) and m.moves[k]
+                       and self.game.moves.get(m.moves[k], {}).get("power", 0) > 0
+                       for m in team for k in range(4)))
+        if not hurt:
+            return False
+        if self._nurses is None:
+            self._nurses = self.nav.nurse_spots()
+        here = self.nav.name(s.map_id)
+        towns = {k[0].split("_PokemonCenter")[0] for k in self._nurses}
+        return here in towns or any(k[0] == here for k in self._nurses)
 
     def _map_route(self, start, goals) -> list | None:
         """Maps to walk through (by known exits) to reach one of `goals`."""
@@ -1591,9 +1612,24 @@ class Explorer:
                 slots = s.out_slots or tuple(range(out))
                 return list(slots) + [i for i in range(len(s.party)) if i not in slots]
 
+            foe = s.active_enemy
+
+            def worth(i: int) -> float:
+                # The one a person would pick: hits this foe hardest, strongest, healthiest.
+                mon = s.party[i]
+                if self.game is None:
+                    return 0.0
+                hit = max(0.0, max(self.game.move_score(mon, j, foe) for j in range(4)))
+                return hit * mon.level * (0.5 + 0.5 * mon.hp / max(1, mon.max_hp))
+
             def bench(order: list[int]) -> int | None:
                 # In a double battle the first two slots are both out: send in one from the bench.
-                return next((k for k, i in enumerate(order) if k >= out and i in alive), None)
+                # The Lv30 Raticate went in ahead of the Lv64 one and Machamp, being first on the
+                # list (R47 own-team stretch 4, Route 22 rival).
+                picks = [(k, i) for k, i in enumerate(order) if k >= out and i in alive]
+                if not picks:
+                    return None
+                return max(picks, key=lambda p: (worth(p[1]), -p[0]))[0]
 
             if self.send_tries % 2 == 0 and bench(menu_order(not s.party_menu_open)) is not None:
                 # Only take the other reading where it has someone healthy on the bench:
@@ -1633,7 +1669,8 @@ class Explorer:
                                tap(("RIGHT",), 40, "catch"), tap(("A",), 40, "catch"),
                                tap(("A",), 400, "catch")])
             return self.queue.popleft()
-        if self.game is not None and self.rng.random() < 0.85:
+        # Against trainers, no random presses: a person fighting a rival doesn't wander the bag.
+        if self.game is not None and (self.rng.random() < 0.85 or (s.trainer_battle and self._reads_battle_menus())):
             return self._fight(s)
         # Some random presses, so the bag, party and summary screens get used too. B among them
         # backs out of a screen the move sequence can't leave (in a double battle the second
@@ -1655,9 +1692,43 @@ class Explorer:
             return tap(("DOWN" if drop > cur else "UP",), 20, "forget")
         return tap(("A",), 60, "forget")
 
+    def _reads_battle_menus(self) -> bool:
+        lay = self.game.layout if self.game is not None else {}
+        return all(k in lay for k in ram.BATTLE_MENU_KEYS)
+
+    def _fight_by_menu(self, s: GameState) -> Action:
+        """FIGHT, then the best move, one press at a time off the menus themselves. A fixed run
+        of presses lost its FIGHT to the "Go! RATICATE!" text, and the RIGHT meant for the move
+        took the cursor to BAG: whole turns went by in the bag while the rival hit (R47
+        own-team stretch 4, Route 22)."""
+        self.queue.clear()
+        if not s.battle_screen:
+            return tap(("B",), 30, "fight")  # the bag or party screen: back to the battle
+        if s.battle_menu == "action":
+            if s.battle_cursor == 0:
+                return tap(("A",), 30, "fight")
+            return tap(("LEFT" if s.battle_cursor & 1 else "UP",), 10, "fight")
+        if s.battle_menu == "move":
+            slot_of = s.out_slots[1 if s.battle_menu_battler == 2 else 0] if len(s.out_slots) > (
+                1 if s.battle_menu_battler == 2 else 0) else None
+            mon = s.party[slot_of] if slot_of is not None and slot_of < len(s.party) else s.active
+            foe = s.active_enemy
+            slot = self.game.best_move(mon, foe) if mon is not None else 0
+            cur = s.battle_cursor if 0 <= s.battle_cursor < 4 else 0
+            if cur == slot:
+                return tap(("A",), 30, "fight")
+            if (cur & 1) != (slot & 1):
+                return tap(("RIGHT" if slot & 1 else "LEFT",), 10, "fight")
+            return tap(("DOWN" if slot & 2 else "UP",), 10, "fight")
+        if s.battle_menu == "target":
+            return tap(("A",), 30, "fight")
+        return tap(("A",), 30, "fight")  # text and animations: move them along
+
     def _fight(self, s: GameState) -> Action:
         """FIGHT, then the best move. The cursors remember where they were, so first push
         them to the top left (FIGHT; the first move) and go from there."""
+        if self._reads_battle_menus():
+            return self._fight_by_menu(s)
         mon, foe = s.active, s.active_enemy
         slot = self.game.best_move(mon, foe) if mon is not None else 0
         seq = [tap(("UP",), 15, "fight"), tap(("LEFT",), 15, "fight"), tap(("A",), 40, "fight"),

@@ -172,9 +172,23 @@ def save_layout(root, c):
         m = re.search(r"^\s+(0x[0-9a-f]+)\s+gTasks = \.$", text, re.M)
         if m:
             layout["g_tasks"] = int(m.group(1), 16)
+        # The battle menus: which input handler the player's battlers run (gBattlerControllerFuncs),
+        # and the action (FIGHT BAG / POKéMON RUN) and move cursors.
+        m = re.search(r"^\s+(0x[0-9a-f]+)\s+gBattlerControllerFuncs = \.$", text, re.M)
+        if m:
+            layout["g_battler_controller_funcs"] = int(m.group(1), 16)
+        for sym_name, key in (("gActionSelectionCursor", "g_action_selection_cursor"),
+                              ("gMoveSelectionCursor", "g_move_selection_cursor"),
+                              ("BattleMainCB2", "battle_main_cb2")):
+            m = re.search(rf"^\s+(0x[0-9a-f]+)\s+{sym_name}$", text, re.M)
+            if m:
+                layout[key] = int(m.group(1), 16)
         for obj_name, section, sym_name, kind, key in (
                 ("script_menu", r"\.text", "Task_MultichoiceMenu_HandleInput", "t", "multichoice_task"),
-                ("menu", "ewram_data", "sMenu", "d", "s_menu")):
+                ("menu", "ewram_data", "sMenu", "d", "s_menu"),
+                ("battle_controller_player", r"\.text", "HandleInputChooseAction", "[tT]", "input_choose_action"),
+                ("battle_controller_player", r"\.text", "HandleInputChooseMove", "[tT]", "input_choose_move"),
+                ("battle_controller_player", r"\.text", "HandleInputChooseTarget", "[tT]", "input_choose_target")):
             sec = re.search(rf"^ {section}\s+(0x[0-9a-f]+)\s+0x[0-9a-f]+ src/{obj_name}\.o$", text, re.M)
             obj = os.path.join(root, "build", "firered", "src", obj_name + ".o")
             if sec and os.path.exists(obj) and shutil.which("arm-none-eabi-nm"):

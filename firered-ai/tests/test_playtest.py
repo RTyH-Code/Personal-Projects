@@ -626,25 +626,47 @@ def ids(game):
     return moves, species
 
 
+def battle_menu(emu, game, kind, cursor=0, screen=True, battler=0):
+    """The battle as the game shows it: `kind` ("action", "move", "target" or None) waiting on
+    our `battler` with `cursor` there; `screen` False for the bag or party screen over it."""
+    lay = game.layout
+    func = {"action": lay["input_choose_action"], "move": lay["input_choose_move"],
+            "target": lay["input_choose_target"], None: 0}[kind]
+    funcs = [0, 0, 0, 0]
+    funcs[battler] = func | 1 if func else 0
+    emu.write(lay["g_battler_controller_funcs"], struct.pack("<4I", *funcs))
+    emu.write((lay["g_move_selection_cursor"] if kind == "move" else lay["g_action_selection_cursor"]) + battler,
+              bytes([cursor]))
+    emu.w32(ram.DEFAULT_ADDRESSES["gMain"] + 4, lay["battle_main_cb2"] | 1 if screen else 0x08000001)
+
+
 def test_picks_the_best_move():
+    """One press at a time off the battle menus: to FIGHT, then to the best move, then A."""
     mv, sp = ids(HACK)
     emu = FakeEmulator()
     emu.set_party([dict(level=8, species=sp["CHARMANDER"], moves=(mv["SCRATCH"], mv["GROWL"], mv["EMBER"], 0),
                         pp=(35, 40, 25, 0))])
     emu.set_enemy_party([dict(level=5, species=sp["BULBASAUR"])])
     emu.set_in_battle(True)
+    emu.w32(ram.DEFAULT_ADDRESSES["gBattleTypeFlags"], 8)  # a trainer: no random presses
     ex = Explorer(random.Random(0), catch_prob=0, game=HACK)
-    ex.rng.random = lambda: 0.0  # always the planned fight, never a random press
-    s = ram.read_state(emu.read, layout=HACK.layout)
-    first = ex.next(s)
-    pressed = [first] + [ex.next(s) for _ in range(len(ex.queue))]
-    assert [a.buttons[0] for a in pressed] == ["UP", "LEFT", "A", "UP", "LEFT", "DOWN", "A", "A", "A"]  # Ember
+
+    def press(kind, cursor=0, screen=True):
+        battle_menu(emu, HACK, kind, cursor, screen)
+        return ex.next(ram.read_state(emu.read, layout=HACK.layout)).buttons[0]
+
+    assert press("action", 1) == "LEFT"  # BAG -> FIGHT
+    assert press("action", 2) == "UP"  # POKéMON -> FIGHT
+    assert press("action", 0) == "A"
+    assert press("move", 0) == "DOWN"  # Ember, bottom left
+    assert press("move", 3) == "LEFT"
+    assert press("move", 2) == "A"
+    assert press(None, screen=False) == "B"  # in the bag by mistake: back out
+    assert press(None) == "A"  # text: move it along
     # Against Squirtle, Ember is resisted: Scratch (the top-left move) is better.
     emu.set_enemy_party([dict(level=5, species=sp["SQUIRTLE"])])
-    s = ram.read_state(emu.read, layout=HACK.layout)
-    first = ex.next(s)
-    pressed = [first] + [ex.next(s) for _ in range(len(ex.queue))]
-    assert [a.buttons[0] for a in pressed] == ["UP", "LEFT", "A", "UP", "LEFT", "A", "A", "A"]
+    assert press("move", 2) == "UP"
+    assert press("move", 0) == "A"
     # No PP left for Ember or Scratch: Growl is the only move it can use, so that.
     emu.set_party([dict(level=8, species=sp["CHARMANDER"], moves=(mv["SCRATCH"], mv["GROWL"], mv["EMBER"], 0),
                         pp=(0, 40, 0, 0))])
@@ -1049,3 +1071,43 @@ def test_a_garbled_read_beats_no_trainers(tmp_path):
     emu.set_flag(flag); d = t.read(); e = t.read()
     t._account(c, d); t._account(d, e)
     assert t.stats.trainers_beaten == {str(next(iter(HACK.fightable_trainers))): 1}
+
+
+def test_sends_in_the_one_that_hits_hardest_not_the_next_on_the_list():
+    """R47 own-team stretch 4, Route 22 rival: the Venusaur lead fainted to Pidgeot and the Lv30
+    Raticate went in, being next on the list, ahead of the Lv64 one."""
+    mv, sp = ids(HACK)
+    emu = FakeEmulator()
+    fang = (mv["HYPER_FANG"], mv["CRUNCH"], 0, 0)
+    emu.set_party([dict(level=64, hp=0, max_hp=230, species=sp["VENUSAUR"], moves=(mv["RAZOR_LEAF"], 0, 0, 0)),
+                   dict(level=30, hp=80, max_hp=80, species=sp["RATICATE"], moves=fang, pp=(15, 15, 0, 0)),
+                   dict(level=64, hp=162, max_hp=162, species=sp["RATICATE"], moves=fang, pp=(15, 15, 0, 0))])
+    emu.set_enemy_party([dict(level=50, hp=154, max_hp=154, species=sp["PIDGEOT"])])
+    emu.set_in_battle(True)
+    ex = Explorer(random.Random(0), catch_prob=0, game=HACK)
+    s = state(emu, HACK); s.party[0].hp = 230
+    ex.next(s)
+    presses = []
+    for _ in range(2):  # open the menu, then go to the pick
+        s = state(emu, HACK)
+        s.out_slots, s.out_personality, s.party_cursor = (0,), s.party[0].personality, 0
+        a = ex.next(s)
+        presses.append([p.buttons[0] for p in [a] + [ex.queue.popleft() for _ in range(len(ex.queue))]])
+    assert presses == [["A"], ["B", "DOWN", "DOWN", "A", "A"]]
+
+
+def test_tops_up_in_a_town_with_a_pokemon_center_not_out_on_a_route():
+    """At 70% HP it's no emergency, but in Viridian, next door to the nurse, a person heals before
+    the Route 22 rival. Out on the route it keeps going."""
+    from firered_ai.world import World
+    emu = FakeEmulator()
+    emu.set_party([dict(level=60, hp=140, max_hp=200)])
+    ex = Explorer(random.Random(0), game=HACK, world=World.load(HACK.name))
+    ids_by_name = {m["name"]: k for k, m in HACK.maps.items()}
+    emu.set_map(*ids_by_name["ViridianCity"])
+    assert ex._needs_healing(state(emu, HACK))
+    emu.set_map(*ids_by_name["Route22"])
+    assert not ex._needs_healing(state(emu, HACK))
+    emu.set_party([dict(level=60, hp=200, max_hp=200)])
+    emu.set_map(*ids_by_name["ViridianCity"])
+    assert not ex._needs_healing(state(emu, HACK))  # all well: no need
