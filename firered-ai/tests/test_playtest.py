@@ -659,9 +659,10 @@ def test_sends_in_the_next_pokemon_when_one_faints():
     ex = Explorer(random.Random(0), catch_prob=0)
     ex.next(state(emu))
     emu.set_party([dict(level=8, hp=0, max_hp=20), dict(level=6, hp=15, max_hp=15)])
+    assert ex.next(state(emu)).buttons == ("A",)  # past the faint text: the menu opens
     first = ex.next(state(emu))
     pressed = [first] + [ex.queue.popleft() for _ in range(len(ex.queue))]
-    assert [a.buttons[0] for a in pressed] == ["A", "B", "DOWN", "A", "A"]
+    assert [a.buttons[0] for a in pressed] == ["B", "DOWN", "A", "A"]
 
 
 def test_send_in_follows_the_party_menu_cursor_once_the_menu_is_up():
@@ -693,7 +694,7 @@ def test_send_in_never_takes_a_reading_with_nobody_on_the_bench():
     emu.set_in_battle(True)
     ex = Explorer(random.Random(0), catch_prob=0)
     ex.next(state(emu))
-    for _ in range(2):
+    for want in (["A"], ["B", "DOWN", "A", "A"], ["A"], ["B", "DOWN", "A", "A"]):
         s = state(emu)
         s.party[0].hp = 15
         s.party[1].hp = 0
@@ -701,7 +702,66 @@ def test_send_in_never_takes_a_reading_with_nobody_on_the_bench():
         s.out_personality = s.party[1].personality
         a = ex.next(s)
         pressed = [a] + [ex.queue.popleft() for _ in range(len(ex.queue))]
-        assert [p.buttons[0] for p in pressed] == ["A", "B", "DOWN", "A", "A"]
+        assert [p.buttons[0] for p in pressed] == want
+
+
+def test_the_foe_is_the_one_the_battle_has_out_not_the_next_in_party_order():
+    """R47 own-team stretch 2: the Silph Co. rival sent Charizard (last) after Exeggutor, and
+    Machamp picked its move against Gyarados, the next in party order."""
+    emu = FakeEmulator()
+    emu.set_in_battle(True)
+    emu.set_enemy_party([dict(level=40, hp=0, max_hp=125), dict(level=37, hp=125, max_hp=125),
+                         dict(level=46, hp=138, max_hp=138)])
+    s = state(emu)
+    assert s.active_enemy.level == 37  # nothing better to go on
+    s.enemy_slots = (2,)
+    assert s.active_enemy.level == 46
+    s.enemy_party[2].hp = 0  # fainted, the next not out yet
+    assert s.active_enemy.level == 37
+
+
+def test_a_fifth_move_replaces_the_weakest():
+    """R47 own-team stretch 2: A at the move picker dropped the first move every time, so a
+    Lv72 Venusaur still had Growl, Take Down and Growth. Drop the weakest of the five."""
+    emu = FakeEmulator()
+    ex = Explorer(random.Random(0), catch_prob=0, game=HACK)
+    s = state(emu, HACK)
+    s.forget_species = 3  # Venusaur
+    s.forget_moves = (76, 45, 36, 74, 406)  # SolarBeam, Growl, Take Down, Growth; Power Whip
+    presses = []
+    for cursor in (0, 1, 2, 3):
+        s.forget_cursor = cursor
+        presses.append(ex.next(s).buttons[0])
+        if presses[-1] == "A":
+            break
+    assert presses == ["DOWN", "DOWN", "DOWN", "A"]  # Growth, the last of the two status moves
+    s.forget_moves = (76, 406, 36, 75, 150)  # a new Splash: keep the old four
+    s.forget_cursor = 0
+    assert ex.next(s).buttons == ("DOWN",)
+    s.forget_cursor = 4
+    assert ex.next(s).buttons == ("A",)
+
+
+def test_send_in_reads_the_cursor_once_the_menu_is_up():
+    """R47 own-team stretch 2, Silph Co. rival: the lead fainted with the cursor left at 3 from
+    the last party menu. Planned from that, UP, UP went round from the real 0 to the Lv23 at
+    the bottom instead of the Lv61 Machamp. Open the menu first, then read the cursor."""
+    emu = FakeEmulator()
+    emu.set_party([dict(level=72, hp=0, max_hp=200), dict(level=48, hp=130, max_hp=130),
+                   dict(level=61, hp=180, max_hp=180), dict(level=23, hp=66, max_hp=66)])
+    emu.set_in_battle(True)
+    ex = Explorer(random.Random(0), catch_prob=0)
+    s = state(emu); s.party[0].hp = 200
+    ex.next(s)
+    presses = []
+    for cursor in (3, 0):  # stale, then the open menu's own
+        s = state(emu)
+        s.out_slots = (0,)
+        s.out_personality = s.party[0].personality
+        s.party_cursor = cursor
+        a = ex.next(s)
+        presses.append([p.buttons[0] for p in [a] + [ex.queue.popleft() for _ in range(len(ex.queue))]])
+    assert presses == [["A"], ["B", "DOWN", "A", "A"]]  # to slot 1, the first healthy one below
 
 
 def test_trains_in_known_grass_until_strong_enough():

@@ -18,6 +18,8 @@ from __future__ import annotations
 import glob
 import json
 import os
+import shutil
+import subprocess
 import re
 import sys
 
@@ -152,6 +154,18 @@ def save_layout(root, c):
             m = re.search(rf"^\s+(0x[0-9a-f]+)\s+{sym_name}$", open(sym, encoding="utf-8").read(), re.M)
             if m:
                 layout[key] = int(m.group(1), 16)
+        # The summary screen's move picker (when a fifth move wants in): file-local, so not in
+        # the map. Its address is the object's ewram_data section in the map plus nm's offset.
+        sec = re.search(r"^ ewram_data\s+(0x[0-9a-f]+)\s+0x[0-9a-f]+ src/pokemon_summary_screen\.o$",
+                        open(sym, encoding="utf-8").read(), re.M)
+        obj = os.path.join(root, "build", "firered", "src", "pokemon_summary_screen.o")
+        if sec and os.path.exists(obj) and shutil.which("arm-none-eabi-nm"):
+            out = subprocess.run(["arm-none-eabi-nm", obj], capture_output=True, text=True).stdout
+            for sym_name, key in (("sMonSummaryScreen", "s_mon_summary_screen"),
+                                  ("sMoveSelectionCursorPos", "s_move_selection_cursor_pos")):
+                m = re.search(rf"^([0-9a-f]+) d {sym_name}$", out, re.M)
+                if m:
+                    layout[key] = int(sec.group(1), 16) + int(m.group(1), 16)
     return layout
 
 

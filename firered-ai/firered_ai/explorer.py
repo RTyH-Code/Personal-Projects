@@ -58,6 +58,7 @@ from __future__ import annotations
 
 import random
 from collections import deque
+from types import SimpleNamespace
 from dataclasses import dataclass, field
 
 from . import boulders as boulders_mod, checklist, story
@@ -379,6 +380,9 @@ class Explorer:
         self.flags_last = s.flags if s.valid else None
         if steady and self.nav is not None:
             self._follow_up(s)
+        if s.valid and s.forget_moves and self.game is not None:
+            self.queue.clear()  # fight presses left over would pick for it
+            return self._forget_move(s)
         if self.queue and self.queue[0].tag == "ferry" and s.valid and s.map_id != self.ferry_from:
             # Landed: the rest of the ferry presses would talk to this harbor's sailor and sail again.
             self.queue = deque(a for a in self.queue if a.tag != "ferry")
@@ -1545,6 +1549,7 @@ class Explorer:
             self.battle_levels = [mon.level for mon in s.party]
         elif not (alive and self._needs_send_in(s, alive)):
             self.send_tries = 0
+            self.send_opened = False
         elif not self.queue:
             # One of ours is down and the game wants the next one: B shuts any SEND OUT
             # box left open and the cursor (read from the menu itself) goes to the
@@ -1575,10 +1580,15 @@ class Explorer:
             target = bench(order)
             if target is None:
                 return tap(("B",), 30, "switch")
-            if not s.party_menu_open:
+            if not s.party_menu_open and not getattr(self, "send_opened", False):
                 # A gets past the faint text (or YES); if the menu is already up (the orders
-                # can't tell), the A just opens a box the B shuts.
-                self.queue.append(tap(("A",), 60, "switch"))
+                # can't tell), the A just opens a box the B shuts. Nothing more this step: the
+                # cursor read now is the last menu's, left over (R47 own-team stretch 2: UP, UP
+                # from a stale 3 went from the real 0 round to the Lv23 at the bottom, not the
+                # Lv61 below the fainted lead). It's read again with the menu up.
+                self.send_opened = True
+                return tap(("A",), 60, "switch")
+            self.send_opened = False
             cur = s.party_cursor if 0 <= s.party_cursor < 6 else 0
             self.queue.append(tap(("B",), 30, "switch"))  # shut a SEND OUT box left open
             step = "DOWN" if target >= cur else "UP"
@@ -1608,6 +1618,19 @@ class Explorer:
         r = self.rng.random()
         b = "A" if r < 0.6 else "B" if r < 0.8 else self.rng.choice(["UP", "DOWN", "LEFT", "RIGHT"])
         return tap((b,), 40, "battle")
+
+    def _forget_move(self, s: GameState) -> Action:
+        """A fifth move wants in: let go of the weakest of the five, as a person would. Pressing
+        A drops the first every time, and a Venusaur kept its Lv1 Growl and Growth to Lv72
+        while Petal Blizzard, Seed Bomb and Power Whip came and went (R47 own-team stretch 2).
+        Status moves count for nothing: the playtester only ever picks damaging ones."""
+        mon = SimpleNamespace(species=s.forget_species, moves=s.forget_moves, pp=())
+        value = [self.game.move_score(mon, k, None) for k in range(5)]
+        drop = max(range(5), key=lambda k: (-value[k], k))  # on a tie, keep what it knows
+        cur = s.forget_cursor if 0 <= s.forget_cursor <= 4 else 0
+        if cur != drop:
+            return tap(("DOWN" if drop > cur else "UP",), 20, "forget")
+        return tap(("A",), 60, "forget")
 
     def _fight(self, s: GameState) -> Action:
         """FIGHT, then the best move. The cursors remember where they were, so first push

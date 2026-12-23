@@ -106,6 +106,10 @@ def load_addresses(path: str | None) -> dict[str, int]:
 
 
 BATTLE_MON_PERSONALITY = 0x48  # struct BattlePokemon.personality
+# struct PokemonSummaryScreenData (src/pokemon_summary_screen.c), offsets from the ARM compiler:
+# the move picker that comes up when a fifth move wants in.
+PSS_MODE, PSS_MOVE_IDS, PSS_CURRENT_MON = 0x3208, 0x3258, 0x3290
+PSS_MODE_SELECT_MOVE = 2
 
 
 @dataclass
@@ -148,6 +152,10 @@ class GameState:
     party_menu_open: bool = False  # set by the explorer: in battle the party is then in battle order
     out_slots: tuple[int, ...] = ()  # party slots of our battlers, in field order (menu closed)
     out_personality: int | None = None  # the battle's own copy of our first battler
+    enemy_slots: tuple[int, ...] = ()  # enemy party slots of the opposing battlers, in field order
+    forget_moves: tuple[int, ...] = ()  # the move picker is up: the 4 known moves, then the new one
+    forget_cursor: int = -1  # its cursor, 0-4 (4: the new move, i.e. don't learn it)
+    forget_species: int = 0  # whose moves they are
     party: list[Mon] = field(default_factory=list)
     party_count: int = 0  # as the game stores it, before any sanity checks
     badges: int = 0  # bitmask, bit 0 = Boulder Badge
@@ -216,6 +224,11 @@ class GameState:
 
     @property
     def active_enemy(self) -> "Mon | None":
+        """The opposing Pokémon out. Trainers don't send theirs in party order (the Silph Co.
+        rival sent Charizard, last, before Gyarados), so it's the battle's own index first."""
+        for k in self.enemy_slots:
+            if k < len(self.enemy_party) and self.enemy_party[k].hp > 0:
+                return self.enemy_party[k]
         return next((m for m in self.enemy_party if m.hp > 0), self.enemy)
 
     def item_count(self, item: int) -> int:
@@ -346,16 +359,29 @@ def read_state(read: Reader, addrs: dict[str, int] = DEFAULT_ADDRESSES, layout: 
     cursor = -1
     if "g_party_menu" in lay:
         cursor = struct.unpack("<b", read(lay["g_party_menu"] + 9, 1))[0]
-    active = ()
+    active = enemy_active = ()
     if in_battle and "g_battler_party_indexes" in lay:
         idx = struct.unpack("<4H", read(lay["g_battler_party_indexes"], 8))
-        active = (idx[0], idx[2]) if _u32(read, addrs["gBattleTypeFlags"]) & 1 else (idx[0],)
+        double = _u32(read, addrs["gBattleTypeFlags"]) & 1
+        active = (idx[0], idx[2]) if double else (idx[0],)
+        enemy_active = (idx[1], idx[3]) if double else (idx[1],)
+    forget, forget_cursor, forget_species = (), -1, 0
+    if "s_mon_summary_screen" in lay:
+        pss = _u32(read, lay["s_mon_summary_screen"])
+        if 0x02000000 <= pss < 0x02040000 - PSS_CURRENT_MON - MON_SIZE and read(pss + PSS_MODE, 1)[0] == PSS_MODE_SELECT_MOVE:
+            forget = struct.unpack("<5H", read(pss + PSS_MOVE_IDS, 10))
+            forget_cursor = read(lay["s_move_selection_cursor_pos"], 1)[0]
+            forget_species = decode_mon(read(pss + PSS_CURRENT_MON, MON_SIZE)).species
     out_pid = None
     if in_battle and "g_battle_mons" in lay:
         out_pid = _u32(read, lay["g_battle_mons"] + BATTLE_MON_PERSONALITY)
     return GameState(
         party_cursor=cursor,
         out_slots=active,
+        enemy_slots=enemy_active,
+        forget_moves=forget,
+        forget_cursor=forget_cursor,
+        forget_species=forget_species,
         out_personality=out_pid,
         objects=tuple(objects),
         valid=True,
