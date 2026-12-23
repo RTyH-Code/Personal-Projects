@@ -223,7 +223,8 @@ class Explorer:
         self.field_tries: dict = {}  # obstacle tile -> (kind, tries), this visit to its map
         self.field_map = None
         self.landed = False  # the last step jumped a ledge
-        self.arrived_t = -ARRIVAL_PRESSES - 1  # when the last step onto a new map came
+        self.arrived_t = -ARRIVAL_PRESSES - 1  # when the player last arrived on a new map
+        self.seen_map = None
         self.events: list[dict] = []  # {"key", "result": pass/fail/unreached, "detail"}
 
     def new_session(self) -> None:
@@ -282,6 +283,13 @@ class Explorer:
             self.last_move = None
             return
         self._learn_healing(s)
+        if s.map_id != self.seen_map:
+            # Arrived, however: the step into a door is often lost in the fade (no valid state),
+            # so the step itself can't be relied on to say so. Pattern Bush's preview then walled
+            # the way to Outcast Island, and the worker sailed from harbor to harbor.
+            if self.seen_map is not None:  # not where a session starts: no preview there
+                self.arrived_t = self.t
+            self.seen_map = s.map_id
         m = self.mem(s.map_id)
         m.visited.add((s.x, s.y))
         if self.last_move is None:
