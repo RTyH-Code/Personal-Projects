@@ -199,6 +199,10 @@ class Explorer:
         self.nav = Navigator(world, game) if world is not None and game is not None else None
         self.objective: str | None = None  # the story objective being worked on
         self.story_presses: dict[str, int] = {}
+        self.story_due: dict[str, int] = {}  # objective -> presses at which it's next put aside
+        # Presses the last story decision queued (a talk's four A presses), for that objective's
+        # budget: counting only the decisions let Oak's Lab take 4000 presses of talk, a softlock.
+        self.story_queued: tuple[str | None, int] = (None, 0)
         self.story_rest: dict[str, int] = {}  # objective -> press until which it's put aside
         self.story_target: dict[str, int] = {}  # objective -> which of its people to talk to next
         self.story_stalls: dict[str, int] = {}  # objective -> times it was put aside
@@ -219,7 +223,8 @@ class Explorer:
         self.field_tries: dict = {}  # obstacle tile -> (kind, tries), this visit to its map
         self.field_map = None
         self.landed = False  # the last step jumped a ledge
-        self.arrived_t = -ARRIVAL_PRESSES - 1  # when the last step onto a new map came
+        self.arrived_t = -ARRIVAL_PRESSES - 1  # when the player last arrived on a new map
+        self.seen_map = None
         self.events: list[dict] = []  # {"key", "result": pass/fail/unreached, "detail"}
 
     def new_session(self) -> None:
@@ -278,6 +283,13 @@ class Explorer:
             self.last_move = None
             return
         self._learn_healing(s)
+        if s.map_id != self.seen_map:
+            # Arrived, however: the step into a door is often lost in the fade (no valid state),
+            # so the step itself can't be relied on to say so. Pattern Bush's preview then walled
+            # the way to Outcast Island, and the worker sailed from harbor to harbor.
+            if self.seen_map is not None:  # not where a session starts: no preview there
+                self.arrived_t = self.t
+            self.seen_map = s.map_id
         m = self.mem(s.map_id)
         m.visited.add((s.x, s.y))
         if self.last_move is None:
@@ -393,8 +405,10 @@ class Explorer:
             if self.pending is not None:
                 return Action((), 0, 30, "wait")  # let the last try show what it did
             if self.rng.random() < STORY_SHARE:
+                queued = len(self.queue)
                 a = self._story(s)
                 if a is not None:
+                    self.story_queued = (self.objective, max(0, len(self.queue) - queued))
                     return a
         else:
             a = self._errand(s)
@@ -686,12 +700,16 @@ class Explorer:
         self.objective = o.key if o else None
         if o is None:
             return None
-        n = self.story_presses[o.key] = self.story_presses.get(o.key, 0) + 1
+        key, queued = self.story_queued
+        self.story_queued = (None, 0)
+        n = self.story_presses[o.key] = self.story_presses.get(o.key, 0) + 1 + (queued if key == o.key else 0)
         long = o.part == "story" or getattr(o, "journey", False)  # round 2: Victory Road and five battles
         # The post-game's checks are trips (One Island to Mt. Ember's depths took 1600 presses, to
         # Outcast Island a ferry and a long surf): the story's budget, though still dropped in the end.
         far = long or getattr(o, "post_game", False)
-        if n % (STORY_BUDGET if far else CHECK_BUDGET) == 0:
+        budget = STORY_BUDGET if far else CHECK_BUDGET
+        if n >= self.story_due.setdefault(o.key, budget):
+            self.story_due[o.key] = n + budget
             # Not getting anywhere: put it aside, look around, and come back to it later.
             self.story_rest[o.key] = self.t + STORY_REST
             self.story_stalls[o.key] = self.story_stalls.get(o.key, 0) + 1
@@ -737,7 +755,10 @@ class Explorer:
             a = self._nav_to(s, ("enter", "PokemonMansion_1F"), lambda m, x, y: m == "PokemonMansion_1F")
             if a is not None:
                 return a
-        if (o.post_game or getattr(o, "optional", False)) and here not in {st.map for st in steps}:
+        sevii = self.game.flags.get("WORLD_MAP_ONE_ISLAND")
+        if ((o.post_game or getattr(o, "optional", False) or (sevii is not None and s.flag(sevii)))
+                and here not in {st.map for st in steps}):
+            # Islands, or Kanto from the islands (the Viridian checks, carried on from Two Island).
             return self._ferry(s, o)
         return None
 
@@ -1148,7 +1169,7 @@ class Explorer:
                     self.queue.append(tap(("A",), 200, "ferry"))
                     presses = self._ferry_menu(s, here, o)
                     if presses is None:  # no harbor known to lead there: any island will do
-                        presses = ["DOWN"] * self.rng.randint(0, 3)
+                        presses = ["DOWN"] * self.rng.randint(0, 2)
                     for b in presses:
                         self.queue.append(tap((b,), 20 if b == "DOWN" else 80, "ferry"))
                     self.queue.extend([tap(("A",), 60, "ferry") for _ in range(4)])
@@ -1159,7 +1180,46 @@ class Explorer:
             for obj in mm.objects:
                 if any(p in obj[3] for p in story.FERRY_SAILORS):
                     sailors.update({(name, x, y): d for x, y, d in self.nav.world.adjacent_spots(name, obj[1], obj[2])})
+        if not self._sailable(s, o):
+            # No harbor the ferry goes to yet leads there (Kanto before Bill's trip home to
+            # Cinnabar): put it aside now, not after its whole budget at sea.
+            self.story_rest[o.key] = self.t + STORY_REST
+            self.story_stalls[o.key] = self.story_stalls.get(o.key, 0) + 1
+            return None
         return self._nav_to(s, "ferry", lambda mp, x, y: (mp, x, y) in sailors)
+
+    def _ports(self, s: GameState, start: int | None) -> list[int] | None:
+        """The harbors (indices into HARBORS) the ferry sails to from `start`, in its menu's
+        order, or None before the Tri-Pass. Before the Rainbow Pass it's One to Three Island
+        less where you are, with Vermilion first only once Bill has seen you home to Cinnabar
+        (VAR_MAP_SCENE_CINNABAR_ISLAND 4; seagallop.inc's ChooseDestFrom... menus)."""
+        n = self.game.vars.get("MAP_SCENE_ONE_ISLAND_POKEMON_CENTER_1F")
+        if n is None or s.var(n) < 1:
+            return None
+        if s.var(n) >= 5:
+            return [d for d in range(len(HARBORS)) if d != start]
+        c = self.game.vars.get("MAP_SCENE_CINNABAR_ISLAND")
+        home = c is None or s.var(c) >= 4 or start == 0
+        return [d for d in range(4) if d != start and (d != 0 or home)]
+
+    def _sailable(self, s: GameState, o) -> bool:
+        """False when only a harbor the ferry doesn't go to yet has a way on foot to the
+        objective (Kanto before Bill's trip home); True otherwise, the ferry being worth a try."""
+        here = self.nav.name(s.map_id)
+        ports = self._ports(s, HARBORS.index(here) if here in HARBORS else None)
+        if ports is None:
+            return True
+        if here.startswith(("OneIsland", "TwoIsland", "ThreeIsland")) or here in HARBORS:
+            reach = set(ports) | ({HARBORS.index(here)} if here in HARBORS else set())
+            if here not in HARBORS:  # any of One to Three Island's harbors is a walk or a sail away
+                reach |= {d for d in (1, 2, 3)} | set(self._ports(s, 1))
+        else:
+            reach = set(self._ports(s, 0)) | {0}  # Kanto: the Vermilion sailor
+        if self._ferry_dest(s, o, sorted(reach)) is not None:
+            return True
+        # Only the ferry's fault when a harbor it doesn't go to yet would do: with no way from
+        # any harbor that the map can see (Mt. Ember's depths, a puzzle on the way), sail anyway.
+        return self._ferry_dest(s, o, list(range(len(HARBORS)))) is None
 
     def _ferry_menu(self, s: GameState, here: str, o) -> list[str] | None:
         """The Seagallop menu presses (before the last A) for a harbor with a way on foot to the
@@ -1167,11 +1227,12 @@ class Explorer:
         Island; after it, page one is Vermilion and One to Four Island, then "Other" for Five
         to Seven, each list leaving out where you are (DrawSeagallopDestinationMenu)."""
         start = HARBORS.index(here) if here in HARBORS else None
-        n = self.game.vars.get("MAP_SCENE_ONE_ISLAND_POKEMON_CENTER_1F")
-        if start is None or n is None or s.var(n) < 1:
+        ports = self._ports(s, start)
+        if start is None or ports is None:
             return None
-        rainbow = s.var(n) >= 5
-        dest = self._ferry_dest(s, o, HARBORS if rainbow else HARBORS[:4])
+        rainbow = self.game.vars.get("MAP_SCENE_ONE_ISLAND_POKEMON_CENTER_1F") is not None and \
+            s.var(self.game.vars["MAP_SCENE_ONE_ISLAND_POKEMON_CENTER_1F"]) >= 5
+        dest = self._ferry_dest(s, o, ports)
         if dest is None or dest == start:
             return None
         presses = []
@@ -1186,8 +1247,7 @@ class Explorer:
                     if sh is not None and not s.flag(sh):
                         presses.insert(0, "A")
         if not rainbow:
-            items = [d for d in range(4) if d != start]
-            return presses + ["DOWN"] * items.index(dest)
+            return presses + ["DOWN"] * ports.index(dest)
         page1 = [d for d in range(5) if d != start][:4]
         if dest in page1:
             return presses + ["DOWN"] * page1.index(dest)
@@ -1198,17 +1258,19 @@ class Explorer:
             d = 0 if d == 7 else d + 1
         return presses + ["DOWN"] * 4 + ["A"] + ["DOWN"] * page2.index(dest)
 
-    def _ferry_dest(self, s: GameState, o, harbors) -> int | None:
-        """Which harbor (an index into HARBORS) has a way on foot to the objective's maps."""
+    def _ferry_dest(self, s: GameState, o, ports) -> int | None:
+        """Which of the harbors `ports` (indices into HARBORS) has a way on foot to the
+        objective's maps."""
         w = self.nav.world
         goals = {st.map for st in o.steps if st.when(s, self.game)}
-        key = (o.key, tuple(sorted(goals)), self.t // 1000)
+        key = (o.key, tuple(sorted(goals)), tuple(ports), self.t // 1000)
         cached = getattr(self, "ferry_dest", None)
         if cached is not None and cached[0] == key:
             return cached[1]
         blocked, _ = self.nav.obstacles(s)
         best = None
-        for i, name in enumerate(harbors):
+        for i in ports:
+            name = HARBORS[i]
             m = w.maps.get(name)
             if m is None:
                 continue

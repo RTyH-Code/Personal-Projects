@@ -882,3 +882,22 @@ def test_presses_on_a_map_preview_are_not_walls():
         ex._observe(at((3, 2), 55, 26))
         ex.queue.clear()
     assert (55, 26, "LEFT") in ex.maps[(3, 2)].blocked
+
+
+def test_an_arrival_lost_in_the_fade_still_counts():
+    """The step through a door often ends in the fade, with no valid state to check it against:
+    the arrival must still be noticed, or the preview's swallowed presses wall the way on."""
+    from types import SimpleNamespace
+    ex = Explorer(random.Random(5), interact_prob=0, menu_prob=0)
+    at = lambda m, x, y: SimpleNamespace(valid=True, in_battle=False, map_id=m, x=x, y=y, party=[],
+                                         hp_fraction=1.0, objects=[])
+    ex._observe(at((3, 1), 64, 11))
+    ex.t += 30
+    ex.last_move = ((3, 1), 64, 11, "UP")
+    ex._observe(SimpleNamespace(valid=False))  # the fade
+    for _ in range(4):
+        ex.t += 1
+        ex.last_move = ((3, 2), 55, 26, "UP")
+        ex._observe(at((3, 2), 55, 26))
+        ex.queue.clear()
+    assert (55, 26, "UP") not in ex.maps[(3, 2)].blocked

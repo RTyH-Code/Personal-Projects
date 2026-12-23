@@ -694,3 +694,87 @@ def test_an_edge_can_lead_to_several_maps():
     m = w.maps["SixIsland_WaterPath"]
     assert {dest for _o, dest in m.links["LEFT"]} >= {"SixIsland", "SixIsland_RuinValley"}
     assert w.route(("SixIsland_RuinValley", 40, 10), lambda mp, x, y: mp == "SixIsland", surf=True)
+
+
+def test_talk_presses_count_towards_the_story_budget(monkeypatch):
+    # Oak won't give the National Pokédex until enough Pokémon are seen: each talk is one story
+    # press and four queued A presses. Counting only the first let a worker stand there for 4000
+    # presses, reported as a softlock.
+    import firered_ai.explorer as explorer
+    monkeypatch.setattr(explorer, "STORY_BUDGET", 300)
+    monkeypatch.setattr(checklist, "CHECKS", [c for c in checklist.CHECKS if c.key == "national_dex"])
+    g = Game.load("firered_qol_hard")
+    oak = next(o for o in WorldEmulator(g).world.maps["PalletTown_ProfessorOaksLab"].objects
+               if o[3].endswith("ProfOak"))
+    emu = WorldEmulator(g, start=("PalletTown_ProfessorOaksLab", oak[1], oak[2] + 1))
+    emu.set_party([dict(level=60, hp=200, max_hp=200)])
+    emu.set_flag(g.flags["SYS_POKEMON_GET"])
+    emu.set_flag(g.flags["SYS_GAME_CLEAR"])
+    ex = Explorer(random.Random(8), interact_prob=0, menu_prob=0, game=g, world=emu.world)
+    n = run(emu, ex, g, 2000, lambda: bool(ex.story_stalls.get("national_dex")))
+    assert n is not None and n < 600, n
+
+
+def test_the_pewter_machop_check_cannot_say_yes_to_a_nickname():
+    # B turns the pages and says NO to "Give a nickname?"; an A that reached the question opened
+    # the naming screen, and the check failed there.
+    c = next(c for c in checklist.CHECKS if c.key == "pewter_machop")
+    assert c.macro[0] == "A" and "A" not in c.macro[1:]
+
+
+def _sevii_save(g, cinnabar):
+    save = Save(g)
+    for o in story.STORY:
+        if not o.post_game:
+            save.satisfy(o.done)  # the main story done (the S.S. Anne gone from Vermilion's pier...)
+    save.flag("WORLD_MAP_ONE_ISLAND")
+    save.var("MAP_SCENE_ONE_ISLAND_POKEMON_CENTER_1F", 1)
+    save.var("MAP_SCENE_CINNABAR_ISLAND", cinnabar)
+    return save
+
+
+def test_the_ferry_menu_leaves_out_vermilion_until_bill_sees_you_home():
+    """Before the Rainbow Pass, Two Island's sailor offers One and Three Island, and Vermilion
+    first only once Bill has seen you home to Cinnabar. Taking Vermilion as always listed sent
+    a worker between One and Two Island for two stretches, never reaching Three Island."""
+    from firered_ai.world import World
+    g, w = Game.load("firered_qol_hard"), World.load("firered_qol_hard")
+    nav = Navigator(w, g)
+    bikers = next(o for o in story.STORY if o.key == "detour_bikers")
+    for cinnabar, menu in ((2, ["DOWN"]), (4, ["DOWN", "DOWN"])):
+        save = _sevii_save(g, cinnabar)
+        save.var("MAP_SCENE_THREE_ISLAND", 2)
+        ex = Explorer(random.Random(9), game=g, world=w)
+        s = save.state(nav, ("TwoIsland_Harbor", 8, 5))
+        assert ex._ports(s, 2) == ([1, 3] if cinnabar == 2 else [0, 1, 3])
+        assert ex._ferry_menu(s, "TwoIsland_Harbor", bikers) == menu
+
+
+def test_kanto_checks_are_put_aside_on_the_islands_until_the_ferry_goes_there():
+    """Carried on from Two Island before Bill's trip home, the Viridian checks can't be
+    reached: they're put aside at once, not walked about for their whole budget."""
+    from firered_ai.world import World
+    g, w = Game.load("firered_qol_hard"), World.load("firered_qol_hard")
+    nav = Navigator(w, g)
+    import dataclasses
+    tuner = next(c for c in checklist.CHECKS if c.key == "team_tuner")
+    # The same check in Vermilion's center: Viridian needs more of the story in this bare save.
+    tuner = dataclasses.replace(tuner, steps=tuple(dataclasses.replace(st, map="VermilionCity_PokemonCenter_1F")
+                                                   for st in tuner.steps))
+    for cinnabar, sailable in ((2, False), (4, True)):
+        ex = Explorer(random.Random(9), game=g, world=w)
+        s = _sevii_save(g, cinnabar).state(nav, ("TwoIsland", 39, 9))
+        assert ex._sailable(s, tuner) is sailable
+
+
+def test_an_objective_no_harbor_can_see_a_way_to_still_takes_the_ferry():
+    """Groudon's chamber deep in Mt. Ember has no way on foot that the map shows from any
+    harbor (the explorer finds it as it goes): that's no reason to put it aside."""
+    from firered_ai.world import World
+    g, w = Game.load("firered_qol_hard"), World.load("firered_qol_hard")
+    nav = Navigator(w, g)
+    groudon = next(c for c in checklist.CHECKS if c.key == "legend_groudon")
+    save = _sevii_save(g, 4)
+    save.var("MAP_SCENE_ONE_ISLAND_POKEMON_CENTER_1F", 6)
+    ex = Explorer(random.Random(9), game=g, world=w)
+    assert ex._sailable(save.state(nav, ("PowerPlant", 10, 10)), groudon)

@@ -112,7 +112,10 @@ HACK_BEFORE = {
     "badge1": [
         C("pewter_machop", "Get the Machop from the old man in Pewter City (an answer to Brock)",
           flag("HACK_GOT_PEWTER_MACHOP"), S("PewterCity_House2", talk=["OldMan"]),
-          needs=flag("SYS_POKEMON_GET"), macro=("A", "A", "A", "A", "B", "B", "B", "B", "B", "B"),
+          # One A to start talking, then only B: B turns the pages as well, and says NO to
+          # "Give a nickname?". An A that reached that question (the fanfare ending early) opened
+          # the naming screen, where the B presses only deleted letters.
+          needs=flag("SYS_POKEMON_GET"), macro=("A",) + ("B",) * 10,
           why="Release 39: a guaranteed answer to Brock"),
         C("cheri_berries", "Take the Cheri Berries from the Viridian Forest item ball",
           flag("HIDE_VIRIDIAN_FOREST_POTION_2"), S("ViridianForest", talk=["ItemCheriBerry"]),
