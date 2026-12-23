@@ -765,3 +765,16 @@ def test_kanto_checks_are_put_aside_on_the_islands_until_the_ferry_goes_there():
         ex = Explorer(random.Random(9), game=g, world=w)
         s = _sevii_save(g, cinnabar).state(nav, ("TwoIsland", 39, 9))
         assert ex._sailable(s, tuner) is sailable
+
+
+def test_an_objective_no_harbor_can_see_a_way_to_still_takes_the_ferry():
+    """Groudon's chamber deep in Mt. Ember has no way on foot that the map shows from any
+    harbor (the explorer finds it as it goes): that's no reason to put it aside."""
+    from firered_ai.world import World
+    g, w = Game.load("firered_qol_hard"), World.load("firered_qol_hard")
+    nav = Navigator(w, g)
+    groudon = next(c for c in checklist.CHECKS if c.key == "legend_groudon")
+    save = _sevii_save(g, 4)
+    save.var("MAP_SCENE_ONE_ISLAND_POKEMON_CENTER_1F", 6)
+    ex = Explorer(random.Random(9), game=g, world=w)
+    assert ex._sailable(save.state(nav, ("PowerPlant", 10, 10)), groudon)

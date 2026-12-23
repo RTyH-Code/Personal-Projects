@@ -1195,8 +1195,8 @@ class Explorer:
         return [d for d in range(4) if d != start and (d != 0 or home)]
 
     def _sailable(self, s: GameState, o) -> bool:
-        """Whether the ferry can take you, from wherever you are, to a harbor with a way on foot
-        to the objective (True when that can't be told: the ferry is worth a try)."""
+        """False when only a harbor the ferry doesn't go to yet has a way on foot to the
+        objective (Kanto before Bill's trip home); True otherwise, the ferry being worth a try."""
         here = self.nav.name(s.map_id)
         ports = self._ports(s, HARBORS.index(here) if here in HARBORS else None)
         if ports is None:
@@ -1207,7 +1207,11 @@ class Explorer:
                 reach |= {d for d in (1, 2, 3)} | set(self._ports(s, 1))
         else:
             reach = set(self._ports(s, 0)) | {0}  # Kanto: the Vermilion sailor
-        return self._ferry_dest(s, o, sorted(reach)) is not None
+        if self._ferry_dest(s, o, sorted(reach)) is not None:
+            return True
+        # Only the ferry's fault when a harbor it doesn't go to yet would do: with no way from
+        # any harbor that the map can see (Mt. Ember's depths, a puzzle on the way), sail anyway.
+        return self._ferry_dest(s, o, list(range(len(HARBORS)))) is None
 
     def _ferry_menu(self, s: GameState, here: str, o) -> list[str] | None:
         """The Seagallop menu presses (before the last A) for a harbor with a way on foot to the
