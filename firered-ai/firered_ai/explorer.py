@@ -199,6 +199,10 @@ class Explorer:
         self.nav = Navigator(world, game) if world is not None and game is not None else None
         self.objective: str | None = None  # the story objective being worked on
         self.story_presses: dict[str, int] = {}
+        self.story_due: dict[str, int] = {}  # objective -> presses at which it's next put aside
+        # Presses the last story decision queued (a talk's four A presses), for that objective's
+        # budget: counting only the decisions let Oak's Lab take 4000 presses of talk, a softlock.
+        self.story_queued: tuple[str | None, int] = (None, 0)
         self.story_rest: dict[str, int] = {}  # objective -> press until which it's put aside
         self.story_target: dict[str, int] = {}  # objective -> which of its people to talk to next
         self.story_stalls: dict[str, int] = {}  # objective -> times it was put aside
@@ -393,8 +397,10 @@ class Explorer:
             if self.pending is not None:
                 return Action((), 0, 30, "wait")  # let the last try show what it did
             if self.rng.random() < STORY_SHARE:
+                queued = len(self.queue)
                 a = self._story(s)
                 if a is not None:
+                    self.story_queued = (self.objective, max(0, len(self.queue) - queued))
                     return a
         else:
             a = self._errand(s)
@@ -686,12 +692,16 @@ class Explorer:
         self.objective = o.key if o else None
         if o is None:
             return None
-        n = self.story_presses[o.key] = self.story_presses.get(o.key, 0) + 1
+        key, queued = self.story_queued
+        self.story_queued = (None, 0)
+        n = self.story_presses[o.key] = self.story_presses.get(o.key, 0) + 1 + (queued if key == o.key else 0)
         long = o.part == "story" or getattr(o, "journey", False)  # round 2: Victory Road and five battles
         # The post-game's checks are trips (One Island to Mt. Ember's depths took 1600 presses, to
         # Outcast Island a ferry and a long surf): the story's budget, though still dropped in the end.
         far = long or getattr(o, "post_game", False)
-        if n % (STORY_BUDGET if far else CHECK_BUDGET) == 0:
+        budget = STORY_BUDGET if far else CHECK_BUDGET
+        if n >= self.story_due.setdefault(o.key, budget):
+            self.story_due[o.key] = n + budget
             # Not getting anywhere: put it aside, look around, and come back to it later.
             self.story_rest[o.key] = self.t + STORY_REST
             self.story_stalls[o.key] = self.story_stalls.get(o.key, 0) + 1

@@ -694,3 +694,29 @@ def test_an_edge_can_lead_to_several_maps():
     m = w.maps["SixIsland_WaterPath"]
     assert {dest for _o, dest in m.links["LEFT"]} >= {"SixIsland", "SixIsland_RuinValley"}
     assert w.route(("SixIsland_RuinValley", 40, 10), lambda mp, x, y: mp == "SixIsland", surf=True)
+
+
+def test_talk_presses_count_towards_the_story_budget(monkeypatch):
+    # Oak won't give the National Pokédex until enough Pokémon are seen: each talk is one story
+    # press and four queued A presses. Counting only the first let a worker stand there for 4000
+    # presses, reported as a softlock.
+    import firered_ai.explorer as explorer
+    monkeypatch.setattr(explorer, "STORY_BUDGET", 300)
+    monkeypatch.setattr(checklist, "CHECKS", [c for c in checklist.CHECKS if c.key == "national_dex"])
+    g = Game.load("firered_qol_hard")
+    oak = next(o for o in WorldEmulator(g).world.maps["PalletTown_ProfessorOaksLab"].objects
+               if o[3].endswith("ProfOak"))
+    emu = WorldEmulator(g, start=("PalletTown_ProfessorOaksLab", oak[1], oak[2] + 1))
+    emu.set_party([dict(level=60, hp=200, max_hp=200)])
+    emu.set_flag(g.flags["SYS_POKEMON_GET"])
+    emu.set_flag(g.flags["SYS_GAME_CLEAR"])
+    ex = Explorer(random.Random(8), interact_prob=0, menu_prob=0, game=g, world=emu.world)
+    n = run(emu, ex, g, 2000, lambda: bool(ex.story_stalls.get("national_dex")))
+    assert n is not None and n < 600, n
+
+
+def test_the_pewter_machop_check_cannot_say_yes_to_a_nickname():
+    # B turns the pages and says NO to "Give a nickname?"; an A that reached the question opened
+    # the naming screen, and the check failed there.
+    c = next(c for c in checklist.CHECKS if c.key == "pewter_machop")
+    assert c.macro[0] == "A" and "A" not in c.macro[1:]
