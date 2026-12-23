@@ -35,6 +35,7 @@ NUM_METATILES_IN_PRIMARY = 640
 WARP_BEHAVIORS: set = set()
 ARROWS: dict = {}
 FALL_WARP = -1
+CURRENTS: set = set()
 
 
 def arrow(tile_behaviors, w, h, e):
@@ -58,8 +59,11 @@ def behaviors(root):
     surfable = {names[n] for n in re.findall(r"\[(MB_\w+)\]\s*=\s*TRUE", table)}
     # A waterfall is surfable but only climbed with HM07 (Waterfall): the world map treats
     # it as a wall (Icefall Cave's way to Lorelei goes round it).
-    global WATERFALL
+    global WATERFALL, CURRENTS
     WATERFALL = names.get("MB_WATERFALL", -1)
+    # Fast currents (Seafoam Islands) carry you along whatever you press: a route through them
+    # goes wherever the water does. Walls to the world map, like a waterfall.
+    CURRENTS = {v for n, v in names.items() if n.endswith("WARD_CURRENT")}
     ledges = {names[n]: v for n, v in LEDGES.items()}
     ledges.update({names[n]: v for n, v in SPINS.items()})  # spins ride along: see grid()
     # Tiles a warp event works on (IsWarpMetatileBehavior, arrow warps, stairs). A warp event
@@ -113,7 +117,7 @@ def grid(root, layout, attrs, surfable, ledges):
         behavior, encounter = a & 0x1FF, (a >> 24) & 7
         behaviors[i] = behavior
         c = 0
-        if collision or behavior == WATERFALL:
+        if collision or behavior == WATERFALL or behavior in CURRENTS:
             c |= 1
         if behavior in surfable:
             c |= 2
