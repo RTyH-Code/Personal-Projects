@@ -395,7 +395,8 @@ class Explorer:
                 self.queue.extend([tap((self._close_button(),), 30, "escape") for _ in range(4)])
             elif key not in m.interacted:
                 m.interacted.add(key)
-                self._talk(s.map_id, x, y, d)
+                if not self._settings_ahead(s, x, y, d):
+                    self._talk(s.map_id, x, y, d)
         else:
             # Maybe a text box was open: close it and try the same step again.
             self.retrying = True
@@ -493,7 +494,7 @@ class Explorer:
             a = self._errand(s)
             if a is not None:
                 return a
-        if self.rng.random() < self.interact_prob:
+        if self.rng.random() < self.interact_prob and not self._settings_ahead(s, s.x, s.y, self.heading):
             self.last_talk = (s.map_id, s.x, s.y, self.heading, self.t)
             return tap(("A",), 30, "interact")
         d = self._direction(s)
@@ -797,6 +798,17 @@ class Explorer:
         that: R47 own-team stretch 5 went on with level caps off, Lv67 to 70 against a Lv64 cap."""
         p = self.pending
         return p is not None and p["verify"] == "toggle"
+
+    def _settings_ahead(self, s, x, y, facing) -> bool:
+        """Standing at (x, y) facing the person who switches a game setting (the Viridian
+        scientist: LEVEL CAP, EXP. SHARE, DIFFICULTY). Talking to him with A after A picks the
+        first row and answers YES: R47 own-team stretch 14 bumped into him on its way out after
+        the setting checks, and went on with level caps off. Only the checks talk to him."""
+        if self.nav is None or facing is None:
+            return False
+        parts = {part for c in checklist.CHECKS if c.verify == "toggle" for st in c.steps for part in st.talk}
+        here = self.nav.name(s.map_id)
+        return any((x, y, facing) in spots for spots in self.nav.talk_spots(s, here, sorted(parts)))
 
     def _reads_menus(self) -> bool:
         lay = self.game.layout if self.game is not None else {}

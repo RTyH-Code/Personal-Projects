@@ -912,3 +912,18 @@ def test_tops_up_only_at_a_nurse_in_this_town_that_still_heals():
     assert ex._wants_top_up(s)
     ex.heal_fails[ex.nav.id_by_name["ViridianCity_PokemonCenter_1F"]] = 3
     assert not ex._wants_top_up(s)
+
+
+def test_does_not_chat_with_the_settings_scientist_outside_the_checks():
+    """R47 own-team stretch 14: after the setting checks it bumped into the Viridian scientist
+    on its way out, and A after A picked LEVEL CAP and YES: the run went on with caps off."""
+    g, w = Game.load("firered_qol_hard"), World.load("firered_qol_hard")
+    save = league_save(g, False)
+    ex = Explorer(random.Random(0), game=g, world=w)
+    s = save.state(ex.nav, ("ViridianCity_PokemonCenter_1F", 12, 3))
+    spots = [sp for ts in ex.nav.talk_spots(s, "ViridianCity_PokemonCenter_1F", ["EventScript_LevelCap"]) for sp in ts]
+    assert (12, 3, "RIGHT") in spots
+    assert ex._settings_ahead(s, 12, 3, "RIGHT")
+    assert not ex._settings_ahead(s, 12, 3, "LEFT")
+    nurse = [sp for ts in ex.nav.talk_spots(s, "ViridianCity_PokemonCenter_1F", ["Nurse"]) for sp in ts]
+    assert nurse and not any(ex._settings_ahead(s, *sp) for sp in nurse)
