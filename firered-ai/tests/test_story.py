@@ -960,3 +960,26 @@ def test_training_and_the_story_take_turns_not_alternate_press_by_press(monkeypa
     ex.goal_turn = ("story", ex.t + X.GOAL_TURN)
     ex.queue.clear()
     assert ex.next(s).tag == "train"
+
+
+def test_walking_again_into_a_known_wall_closes_a_box_first():
+    """R47 own-team stretch 16: the Vermilion nurse's YES/NO stayed open, unseen, and the
+    bot pressed DOWN into it for 900 presses: the step was counted as a wall, and the way
+    out of the Pokémon Center still went through it."""
+    g, w = Game.load("firered_qol_hard"), World.load("firered_qol_hard")
+    ex = Explorer(random.Random(0), game=g, world=w)
+    s = league_save(g, True).state(ex.nav, ("VermilionCity_PokemonCenter_1F", 7, 4))
+    ex.next(s)
+    ex.queue.clear()
+    m = ex.mem(s.map_id)
+    m.blocked.add((7, 4, "DOWN"))
+    m.misses[(7, 4, "DOWN")] = 17
+    ex.t += 100  # long after arriving
+    ex.last_move = (s.map_id, 7, 4, "DOWN")
+    ex._observe(s)
+    assert [a.tag for a in ex.queue] == ["text"] and ex.queue[0].buttons in (("B",), ("A",))
+    # The box closed, the step works: no wall after all.
+    ex.queue.clear()
+    ex.last_move = (s.map_id, 7, 4, "DOWN")
+    ex._observe(league_save(g, True).state(ex.nav, ("VermilionCity_PokemonCenter_1F", 7, 5)))
+    assert (7, 4, "DOWN") not in m.blocked

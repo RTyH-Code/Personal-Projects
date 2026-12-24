@@ -356,6 +356,7 @@ class Explorer:
             # those would otherwise add up over many visits until open ground looks walled in.
             self.mem(map_id).misses.pop((x, y, d), None)
             self.mem(map_id).waits.pop((x, y, d), None)
+            self.mem(map_id).blocked.discard((x, y, d))
             self.retrying = False
             # Landing from a ledge (two tiles in one step) swallows the next press, and the player
             # faces down: Route 4's ledges back towards Mt. Moon once read as a wall that way.
@@ -384,6 +385,14 @@ class Explorer:
             waits = m.waits[key] = m.waits.get(key, 0) + 1
             if waits <= WALKER_WAITS:
                 return
+        if key in m.blocked:
+            # Walked into a step already counted as a wall: whatever chose it thinks there's a
+            # way through. A box the state can't see (the Vermilion nurse's YES/NO after "We hope
+            # you excel!") swallows the d-pad: R47 own-team stretch 16 pressed DOWN into it for
+            # 900 presses. Close it: if the step then works, it's no wall after all.
+            m.misses[key] = m.misses.get(key, 0) + 1
+            self.queue.append(tap((self._close_button(),), 20, "text"))
+            return
         m.misses[key] = m.misses.get(key, 0) + 1
         if m.misses[key] >= 2:
             m.blocked.add(key)
