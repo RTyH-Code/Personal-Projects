@@ -571,3 +571,8 @@ Kept as it is: HARD expects a team at the level caps, and NORMAL is for players 
 
 The game now caps IVs at 23 on NORMAL for every trainer, as `boss_team` already assumed (before,
 only the rebuilt boss teams were capped). The bot's numbers don't change.
+
+## R48: the VS Seeker needs no recharge
+
+Rematches can be fought again at once. The bot doesn't model rematches (teams sit at the level cap
+or on a level curve), so its numbers don't change: tuned HARD 64 Champions, round 2 39.

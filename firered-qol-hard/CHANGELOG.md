@@ -8,6 +8,23 @@ made it, so you can see exactly what changed.
 previous release keeps working. In short, saves made on **release 7 or later**
 carry over to the current release. Older saves need a new game.
 
+## Release 48 (2026-12-24)
+Pull requests: [#111](https://github.com/RTyH-Code/Personal-Projects/pull/111)
+
+- **The VS Seeker needs no recharge:** use it again right away, instead
+  of walking 100 steps after every use. Trainers who answer still wait
+  for 100 steps. That makes rematches the quickest way to train. From the
+  Cinnabar Mansion with eight badges, the playtest bot gained about four
+  times the levels on Route 21's rematches (+10 to +12 in 6,000 presses,
+  against +2 to +4 before). A save with the battery mid-charge can use
+  it at once.
+- **The guide** (rematches, Victory Road) and the item's description say
+  so.
+- **Balance:** the balance bots don't model rematches (they put the team
+  at the level cap or on a level curve), so their numbers stand. The
+  level caps, when on, still limit how far ahead a team can get.
+- **Saves:** release 47 saves carry over.
+
 ## Release 47 (2026-12-21)
 Pull requests: [#107](https://github.com/RTyH-Code/Personal-Projects/pull/107)
 

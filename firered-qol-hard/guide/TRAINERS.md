@@ -456,7 +456,7 @@ In story order. The rival's team depends on the starter you chose.
 
 ## Victory Road rematches (VS Seeker)
 
-Use the VS Seeker in Victory Road and these trainers want a rematch. Their teams are 8 levels higher, evolved where the new level allows. You can fight them again every time the VS Seeker recharges (100 steps), so they're the place to train for the Elite Four.
+Use the VS Seeker in Victory Road and these trainers want a rematch. Their teams are 8 levels higher, evolved where the new level allows. You can fight them again as often as you like (the VS Seeker needs no recharge), so they're the place to train for the Elite Four.
 
 ### Cool Trainer Naomi (Victory Road 1F)
 

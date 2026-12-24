@@ -371,6 +371,17 @@ CHECKS = {
               "press R 6\nwait 40\npress A 6\nwait 40\npress A 6\nwait 400\npress A 6\nwait 120\n"
               "press U 6\nwait 30\npress U 12\nwait 60\npress A 6\nwait 150\n" + mash(6, 120) + "BATTLE_PEEK\n" + mash(10)),
         expect=[("foe", "SPECIES_PERSIAN", 56)]),
+    "vs_seeker_no_recharge": dict(
+        # R48: the VS Seeker needs no recharge. With its battery empty (a save from before R48,
+        # mid-charge) the same Victory Road flow still finds Naomi.
+        scenario={"party": [["MEWTWO", 70, ["PSYCHIC"]]], "items": [["VS_SEEKER", 1]],
+                  "set": ["FLAG_GOT_VS_SEEKER", "FLAG_SYS_POKEDEX_GET", "TRAINER_FLAGS_START + TRAINER_COOLTRAINER_NAOMI"],
+                  "warp": ["MAP_VICTORY_ROAD_1F", 14, 8],
+                  "patch": [["src/new_game.c", "(void)slot;", "(void)slot; gSaveBlock1Ptr->trainerRematchStepCounter = 0;"]]},
+        body=("wait 150\npress S 6\nwait 40\npress D 6\nwait 10\npress D 6\nwait 10\npress A 6\nwait 150\n"
+              "press R 6\nwait 40\npress A 6\nwait 40\npress A 6\nwait 400\npress A 6\nwait 120\n"
+              "press U 6\nwait 30\npress U 12\nwait 60\npress A 6\nwait 150\n" + mash(6, 120) + "BATTLE_PEEK\n" + mash(10)),
+        expect=[("foe", "SPECIES_PERSIAN", 56)]),
     # Difficulty (R44): Koga's lead on HARD has its EVs and chosen nature; on NORMAL it has neither and
     # IVs of 23. The stats (max HP, Attack, Defense, Speed, Sp. Atk, Sp. Def) are the balance bot's,
     # so these also check the bot builds bosses as the game does.
