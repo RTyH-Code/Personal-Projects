@@ -503,6 +503,8 @@ def main():
         "wild_levels": wild_levels(root),
         "marts": marts(root, c),
         "rematches": rematches(root, c),
+        # Whether a use empties the VS Seeker's battery (100 steps to recharge); R48 removed it.
+        "vs_seeker_recharge": "return VSSEEKER_NOT_CHARGED" in open(os.path.join(root, "src/vs_seeker.c")).read(),
     }
     if name == "firered":
         for k, v in KNOWN_VANILLA.items():

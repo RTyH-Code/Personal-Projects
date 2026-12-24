@@ -133,6 +133,8 @@ CHARGE_BATTLES = 6  # wild battles in a VS Seeker charge's 100 steps of grass, a
 # 13 uses on Route 21 North, which still trained slower than the Mansion's wild Pokémon.
 REMATCH_ANSWER = 0.56
 REMATCH_PARTY = 2  # Pokémon in a rematch party, about
+STEPS_PER_WILD = 15  # steps in grass per wild battle, about
+REMATCH_COST = 1.5  # wild battles' time a rematch takes with no recharge (the use, the walk), about
 REMATCH_CHARGES = 10  # charges a trip to a rematch map is spread over
 CHARGE_RANGE = 15  # tiles from a rematch trainer that charging the VS Seeker paces in
 REMATCH_REST = 3000  # presses a rematch map is passed over after none of its trainers was in reach
@@ -1836,7 +1838,10 @@ class Explorer:
             here = (nav.name(s.map_id), s.x, s.y)
             levels = self.game.p.get("wild_levels") or {}
             wild = levels.get(self._training_map(s) or "", 0)
-            train_value = CHARGE_BATTLES * wild
+            recharge = self.game.p.get("vs_seeker_recharge", True)
+            # Without a recharge (R48) it's a rematch battle against a wild one, the rematch
+            # costing a use of the VS Seeker and the walk to the trainer as well.
+            train_value = CHARGE_BATTLES * wild if recharge else wild
             options = []
             for m, ts in self._rematches(s).items():
                 if m not in world.maps or m in rested:
@@ -1846,7 +1851,10 @@ class Explorer:
                     continue
                 best_spot = max((sum(t[3] for t in ts if abs(t[1] - u[1]) <= SEEK_RANGE[0]
                                      and abs(t[2] - u[2]) <= SEEK_RANGE[1]) for u in ts), default=0)
-                value = CHARGE_BATTLES * levels.get(m, 0) + REMATCH_ANSWER * REMATCH_PARTY * best_spot
+                if recharge:
+                    value = CHARGE_BATTLES * levels.get(m, 0) + REMATCH_ANSWER * REMATCH_PARTY * best_spot
+                else:
+                    value = REMATCH_PARTY * max(t[3] for t in ts) / REMATCH_COST
                 if value > train_value:
                     options.append((value, m))
             found, best = None, None
@@ -1856,7 +1864,8 @@ class Explorer:
                 path = world.route(here, lambda mp, x, y, m=m: mp == m, surf=story.CAN_SURF(s, self.game),
                                    blocked=nav.obstacles(s)[0])
                 if path is not None and not self._crosses_rival(s, path):
-                    score = value - train_value - train_value * len(path) / (REMATCH_CHARGES * 100)
+                    unit = 100 if recharge else STEPS_PER_WILD  # steps a train_value stands for
+                    score = value - train_value - train_value * len(path) / (REMATCH_CHARGES * unit)
                     if score > 0 and (best is None or score > best):
                         found, best = m, score
             self.train_maps[key] = found
