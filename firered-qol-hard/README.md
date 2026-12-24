@@ -6,7 +6,7 @@ A quality-of-life, modernization and difficulty hack built on the pret/pokefirer
 
 > **Balance:** how hard each boss is for a strong team, measured over 100 simulated Nuzlocke runs, and what each release changed, is in [tools/balance/BALANCE.md](tools/balance/BALANCE.md).
 
-## What's new (releases 10–47)
+## What's new (releases 10–48)
 Coming back after a while? Here's the short version. Every detail is in
 [CHANGELOG.md](CHANGELOG.md), and the full feature list follows below.
 
@@ -60,6 +60,8 @@ Coming back after a while? Here's the short version. Every detail is in
     breeding and hatching (27).
   - Unown letters evenly split in each Tanoby chamber (28).
   - Victory Road VS Seeker rematches (11).
+  - A VS Seeker that needs no recharge, so rematches are the quickest way
+    to train (48).
   - One double battle per gym from Misty on (13).
   - Wild levels raised to match the trainers (10, 14).
   - Rematches that catch up to the next Gym Leader, and a Lucky Egg from
@@ -87,6 +89,11 @@ Coming back after a while? Here's the short version. Every detail is in
 
 ## Quality of life
 - Running Shoes work from the start (hold B).
+- **The VS Seeker needs no recharge** (since Release 48): use it again right
+  away. It was 100 steps after every use. Trainers who answer still wait for
+  100 steps. Rematches are now the quickest way to train: from the Cinnabar
+  Mansion with eight badges, a playtest bot gained about four times the levels
+  on Route 21's rematches that it did before.
 - **The Safari Zone is an ordinary area:** entry is free, there's no step
   limit and no Safari Balls. Its Pokémon are battled and caught like any
   other wild Pokémon, with your own Pokémon and Poké Balls. Its 12
@@ -730,7 +737,7 @@ How the cap works with each way of gaining levels:
 - **Victory Road rematches:** the VS Seeker now works in Victory Road, and
   all 12 of its trainers have rematch teams 8 levels higher (Lv. 54–63, evolved
   where the level allows). Like other VS Seeker rematches, you can fight them
-  again each time the battery recharges (100 steps).
+  again as often as you like: since Release 48 the VS Seeker needs no recharge.
 - Regular trainers have at least ~18 IVs. The Elite Four, Champion, Rival and Giovanni have max IVs.
 - Every trainer uses the smart battle AI.
 - **Boss movesets:** every rival battle, Giovanni's Team Rocket battles, the

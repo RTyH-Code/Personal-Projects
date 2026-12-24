@@ -571,8 +571,8 @@ def write_trainers():
     if vr:
         out += ["## Victory Road rematches (VS Seeker)", "",
                 "Use the VS Seeker in Victory Road and these trainers want a rematch. Their teams are 8 levels "
-                "higher, evolved where the new level allows. You can fight them again every time the VS Seeker "
-                "recharges (100 steps), so they're the place to train for the Elite Four.", ""]
+                "higher, evolved where the new level allows. You can fight them again as often as you like (the VS Seeker "
+                "needs no recharge), so they're the place to train for the Elite Four.", ""]
         for orig, slot in vr:
             locs = sorted(resolved.get("TRAINER_" + orig, []), key=map_order)
             floor = f" ({', '.join(map_name(l) for l in locs)})" if locs else ""
@@ -1497,7 +1497,8 @@ def write_rematches():
     out = ["# VS Seeker rematches", "",
            "Use the VS Seeker on a route and the trainers there who want a rematch raise their hands. Each "
            "trainer's team gets stronger as you progress; the table lists every version and when it unlocks. "
-           "You can fight the newest one each time the VS Seeker recharges (100 steps).", "",
+           "You can fight the newest one as often as you like: the VS Seeker needs no recharge, so use it "
+           "again until they answer.", "",
            "**Catch-up:** until you have all eight badges, any rematch Pokémon more than 5 levels under the next "
            "Gym Leader's strongest is raised to that level and evolves if it can, so rematches stay worth "
            "fighting even when the listed team is lower.", "",
