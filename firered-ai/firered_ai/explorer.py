@@ -86,6 +86,7 @@ EXP_SHARE_FLAG = "HACK_PARTY_EXP_SHARE"
 BENCH_WILD_UNDER = 6  # raise the bench on wild Pokémon at least this far under the strongest
 BENCH_TRAINER_UNDER = 20  # raising the bench, skip trainers this far under the strongest
 BENCH_MAP_TRIES = 200  # the strongest maps tried for a way there (all of them, once per badge and 5 levels)
+BENCH_STEPS_PER_LEVEL = 100  # steps to a training map worth a level of its wild Pokémon
 EXP_SHARE_PRESSES = 4000  # presses spent trying to switch Party Exp. Share on before giving up
 # Teaching TMs (reusable in the hack): one that makes a Pokémon's moves hit the types this much
 # better, through START, the Bag and the TM Case. R47 own-team stretch 5 carried Earthquake, Fire
@@ -1515,13 +1516,20 @@ class Explorer:
             options = sorted((lvl, m) for m, lvl in levels.items()
                              if lvl <= top - BENCH_WILD_UNDER and m in world.maps and world.maps[m].grass()
                              and "LostCave" not in m)  # a maze of identical rooms: no place to pace about
-            found = None
-            for _, m in reversed(options[-BENCH_MAP_TRIES:]):
+            # The strongest wild Pokémon, less a level for each BENCH_STEPS_PER_LEVEL steps away:
+            # Seafoam's B4F (Lv37) is 1,100 steps round Kanto from Cinnabar's Pokémon Center, and
+            # every heal sent stretches 8-9 back round the loop, while B3F (Lv35) and the Mansion
+            # (Lv34) are a short walk.
+            found, best = None, None
+            for lvl, m in reversed(options[-BENCH_MAP_TRIES:]):
+                if best is not None and lvl <= best:
+                    break  # nothing further down can score better
                 path = world.route(here, lambda mp, x, y, m=m: mp == m, surf=story.CAN_SURF(s, self.game),
                                    blocked=nav.obstacles(s)[0])
                 if path is not None and not self._crosses_rival(s, path):
-                    found = m
-                    break
+                    score = lvl - len(path) / BENCH_STEPS_PER_LEVEL
+                    if best is None or score > best:
+                        found, best = m, score
             self.train_maps[key] = found
         return self.train_maps[key]
 
