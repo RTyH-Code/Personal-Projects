@@ -1219,3 +1219,76 @@ def test_evolution_after_a_battle_gets_only_a():
     s.evolving, s.battle_screen = True, False
     ex.queue.append(explorer.tap(("B",), 30, "fight"))
     assert all(ex.next(s).buttons == ("A",) for _ in range(20))
+
+
+def test_buys_poke_balls_off_the_shop_menus():
+    """Out of Poké Balls with room on the team: BUY, the best ball this mart sells that it can buy
+    ten of, how many read off the box, then B out once they're in the bag."""
+    emu = FakeEmulator()
+    emu.set_map(3, 19)
+    emu.set_party([dict(level=64, hp=200, max_hp=200, species=3)])
+    emu.set_money(3000)
+    ex = Explorer(random.Random(0), catch_prob=0, interact_prob=0, menu_prob=0, game=HACK)
+    from firered_ai.navigate import Navigator
+    from firered_ai.world import World
+    ex.nav = Navigator(World.load(HACK.name), HACK)
+    s = state(emu, HACK)
+    s.ui_screen = "overworld"
+    assert ex._plan_shopping(s)
+    great, poke = HACK.item("GREAT_BALL"), HACK.item("POKE_BALL")
+    assert ex.shopping["item"] == poke  # 3000: not ten Great Balls (6000)
+    ex.shopping["item"], ex.shopping["count"] = great, 5  # say it could
+
+    def at(screen, where="VermilionCity_Mart", **kw):
+        st = state(emu, HACK)
+        st.ui_screen = screen
+        st.map_group, st.map_num = ex.nav.id_by_name[where]
+        for k, v in kw.items():
+            setattr(st, k, v)
+        return ex._shop(st).buttons
+
+    assert at("shop_menu", shop_cursor=1) == ("UP",)
+    assert at("shop_menu", shop_cursor=0) == ("A",)  # BUY
+    # Vermilion's mart has no Great Balls: Poké Balls it is (first on its list).
+    assert at("buy_list", buy_row=2) == ("UP",)
+    assert ex.shopping["item"] == poke and ex.shopping["count"] == 10
+    assert at("buy_list", buy_row=0) == ("A",)
+    assert at("buy_how_many", buy_count=1) == ("UP",)
+    assert at("buy_how_many", buy_count=10) == ("A",)
+    assert at(None) == ("A",)  # "...and you wanted 10?" YES, "Here you are!"
+    emu.set_bag_item("poke_balls", poke, 10, HACK.layout)
+    assert at("buy_list", buy_row=0) == ("B",)
+    assert at("shop_menu", shop_cursor=0) == ("B",)
+
+
+def test_throws_the_best_ball_at_a_pokemon_the_team_lacks():
+    """A wild Pokémon of a type the team doesn't have, not far behind it: BAG, the Poké Balls
+    pocket, the best ball, USE. One the team has a type of already gets fought."""
+    emu = FakeEmulator()
+    emu.set_party([dict(level=64, hp=200, max_hp=200, species=3, moves=(76, 0, 0, 0), pp=(10, 0, 0, 0))])
+    poke, great = HACK.item("POKE_BALL"), HACK.item("GREAT_BALL")
+    emu.set_bag_item("poke_balls", poke, 5, HACK.layout, slot=0)
+    emu.set_bag_item("poke_balls", great, 2, HACK.layout, slot=1)
+    emu.set_in_battle(True)
+    emu.set_enemy_party([dict(level=40, hp=100, max_hp=100, species=130)])  # Gyarados: Water/Flying
+    ex = Explorer(random.Random(0), catch_prob=0, game=HACK)
+
+    def at(**kw):
+        st = state(emu, HACK)
+        for k, v in kw.items():
+            setattr(st, k, v)
+        return ex.next(st).buttons
+
+    if not ex._reads_battle_menus():
+        pytest.skip("no battle menus in this profile")
+    assert at(battle_menu="action", battle_cursor=0, ui_screen=None) == ("RIGHT",)
+    assert at(battle_menu="action", battle_cursor=1, ui_screen=None) == ("A",)  # BAG
+    assert at(ui_screen="bag", bag_pocket=0, bag_row=0) == ("RIGHT",)
+    assert at(ui_screen="bag", bag_pocket=2, bag_row=0) == ("DOWN",)  # to the Great Ball
+    assert at(ui_screen="bag", bag_pocket=2, bag_row=1) == ("A",)
+    assert at(ui_screen="bag_context") == ("A",)  # USE
+    emu.set_enemy_party([dict(level=40, hp=100, max_hp=100, species=2)])  # Ivysaur: the team's types
+    ex.throws = 0
+    assert not ex._wants_catch(state(emu, HACK))
+    emu.set_enemy_party([dict(level=20, hp=100, max_hp=100, species=130)])  # far behind the team
+    assert not ex._wants_catch(state(emu, HACK))

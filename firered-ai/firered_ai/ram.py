@@ -119,6 +119,9 @@ TEACH_KEYS = ("g_tasks", "cb2_overworld", "task_start_menu", "s_start_menu_curso
               "task_party_choose", "task_replace_move_yes_no")
 BAG_POCKET, BAG_ITEMS_ABOVE, BAG_CURSOR_POS = 6, 8, 14  # struct BagStruct: callback, location, bagOpen, pocket, [3], [3]
 TM_CASE_ROW, TM_CASE_SCROLL = 8, 10  # sTMCaseStaticResources: selectedRow, scrollOffset
+SHOP_KEYS = ("task_shop_menu", "task_buy_menu", "task_buy_how_many", "s_shop_data", "s_menu")
+SHOP_ROW = 0x0C  # struct ShopData: selectedRow, scrollOffset
+TASK_DATA = 8  # struct Task: data[16] after func, isActive, prev, next, priority
 BATTLE_MENU_KEYS = ("g_battler_controller_funcs", "g_action_selection_cursor", "g_move_selection_cursor",
                     "battle_main_cb2", "input_choose_action", "input_choose_move", "input_choose_target")
 
@@ -182,6 +185,9 @@ class GameState:
     bag_pocket: int = -1  # 0 Items, 1 Key Items, 2 Poké Balls
     bag_row: int = -1  # the highlighted row of that pocket's list
     tm_row: int = -1  # the TM Case list's highlighted row
+    shop_cursor: int = -1  # the shop's BUY / SELL / SEE YA cursor
+    buy_row: int = -1
+    buy_count: int = 0  # how many, in the how-many box
     party: list[Mon] = field(default_factory=list)
     party_count: int = 0  # as the game stores it, before any sanity checks
     badges: int = 0  # bitmask, bit 0 = Boulder Badge
@@ -420,13 +426,17 @@ def read_state(read: Reader, addrs: dict[str, int] = DEFAULT_ADDRESSES, layout: 
     ui = dict(ui_screen=None)
     evo = [lay[k] | 1 for k in ("cb2_begin_evolution", "cb2_evolution_graphics", "cb2_evolution_scene") if k in lay]
     ui["evolving"] = bool(evo) and _u32(read, addrs["gMain"] + 4) in evo
-    if not in_battle and all(k in lay for k in TEACH_KEYS):
+    if all(k in lay for k in TEACH_KEYS):
+        # In battle too: catching goes through the Bag (the same input tasks as in the field).
         tasks = read(lay["g_tasks"], TASK_SIZE * NUM_TASKS)
-        running = {_u32(lambda a, n: tasks[a:a + n], i * TASK_SIZE) for i in range(NUM_TASKS) if tasks[i * TASK_SIZE + 4]}
+        funcs = [_u32(lambda a, n: tasks[a:a + n], i * TASK_SIZE) if tasks[i * TASK_SIZE + 4] else 0
+                 for i in range(NUM_TASKS)]
+        running = set(funcs)
         kinds = [("task_replace_move_yes_no", "replace_yes_no"), ("task_party_choose", "party_choose"),
                  ("task_tm_context", "tm_context"), ("task_tm_list", "tm_list"),
-                 ("task_bag_context", "bag_context"), ("task_bag_input", "bag")]
-        screen = next((kind for key, kind in kinds if lay[key] | 1 in running), None)
+                 ("task_bag_context", "bag_context"), ("task_bag_input", "bag"),
+                 ("task_buy_how_many", "buy_how_many"), ("task_buy_menu", "buy_list"), ("task_shop_menu", "shop_menu")]
+        screen = next((kind for key, kind in kinds if key in lay and lay[key] | 1 in running), None)
         if screen is None and lay["task_start_menu"] | 1 in running:
             if _u32(read, lay["s_start_menu_callback"]) == lay["start_cb_handle_input"] | 1:
                 screen = "start"
@@ -446,6 +456,15 @@ def read_state(read: Reader, addrs: dict[str, int] = DEFAULT_ADDRESSES, layout: 
         elif screen in ("tm_list", "tm_context"):
             row, scroll = struct.unpack("<HH", read(lay["s_tm_case_static"] + TM_CASE_ROW, 4))
             ui["tm_row"] = row + scroll
+        elif screen == "shop_menu":
+            ui["shop_cursor"] = struct.unpack("<b", read(lay["s_menu"] + MENU_CURSOR_POS, 1))[0]
+        elif screen in ("buy_list", "buy_how_many"):
+            shop = lay["s_shop_data"]
+            row, scroll = struct.unpack("<HH", read(shop + SHOP_ROW, 4))
+            ui["buy_row"] = row + scroll
+            if screen == "buy_how_many":
+                i = funcs.index(lay["task_buy_how_many"] | 1)
+                ui["buy_count"] = struct.unpack_from("<h", tasks, i * TASK_SIZE + TASK_DATA + 2)[0]
     out_pid = None
     if in_battle and "g_battle_mons" in lay:
         out_pid = _u32(read, lay["g_battle_mons"] + BATTLE_MON_PERSONALITY)

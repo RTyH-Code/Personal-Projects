@@ -210,6 +210,11 @@ def save_layout(root, c):
                 ("tm_case", r"\.text", "Task_HandleListInput", "[tT]", "task_tm_list"),
                 ("tm_case", r"\.text", "Task_ContextMenu_HandleInput", "[tT]", "task_tm_context"),
                 ("party_menu", r"\.text", "Task_HandleChooseMonInput", "[tT]", "task_party_choose"),
+                # Buying Poké Balls: the shop's BUY / SELL / SEE YA menu, its item list and how many.
+                ("shop", r"\.text", "Task_ShopMenu", "[tT]", "task_shop_menu"),
+                ("shop", r"\.text", "Task_BuyMenu", "[tT]", "task_buy_menu"),
+                ("shop", r"\.text", "Task_BuyHowManyDialogueHandleInput", "[tT]", "task_buy_how_many"),
+                ("shop", "ewram_data", "sShopData", "[bdB]", "s_shop_data"),
                 ("party_menu", r"\.text", "Task_HandleReplaceMoveYesNoInput", "[tT]", "task_replace_move_yes_no")):
             sec = re.search(rf"^ {section}\s+(0x[0-9a-f]+)\s+0x[0-9a-f]+ src/{obj_name}\.o$", text, re.M)
             obj = os.path.join(root, "build", "firered", "src", obj_name + ".o")
@@ -390,6 +395,20 @@ def wild_levels(root):
     return dict(sorted(out.items()))
 
 
+def marts(root, c):
+    """What each mart's clerk sells, in the buy list's order (the list itself is in ROM)."""
+    out = {}
+    for f in sorted(glob.glob(os.path.join(root, "data", "maps", "*_Mart", "scripts.inc"))):
+        text = open(f, encoding="utf-8").read()
+        labels = re.findall(r"pokemart (\w+)", text)
+        if len(labels) != 1:
+            continue
+        body = re.search(rf"^{labels[0]}::\n(.*?)ITEM_NONE", text, re.S | re.M)
+        if body:
+            out[os.path.basename(os.path.dirname(f))] = [c.get(i) for i in re.findall(r"\.2byte (ITEM_\w+)", body.group(1))]
+    return out
+
+
 GYM_LEADERS = ["LEADER_BROCK", "LEADER_MISTY", "LEADER_LT_SURGE", "LEADER_ERIKA", "LEADER_KOGA",
                "LEADER_SABRINA", "LEADER_BLAINE", "LEADER_GIOVANNI"]
 LEAGUE = ["ELITE_FOUR_LORELEI", "ELITE_FOUR_BRUNO", "ELITE_FOUR_AGATHA", "ELITE_FOUR_LANCE",
@@ -461,6 +480,7 @@ def main():
         **battle_data(root, c),
         **tm_data(root, c),
         "wild_levels": wild_levels(root),
+        "marts": marts(root, c),
     }
     if name == "firered":
         for k, v in KNOWN_VANILLA.items():

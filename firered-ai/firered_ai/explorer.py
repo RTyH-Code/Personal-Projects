@@ -94,7 +94,16 @@ TEACH_GAIN = 1.10
 TEACH_PRESSES = 400  # presses for one lesson before giving it up
 STARTMENU_BAG = 2  # src/start_menu.c
 KEY_ITEMS_POCKET = 1
+POKE_BALLS_POCKET = 2
 HM_FIRST_ITEM = 339  # ITEM_HM01: the TM Case lists HMs first, then TMs, each by number
+# A sixth team member: buy Poké Balls at a mart when out of them, and throw them (off the battle
+# menus) at wild Pokémon that bring a type the team doesn't have. R47 own-team stretch 5 went
+# to the League with five, two of them Raticate, and no Poké Balls at all.
+BALLS = (("ULTRA_BALL", 1200), ("GREAT_BALL", 600), ("POKE_BALL", 200))  # best first, with prices
+BUY_BALLS = 10
+SHOP_PRESSES = 1500  # presses for one shopping trip before giving it up
+CATCH_TRIES = 12  # balls thrown at one wild Pokémon before fighting it instead
+CATCH_UNDER = 30  # catch only wild Pokémon at most this far under the strongest
 TRAINER_LEVEL_MARGIN = 3  # challenge trainers whose strongest is at most this many levels above ours
 TRAINER_LOSSES = 2  # losses to one trainer before leaving them alone for a while
 TRAIN_SHARE = 0.6  # share of overworld presses spent training (the rest keep exploring)
@@ -245,6 +254,9 @@ class Explorer:
         self.lesson: dict | None = None  # the TM being taught: slot, item, move, personality, started
         self.lessons_given_up: set = set()  # (personality, item) that didn't take
         self.lesson_plan_key = None  # what the last plan was worked out from (party moves, TMs)
+        self.shopping: dict | None = None  # the ball being bought: item, how many, started
+        self.shop_trips = 0
+        self.throws = 0  # balls thrown this battle
         self.watching: dict[str, int] = {}  # watch key -> press its `after` became true
         self.watch_prev: dict[str, bool] = {}
         self.story_prev: dict[str, bool] = {}
@@ -258,6 +270,7 @@ class Explorer:
     def new_session(self) -> None:
         """Forget walls (keep layouts and exits): the next start may be further into the game."""
         self.lesson = None
+        self.shopping = None
         self.forget_walls()
         self.queue.clear()
         self.last_move = None
@@ -437,6 +450,10 @@ class Explorer:
             a = self._teach(s)
             if a is not None:
                 return a
+        if self.shopping is not None:
+            a = self._shop(s)
+            if a is not None:
+                return a
         if self.rng.random() < self.menu_prob and self.t >= self.no_b_until:
             self._menu_excursion()
             return self.queue.popleft()
@@ -446,6 +463,10 @@ class Explorer:
                 return a
         if self.pending is None and s.ui_screen == "overworld" and self._plan_lesson(s):
             a = self._teach(s)
+            if a is not None:
+                return a
+        if self.pending is None and s.ui_screen == "overworld" and self._plan_shopping(s):
+            a = self._shop(s)
             if a is not None:
                 return a
         if self.pending is None and self._wants_exp_share(s):
@@ -1796,7 +1817,13 @@ class Explorer:
             self.queue.extend([tap(("B",), 30, "run"), tap(("B",), 30, "run"), tap(("DOWN",), 20, "run"),
                                tap(("RIGHT",), 20, "run"), tap(("A",), 90, "run"), tap(("A",), 60, "run")])
             return self.queue.popleft()
-        if first_step and wild and s.bag.get("poke_balls") and self.rng.random() < self.catch_prob:
+        if first_step:
+            self.throws = 0
+        if wild and self._reads_battle_menus() and (s.ui_screen is not None or self._wants_catch(s)):
+            a = self._catch(s)
+            if a is not None:
+                return a
+        elif first_step and wild and s.bag.get("poke_balls") and self.rng.random() < self.catch_prob:
             # From the opening message: BAG (right of FIGHT), the Poké Balls
             # pocket (two pockets right of Items), the first ball, USE.
             self.queue.extend([Action((), 0, 240, "catch"), tap(("A",), 200, "catch"), tap(("RIGHT",), 30, "catch"),
@@ -1911,11 +1938,133 @@ class Explorer:
         # The Bag's and TM Case's menus (USE first), YES to forget a move, and messages.
         return tap(("A",), 40, "teach")
 
+    # --- a sixth team member: Poké Balls and catching ------------------------------------------
+
+    def _balls(self, s: GameState) -> list[int]:
+        """The Poké Balls in the bag worth throwing (not a Master Ball), in the pocket's order."""
+        master = self.game.item("MASTER_BALL")
+        return [i for i, n in s.bag.get("poke_balls", []) if n and i != master]
+
+    def _team_types(self, s: GameState) -> set:
+        return {t for m in s.party if not m.is_egg for t in self.game.species_types.get(m.species, [])}
+
+    def _wants_catch(self, s: GameState) -> bool:
+        """A wild Pokémon worth a place on the team: there's room, it brings a type the team
+        doesn't have, it isn't one the team has, and it's not far behind the team."""
+        g, foe = self.game, s.active_enemy
+        if g is None or foe is None or len(s.party) >= 6 or not self._balls(s) or self.throws >= CATCH_TRIES:
+            return False
+        if any(m.species == foe.species for m in s.party):
+            return False
+        live = [m.level for m in s.party if not m.is_egg]
+        # Not far behind the strongest (a Lv19 Diglett beside three at Lv64 isn't a team member).
+        return (bool(set(g.species_types.get(foe.species, [])) - self._team_types(s))
+                and foe.level >= max(live, default=0) - CATCH_UNDER)
+
+    def _catch(self, s: GameState) -> Action | None:
+        """One press of throwing the best ball: BAG on the action menu, the Poké Balls pocket, the
+        ball, USE. None when nothing here is the catch's to press."""
+        balls = self._balls(s)
+        screen = s.ui_screen
+        if screen == "bag":
+            if not balls or not self._wants_catch(s) and self.throws == 0:
+                return tap(("B",), 30, "catch")
+            if s.bag_pocket != POKE_BALLS_POCKET:
+                return tap(("RIGHT" if s.bag_pocket < POKE_BALLS_POCKET else "LEFT",), 30, "catch")
+            prefer = [g for g, _ in BALLS if self.game.item(g) in balls]
+            ball = self.game.item(prefer[0]) if prefer else balls[0]
+            return self._cursor_to(s.bag_row, balls.index(ball), "catch")
+        if screen == "bag_context":
+            self.throws += 1
+            return tap(("A",), 60, "catch")  # USE
+        if screen is not None:
+            return None
+        if s.battle_menu == "action" and self._wants_catch(s):
+            cur = s.battle_cursor
+            if cur == 1:
+                return tap(("A",), 40, "catch")  # BAG
+            return tap(({0: "RIGHT"}.get(cur, "UP"),), 20, "catch")  # FIGHT BAG / POKéMON RUN
+        if s.battle_menu == "move" and self._wants_catch(s):
+            return tap(("B",), 30, "catch")
+        return None
+
+    def _plan_shopping(self, s: GameState) -> bool:
+        """Out of Poké Balls with room on the team and money for some: go buy the best ball it can
+        afford ten of (or as many as it can)."""
+        g = self.game
+        if (g is None or self.nav is None or len(s.party) >= 6 or self._balls(s)
+                or self.shop_trips >= 3 or not all(k in g.layout for k in ram.SHOP_KEYS)):
+            return False
+        for name, price in BALLS:
+            item = g.item(name)
+            if item is not None and s.money >= price * BUY_BALLS or name == "POKE_BALL" and s.money >= price * 3:
+                self.shopping = {"item": item, "price": price, "count": min(BUY_BALLS, s.money // price),
+                                 "t": self.t, "done": False, "names": BALLS}
+                self.shop_trips += 1
+                return True
+        return False
+
+    def _shop(self, s: GameState) -> Action | None:
+        """One press of a shopping trip: to the nearest mart clerk, BUY, the ball, how many, YES,
+        then B back out. Balls the mart doesn't sell: the next best it does."""
+        p = self.shopping
+        if self._balls(s) or self.t - p["t"] > SHOP_PRESSES:
+            p["done"] = True
+        screen = s.ui_screen
+        if screen == "overworld" and p["done"]:
+            self.shopping = None
+            return None
+        if p["done"]:
+            if self.t - p["t"] > SHOP_PRESSES + 200:
+                self.shopping = None
+                return None
+            return tap(("A",) if screen is None else ("B",), 40, "shop")
+        if screen == "shop_menu":
+            return self._cursor_to(s.shop_cursor, 0, "shop")  # BUY
+        if screen == "buy_list":
+            items = (self.game.p.get("marts") or {}).get(self.nav.name(s.map_id), [])
+            sold = [self.game.item(n) for n, _ in BALLS if self.game.item(n) in items]
+            if p["item"] not in items:
+                afford = [(self.game.item(n), pr) for n, pr in BALLS if self.game.item(n) in sold and s.money >= pr]
+                if not afford:
+                    p["done"] = True
+                    return tap(("B",), 40, "shop")
+                p["item"], p["price"] = afford[0]
+                p["count"] = min(BUY_BALLS, s.money // p["price"])
+            return self._cursor_to(s.buy_row, items.index(p["item"]), "shop")
+        if screen == "buy_how_many":
+            if s.buy_count < p["count"]:
+                return tap(("UP",), 20, "shop")
+            if s.buy_count > p["count"]:
+                return tap(("DOWN",), 20, "shop")
+            return tap(("A",), 40, "shop")
+        if screen is not None and screen != "overworld":
+            return tap(("B",), 40, "shop")  # some other screen: out of it
+        if screen is None:
+            return tap(("A",), 40, "shop")  # the clerk's words, YES to the price, "Here you are!"
+        # In the field: to the nearest mart clerk, and talk.
+        nav = self.nav
+        if not nav.knows(s.map_id):
+            return None
+        spots = {}
+        sells = {n for n, items in (self.game.p.get("marts") or {}).items()
+                 if any(self.game.item(b) in items for b, _ in BALLS)}
+        for name, m in nav.world.maps.items():
+            if name in sells:
+                for x, y, d in [sp for ts in nav.talk_spots(s, name, ["Clerk"]) for sp in ts]:
+                    spots[(name, x, y)] = d
+        here = (nav.name(s.map_id), s.x, s.y)
+        if here in spots:
+            self._talk(s.map_id, s.x, s.y, spots[here])
+            self.queue.append(tap(("A",), 60, "shop"))
+            return tap((spots[here],), 10, "shop")
+        return self._nav_to(s, "shop", lambda m, x, y: (m, x, y) in spots)
+
     @staticmethod
-    def _cursor_to(cursor: int, target: int) -> Action:
+    def _cursor_to(cursor: int, target: int, tag: str = "teach") -> Action:
         if cursor == target:
-            return tap(("A",), 40, "teach")
-        return tap(("DOWN" if cursor < target or cursor < 0 else "UP",), 20, "teach")
+            return tap(("A",), 40, tag)
+        return tap(("DOWN" if cursor < target or cursor < 0 else "UP",), 20, tag)
 
     def _reads_battle_menus(self) -> bool:
         lay = self.game.layout if self.game is not None else {}

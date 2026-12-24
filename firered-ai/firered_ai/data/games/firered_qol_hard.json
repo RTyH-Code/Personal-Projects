@@ -91,6 +91,10 @@
   "task_tm_list": 135500336,
   "task_tm_context": 135500992,
   "task_party_choose": 135423948,
+  "task_shop_menu": 134879052,
+  "task_buy_menu": 134883068,
+  "task_buy_how_many": 134883544,
+  "s_shop_data": 33790272,
   "task_replace_move_yes_no": 135449516
  },
  "num_species": 419,
@@ -18775,5 +18779,118 @@
   "VictoryRoad_2F": 47.7,
   "VictoryRoad_3F": 45.8,
   "ViridianForest": 9.3
+ },
+ "marts": {
+  "CeruleanCity_Mart": [
+   4,
+   22,
+   13,
+   14,
+   18,
+   17,
+   15,
+   85,
+   86
+  ],
+  "CinnabarIsland_Mart": [
+   2,
+   3,
+   21,
+   24,
+   23,
+   85,
+   84
+  ],
+  "FourIsland_Mart": [
+   2,
+   19,
+   20,
+   24,
+   16,
+   23,
+   85,
+   84
+  ],
+  "FuchsiaCity_Mart": [
+   2,
+   3,
+   22,
+   24,
+   23,
+   84
+  ],
+  "LavenderTown_Mart": [
+   3,
+   22,
+   24,
+   14,
+   18,
+   15,
+   16,
+   85,
+   83
+  ],
+  "PewterCity_Mart": [
+   4,
+   13,
+   14,
+   18,
+   17,
+   15,
+   85,
+   86
+  ],
+  "SaffronCity_Mart": [
+   3,
+   21,
+   24,
+   23,
+   85,
+   84
+  ],
+  "SevenIsland_Mart": [
+   2,
+   3,
+   19,
+   20,
+   21,
+   24,
+   23,
+   85,
+   84
+  ],
+  "SixIsland_Mart": [
+   2,
+   19,
+   20,
+   24,
+   23,
+   85,
+   84,
+   130
+  ],
+  "ThreeIsland_Mart": [
+   2,
+   21,
+   24,
+   23,
+   85,
+   84
+  ],
+  "VermilionCity_Mart": [
+   4,
+   22,
+   14,
+   18,
+   17,
+   16,
+   86
+  ],
+  "ViridianCity_Mart": [
+   4,
+   13,
+   14,
+   18
+  ]
  }
 }
