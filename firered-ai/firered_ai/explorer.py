@@ -32,7 +32,10 @@ the nearest trainer still to beat (not far stronger than the team), outside
 gyms first, then the next gym's; when none are left, walk in the last grass
 on the way to the next checklist item (wild Pokémon are stronger there).
 Without the world map, walk in grass where wild battles have started before.
-At a gym, its trainers come before the leader.
+At a gym, its trainers come before the leader. The bench is raised too, until the
+weakest is BENCH_MARGIN levels under that leader: in the hack that's with Party
+Exp. Share, which the playtester switches on at the Viridian City scientist (the
+level caps still hold the team back, so the bosses aren't any easier for it).
 
 The checklist (with the world map): nearly all the time, work on the first
 checklist item not yet done (checklist.py: the story's objectives, with the
@@ -75,6 +78,22 @@ RUN_BELOW = 0.5  # run from wild battles when the party's HP is below this
 HEAL_SEEN_WITHIN = 15  # a full heal this many presses after talking to someone: they heal
 TRAIN_MARGIN = 2  # train until the strongest Pokémon is this close to the next Gym Leader's level
 TRAIN_HP = 0.6  # only go training with at least this much HP
+# The whole team, not just the strongest: train until the weakest is this close to the next Gym
+# Leader's (the League's) level. A person doesn't take a Lv5 Magikarp and a Lv30 Raticate beside
+# three at the cap to the Route 22 rival (R47 own-team stretch 5: 2 wins in 72 tries).
+BENCH_MARGIN = 5
+EXP_SHARE_FLAG = "HACK_PARTY_EXP_SHARE"
+BENCH_WILD_UNDER = 6  # raise the bench on wild Pokémon at least this far under the strongest
+BENCH_MAP_TRIES = 200  # the strongest maps tried for a way there (all of them, once per badge and 5 levels)
+EXP_SHARE_PRESSES = 4000  # presses spent trying to switch Party Exp. Share on before giving up
+# Teaching TMs (reusable in the hack): one that makes a Pokémon's moves hit the types this much
+# better, through START, the Bag and the TM Case. R47 own-team stretch 5 carried Earthquake, Fire
+# Blast and Rock Tomb to the League untaught, with a Grass-only Venusaur and a Fighting-only Machamp.
+TEACH_GAIN = 1.10
+TEACH_PRESSES = 400  # presses for one lesson before giving it up
+STARTMENU_BAG = 2  # src/start_menu.c
+KEY_ITEMS_POCKET = 1
+HM_FIRST_ITEM = 339  # ITEM_HM01: the TM Case lists HMs first, then TMs, each by number
 TRAINER_LEVEL_MARGIN = 3  # challenge trainers whose strongest is at most this many levels above ours
 TRAINER_LOSSES = 2  # losses to one trainer before leaving them alone for a while
 TRAIN_SHARE = 0.6  # share of overworld presses spent training (the rest keep exploring)
@@ -221,6 +240,10 @@ class Explorer:
         self.check_tries: dict[str, int] = {}
         self.wrong_switches: dict[str, int] = {}  # toggle check -> tries that switched another setting
         self.pending: dict | None = None
+        self.exp_share_presses = 0  # presses spent going to switch Party Exp. Share on
+        self.lesson: dict | None = None  # the TM being taught: slot, item, move, personality, started
+        self.lessons_given_up: set = set()  # (personality, item) that didn't take
+        self.lesson_plan_key = None  # what the last plan was worked out from (party moves, TMs)
         self.watching: dict[str, int] = {}  # watch key -> press its `after` became true
         self.watch_prev: dict[str, bool] = {}
         self.story_prev: dict[str, bool] = {}
@@ -233,6 +256,7 @@ class Explorer:
 
     def new_session(self) -> None:
         """Forget walls (keep layouts and exits): the next start may be further into the game."""
+        self.lesson = None
         self.forget_walls()
         self.queue.clear()
         self.last_move = None
@@ -385,6 +409,11 @@ class Explorer:
         if s.valid and s.forget_moves and self.game is not None:
             self.queue.clear()  # fight presses left over would pick for it
             return self._forget_move(s)
+        if s.evolving:
+            # A only: B cancels it. A Magikarp rode to Lv37 unevolved, the battle's B (meant for a
+            # bag or party screen over the battle) landing on its evolution (R47 own-team stretch 6 probe).
+            self.queue.clear()
+            return tap(("A",), 30, "evolve")
         if self.queue and self.queue[0].tag == "ferry" and s.valid and s.map_id != self.ferry_from:
             # Landed: the rest of the ferry presses would talk to this harbor's sailor and sail again.
             self.queue = deque(a for a in self.queue if a.tag != "ferry")
@@ -403,11 +432,23 @@ class Explorer:
                 self.no_b_until = self.t + NO_B_AFTER_LEVEL_UP
         self.was_in_battle = False
         self.battle_levels = None
+        if self.lesson is not None:
+            a = self._teach(s)
+            if a is not None:
+                return a
         if self.rng.random() < self.menu_prob and self.t >= self.no_b_until:
             self._menu_excursion()
             return self.queue.popleft()
         if self._needs_healing(s):
             a = self._go_heal(s)
+            if a is not None:
+                return a
+        if self.pending is None and s.ui_screen == "overworld" and self._plan_lesson(s):
+            a = self._teach(s)
+            if a is not None:
+                return a
+        if self.pending is None and self._wants_exp_share(s):
+            a = self._switch_exp_share_on(s)
             if a is not None:
                 return a
         if self._wants_training(s) and self.rng.random() < TRAIN_SHARE:
@@ -666,6 +707,8 @@ class Explorer:
                 if self.check_tries.get(was, 0) >= checklist.TRIES:
                     self._fail_toggle(checklist.BY_KEY[was], self.check_tries[was])
                 return
+            if p.get("keep"):
+                return  # switched on for good: the team's own choice, not a check
             if p["restoring"]:
                 self._event(c.key, "pass")
             else:
@@ -697,6 +740,8 @@ class Explorer:
             return
         self.pending = None
         self.queue.extend(tidy)
+        if p.get("keep"):
+            return  # not switched this time: _switch_exp_share_on comes back to it
         tries = self.check_tries[c.key] = self.check_tries.get(c.key, 0) + 1
         if tries < checklist.TRIES:
             if p["restoring"]:  # keep trying to put it back, not to switch it again
@@ -716,6 +761,13 @@ class Explorer:
         note = (f" {wrong} of the tries switched a different setting instead (put back each time): the "
                 "playtester probably picked the wrong option in the menu.") if wrong else ""
         self._event(c.key, "fail", f"Tried {tries} times ({c.why}): {c.flag} didn't change.{note}")
+
+    def mid_setting(self) -> bool:
+        """A setting is switched and not yet put back (or being put back). A save state taken now
+        holds the wrong rules, and the next session's check flips them the other way and "restores"
+        that: R47 own-team stretch 5 went on with level caps off, Lv67 to 70 against a Lv64 cap."""
+        p = self.pending
+        return p is not None and p["verify"] == "toggle"
 
     def _reads_menus(self) -> bool:
         lay = self.game.layout if self.game is not None else {}
@@ -1364,11 +1416,59 @@ class Explorer:
         if not live or s.hp_fraction < TRAIN_HP:
             return False
         top = max(mon.level for mon in live)
-        return top < self.game.next_gym_level(s) - TRAIN_MARGIN
+        target = self.game.next_gym_level(s)
+        if top < target - TRAIN_MARGIN:
+            return True
+        # With Party Exp. Share the bench gains as the strongest fights (at the level cap, only
+        # the bench does): train until the weakest is up to speed too.
+        return self._flag(s, EXP_SHARE_FLAG) and self._bench_lags(s)
+
+    def _bench_lags(self, s: GameState) -> bool:
+        """The weakest is behind the strongest and BENCH_MARGIN or more under the next leader."""
+        levels = [m.level for m in s.party if not m.is_egg]
+        return bool(levels) and min(levels) < min(max(levels), self.game.next_gym_level(s) - BENCH_MARGIN)
+
+    def _wants_exp_share(self, s: GameState) -> bool:
+        """Party Exp. Share is off, the bench lags, and the scientist who switches it can be reached:
+        a person raising a whole team turns it on (it's only off by default)."""
+        g = self.game
+        if g is None or self.nav is None or EXP_SHARE_FLAG not in g.flags or not checklist.is_hack(g):
+            return False
+        if self._flag(s, EXP_SHARE_FLAG) or self.exp_share_presses >= EXP_SHARE_PRESSES:
+            return False
+        dex = g.flags.get("SYS_POKEDEX_GET")
+        return dex is not None and bool(s.flag(dex)) and s.hp_fraction >= TRAIN_HP and self._bench_lags(s)
+
+    def _switch_exp_share_on(self, s: GameState) -> Action | None:
+        """Walk to the Viridian City Pokémon Center scientist and switch Party Exp. Share on,
+        picking the row off the menu like the setting checks do, but leaving it on."""
+        self.exp_share_presses += 1
+        c = checklist.BY_KEY["exp_share_toggle"]
+        st = c.steps[0]
+        here = self.nav.name(s.map_id)
+        for i, targets in enumerate(self.nav.talk_spots(s, st.map, st.talk)):
+            spots = {(st.map, x, y): d for x, y, d in targets}
+            facing = spots.get((here, s.x, s.y))
+            if facing is not None:
+                a = self._try_check(s, c, facing)
+                self.pending["keep"] = True
+                return a
+            a = self._nav_to(s, ("exp_share", i), lambda m, x, y, sp=spots: (m, x, y) in sp)
+            if a is not None:
+                return a
+        return None
 
     def _training_map(self, s: GameState) -> str | None:
         """Where to train: the last map with grass (or a cave) on the way to the current checklist
-        item. Wild Pokémon get stronger along the story, so that's where Exp. comes fastest."""
+        item. Wild Pokémon get stronger along the story, so that's where Exp. comes fastest.
+        Raising the bench (the strongest is up to speed already), the map with the strongest wild
+        Pokémon it can reach that the strongest still beats easily: with the League next, the way
+        there is all early routes (R47 own-team stretch 6 probe: Route 2 and Viridian Forest)."""
+        live = [m.level for m in s.party if not m.is_egg]
+        if live and max(live) >= self.game.next_gym_level(s) - TRAIN_MARGIN:
+            where = self._bench_training_map(s, max(live))
+            if where is not None:
+                return where
         o = self.current_objective(s)
         st = story.next_step(o, s, self.game) if o is not None else None
         if st is None:
@@ -1383,6 +1483,36 @@ class Explorer:
             with_grass = [m for m in maps if world.maps[m].grass()]
             self.train_maps[key] = with_grass[-1] if with_grass else None
         return self.train_maps[key]
+
+    def _bench_training_map(self, s: GameState, top: int) -> str | None:
+        levels = self.game.p.get("wild_levels") or {}
+        key = ("bench", s.badge_count, top // 5)
+        if key not in self.train_maps:
+            nav, world = self.nav, self.nav.world
+            here = (nav.name(s.map_id), s.x, s.y)
+            options = sorted((lvl, m) for m, lvl in levels.items()
+                             if lvl <= top - BENCH_WILD_UNDER and m in world.maps and world.maps[m].grass()
+                             and "LostCave" not in m)  # a maze of identical rooms: no place to pace about
+            found = None
+            for _, m in reversed(options[-BENCH_MAP_TRIES:]):
+                path = world.route(here, lambda mp, x, y, m=m: mp == m, surf=story.CAN_SURF(s, self.game),
+                                   blocked=nav.obstacles(s)[0])
+                if path is not None and not self._crosses_rival(s, path):
+                    found = m
+                    break
+            self.train_maps[key] = found
+        return self.train_maps[key]
+
+    def _crosses_rival(self, s: GameState, path) -> bool:
+        """The way steps on a rival's battle trigger still waiting (Route 22's before Victory Road):
+        going there to train would only be fighting him again."""
+        world, g = self.nav.world, self.game
+        for mp, x, y, _ in path:
+            for t in world.maps[mp].triggers:
+                var = g.vars.get(str(t[2]).removeprefix("VAR_"))
+                if (t[0], t[1]) == (x, y) and "Rival" in t[4] and var is not None and str(s.var(var)) == str(t[3]):
+                    return True
+        return False
 
     def _train_world(self, s: GameState) -> Action | None:
         """Walk to grass (or cave floor) on the training map, or the nearest if there's none,
@@ -1684,13 +1814,103 @@ class Explorer:
         A drops the first every time, and a Venusaur kept its Lv1 Growl and Growth to Lv72
         while Petal Blizzard, Seed Bomb and Power Whip came and went (R47 own-team stretch 2).
         Status moves count for nothing: the playtester only ever picks damaging ones."""
-        mon = SimpleNamespace(species=s.forget_species, moves=s.forget_moves, pp=())
-        value = [self.game.move_score(mon, k, None) for k in range(5)]
-        drop = max(range(5), key=lambda k: (-value[k], k))  # on a tie, keep what it knows
+        # The one whose loss costs the least coverage of the types (a TM just taught for
+        # coverage isn't the first to go just because a STAB move hits harder in general).
+        _, drop = self.game.best_four(s.forget_species, s.forget_moves)
         cur = s.forget_cursor if 0 <= s.forget_cursor <= 4 else 0
         if cur != drop:
             return tap(("DOWN" if drop > cur else "UP",), 20, "forget")
         return tap(("A",), 60, "forget")
+
+    # --- teaching TMs ---------------------------------------------------------------------
+
+    def _plan_lesson(self, s: GameState) -> bool:
+        """Pick the TM that would help the team most (the biggest gain in how well one Pokémon's
+        moves hit the types) and start teaching it, if one helps enough."""
+        g = self.game
+        if g is None or not g.p.get("tm_moves") or not all(k in g.layout for k in ram.TEACH_KEYS):
+            return False
+        case = g.item("TM_CASE")
+        tms = tuple(i for i, n in s.bag.get("tm_hm", []) if n and i < HM_FIRST_ITEM)
+        if case is None or not tms or not any(i == case for i, _ in s.bag.get("key_items", [])):
+            return False
+        key = (tuple((m.personality, tuple(m.moves)) for m in s.party), tms, len(self.lessons_given_up))
+        if key == self.lesson_plan_key:
+            return False  # nothing changed since the last look
+        self.lesson_plan_key = key
+        best = None
+        for slot, mon in enumerate(s.party):
+            if mon.is_egg or not mon.species:
+                continue
+            known = [m for m in mon.moves if m]
+            now = g.coverage(mon.species, known)
+            for item in tms:
+                move = g.tm_move(item)
+                if (move is None or move in known or not g.can_learn_tm(mon.species, item)
+                        or (mon.personality, item) in self.lessons_given_up):
+                    continue
+                after = (g.coverage(mon.species, known + [move]) if len(known) < 4
+                         else g.best_four(mon.species, known + [move])[0])
+                gain = after / now if now else (2.0 if after else 0.0)
+                if gain >= TEACH_GAIN and (best is None or gain > best[0]):
+                    best = (gain, slot, item, move, mon.personality)
+        if best is None:
+            return False
+        _, slot, item, move, pid = best
+        self.lesson = {"slot": slot, "item": item, "move": move, "personality": pid, "t": self.t, "done": False}
+        return True
+
+    def _teach(self, s: GameState) -> Action | None:
+        """One press of teaching the planned TM, off each screen's own cursor: START, BAG, the
+        Key Items pocket's TM CASE, the TM, USE, the Pokémon, and YES to forget a move (the move
+        picker is _forget_move's). Then B back out to the field."""
+        L = self.lesson
+        mon = next((m for m in s.party if m.personality == L["personality"]), None)
+        if mon is None or L["move"] in mon.moves:
+            L["done"] = True
+        elif self.t - L["t"] > TEACH_PRESSES and not L["done"]:
+            L["done"] = True
+            self.lessons_given_up.add((L["personality"], L["item"]))
+        screen = s.ui_screen
+        if screen == "overworld":
+            if L["done"]:
+                self.lesson = None
+                return None
+            return tap(("START",), 40, "teach")
+        if L["done"]:
+            if self.t - L["t"] > TEACH_PRESSES + 200:
+                self.lesson = None  # can't tell where it is: let the usual presses take over
+                return None
+            if screen is None:
+                return tap(("A",), 40, "teach")  # the last of the messages
+            return tap(("B",), 40, "teach")
+        if screen == "start":
+            target = s.start_items.index(STARTMENU_BAG) if STARTMENU_BAG in s.start_items else 0
+            return self._cursor_to(s.start_cursor, target)
+        if screen == "bag":
+            if s.bag_pocket != KEY_ITEMS_POCKET:
+                return tap(("RIGHT" if s.bag_pocket < KEY_ITEMS_POCKET else "LEFT",), 40, "teach")
+            keys = [i for i, n in s.bag.get("key_items", []) if n]
+            case = self.game.item("TM_CASE")
+            return self._cursor_to(s.bag_row, keys.index(case) if case in keys else 0)
+        if screen == "tm_list":
+            held = [i for i, n in s.bag.get("tm_hm", []) if n]
+            order = sorted(i for i in held if i >= HM_FIRST_ITEM) + sorted(i for i in held if i < HM_FIRST_ITEM)
+            if L["item"] not in order:
+                L["done"] = True
+                return tap(("B",), 40, "teach")
+            return self._cursor_to(s.tm_row, order.index(L["item"]))
+        if screen == "party_choose":
+            slot = next((k for k, m in enumerate(s.party) if m.personality == L["personality"]), 0)
+            return self._cursor_to(s.party_cursor, slot)
+        # The Bag's and TM Case's menus (USE first), YES to forget a move, and messages.
+        return tap(("A",), 40, "teach")
+
+    @staticmethod
+    def _cursor_to(cursor: int, target: int) -> Action:
+        if cursor == target:
+            return tap(("A",), 40, "teach")
+        return tap(("DOWN" if cursor < target or cursor < 0 else "UP",), 20, "teach")
 
     def _reads_battle_menus(self) -> bool:
         lay = self.game.layout if self.game is not None else {}

@@ -177,6 +177,11 @@ def save_layout(root, c):
         m = re.search(r"^\s+(0x[0-9a-f]+)\s+gBattlerControllerFuncs = \.$", text, re.M)
         if m:
             layout["g_battler_controller_funcs"] = int(m.group(1), 16)
+        # Teaching a TM: the START menu, the Bag and the TM Case, each read off its own state.
+        for sym_name, key in (("gBagMenuState", "g_bag_menu_state"), ("Task_StartMenuHandleInput", "task_start_menu")):
+            m = re.search(rf"^\s+(0x[0-9a-f]+)\s+{sym_name}$", text, re.M)
+            if m:
+                layout[key] = int(m.group(1), 16)
         for sym_name, key in (("gActionSelectionCursor", "g_action_selection_cursor"),
                               ("gMoveSelectionCursor", "g_move_selection_cursor"),
                               ("BattleMainCB2", "battle_main_cb2")):
@@ -188,7 +193,24 @@ def save_layout(root, c):
                 ("menu", "ewram_data", "sMenu", "d", "s_menu"),
                 ("battle_controller_player", r"\.text", "HandleInputChooseAction", "[tT]", "input_choose_action"),
                 ("battle_controller_player", r"\.text", "HandleInputChooseMove", "[tT]", "input_choose_move"),
-                ("battle_controller_player", r"\.text", "HandleInputChooseTarget", "[tT]", "input_choose_target")):
+                ("battle_controller_player", r"\.text", "HandleInputChooseTarget", "[tT]", "input_choose_target"),
+                ("overworld", r"\.text", "CB2_Overworld", "[tT]", "cb2_overworld"),
+                # After a battle the evolution scene runs with the battle still on: B there cancels it.
+                ("evolution_scene", r"\.text", "CB2_BeginEvolutionScene", "[tT]", "cb2_begin_evolution"),
+                ("evolution_scene", r"\.text", "CB2_EvolutionSceneLoadGraphics", "[tT]", "cb2_evolution_graphics"),
+                ("evolution_scene", r"\.text", "CB2_EvolutionSceneUpdate", "[tT]", "cb2_evolution_scene"),
+                ("start_menu", "ewram_data", "sStartMenuCursorPos", "[bdB]", "s_start_menu_cursor_pos"),
+                ("start_menu", "ewram_data", "sNumStartMenuItems", "[bdB]", "s_num_start_menu_items"),
+                ("start_menu", "ewram_data", "sStartMenuOrder", "[bdB]", "s_start_menu_order"),
+                ("start_menu", "ewram_data", "sStartMenuCallback", "[bdB]", "s_start_menu_callback"),
+                ("start_menu", r"\.text", "StartCB_HandleInput", "[tT]", "start_cb_handle_input"),
+                ("item_menu", r"\.text", "Task_BagMenu_HandleInput", "[tT]", "task_bag_input"),
+                ("item_menu", r"\.text", "Task_FieldItemContextMenuHandleInput", "[tT]", "task_bag_context"),
+                ("tm_case", "ewram_data", "sTMCaseStaticResources", "[bdB]", "s_tm_case_static"),
+                ("tm_case", r"\.text", "Task_HandleListInput", "[tT]", "task_tm_list"),
+                ("tm_case", r"\.text", "Task_ContextMenu_HandleInput", "[tT]", "task_tm_context"),
+                ("party_menu", r"\.text", "Task_HandleChooseMonInput", "[tT]", "task_party_choose"),
+                ("party_menu", r"\.text", "Task_HandleReplaceMoveYesNoInput", "[tT]", "task_replace_move_yes_no")):
             sec = re.search(rf"^ {section}\s+(0x[0-9a-f]+)\s+0x[0-9a-f]+ src/{obj_name}\.o$", text, re.M)
             obj = os.path.join(root, "build", "firered", "src", obj_name + ".o")
             if sec and os.path.exists(obj) and shutil.which("arm-none-eabi-nm"):
@@ -330,6 +352,44 @@ def battle_data(root, c):
             "type_chart": chart}
 
 
+def tm_data(root, c):
+    """Which TMs and HMs each species can learn (a mask, bit i: TM01 + i, HMs after the 50 TMs), and the
+    move each one teaches, so the playtester can teach TMs for coverage as a person would."""
+    moves = re.search(r"sTMHMMoves\[\]\s*=\s*\{(.*?)\};", strip_comments(read(root, "src/data/party_menu.h")), re.S)
+    tm_moves = [c.get(m) for m in re.findall(r"MOVE_\w+", moves.group(1))]
+    text = strip_comments(read(root, "src/data/pokemon/tmhm_learnsets.h"))
+    first = c.get("ITEM_TM01")
+    learn = {}
+    for name, body in re.findall(r"\[SPECIES_(\w+)\]\s*=\s*TMHM_LEARNSET\((.*?)\),?\s*(?=\[SPECIES_|\};)", text, re.S):
+        try:
+            sp = c.get("SPECIES_" + name)
+        except ValueError:
+            continue
+        mask = sum(1 << (c.get("ITEM_" + m) - first) for m in set(re.findall(r"TMHM\((\w+)\)", body)))
+        if mask:
+            learn[str(sp)] = mask
+    return {"tm_moves": tm_moves, "tm_first_item": first, "tmhm_learnsets": learn}
+
+
+def wild_levels(root):
+    """Each map's wild Pokémon level on land (grass or cave floor), FireRed's tables: the mean of
+    its slots' top levels. Where the team trains its bench (the strongest wild it can beat)."""
+    import glob
+    ids = {}
+    for f in glob.glob(os.path.join(root, "data", "maps", "*", "map.json")):
+        m = json.load(open(f, encoding="utf-8"))
+        ids[m["id"]] = m["name"]
+    data = json.load(open(os.path.join(root, "src", "data", "wild_encounters.json"), encoding="utf-8"))
+    out = {}
+    for group in data["wild_encounter_groups"]:
+        for e in group["encounters"]:
+            if "LeafGreen" in e.get("base_label", "") or "land_mons" not in e or e["map"] not in ids:
+                continue
+            tops = [m["max_level"] for m in e["land_mons"]["mons"]]
+            out[ids[e["map"]]] = round(sum(tops) / len(tops), 1)
+    return dict(sorted(out.items()))
+
+
 GYM_LEADERS = ["LEADER_BROCK", "LEADER_MISTY", "LEADER_LT_SURGE", "LEADER_ERIKA", "LEADER_KOGA",
                "LEADER_SABRINA", "LEADER_BLAINE", "LEADER_GIOVANNI"]
 LEAGUE = ["ELITE_FOUR_LORELEI", "ELITE_FOUR_BRUNO", "ELITE_FOUR_AGATHA", "ELITE_FOUR_LANCE",
@@ -399,6 +459,8 @@ def main():
         "items": {k.removeprefix("ITEM_"): v for k, v in sorted(c.names("ITEM_").items(), key=lambda kv: kv[1])
                   if 0 < v < c.get("ITEMS_COUNT")},
         **battle_data(root, c),
+        **tm_data(root, c),
+        "wild_levels": wild_levels(root),
     }
     if name == "firered":
         for k, v in KNOWN_VANILLA.items():

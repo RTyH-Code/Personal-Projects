@@ -12,7 +12,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from fake_emulator import SB1, FakeEmulator, encode_mon  # noqa: E402
 
-from firered_ai import ram  # noqa: E402
+from firered_ai import explorer, ram  # noqa: E402
 from firered_ai.detectors import FROZEN_STEPS, HANG_STEPS, STUCK_STEPS, Detectors  # noqa: E402
 from firered_ai.explorer import Explorer  # noqa: E402
 from firered_ai.game import Game  # noqa: E402
@@ -1111,3 +1111,111 @@ def test_tops_up_in_a_town_with_a_pokemon_center_not_out_on_a_route():
     emu.set_party([dict(level=60, hp=200, max_hp=200)])
     emu.set_map(*ids_by_name["ViridianCity"])
     assert not ex._needs_healing(state(emu, HACK))  # all well: no need
+
+
+def test_no_save_state_while_a_setting_is_switched(tmp_path):
+    """R47 own-team stretch 5: a pool state taken between switching level caps off and putting
+    them back started the next session with caps off; its check then switched them on and "put
+    them back" off, and the run went on at Lv67 to 70 against a Lv64 cap."""
+    emu = FakeEmulator()
+    emu.set_map(3, 19)
+    emu.set_party([dict(level=20)])
+    t = Tester(emu, VANILLA, tmp_path, worker=0, log=None)
+    t.rng = random.Random(0)
+    t.rng.random = lambda: 0.0  # the pool always saves
+    start = Start(kind="state", label="test", data=b"")
+    t.explorer.pending = {"key": "level_cap_toggle", "verify": "toggle"}
+    a = state(emu); b = state(emu)
+    t._maybe_furthest(b, start, 0, a)
+    t._maybe_pool(b, a)
+    assert not (tmp_path / "furthest").exists() and not (tmp_path / "pool").exists()
+    t.explorer.pending = None  # put back
+    t._maybe_furthest(b, start, 1, a)
+    t._maybe_pool(b, a)
+    assert (tmp_path / "furthest" / "w0.state").exists() and (tmp_path / "pool" / "3_19").exists()
+
+
+def tm_team(emu):
+    """R47 own-team stretch 5's Machamp (Fighting moves only) with TM26 Earthquake and TM38
+    Fire Blast in the TM Case, the case third in the Key Items pocket."""
+    emu.set_party([dict(level=64, hp=220, max_hp=220, species=68, moves=(238, 233, 370, 279), pp=(5, 10, 20, 15))])
+    lay = HACK.layout
+    for k, item in enumerate((365, 366, HACK.item("TM_CASE"))):
+        emu.set_bag_item("key_items", item, 1, lay, slot=k)
+    for k, item in enumerate((314, 326, 339)):  # TM26, TM38, HM01
+        emu.set_bag_item("tm_hm", item, 1, lay, slot=k)
+
+
+def test_teaches_a_tm_for_coverage_through_the_menus():
+    """R47 own-team stretch 5 took Earthquake, Fire Blast and Rock Tomb to the League untaught, a
+    Fighting-only Machamp beside a Grass-only Venusaur. It teaches the TM that widens a Pokémon's
+    reach the most, off each screen's own cursor: START, BAG, the Key Items pocket, TM CASE, the
+    TM (HMs listed first), USE, the Pokémon, YES, and B back out once it knows the move."""
+    emu = FakeEmulator()
+    emu.set_map(3, 19)
+    tm_team(emu)
+    ex = Explorer(random.Random(0), catch_prob=0, interact_prob=0, menu_prob=0, game=HACK)
+    s = state(emu, HACK)
+    assert {k: s.bag[k] for k in ("key_items", "tm_hm")}["tm_hm"][0][0] == 314
+
+    def at(screen, **kw):
+        st = state(emu, HACK)
+        st.ui_screen = screen
+        for k, v in kw.items():
+            setattr(st, k, v)
+        return ex.next(st).buttons
+
+    assert at("overworld") == ("START",)
+    lesson = ex.lesson
+    assert lesson["move"] == HACK.tm_move(314)  # Earthquake: Ground hits what Fighting can't
+    assert at("start", start_items=(0, 1, 2, 3, 4), start_cursor=0) == ("DOWN",)
+    assert at("start", start_items=(0, 1, 2, 3, 4), start_cursor=2) == ("A",)  # BAG
+    assert at("bag", bag_pocket=0, bag_row=0) == ("RIGHT",)  # to Key Items
+    assert at("bag", bag_pocket=2, bag_row=0) == ("LEFT",)
+    assert at("bag", bag_pocket=1, bag_row=0) == ("DOWN",)
+    assert at("bag", bag_pocket=1, bag_row=2) == ("A",)  # TM CASE
+    assert at("bag_context") == ("A",)
+    assert at("tm_list", tm_row=0) == ("DOWN",)  # HM01 comes first
+    assert at("tm_list", tm_row=1) == ("A",)  # TM26
+    assert at("tm_context") == ("A",)  # USE
+    assert at("party_choose", party_cursor=0) == ("A",)
+    assert at("replace_yes_no") == ("A",)
+    assert at(None) == ("A",)  # its messages
+    # Learned it: B back out to the field, and that lesson's over.
+    emu.set_party([dict(level=64, hp=220, max_hp=220, species=68, moves=(238, 233, 370, 89), pp=(5, 10, 20, 10))])
+    assert at("tm_list", tm_row=1) == ("B",)
+    assert at("bag", bag_pocket=1, bag_row=2) == ("B",)
+    at("overworld")
+    assert ex.lesson is None or ex.lesson["move"] != HACK.tm_move(314)
+
+
+def test_a_lesson_that_never_takes_is_given_up():
+    emu = FakeEmulator()
+    emu.set_map(3, 19)
+    tm_team(emu)
+    ex = Explorer(random.Random(0), catch_prob=0, interact_prob=0, menu_prob=0, game=HACK)
+    s = state(emu, HACK)
+    s.ui_screen = "overworld"
+    ex.next(s)
+    first = (ex.lesson["personality"], ex.lesson["item"])
+    s.ui_screen = None
+    for _ in range(explorer.TEACH_PRESSES + 5):
+        ex.next(s)
+    assert first in ex.lessons_given_up
+    s.ui_screen = "overworld"
+    ex.next(s)  # back in the field: the next best TM, not that one again
+    assert ex.lesson is None or (ex.lesson["personality"], ex.lesson["item"]) != first
+
+
+def test_evolution_after_a_battle_gets_only_a():
+    """After a battle the evolution scene runs with the battle still on and the battle screen
+    gone: the battle's B (for a bag or party screen over it) cancelled a Magikarp's evolution,
+    and it rode to Lv37 unevolved."""
+    emu = FakeEmulator()
+    emu.set_party([dict(level=20, hp=40, max_hp=40, species=129, moves=(150, 0, 0, 0))])
+    emu.set_in_battle(True)
+    ex = Explorer(random.Random(0), catch_prob=0, game=HACK)
+    s = state(emu, HACK)
+    s.evolving, s.battle_screen = True, False
+    ex.queue.append(explorer.tap(("B",), 30, "fight"))
+    assert all(ex.next(s).buttons == ("A",) for _ in range(20))

@@ -112,6 +112,13 @@ PSS_MODE, PSS_MOVE_IDS, PSS_CURRENT_MON = 0x3208, 0x3258, 0x3290
 PSS_MODE_SELECT_MOVE = 2
 TASK_SIZE, NUM_TASKS = 0x28, 16  # struct Task: func, isActive, prev, next, priority, data[16]
 MENU_CURSOR_POS = 2  # struct Menu: left, top, cursorPos
+# Teaching a TM from the START menu: which screen is up (by the task running its input) and its cursor.
+TEACH_KEYS = ("g_tasks", "cb2_overworld", "task_start_menu", "s_start_menu_cursor_pos", "s_num_start_menu_items",
+              "s_start_menu_order", "s_start_menu_callback", "start_cb_handle_input", "g_bag_menu_state",
+              "task_bag_input", "task_bag_context", "s_tm_case_static", "task_tm_list", "task_tm_context",
+              "task_party_choose", "task_replace_move_yes_no")
+BAG_POCKET, BAG_ITEMS_ABOVE, BAG_CURSOR_POS = 6, 8, 14  # struct BagStruct: callback, location, bagOpen, pocket, [3], [3]
+TM_CASE_ROW, TM_CASE_SCROLL = 8, 10  # sTMCaseStaticResources: selectedRow, scrollOffset
 BATTLE_MENU_KEYS = ("g_battler_controller_funcs", "g_action_selection_cursor", "g_move_selection_cursor",
                     "battle_main_cb2", "input_choose_action", "input_choose_move", "input_choose_target")
 
@@ -166,6 +173,15 @@ class GameState:
     battle_menu_battler: int = -1  # which of ours (0: the left / only one, 2: the right in doubles)
     battle_cursor: int = -1  # that menu's cursor: 0 1 / 2 3 (FIGHT BAG / POKéMON RUN, or the moves)
     battle_screen: bool = True  # False when the bag or party screen is over the battle
+    evolving: bool = False  # the evolution scene is up (after a battle the battle is still "on")
+    # Out of battle, the screen a TM is taught through: "overworld", "start", "bag", "bag_context",
+    # "tm_list", "tm_context", "party_choose", "replace_yes_no", or None (text, a fade, another screen).
+    ui_screen: str | None = None
+    start_items: tuple[int, ...] = ()  # the START menu's rows (STARTMENU_* ids), top down
+    start_cursor: int = -1
+    bag_pocket: int = -1  # 0 Items, 1 Key Items, 2 Poké Balls
+    bag_row: int = -1  # the highlighted row of that pocket's list
+    tm_row: int = -1  # the TM Case list's highlighted row
     party: list[Mon] = field(default_factory=list)
     party_count: int = 0  # as the game stores it, before any sanity checks
     badges: int = 0  # bitmask, bit 0 = Boulder Badge
@@ -401,6 +417,35 @@ def read_state(read: Reader, addrs: dict[str, int] = DEFAULT_ADDRESSES, layout: 
                 battle_cursor = read(lay[cur] + b, 1)[0]
                 break
         battle_screen = _u32(read, addrs["gMain"] + 4) == lay["battle_main_cb2"] | 1
+    ui = dict(ui_screen=None)
+    evo = [lay[k] | 1 for k in ("cb2_begin_evolution", "cb2_evolution_graphics", "cb2_evolution_scene") if k in lay]
+    ui["evolving"] = bool(evo) and _u32(read, addrs["gMain"] + 4) in evo
+    if not in_battle and all(k in lay for k in TEACH_KEYS):
+        tasks = read(lay["g_tasks"], TASK_SIZE * NUM_TASKS)
+        running = {_u32(lambda a, n: tasks[a:a + n], i * TASK_SIZE) for i in range(NUM_TASKS) if tasks[i * TASK_SIZE + 4]}
+        kinds = [("task_replace_move_yes_no", "replace_yes_no"), ("task_party_choose", "party_choose"),
+                 ("task_tm_context", "tm_context"), ("task_tm_list", "tm_list"),
+                 ("task_bag_context", "bag_context"), ("task_bag_input", "bag")]
+        screen = next((kind for key, kind in kinds if lay[key] | 1 in running), None)
+        if screen is None and lay["task_start_menu"] | 1 in running:
+            if _u32(read, lay["s_start_menu_callback"]) == lay["start_cb_handle_input"] | 1:
+                screen = "start"
+        if screen is None and _u32(read, addrs["gMain"] + 4) == lay["cb2_overworld"] | 1:
+            screen = "overworld"
+        ui["ui_screen"] = screen
+        if screen == "start":
+            n = read(lay["s_num_start_menu_items"], 1)[0]
+            ui["start_items"] = tuple(read(lay["s_start_menu_order"], min(n, 9)))
+            ui["start_cursor"] = read(lay["s_start_menu_cursor_pos"], 1)[0]
+        elif screen in ("bag", "bag_context"):
+            pocket = struct.unpack("<H", read(lay["g_bag_menu_state"] + BAG_POCKET, 2))[0]
+            if pocket < 3:
+                above = struct.unpack("<H", read(lay["g_bag_menu_state"] + BAG_ITEMS_ABOVE + 2 * pocket, 2))[0]
+                pos = struct.unpack("<H", read(lay["g_bag_menu_state"] + BAG_CURSOR_POS + 2 * pocket, 2))[0]
+                ui.update(bag_pocket=pocket, bag_row=above + pos)
+        elif screen in ("tm_list", "tm_context"):
+            row, scroll = struct.unpack("<HH", read(lay["s_tm_case_static"] + TM_CASE_ROW, 4))
+            ui["tm_row"] = row + scroll
     out_pid = None
     if in_battle and "g_battle_mons" in lay:
         out_pid = _u32(read, lay["g_battle_mons"] + BATTLE_MON_PERSONALITY)
@@ -417,6 +462,7 @@ def read_state(read: Reader, addrs: dict[str, int] = DEFAULT_ADDRESSES, layout: 
         battle_menu_battler=menu_battler,
         battle_cursor=battle_cursor,
         battle_screen=battle_screen,
+        **ui,
         out_personality=out_pid,
         objects=tuple(objects),
         valid=True,

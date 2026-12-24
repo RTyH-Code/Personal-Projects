@@ -378,6 +378,11 @@ class Tester:
         else:
             b["lost_no_blackout"] += 1
 
+    def _keepable(self, s, prev) -> bool:
+        """A save state worth keeping: steady reads, and no setting half switched."""
+        mid = getattr(self.explorer, "mid_setting", None)
+        return self._steady(s, prev) and not (mid is not None and mid())
+
     @staticmethod
     def _steady(s, prev) -> bool:
         """Two reads in a row agree on the map and the flags: a read in the middle of the battle
@@ -393,7 +398,7 @@ class Tester:
         Pokémon's level, then Pokédex size. Kept in furthest/w<n>.state, so a
         person can load it in mGBA and later runs can carry on from it.
         """
-        if not self._steady(s, prev):
+        if not self._keepable(s, prev):
             return
         if not s.valid or s.in_battle or s.all_fainted or not s.party or s.map_id not in self.game.maps:
             return
@@ -426,7 +431,7 @@ class Tester:
         into the game (see progress_rank), so the pool moves forward as the
         playtester progresses instead of keeping the first states it saw.
         """
-        if not self._steady(s, prev):
+        if not self._keepable(s, prev):
             return
         if not s.valid or s.in_battle or s.all_fainted or s.map_id not in self.game.maps:
             return

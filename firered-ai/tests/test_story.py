@@ -653,6 +653,29 @@ def test_exp_share_switch_and_a_wrong_pick_put_back(menu_frames, reads_menu, wor
     assert not emu.flag_on("HACK_LEVEL_CAP") and not emu.flag_on("HACK_PARTY_EXP_SHARE")  # rules as they were
 
 
+@pytest.mark.parametrize("bench", [30, 62])
+def test_switches_party_exp_share_on_and_leaves_it_to_raise_the_bench(bench):
+    """R47 own-team stretch 5: a Lv5 Magikarp and a Lv30 Raticate rode along beside three at the
+    Lv64 cap to the Route 22 rival. With a lagging bench it switches Party Exp. Share on (and
+    leaves it on), and then trains until the weakest is up to speed; with an even team it
+    leaves the setting alone."""
+    g = Game.load("firered_qol_hard")
+    emu = viridian_pc_emulator(g)
+    emu.set_party([dict(level=64, hp=200, max_hp=200), dict(level=bench, hp=90, max_hp=90)])
+    for i in range(8):  # the League next: Lv64
+        emu.set_flag(g.flags["BADGE01_GET"] + i)
+    from firered_ai.checklist import CHECKS
+    ex = Explorer(random.Random(3), interact_prob=0, menu_prob=0, game=g, world=emu.world)
+    ex.checked |= {c.key for c in CHECKS}
+    run(emu, ex, g, 1500, lambda: emu.flag_on("HACK_PARTY_EXP_SHARE") and ex.pending is None and not ex.queue)
+    assert emu.flag_on("HACK_PARTY_EXP_SHARE") == (bench == 30)
+    assert not emu.flag_on("HACK_LEVEL_CAP")  # the other setting left as it was
+    assert not ex.events  # the team's own choice, not a check result
+    from firered_ai.ram import DEFAULT_ADDRESSES, read_state
+    s = read_state(emu.read, DEFAULT_ADDRESSES, g.layout)
+    assert ex._wants_training(s) == (bench == 30)
+
+
 def test_lt_surges_beams_open_once_both_switches_are_found():
     g, w = Game.load("firered_qol_hard"), World.load("firered_qol_hard")
     nav = Navigator(w, g)
