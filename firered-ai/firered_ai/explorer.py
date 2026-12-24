@@ -84,6 +84,7 @@ TRAIN_HP = 0.6  # only go training with at least this much HP
 BENCH_MARGIN = 5
 EXP_SHARE_FLAG = "HACK_PARTY_EXP_SHARE"
 BENCH_WILD_UNDER = 6  # raise the bench on wild Pokémon at least this far under the strongest
+BENCH_TRAINER_UNDER = 20  # raising the bench, skip trainers this far under the strongest
 BENCH_MAP_TRIES = 200  # the strongest maps tried for a way there (all of them, once per badge and 5 levels)
 EXP_SHARE_PRESSES = 4000  # presses spent trying to switch Party Exp. Share on before giving up
 # Teaching TMs (reusable in the hack): one that makes a Pokémon's moves hit the types this much
@@ -1549,11 +1550,15 @@ class Explorer:
                 return o.steps[0].map
         return None
 
-    def _fight_trainers(self, s: GameState, maps, key) -> Action | None:
+    def _fight_trainers(self, s: GameState, maps, key, training: bool = False) -> Action | None:
         """Walk to the nearest trainer still to beat on `maps` and challenge them."""
         top = max((m.level for m in s.party if not m.is_egg), default=0)
         resting = {t for t, until in self.trainer_rest.items() if until > self.t}
-        spots = self.nav.trainer_spots(s, maps, top + TRAINER_LEVEL_MARGIN, resting)
+        # Raising the bench (the strongest is up to speed), only trainers worth the walk: the probe
+        # after stretch 5 crossed Kanto to Viridian Forest and Mt. Moon for Lv10 bug catchers and
+        # gained nothing in 7000 presses.
+        low = top - BENCH_TRAINER_UNDER if training and top >= self.game.next_gym_level(s) - TRAIN_MARGIN else 0
+        spots = self.nav.trainer_spots(s, maps, top + TRAINER_LEVEL_MARGIN, resting, min_level=low)
         if not spots:
             return None
         here = (self.nav.name(s.map_id), s.x, s.y)
@@ -1586,10 +1591,10 @@ class Explorer:
     def _train(self, s: GameState) -> Action | None:
         """Trainers first (outside gyms, then the next gym's), then wild Pokémon in grass."""
         if self.nav is not None and self.nav.knows(s.map_id):
-            a = self._fight_trainers(s, lambda m: not m.endswith("_Gym"), "outside")
+            a = self._fight_trainers(s, lambda m: not m.endswith("_Gym"), "outside", training=True)
             gym = self._next_gym(s)
             if a is None and gym is not None:
-                a = self._fight_trainers(s, lambda m: m == gym, gym)
+                a = self._fight_trainers(s, lambda m: m == gym, gym, training=True)
             if a is None:
                 a = self._train_world(s)
             if a is not None:

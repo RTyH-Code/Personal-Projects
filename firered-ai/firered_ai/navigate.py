@@ -341,7 +341,7 @@ class Navigator:
             return set()
         return {(t[0], t[1]) for t in m.triggers if any(p in t[4] for p in parts)}
 
-    def trainer_spots(self, s, maps, max_level: int, skip=frozenset()) -> dict:
+    def trainer_spots(self, s, maps, max_level: int, skip=frozenset(), min_level: int = 0) -> dict:
         """Where to stand to challenge each trainer still to beat on `maps` (a function of the
         map name): {(map, x, y): (trainer, facing)}. Only trainers whose strongest Pokémon is at
         most `max_level`, and double battles only with two Pokémon that can fight. Story
@@ -360,7 +360,7 @@ class Navigator:
                 n = g.trainer_ids.get(tid)
                 if n is None or s.flag(g.trainer_flags_start + n) or self._flag_set(o[4], s, here, name):
                     continue
-                if g.trainers[n].get("max_level", 0) > max_level:
+                if not min_level <= g.trainers[n].get("max_level", 0) <= max_level:
                     continue
                 for x, y, d in self.world.adjacent_spots(name, o[1], o[2]):
                     out[(name, x, y)] = (tid, d)

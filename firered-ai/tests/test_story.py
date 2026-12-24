@@ -826,3 +826,17 @@ def test_an_objective_no_harbor_can_see_a_way_to_still_takes_the_ferry():
     save.var("MAP_SCENE_ONE_ISLAND_POKEMON_CENTER_1F", 6)
     ex = Explorer(random.Random(9), game=g, world=w)
     assert ex._sailable(save.state(nav, ("PowerPlant", 10, 10)), groudon)
+
+
+def test_raising_the_bench_skips_trainers_far_too_weak():
+    """With the strongest at the League's level, Viridian Forest's Lv10 bug catchers aren't worth
+    crossing Kanto for (the probe after stretch 5 spent 7000 presses getting nothing that way)."""
+    g, w = Game.load("firered_qol_hard"), World.load("firered_qol_hard")
+    save = Save(g)
+    nav = Navigator(w, g)
+    s = save.state(nav, ("ViridianCity", 20, 20))
+    every = nav.trainer_spots(s, lambda m: True, 70)
+    worth = nav.trainer_spots(s, lambda m: True, 70, min_level=44)
+    assert any(m == "ViridianForest" for m, _, _ in every)
+    assert worth and not any(m == "ViridianForest" for m, _, _ in worth)
+    assert all(g.trainers[g.trainer_ids[t]]["max_level"] >= 44 for t, _ in worth.values())
