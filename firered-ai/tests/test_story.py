@@ -983,3 +983,40 @@ def test_walking_again_into_a_known_wall_closes_a_box_first():
     ex.last_move = (s.map_id, 7, 4, "DOWN")
     ex._observe(league_save(g, True).state(ex.nav, ("VermilionCity_PokemonCenter_1F", 7, 5)))
     assert (7, 4, "DOWN") not in m.blocked
+
+
+def test_a_turn_that_starts_with_a_walk_lasts_until_it_is_walked():
+    """R47 own-team probe: the story's 60-press turn ran out in the Saffron gate, training walked
+    back to Cinnabar, and in 18,000 presses Celadon was never reached."""
+    from firered_ai import explorer as X
+    g, w = Game.load("firered_qol_hard"), World.load("firered_qol_hard")
+    ex = Explorer(random.Random(0), game=g, world=w)
+    s = league_save(g, True).state(ex.nav, ("VermilionCity", 20, 20))
+    assert ex._turn_length(s) == X.GOAL_TURN  # no walk planned
+    plan = [("VermilionCity", 20, 20 - i, "UP") for i in range(400)]
+    ex.nav.plan, ex.nav.plan_at = plan, {p[:3]: i for i, p in enumerate(plan)}
+    assert ex._turn_length(s) == X.GOAL_TURN + X.GOAL_TURN_PER_STEP * 400
+    ex.nav.plan_at[("VermilionCity", 20, 20)] = 390
+    assert ex._turn_length(s) == X.GOAL_TURN + X.GOAL_TURN_PER_STEP * 10
+
+
+def test_training_on_a_walled_door_tile_paces_in_not_out_of_the_door(monkeypatch):
+    """R47 own-team probe: on the Mansion's door tile all three ways in were counted as walls
+    (presses a text box swallowed), and pacing took the only one left, out of the door, and the
+    way back in, for good."""
+    g, w = Game.load("firered_qol_hard"), World.load("firered_qol_hard")
+    ex = Explorer(random.Random(0), game=g, world=w)
+    s = league_save(g, True).state(ex.nav, ("PokemonMansion_1F", 8, 33))
+    monkeypatch.setattr(ex, "_training_map", lambda s: "PokemonMansion_1F")
+    m = ex.mem(s.map_id)
+    m.blocked |= {(8, 33, "UP"), (8, 33, "LEFT"), (8, 33, "RIGHT")}
+    for _ in range(20):
+        a = ex._train_world(s)
+        assert a is not None and a.buttons[0] in ("UP", "LEFT", "RIGHT")
+    # The fallback pacing (grass learned from battles) doesn't step out of the door either.
+    ex.grass[s.map_id] = {(8, 33)}
+    monkeypatch.setattr(ex, "_train_world", lambda s: None)
+    monkeypatch.setattr(ex, "_fight_trainers", lambda *a, **k: None)
+    for _ in range(20):
+        a = ex._train(s)
+        assert a is None or a.buttons[0] != "DOWN"

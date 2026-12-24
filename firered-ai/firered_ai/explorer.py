@@ -120,6 +120,10 @@ NO_B_AFTER_LEVEL_UP = 80  # presses without B after a battle with a level-up (B 
 # R47 own-team stretch 14 stood at Diglett's Cave's stairs for 90,000 presses, the training way
 # to the Mansion one step up them and the story's way to Celadon one step back down.
 GOAL_TURN = 60
+# ...and a turn that starts with a walk lasts until it's walked: a 60-press story turn ran out at
+# the Saffron gate, training walked back to Cinnabar, and Celadon was never reached in 18,000.
+GOAL_TURN_PER_STEP = 2  # presses per step of the way there (wild battles, turns, doors)
+GOAL_TURN_MAX = 3000
 STORY_SHARE = 0.95  # share of overworld presses spent on the checklist (the rest: a look around)
 STORY_BUDGET = 3000  # presses on one story objective before putting it aside for a while
 CHECK_BUDGET = 1500  # the same for a hack feature check
@@ -497,16 +501,17 @@ class Explorer:
             a = self._train(s)
             if a is not None:
                 if turn is None:
-                    self.goal_turn = ("train", self.t + GOAL_TURN)
+                    self.goal_turn = ("train", self.t + self._turn_length(s))
                 return a
-        if turn is None and self._wants_training(s):
-            self.goal_turn = ("story", self.t + GOAL_TURN)  # the coin said story: the story's turn
+        story_turn = turn is None and self._wants_training(s)  # the coin said story: the story's turn
         if self.nav is not None:
             if self.pending is not None:
                 return Action((), 0, 30, "wait")  # let the last try show what it did
             if self.rng.random() < STORY_SHARE:
                 queued = len(self.queue)
                 a = self._story(s)
+                if story_turn:
+                    self.goal_turn = ("story", self.t + (self._turn_length(s) if a is not None else GOAL_TURN))
                 if a is not None:
                     self.story_queued = (self.objective, max(0, len(self.queue) - queued))
                     return a
@@ -818,6 +823,23 @@ class Explorer:
         that: R47 own-team stretch 5 went on with level caps off, Lv67 to 70 against a Lv64 cap."""
         p = self.pending
         return p is not None and p["verify"] == "toggle"
+
+    def _on_map(self, s, d) -> bool:
+        """A step in direction d stays on this map's walkable ground (not out of a door)."""
+        if self.nav is None or not self.nav.knows(s.map_id):
+            return True
+        dx, dy = DIRS[d]
+        c = self.nav.world.maps[self.nav.name(s.map_id)].cell(s.x + dx, s.y + dy)
+        return c is not None and not c & WALL
+
+    def _turn_length(self, s) -> int:
+        """A turn of the overworld: GOAL_TURN presses, plus the walk the plan just made."""
+        nav = self.nav
+        here = (nav.name(s.map_id), s.x, s.y) if nav is not None else None
+        if nav is None or nav.plan is None or here not in nav.plan_at:
+            return GOAL_TURN
+        left = len(nav.plan) - nav.plan_at[here]
+        return min(GOAL_TURN_MAX, GOAL_TURN + GOAL_TURN_PER_STEP * left)
 
     def _settings_ahead(self, s, x, y, facing) -> bool:
         """Standing at (x, y) facing the person who switches a game setting (the Viridian
@@ -1621,8 +1643,11 @@ class Explorer:
 
         if grass(s.x, s.y) and where in (None, here):
             mem = self.mem(s.map_id)
-            options = [d for d, (dx, dy) in DIRS.items()
-                       if grass(s.x + dx, s.y + dy) and (s.x, s.y, d) not in mem.blocked]
+            near = [d for d, (dx, dy) in DIRS.items() if grass(s.x + dx, s.y + dy)]
+            # Every way into the grass counted as a wall (presses a text box swallowed): try them
+            # anyway, a known wall gets a B first. The Mansion's door tile once had all three
+            # ways in walled, and pacing went out of the door and back for good.
+            options = [d for d in near if (s.x, s.y, d) not in mem.blocked] or near
             if not options:
                 return None
             d = self.rng.choice(options)
@@ -1705,8 +1730,10 @@ class Explorer:
             options = [d for d, (dx, dy) in DIRS.items()
                        if (here[0] + dx, here[1] + dy) in grass and (here[0], here[1], d) not in m.blocked]
             if not options:
-                options = [d for d in DIRS if (here[0], here[1], d) not in m.blocked]
-            d = self.rng.choice(options or list(DIRS))
+                options = [d for d in DIRS if (here[0], here[1], d) not in m.blocked and self._on_map(s, d)]
+            if not options:
+                return None
+            d = self.rng.choice(options)
         else:
             path = self._path_to(m, here, lambda t: t in grass)
             if not path:
