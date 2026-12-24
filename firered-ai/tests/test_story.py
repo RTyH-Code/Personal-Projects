@@ -875,3 +875,40 @@ def test_raising_the_bench_trains_near_a_pokemon_center_not_round_kanto():
     ex = Explorer(random.Random(0), game=g, world=w)
     s = league_save(g, False).state(ex.nav, ("CinnabarIsland", 12, 12))
     assert ex._bench_training_map(s, 64) in ("PokemonMansion_1F", "PokemonMansion_2F", "PokemonMansion_3F")
+
+
+def test_raising_the_bench_keeps_at_it_until_the_bench_stalls():
+    """R47 own-team stretch 10: training took 60% of presses and the story the rest, and the
+    story's walk to Route 22 won the tug of war. With only the bench lagging it trains every
+    press, until the weakest goes BENCH_STALL presses without a level."""
+    from firered_ai import explorer as X
+    g, w = Game.load("firered_qol_hard"), World.load("firered_qol_hard")
+    ex = Explorer(random.Random(0), game=g, world=w)
+    s = league_save(g, False).state(ex.nav, ("PokemonMansion_1F", 10, 10))
+    s.flags = bytearray(s.flags)
+    s.flags[g.flags["HACK_PARTY_EXP_SHARE"] // 8] |= 1 << (g.flags["HACK_PARTY_EXP_SHARE"] % 8)
+    s.flags = bytes(s.flags)
+    from firered_ai.ram import Mon
+    mk = lambda lv: Mon(level=lv, hp=100, max_hp=100, species=3)  # noqa: E731
+    s.party = [mk(64), mk(64), mk(38)]
+    assert ex._raising_bench(s)
+    ex.t += X.BENCH_STALL
+    assert not ex._raising_bench(s)  # no level in all that time: the story's turn again
+    s.party = [mk(64), mk(64), mk(39)]
+    assert ex._raising_bench(s)  # a level: back at it
+    s.party = [mk(50), mk(50), mk(30)]
+    assert not ex._raising_bench(s)  # the strongest still short of the League: ordinary training
+
+
+def test_tops_up_only_at_a_nurse_in_this_town_that_still_heals():
+    """R47 own-team stretch 10: with Viridian's nurse given up on, the top-up headed north for
+    Pewter's, a step onto Route 2 (no town) handed back to the story's walk south, and it went
+    back and forth across the border for 10,000 presses."""
+    g, w = Game.load("firered_qol_hard"), World.load("firered_qol_hard")
+    ex = Explorer(random.Random(0), game=g, world=w)
+    s = league_save(g, False).state(ex.nav, ("ViridianCity", 20, 5))
+    from firered_ai.ram import Mon
+    s.party = [Mon(level=64, hp=200, max_hp=200, species=3), Mon(level=40, hp=0, max_hp=100, species=3)]
+    assert ex._wants_top_up(s)
+    ex.heal_fails[ex.nav.id_by_name["ViridianCity_PokemonCenter_1F"]] = 3
+    assert not ex._wants_top_up(s)

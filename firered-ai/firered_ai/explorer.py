@@ -86,6 +86,7 @@ EXP_SHARE_FLAG = "HACK_PARTY_EXP_SHARE"
 BENCH_WILD_UNDER = 6  # raise the bench on wild Pokémon at least this far under the strongest
 BENCH_TRAINER_UNDER = 20  # raising the bench, skip trainers this far under the strongest
 BENCH_MAP_TRIES = 200  # the strongest maps tried for a way there (all of them, once per badge and 5 levels)
+BENCH_STALL = 3000  # presses without the weakest gaining a level before it stops raising the bench
 BENCH_STEPS_PER_LEVEL = 100  # steps to a training map worth a level of its wild Pokémon
 EXP_SHARE_PRESSES = 4000  # presses spent trying to switch Party Exp. Share on before giving up
 # Teaching TMs (reusable in the hack): one that makes a Pokémon's moves hit the types this much
@@ -258,6 +259,7 @@ class Explorer:
         self.shopping: dict | None = None  # the ball being bought: item, how many, started
         self.shop_trips = 0
         self.throws = 0  # balls thrown this battle
+        self.bench_progress = None  # (weakest level, press it got there) while raising the bench
         self.watching: dict[str, int] = {}  # watch key -> press its `after` became true
         self.watch_prev: dict[str, bool] = {}
         self.story_prev: dict[str, bool] = {}
@@ -474,7 +476,7 @@ class Explorer:
             a = self._switch_exp_share_on(s)
             if a is not None:
                 return a
-        if self._wants_training(s) and self.rng.random() < TRAIN_SHARE:
+        if self._wants_training(s) and (self._raising_bench(s) or self.rng.random() < TRAIN_SHARE):
             a = self._train(s)
             if a is not None:
                 return a
@@ -555,8 +557,12 @@ class Explorer:
         if self._nurses is None:
             self._nurses = self.nav.nurse_spots()
         here = self.nav.name(s.map_id)
-        towns = {k[0].split("_PokemonCenter")[0] for k in self._nurses}
-        return here in towns or any(k[0] == here for k in self._nurses)
+        # Only a nurse in this town that still heals: with Viridian's given up on, the top-up
+        # walked on north to Pewter's, and a step onto Route 2 (no town) handed back to the
+        # story, which walked back south: 10,000 presses on the border (R47 own-team stretch 10).
+        usable = {k[0] for k in self._nurses
+                  if self.heal_fails.get(self.nav.id_by_name.get(k[0]), 0) < 3}
+        return any(m == here or m.split("_PokemonCenter")[0] == here for m in usable)
 
     def _map_route(self, start, goals) -> list | None:
         """Maps to walk through (by known exits) to reach one of `goals`."""
@@ -1445,6 +1451,21 @@ class Explorer:
         # With Party Exp. Share the bench gains as the strongest fights (at the level cap, only
         # the bench does): train until the weakest is up to speed too.
         return self._flag(s, EXP_SHARE_FLAG) and self._bench_lags(s)
+
+    def _raising_bench(self, s: GameState) -> bool:
+        """The strongest are up to the next leader and only the bench lags: it keeps at it. With
+        the story's share of presses walking off towards Route 22 and the hack's checks, the
+        pacing in the Mansion's halls lost the tug of war, and R47 own-team stretch 10 spent
+        two hours on Route 2 and in Diglett's Cave."""
+        live = [m.level for m in s.party if not m.is_egg]
+        if not (live and max(live) >= self.game.next_gym_level(s) - TRAIN_MARGIN and self._bench_lags(s)):
+            return False
+        # Not for ever: once the weakest has gone BENCH_STALL presses without a level (the wild
+        # Pokémon it can reach give too little now), the story gets its share again.
+        weakest = min(live)
+        if self.bench_progress is None or weakest > self.bench_progress[0]:
+            self.bench_progress = (weakest, self.t)
+        return self.t - self.bench_progress[1] < BENCH_STALL
 
     def _bench_lags(self, s: GameState) -> bool:
         """The weakest is behind the strongest and BENCH_MARGIN or more under the next leader."""
