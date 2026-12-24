@@ -116,6 +116,10 @@ HARBORS = ("VermilionCity", "OneIsland_Harbor", "TwoIsland_Harbor", "ThreeIsland
 ERRAND_SHARE = 0.6  # share of overworld presses spent heading for an errand's destination
 ERRAND_STEPS = 400  # presses to spend at an errand's destination before it counts as tried
 NO_B_AFTER_LEVEL_UP = 80  # presses without B after a battle with a level-up (B cancels evolution)
+# Training and the story take the overworld in turns of this many presses, not press by press:
+# R47 own-team stretch 14 stood at Diglett's Cave's stairs for 90,000 presses, the training way
+# to the Mansion one step up them and the story's way to Celadon one step back down.
+GOAL_TURN = 60
 STORY_SHARE = 0.95  # share of overworld presses spent on the checklist (the rest: a look around)
 STORY_BUDGET = 3000  # presses on one story objective before putting it aside for a while
 CHECK_BUDGET = 1500  # the same for a hack feature check
@@ -260,6 +264,7 @@ class Explorer:
         self.shop_trips = 0
         self.throws = 0  # balls thrown this battle
         self.bench_progress = None  # (weakest level, press it got there) while raising the bench
+        self.goal_turn = None  # ("train" or "story", until press): whose turn the overworld is
         self.watching: dict[str, int] = {}  # watch key -> press its `after` became true
         self.watch_prev: dict[str, bool] = {}
         self.story_prev: dict[str, bool] = {}
@@ -477,10 +482,16 @@ class Explorer:
             a = self._switch_exp_share_on(s)
             if a is not None:
                 return a
-        if self._wants_training(s) and (self._raising_bench(s) or self.rng.random() < TRAIN_SHARE):
+        turn = self.goal_turn[0] if self.goal_turn is not None and self.t < self.goal_turn[1] else None
+        if self._wants_training(s) and (self._raising_bench(s) or turn == "train"
+                                        or (turn is None and self.rng.random() < TRAIN_SHARE)):
             a = self._train(s)
             if a is not None:
+                if turn is None:
+                    self.goal_turn = ("train", self.t + GOAL_TURN)
                 return a
+        if turn is None and self._wants_training(s):
+            self.goal_turn = ("story", self.t + GOAL_TURN)  # the coin said story: the story's turn
         if self.nav is not None:
             if self.pending is not None:
                 return Action((), 0, 30, "wait")  # let the last try show what it did

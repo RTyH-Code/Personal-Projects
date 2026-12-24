@@ -927,3 +927,36 @@ def test_does_not_chat_with_the_settings_scientist_outside_the_checks():
     assert not ex._settings_ahead(s, 12, 3, "LEFT")
     nurse = [sp for ts in ex.nav.talk_spots(s, "ViridianCity_PokemonCenter_1F", ["Nurse"]) for sp in ts]
     assert nurse and not any(ex._settings_ahead(s, *sp) for sp in nurse)
+
+
+def test_training_and_the_story_take_turns_not_alternate_press_by_press(monkeypatch):
+    """R47 own-team stretch 14: at Diglett's Cave's stairs the training way (up) and the story's
+    way (down) were one step apart, and a coin each press flipped it for 90,000 presses."""
+    from firered_ai import explorer as X
+    g, w = Game.load("firered_qol_hard"), World.load("firered_qol_hard")
+    save = league_save(g, True)
+    ex = Explorer(random.Random(3), game=g, world=w)
+    s = save.state(ex.nav, ("CinnabarIsland", 12, 12))
+    monkeypatch.setattr(ex, "_wants_training", lambda s: True)
+    monkeypatch.setattr(ex, "_raising_bench", lambda s: False)
+    monkeypatch.setattr(ex, "_train", lambda s: X.Action(("UP",), 1, 1, "train"))
+    monkeypatch.setattr(ex, "_story", lambda s: X.Action(("DOWN",), 1, 1, "story"))
+    tags = []
+    for _ in range(1200):
+        ex.queue.clear()
+        tags.append(ex.next(s).tag)
+    runs, last = [], None
+    for tag in tags:
+        if tag in ("train", "story"):
+            if tag == last:
+                runs[-1] += 1
+            else:
+                runs.append(1)
+                last = tag
+    assert {"train", "story"} <= set(tags)
+    assert min(runs[:-1]) >= X.GOAL_TURN // 2, runs
+    # Raising the bench still trains all the time.
+    monkeypatch.setattr(ex, "_raising_bench", lambda s: True)
+    ex.goal_turn = ("story", ex.t + X.GOAL_TURN)
+    ex.queue.clear()
+    assert ex.next(s).tag == "train"
