@@ -1,7 +1,7 @@
 {
  "name": "firered_qol_hard",
  "release": {
-  "release": "R47",
+  "release": "R48",
   "signature": [
    203,
    227,
@@ -90,14 +90,14 @@
   "task_bag_input": 135330656,
   "task_bag_context": 135333944,
   "s_tm_case_static": 33796376,
-  "task_tm_list": 135500336,
-  "task_tm_context": 135500992,
-  "task_party_choose": 135423948,
+  "task_tm_list": 135500276,
+  "task_tm_context": 135500932,
+  "task_party_choose": 135423888,
   "task_shop_menu": 134879052,
   "task_buy_menu": 134883068,
   "task_buy_how_many": 134883544,
   "s_shop_data": 33790272,
-  "task_replace_move_yes_no": 135449516
+  "task_replace_move_yes_no": 135449456
  },
  "num_species": 419,
  "dex_count": 415,
@@ -20812,5 +20812,6 @@
     33
    ]
   }
- ]
+ ],
+ "vs_seeker_recharge": false
 }
