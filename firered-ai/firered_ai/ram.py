@@ -208,6 +208,8 @@ class GameState:
     enemy: Mon | None = None  # the opposing lead, in battle
     enemy_party: list[Mon] = field(default_factory=list)  # the opposing team, in battle
     nuzlocke_areas: bytes = b""  # QoL + Hard: used-area bits
+    vs_seeker_charge: int | None = None  # steps the VS Seeker has charged (100: ready); None: not read
+    rematches: bytes = b""  # by object local id: nonzero where a trainer waits for a VS Seeker rematch
     # Live object events on the loaded map: (local id, spawn x, spawn y, x, y), map coordinates.
     objects: tuple = ()
 
@@ -378,6 +380,11 @@ def read_state(read: Reader, addrs: dict[str, int] = DEFAULT_ADDRESSES, layout: 
         off, size = lay["sb1_nuzlocke_areas"]
         areas = read(sb1 + off, size)
 
+    charge, rematches = None, b""
+    if "sb1_rematch_steps" in lay:
+        charge = read(sb1 + lay["sb1_rematch_steps"], 1)[0]
+        rematches = read(sb1 + lay["sb1_rematches"], 100)
+
     objects = []
     if "g_object_events" in lay:
         raw = read(lay["g_object_events"], OBJECT_EVENT_SIZE * OBJECT_EVENTS_COUNT)
@@ -511,6 +518,8 @@ def read_state(read: Reader, addrs: dict[str, int] = DEFAULT_ADDRESSES, layout: 
         enemy=enemy,
         enemy_party=enemy_party,
         nuzlocke_areas=areas,
+        vs_seeker_charge=charge,
+        rematches=rematches,
     )
 
 

@@ -112,8 +112,11 @@ def save_layout(root, c):
     # objectEvents (4-aligned at 0x6A0 in vanilla). Check the flags stay put.
     end = 0x5F8 + n
     end = (end + 1) & ~1  # u16 berryBlenderRecords
-    end += 6 + 6 + 2  # berryBlenderRecords[3], unused_632[6], trainerRematchStepCounter
+    end += 6 + 6  # berryBlenderRecords[3], unused_632[6]
+    layout["sb1_rematch_steps"] = end  # trainerRematchStepCounter: low byte the VS Seeker's charge
+    end += 2
     end = (end + 1) & ~1  # ALIGNED(2) trainerRematches
+    layout["sb1_rematches"] = end  # by object local id: a rematch party waiting there
     end += c.get("MAX_REMATCH_ENTRIES")
     object_events = (end + 3) & ~3
     if object_events != 0x6A0:
@@ -442,6 +445,24 @@ def release_info(root):
     return {"release": release, "signature": encode(root, prefix), "release_chars": encode(root, "R0123456789")}
 
 
+def rematches(root, c):
+    """The VS Seeker's rematch table (src/vs_seeker.c sRematches): for each trainer, the map
+    and the trainer id of each party (0 the first battle, 1 after the VS Seeker, 2 after
+    Celadon, 3 after Fuchsia, 4 after the Hall of Fame, 5 later; None where it doesn't change)."""
+    text = strip_comments(read(root, "src/vs_seeker.c"))
+    body = re.search(r"sRematches\[\]\s*=\s*\{(.*?)\n\};", text, re.S).group(1)
+    names = {}
+    for name in os.listdir(os.path.join(root, "data", "maps")):
+        p = os.path.join(root, "data", "maps", name, "map.json")
+        if os.path.exists(p):
+            names[json.load(open(p, encoding="utf-8"))["id"]] = name
+    out = []
+    for ids, mp in re.findall(r"\{\s*\{([^}]*)\}\s*,\s*MAP\((\w+)\)\s*\}", body):
+        parties = [None if x.strip() == "SKIP" else c.get(x.strip()) for x in ids.split(",") if x.strip()]
+        out.append({"map": names[mp], "parties": parties})
+    return out
+
+
 def main():
     if len(sys.argv) != 3:
         sys.exit(__doc__)
@@ -481,6 +502,7 @@ def main():
         **tm_data(root, c),
         "wild_levels": wild_levels(root),
         "marts": marts(root, c),
+        "rematches": rematches(root, c),
     }
     if name == "firered":
         for k, v in KNOWN_VANILLA.items():

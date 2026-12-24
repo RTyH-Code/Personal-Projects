@@ -32,6 +32,8 @@
   "sb2_dex_owned": 40,
   "sb2_dex_seen": 93,
   "sb2_encryption_key": 3876,
+  "sb1_rematch_steps": 1594,
+  "sb1_rematches": 1596,
   "sb1_bag_pockets": {
    "items": [
     784,
@@ -18892,5 +18894,1923 @@
    14,
    18
   ]
- }
+ },
+ "rematches": [
+  {
+   "map": "Route3",
+   "parties": [
+    89,
+    101,
+    null,
+    498,
+    499
+   ]
+  },
+  {
+   "map": "Route3",
+   "parties": [
+    90,
+    90
+   ]
+  },
+  {
+   "map": "Route3",
+   "parties": [
+    105,
+    729,
+    null,
+    730,
+    null,
+    731
+   ]
+  },
+  {
+   "map": "Route3",
+   "parties": [
+    106,
+    106
+   ]
+  },
+  {
+   "map": "Route3",
+   "parties": [
+    107,
+    107
+   ]
+  },
+  {
+   "map": "Route3",
+   "parties": [
+    116,
+    507,
+    null,
+    508
+   ]
+  },
+  {
+   "map": "Route3",
+   "parties": [
+    117,
+    117
+   ]
+  },
+  {
+   "map": "Route3",
+   "parties": [
+    118,
+    118
+   ]
+  },
+  {
+   "map": "Route4",
+   "parties": [
+    119,
+    119
+   ]
+  },
+  {
+   "map": "Route24",
+   "parties": [
+    92,
+    503,
+    null,
+    504,
+    null,
+    505
+   ]
+  },
+  {
+   "map": "Route24",
+   "parties": [
+    110,
+    110
+   ]
+  },
+  {
+   "map": "Route24",
+   "parties": [
+    122,
+    501,
+    null,
+    502
+   ]
+  },
+  {
+   "map": "Route24",
+   "parties": [
+    123,
+    123
+   ]
+  },
+  {
+   "map": "Route24",
+   "parties": [
+    143,
+    143
+   ]
+  },
+  {
+   "map": "Route24",
+   "parties": [
+    144,
+    144
+   ]
+  },
+  {
+   "map": "Route25",
+   "parties": [
+    93,
+    93
+   ]
+  },
+  {
+   "map": "Route25",
+   "parties": [
+    94,
+    94
+   ]
+  },
+  {
+   "map": "Route25",
+   "parties": [
+    95,
+    500,
+    null,
+    506,
+    509
+   ]
+  },
+  {
+   "map": "Route25",
+   "parties": [
+    153,
+    621,
+    null,
+    622,
+    623
+   ]
+  },
+  {
+   "map": "Route25",
+   "parties": [
+    125,
+    125
+   ]
+  },
+  {
+   "map": "Route25",
+   "parties": [
+    182,
+    null,
+    510
+   ]
+  },
+  {
+   "map": "Route25",
+   "parties": [
+    183,
+    183
+   ]
+  },
+  {
+   "map": "Route25",
+   "parties": [
+    184,
+    184
+   ]
+  },
+  {
+   "map": "Route25",
+   "parties": [
+    471,
+    471
+   ]
+  },
+  {
+   "map": "Route6",
+   "parties": [
+    111,
+    111
+   ]
+  },
+  {
+   "map": "Route6",
+   "parties": [
+    112,
+    112
+   ]
+  },
+  {
+   "map": "Route6",
+   "parties": [
+    145,
+    624,
+    null,
+    625,
+    null,
+    626
+   ]
+  },
+  {
+   "map": "Route6",
+   "parties": [
+    146,
+    627,
+    null,
+    628,
+    null,
+    629
+   ]
+  },
+  {
+   "map": "Route6",
+   "parties": [
+    151,
+    151
+   ]
+  },
+  {
+   "map": "Route6",
+   "parties": [
+    152,
+    630,
+    null,
+    631,
+    632
+   ]
+  },
+  {
+   "map": "Route11",
+   "parties": [
+    97,
+    97
+   ]
+  },
+  {
+   "map": "Route11",
+   "parties": [
+    98,
+    98
+   ]
+  },
+  {
+   "map": "Route11",
+   "parties": [
+    99,
+    null,
+    633,
+    null,
+    634
+   ]
+  },
+  {
+   "map": "Route11",
+   "parties": [
+    100,
+    100
+   ]
+  },
+  {
+   "map": "Route11",
+   "parties": [
+    221,
+    221
+   ]
+  },
+  {
+   "map": "Route11",
+   "parties": [
+    222,
+    null,
+    null,
+    635
+   ]
+  },
+  {
+   "map": "Route11",
+   "parties": [
+    258,
+    258
+   ]
+  },
+  {
+   "map": "Route11",
+   "parties": [
+    259,
+    259
+   ]
+  },
+  {
+   "map": "Route11",
+   "parties": [
+    260,
+    260
+   ]
+  },
+  {
+   "map": "Route11",
+   "parties": [
+    261,
+    null,
+    null,
+    636
+   ]
+  },
+  {
+   "map": "Route9",
+   "parties": [
+    114,
+    114
+   ]
+  },
+  {
+   "map": "Route9",
+   "parties": [
+    115,
+    115
+   ]
+  },
+  {
+   "map": "Route9",
+   "parties": [
+    148,
+    null,
+    637,
+    638,
+    null,
+    639
+   ]
+  },
+  {
+   "map": "Route9",
+   "parties": [
+    149,
+    149
+   ]
+  },
+  {
+   "map": "Route9",
+   "parties": [
+    154,
+    null,
+    640,
+    641,
+    null,
+    642
+   ]
+  },
+  {
+   "map": "Route9",
+   "parties": [
+    155,
+    155
+   ]
+  },
+  {
+   "map": "Route9",
+   "parties": [
+    185,
+    185
+   ]
+  },
+  {
+   "map": "Route9",
+   "parties": [
+    186,
+    186
+   ]
+  },
+  {
+   "map": "Route9",
+   "parties": [
+    465,
+    null,
+    null,
+    643
+   ]
+  },
+  {
+   "map": "Route10",
+   "parties": [
+    156,
+    156
+   ]
+  },
+  {
+   "map": "Route10",
+   "parties": [
+    157,
+    157
+   ]
+  },
+  {
+   "map": "Route10",
+   "parties": [
+    162,
+    null,
+    null,
+    594,
+    null,
+    644
+   ]
+  },
+  {
+   "map": "Route10",
+   "parties": [
+    163,
+    null,
+    null,
+    645,
+    null,
+    646
+   ]
+  },
+  {
+   "map": "Route10",
+   "parties": [
+    187,
+    187
+   ]
+  },
+  {
+   "map": "Route10",
+   "parties": [
+    188,
+    null,
+    null,
+    647
+   ]
+  },
+  {
+   "map": "Route8",
+   "parties": [
+    128,
+    128
+   ]
+  },
+  {
+   "map": "Route8",
+   "parties": [
+    129,
+    129
+   ]
+  },
+  {
+   "map": "Route8",
+   "parties": [
+    130,
+    null,
+    648,
+    null,
+    649
+   ]
+  },
+  {
+   "map": "Route8",
+   "parties": [
+    131,
+    131
+   ]
+  },
+  {
+   "map": "Route8",
+   "parties": [
+    171,
+    171
+   ]
+  },
+  {
+   "map": "Route8",
+   "parties": [
+    172,
+    null,
+    null,
+    650
+   ]
+  },
+  {
+   "map": "Route8",
+   "parties": [
+    173,
+    173
+   ]
+  },
+  {
+   "map": "Route8",
+   "parties": [
+    262,
+    262
+   ]
+  },
+  {
+   "map": "Route8",
+   "parties": [
+    264,
+    null,
+    null,
+    651
+   ]
+  },
+  {
+   "map": "Route8",
+   "parties": [
+    484,
+    null,
+    null,
+    533
+   ]
+  },
+  {
+   "map": "Route8",
+   "parties": [
+    535,
+    535
+   ]
+  },
+  {
+   "map": "Route8",
+   "parties": [
+    536,
+    null,
+    null,
+    652
+   ]
+  },
+  {
+   "map": "Route12",
+   "parties": [
+    225,
+    225
+   ]
+  },
+  {
+   "map": "Route12",
+   "parties": [
+    226,
+    226
+   ]
+  },
+  {
+   "map": "Route12",
+   "parties": [
+    227,
+    227
+   ]
+  },
+  {
+   "map": "Route12",
+   "parties": [
+    228,
+    null,
+    null,
+    653
+   ]
+  },
+  {
+   "map": "Route12",
+   "parties": [
+    233,
+    233
+   ]
+  },
+  {
+   "map": "Route12",
+   "parties": [
+    285,
+    null,
+    null,
+    654
+   ]
+  },
+  {
+   "map": "Route12",
+   "parties": [
+    477,
+    477
+   ]
+  },
+  {
+   "map": "Route12",
+   "parties": [
+    486,
+    null,
+    null,
+    706,
+    null,
+    707
+   ]
+  },
+  {
+   "map": "Route13",
+   "parties": [
+    195,
+    195
+   ]
+  },
+  {
+   "map": "Route13",
+   "parties": [
+    268,
+    268
+   ]
+  },
+  {
+   "map": "Route13",
+   "parties": [
+    269,
+    null,
+    null,
+    null,
+    655
+   ]
+  },
+  {
+   "map": "Route13",
+   "parties": [
+    300,
+    300
+   ]
+  },
+  {
+   "map": "Route13",
+   "parties": [
+    301,
+    301
+   ]
+  },
+  {
+   "map": "Route13",
+   "parties": [
+    302,
+    null,
+    null,
+    656,
+    657
+   ]
+  },
+  {
+   "map": "Route13",
+   "parties": [
+    466,
+    466
+   ]
+  },
+  {
+   "map": "Route13",
+   "parties": [
+    467,
+    null,
+    null,
+    658,
+    659,
+    660
+   ]
+  },
+  {
+   "map": "Route13",
+   "parties": [
+    468,
+    468
+   ]
+  },
+  {
+   "map": "Route13",
+   "parties": [
+    469,
+    469
+   ]
+  },
+  {
+   "map": "Route14",
+   "parties": [
+    196,
+    196
+   ]
+  },
+  {
+   "map": "Route14",
+   "parties": [
+    207,
+    null,
+    null,
+    null,
+    661
+   ]
+  },
+  {
+   "map": "Route14",
+   "parties": [
+    208,
+    208
+   ]
+  },
+  {
+   "map": "Route14",
+   "parties": [
+    209,
+    209
+   ]
+  },
+  {
+   "map": "Route14",
+   "parties": [
+    303,
+    303
+   ]
+  },
+  {
+   "map": "Route14",
+   "parties": [
+    304,
+    null,
+    null,
+    662,
+    663
+   ]
+  },
+  {
+   "map": "Route14",
+   "parties": [
+    313,
+    313
+   ]
+  },
+  {
+   "map": "Route14",
+   "parties": [
+    314,
+    314
+   ]
+  },
+  {
+   "map": "Route14",
+   "parties": [
+    315,
+    315
+   ]
+  },
+  {
+   "map": "Route14",
+   "parties": [
+    316,
+    null,
+    null,
+    664,
+    665
+   ]
+  },
+  {
+   "map": "Route14",
+   "parties": [
+    487,
+    487
+   ]
+  },
+  {
+   "map": "Route15",
+   "parties": [
+    197,
+    197
+   ]
+  },
+  {
+   "map": "Route15",
+   "parties": [
+    198,
+    198
+   ]
+  },
+  {
+   "map": "Route15",
+   "parties": [
+    273,
+    null,
+    null,
+    null,
+    666
+   ]
+  },
+  {
+   "map": "Route15",
+   "parties": [
+    274,
+    274
+   ]
+  },
+  {
+   "map": "Route15",
+   "parties": [
+    305,
+    305
+   ]
+  },
+  {
+   "map": "Route15",
+   "parties": [
+    306,
+    null,
+    null,
+    667,
+    668
+   ]
+  },
+  {
+   "map": "Route15",
+   "parties": [
+    478,
+    478
+   ]
+  },
+  {
+   "map": "Route15",
+   "parties": [
+    479,
+    479
+   ]
+  },
+  {
+   "map": "Route15",
+   "parties": [
+    480,
+    null,
+    null,
+    669,
+    670,
+    671
+   ]
+  },
+  {
+   "map": "Route15",
+   "parties": [
+    481,
+    481
+   ]
+  },
+  {
+   "map": "Route15",
+   "parties": [
+    488,
+    null,
+    null,
+    672,
+    673,
+    674
+   ]
+  },
+  {
+   "map": "Route16",
+   "parties": [
+    199,
+    199
+   ]
+  },
+  {
+   "map": "Route16",
+   "parties": [
+    201,
+    201
+   ]
+  },
+  {
+   "map": "Route16",
+   "parties": [
+    202,
+    null,
+    null,
+    null,
+    675
+   ]
+  },
+  {
+   "map": "Route16",
+   "parties": [
+    249,
+    249
+   ]
+  },
+  {
+   "map": "Route16",
+   "parties": [
+    250,
+    250
+   ]
+  },
+  {
+   "map": "Route16",
+   "parties": [
+    251,
+    null,
+    null,
+    null,
+    676
+   ]
+  },
+  {
+   "map": "Route16",
+   "parties": [
+    489,
+    489
+   ]
+  },
+  {
+   "map": "Route17",
+   "parties": [
+    203,
+    203
+   ]
+  },
+  {
+   "map": "Route17",
+   "parties": [
+    204,
+    204
+   ]
+  },
+  {
+   "map": "Route17",
+   "parties": [
+    205,
+    null,
+    null,
+    null,
+    677
+   ]
+  },
+  {
+   "map": "Route17",
+   "parties": [
+    206,
+    206
+   ]
+  },
+  {
+   "map": "Route17",
+   "parties": [
+    252,
+    252
+   ]
+  },
+  {
+   "map": "Route17",
+   "parties": [
+    253,
+    null,
+    null,
+    null,
+    678
+   ]
+  },
+  {
+   "map": "Route17",
+   "parties": [
+    254,
+    254
+   ]
+  },
+  {
+   "map": "Route17",
+   "parties": [
+    255,
+    255
+   ]
+  },
+  {
+   "map": "Route17",
+   "parties": [
+    256,
+    null,
+    null,
+    null,
+    679
+   ]
+  },
+  {
+   "map": "Route17",
+   "parties": [
+    470,
+    470
+   ]
+  },
+  {
+   "map": "Route18",
+   "parties": [
+    307,
+    307
+   ]
+  },
+  {
+   "map": "Route18",
+   "parties": [
+    308,
+    308
+   ]
+  },
+  {
+   "map": "Route18",
+   "parties": [
+    309,
+    null,
+    null,
+    680,
+    681
+   ]
+  },
+  {
+   "map": "Route19",
+   "parties": [
+    235,
+    235
+   ]
+  },
+  {
+   "map": "Route19",
+   "parties": [
+    236,
+    236
+   ]
+  },
+  {
+   "map": "Route19",
+   "parties": [
+    237,
+    null,
+    null,
+    null,
+    732
+   ]
+  },
+  {
+   "map": "Route19",
+   "parties": [
+    238,
+    238
+   ]
+  },
+  {
+   "map": "Route19",
+   "parties": [
+    239,
+    239
+   ]
+  },
+  {
+   "map": "Route19",
+   "parties": [
+    240,
+    null,
+    null,
+    null,
+    733
+   ]
+  },
+  {
+   "map": "Route19",
+   "parties": [
+    241,
+    241
+   ]
+  },
+  {
+   "map": "Route19",
+   "parties": [
+    276,
+    276
+   ]
+  },
+  {
+   "map": "Route19",
+   "parties": [
+    277,
+    null,
+    null,
+    null,
+    682
+   ]
+  },
+  {
+   "map": "Route19",
+   "parties": [
+    278,
+    278
+   ]
+  },
+  {
+   "map": "Route19",
+   "parties": [
+    490,
+    490
+   ]
+  },
+  {
+   "map": "Route20",
+   "parties": [
+    242,
+    242
+   ]
+  },
+  {
+   "map": "Route20",
+   "parties": [
+    243,
+    243
+   ]
+  },
+  {
+   "map": "Route20",
+   "parties": [
+    244,
+    null,
+    null,
+    null,
+    null,
+    683
+   ]
+  },
+  {
+   "map": "Route20",
+   "parties": [
+    270,
+    270
+   ]
+  },
+  {
+   "map": "Route20",
+   "parties": [
+    271,
+    271
+   ]
+  },
+  {
+   "map": "Route20",
+   "parties": [
+    272,
+    null,
+    null,
+    null,
+    734
+   ]
+  },
+  {
+   "map": "Route20",
+   "parties": [
+    279,
+    279
+   ]
+  },
+  {
+   "map": "Route20",
+   "parties": [
+    310,
+    310
+   ]
+  },
+  {
+   "map": "Route20",
+   "parties": [
+    472,
+    null,
+    null,
+    null,
+    684,
+    685
+   ]
+  },
+  {
+   "map": "Route20",
+   "parties": [
+    473,
+    473
+   ]
+  },
+  {
+   "map": "Route21_North",
+   "parties": [
+    229,
+    229
+   ]
+  },
+  {
+   "map": "Route21_North",
+   "parties": [
+    230,
+    230
+   ]
+  },
+  {
+   "map": "Route21_North",
+   "parties": [
+    231,
+    null,
+    null,
+    null,
+    686
+   ]
+  },
+  {
+   "map": "Route21_North",
+   "parties": [
+    232,
+    232
+   ]
+  },
+  {
+   "map": "Route21_North",
+   "parties": [
+    245,
+    245
+   ]
+  },
+  {
+   "map": "Route21_North",
+   "parties": [
+    246,
+    null,
+    null,
+    null,
+    687
+   ]
+  },
+  {
+   "map": "Route21_North",
+   "parties": [
+    247,
+    247
+   ]
+  },
+  {
+   "map": "Route21_North",
+   "parties": [
+    248,
+    248
+   ]
+  },
+  {
+   "map": "Route21_North",
+   "parties": [
+    491,
+    null,
+    null,
+    null,
+    688,
+    689
+   ]
+  },
+  {
+   "map": "OneIsland_KindleRoad",
+   "parties": [
+    547,
+    547
+   ]
+  },
+  {
+   "map": "OneIsland_KindleRoad",
+   "parties": [
+    548,
+    548
+   ]
+  },
+  {
+   "map": "OneIsland_KindleRoad",
+   "parties": [
+    549,
+    null,
+    null,
+    null,
+    690
+   ]
+  },
+  {
+   "map": "OneIsland_KindleRoad",
+   "parties": [
+    550,
+    550
+   ]
+  },
+  {
+   "map": "OneIsland_KindleRoad",
+   "parties": [
+    551,
+    551
+   ]
+  },
+  {
+   "map": "OneIsland_KindleRoad",
+   "parties": [
+    518,
+    null,
+    null,
+    null,
+    691,
+    692
+   ]
+  },
+  {
+   "map": "OneIsland_KindleRoad",
+   "parties": [
+    552,
+    null,
+    null,
+    null,
+    693,
+    694
+   ]
+  },
+  {
+   "map": "OneIsland_KindleRoad",
+   "parties": [
+    553,
+    null,
+    null,
+    null,
+    695,
+    696
+   ]
+  },
+  {
+   "map": "OneIsland_KindleRoad",
+   "parties": [
+    554,
+    null,
+    null,
+    null,
+    697,
+    698
+   ]
+  },
+  {
+   "map": "OneIsland_KindleRoad",
+   "parties": [
+    555,
+    555
+   ]
+  },
+  {
+   "map": "OneIsland_KindleRoad",
+   "parties": [
+    556,
+    556
+   ]
+  },
+  {
+   "map": "OneIsland_KindleRoad",
+   "parties": [
+    557,
+    null,
+    null,
+    null,
+    699,
+    700
+   ]
+  },
+  {
+   "map": "OneIsland_TreasureBeach",
+   "parties": [
+    546,
+    546
+   ]
+  },
+  {
+   "map": "ThreeIsland_BondBridge",
+   "parties": [
+    523,
+    523
+   ]
+  },
+  {
+   "map": "ThreeIsland_BondBridge",
+   "parties": [
+    558,
+    558
+   ]
+  },
+  {
+   "map": "ThreeIsland_BondBridge",
+   "parties": [
+    519,
+    null,
+    null,
+    null,
+    701
+   ]
+  },
+  {
+   "map": "ThreeIsland_BondBridge",
+   "parties": [
+    559,
+    559
+   ]
+  },
+  {
+   "map": "ThreeIsland_BondBridge",
+   "parties": [
+    561,
+    561
+   ]
+  },
+  {
+   "map": "ThreeIsland_BondBridge",
+   "parties": [
+    560,
+    null,
+    null,
+    null,
+    702
+   ]
+  },
+  {
+   "map": "FiveIsland_ResortGorgeous",
+   "parties": [
+    526,
+    526
+   ]
+  },
+  {
+   "map": "FiveIsland_ResortGorgeous",
+   "parties": [
+    562,
+    562
+   ]
+  },
+  {
+   "map": "FiveIsland_ResortGorgeous",
+   "parties": [
+    563,
+    null,
+    null,
+    null,
+    null,
+    703
+   ]
+  },
+  {
+   "map": "FiveIsland_ResortGorgeous",
+   "parties": [
+    525,
+    525
+   ]
+  },
+  {
+   "map": "FiveIsland_ResortGorgeous",
+   "parties": [
+    564,
+    564
+   ]
+  },
+  {
+   "map": "FiveIsland_ResortGorgeous",
+   "parties": [
+    565,
+    null,
+    null,
+    null,
+    null,
+    704
+   ]
+  },
+  {
+   "map": "FiveIsland_ResortGorgeous",
+   "parties": [
+    566,
+    566
+   ]
+  },
+  {
+   "map": "FiveIsland_WaterLabyrinth",
+   "parties": [
+    520,
+    null,
+    null,
+    null,
+    null,
+    705
+   ]
+  },
+  {
+   "map": "FiveIsland_MemorialPillar",
+   "parties": [
+    570,
+    null,
+    null,
+    null,
+    null,
+    708
+   ]
+  },
+  {
+   "map": "FiveIsland_MemorialPillar",
+   "parties": [
+    571,
+    null,
+    null,
+    null,
+    null,
+    709
+   ]
+  },
+  {
+   "map": "FiveIsland_MemorialPillar",
+   "parties": [
+    572,
+    null,
+    null,
+    null,
+    null,
+    710
+   ]
+  },
+  {
+   "map": "SixIsland_OutcastIsland",
+   "parties": [
+    573,
+    573
+   ]
+  },
+  {
+   "map": "SixIsland_OutcastIsland",
+   "parties": [
+    574,
+    574
+   ]
+  },
+  {
+   "map": "SixIsland_OutcastIsland",
+   "parties": [
+    575,
+    null,
+    null,
+    null,
+    null,
+    711
+   ]
+  },
+  {
+   "map": "SixIsland_OutcastIsland",
+   "parties": [
+    576,
+    576
+   ]
+  },
+  {
+   "map": "SixIsland_GreenPath",
+   "parties": [
+    517,
+    null,
+    null,
+    null,
+    null,
+    712
+   ]
+  },
+  {
+   "map": "SixIsland_WaterPath",
+   "parties": [
+    577,
+    577
+   ]
+  },
+  {
+   "map": "SixIsland_WaterPath",
+   "parties": [
+    291,
+    291
+   ]
+  },
+  {
+   "map": "SixIsland_WaterPath",
+   "parties": [
+    578,
+    null,
+    null,
+    null,
+    null,
+    713
+   ]
+  },
+  {
+   "map": "SixIsland_WaterPath",
+   "parties": [
+    579,
+    579
+   ]
+  },
+  {
+   "map": "SixIsland_WaterPath",
+   "parties": [
+    580,
+    580
+   ]
+  },
+  {
+   "map": "SixIsland_WaterPath",
+   "parties": [
+    581,
+    null,
+    null,
+    null,
+    null,
+    714
+   ]
+  },
+  {
+   "map": "SixIsland_RuinValley",
+   "parties": [
+    524,
+    524
+   ]
+  },
+  {
+   "map": "SixIsland_RuinValley",
+   "parties": [
+    582,
+    582
+   ]
+  },
+  {
+   "map": "SixIsland_RuinValley",
+   "parties": [
+    583,
+    null,
+    null,
+    null,
+    null,
+    715
+   ]
+  },
+  {
+   "map": "SixIsland_RuinValley",
+   "parties": [
+    584,
+    584
+   ]
+  },
+  {
+   "map": "SixIsland_RuinValley",
+   "parties": [
+    585,
+    null,
+    null,
+    null,
+    null,
+    716
+   ]
+  },
+  {
+   "map": "SevenIsland_TrainerTower",
+   "parties": [
+    586,
+    null,
+    null,
+    null,
+    null,
+    717
+   ]
+  },
+  {
+   "map": "SevenIsland_TrainerTower",
+   "parties": [
+    587,
+    null,
+    null,
+    null,
+    null,
+    718
+   ]
+  },
+  {
+   "map": "SevenIsland_SevaultCanyon_Entrance",
+   "parties": [
+    588,
+    588
+   ]
+  },
+  {
+   "map": "SevenIsland_SevaultCanyon_Entrance",
+   "parties": [
+    589,
+    589
+   ]
+  },
+  {
+   "map": "SevenIsland_SevaultCanyon_Entrance",
+   "parties": [
+    590,
+    null,
+    null,
+    null,
+    null,
+    719
+   ]
+  },
+  {
+   "map": "SevenIsland_SevaultCanyon_Entrance",
+   "parties": [
+    521,
+    null,
+    null,
+    null,
+    null,
+    720
+   ]
+  },
+  {
+   "map": "SevenIsland_SevaultCanyon_Entrance",
+   "parties": [
+    522,
+    null,
+    null,
+    null,
+    null,
+    721
+   ]
+  },
+  {
+   "map": "SevenIsland_SevaultCanyon",
+   "parties": [
+    591,
+    null,
+    null,
+    null,
+    null,
+    722
+   ]
+  },
+  {
+   "map": "SevenIsland_SevaultCanyon",
+   "parties": [
+    593,
+    null,
+    null,
+    null,
+    null,
+    723
+   ]
+  },
+  {
+   "map": "SevenIsland_SevaultCanyon",
+   "parties": [
+    596,
+    null,
+    null,
+    null,
+    null,
+    724
+   ]
+  },
+  {
+   "map": "SevenIsland_SevaultCanyon",
+   "parties": [
+    598,
+    null,
+    null,
+    null,
+    null,
+    725
+   ]
+  },
+  {
+   "map": "SevenIsland_SevaultCanyon",
+   "parties": [
+    599,
+    null,
+    null,
+    null,
+    null,
+    726
+   ]
+  },
+  {
+   "map": "SevenIsland_SevaultCanyon",
+   "parties": [
+    600,
+    null,
+    null,
+    null,
+    null,
+    727
+   ]
+  },
+  {
+   "map": "SevenIsland_SevaultCanyon",
+   "parties": [
+    601,
+    null,
+    null,
+    null,
+    null,
+    728
+   ]
+  },
+  {
+   "map": "SevenIsland_TanobyRuins",
+   "parties": [
+    602,
+    602
+   ]
+  },
+  {
+   "map": "SevenIsland_TanobyRuins",
+   "parties": [
+    603,
+    603
+   ]
+  },
+  {
+   "map": "SevenIsland_TanobyRuins",
+   "parties": [
+    604,
+    604
+   ]
+  },
+  {
+   "map": "SevenIsland_TanobyRuins",
+   "parties": [
+    605,
+    605
+   ]
+  },
+  {
+   "map": "VictoryRoad_1F",
+   "parties": [
+    406,
+    7
+   ]
+  },
+  {
+   "map": "VictoryRoad_1F",
+   "parties": [
+    396,
+    8
+   ]
+  },
+  {
+   "map": "VictoryRoad_2F",
+   "parties": [
+    167,
+    19
+   ]
+  },
+  {
+   "map": "VictoryRoad_2F",
+   "parties": [
+    325,
+    20
+   ]
+  },
+  {
+   "map": "VictoryRoad_2F",
+   "parties": [
+    287,
+    21
+   ]
+  },
+  {
+   "map": "VictoryRoad_2F",
+   "parties": [
+    290,
+    22
+   ]
+  },
+  {
+   "map": "VictoryRoad_2F",
+   "parties": [
+    298,
+    23
+   ]
+  },
+  {
+   "map": "VictoryRoad_3F",
+   "parties": [
+    393,
+    24
+   ]
+  },
+  {
+   "map": "VictoryRoad_3F",
+   "parties": [
+    394,
+    30
+   ]
+  },
+  {
+   "map": "VictoryRoad_3F",
+   "parties": [
+    403,
+    31
+   ]
+  },
+  {
+   "map": "VictoryRoad_3F",
+   "parties": [
+    404,
+    32
+   ]
+  },
+  {
+   "map": "VictoryRoad_3F",
+   "parties": [
+    485,
+    33
+   ]
+  }
+ ]
 }

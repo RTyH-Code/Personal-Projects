@@ -68,7 +68,7 @@ from . import boulders as boulders_mod, checklist, story
 from .navigate import OBSTACLE_TRIES, Navigator, boulder_puzzle
 from . import ram
 from .ram import GameState
-from .world import DIRS, LAND_ENCOUNTERS, WALL
+from .world import DIRS, LAND_ENCOUNTERS, WALL, WATER_ENCOUNTERS
 
 DIRS = {"UP": (0, -1), "DOWN": (0, 1), "LEFT": (-1, 0), "RIGHT": (1, 0)}
 FORGET_EVERY = 200  # at most this often, forget walls when the story flags change
@@ -120,6 +120,24 @@ NO_B_AFTER_LEVEL_UP = 80  # presses without B after a battle with a level-up (B 
 # R47 own-team stretch 14 stood at Diglett's Cave's stairs for 90,000 presses, the training way
 # to the Mansion one step up them and the story's way to Celadon one step back down.
 GOAL_TURN = 60
+# VS Seeker rematches (src/vs_seeker.c): the hack's way to grind. A rematch party unlocks with each
+# of these (its index in the rematch table); the game brings the last one unlocked.
+REMATCH_GATES = ("GOT_VS_SEEKER", "WORLD_MAP_CELADON_CITY", "WORLD_MAP_FUCHSIA_CITY", "SYS_GAME_CLEAR",
+                 "SYS_CAN_LINK_WITH_RS")
+SEEK_RANGE = (7, 5)  # trainers this far across and up or down hear it (IsTrainerVisibleOnScreen)
+SEEK_PRESSES = 150  # a use of the VS Seeker through the Bag, given up after this many presses
+SEEK_CLOSES = 8  # B presses after a use: its messages and the trainers' answers
+CHARGE_BATTLES = 6  # wild battles in a VS Seeker charge's 100 steps of grass, about
+# Rematch battles per trainer in range per use: 70% want one (src/vs_seeker.c), and some are
+# lost (gone off the map, or swum away). The A/B probe from the Mansion save had 7 battles from
+# 13 uses on Route 21 North, which still trained slower than the Mansion's wild Pokémon.
+REMATCH_ANSWER = 0.56
+REMATCH_PARTY = 2  # Pokémon in a rematch party, about
+REMATCH_CHARGES = 10  # charges a trip to a rematch map is spread over
+CHARGE_RANGE = 15  # tiles from a rematch trainer that charging the VS Seeker paces in
+REMATCH_REST = 3000  # presses a rematch map is passed over after none of its trainers was in reach
+REACH_LIMIT = 40_000  # tiles searched for a way to a rematch trainer before calling it out of reach
+SEEK_QUIET = 3  # uses from one spot with nobody answering before trying another
 # ...and a turn that starts with a walk lasts until it's walked: a 60-press story turn ran out at
 # the Saffron gate, training walked back to Cinnabar, and Celadon was never reached in 18,000.
 GOAL_TURN_PER_STEP = 2  # presses per step of the way there (wild battles, turns, doors)
@@ -269,6 +287,9 @@ class Explorer:
         self.throws = 0  # balls thrown this battle
         self.bench_progress = None  # (weakest level, press it got there) while raising the bench
         self.goal_turn = None  # ("train" or "story", until press): whose turn the overworld is
+        self.seeking: dict | None = None  # a use of the VS Seeker under way
+        self.seek_quiet: dict = {}  # (map, x, y) -> uses there in a row nobody answered
+        self.rematch_rest: dict = {}  # rematch map -> press until which it's passed over
         self.watching: dict[str, int] = {}  # watch key -> press its `after` became true
         self.watch_prev: dict[str, bool] = {}
         self.story_prev: dict[str, bool] = {}
@@ -283,6 +304,7 @@ class Explorer:
         """Forget walls (keep layouts and exits): the next start may be further into the game."""
         self.lesson = None
         self.shopping = None
+        self.seeking = None
         self.forget_walls()
         self.queue.clear()
         self.last_move = None
@@ -474,6 +496,10 @@ class Explorer:
                 return a
         if self.shopping is not None:
             a = self._shop(s)
+            if a is not None:
+                return a
+        if self.seeking is not None:
+            a = self._seek(s)
             if a is not None:
                 return a
         if self.rng.random() < self.menu_prob and self.t >= self.no_b_until:
@@ -829,8 +855,9 @@ class Explorer:
         if self.nav is None or not self.nav.knows(s.map_id):
             return True
         dx, dy = DIRS[d]
-        c = self.nav.world.maps[self.nav.name(s.map_id)].cell(s.x + dx, s.y + dy)
-        return c is not None and not c & WALL
+        m = self.nav.world.maps[self.nav.name(s.map_id)]
+        c = m.cell(s.x + dx, s.y + dy)
+        return c is not None and not c & WALL and self.nav.world._exit_from_warp(m, s.x, s.y, d) is None
 
     def _turn_length(self, s) -> int:
         """A turn of the overworld: GOAL_TURN presses, plus the walk the plan just made."""
@@ -1643,7 +1670,7 @@ class Explorer:
 
         if grass(s.x, s.y) and where in (None, here):
             mem = self.mem(s.map_id)
-            near = [d for d, (dx, dy) in DIRS.items() if grass(s.x + dx, s.y + dy)]
+            near = [d for d, (dx, dy) in DIRS.items() if grass(s.x + dx, s.y + dy) and self._on_map(s, d)]
             # Every way into the grass counted as a wall (presses a text box swallowed): try them
             # anyway, a known wall gets a B first. The Mansion's door tile once had all three
             # ways in walled, and pacing went out of the door and back for good.
@@ -1717,6 +1744,8 @@ class Explorer:
             if a is None and gym is not None:
                 a = self._fight_trainers(s, lambda m: m == gym, gym, training=True)
             if a is None:
+                a = self._rematch(s)
+            if a is None:
                 a = self._train_world(s)
             if a is not None:
                 return a
@@ -1741,6 +1770,263 @@ class Explorer:
             d = path[0]
         self.last_move = (s.map_id, s.x, s.y, d)
         return Action((d,), tag="move")
+
+    # --- VS Seeker rematches ---------------------------------------------------------
+
+    def _has_vs_seeker(self, s: GameState) -> bool:
+        g = self.game
+        vs = g.item("VS_SEEKER") if g is not None else None
+        return (vs is not None and s.vs_seeker_charge is not None and bool(g.p.get("rematches"))
+                and any(i == vs and n for i, n in s.bag.get("key_items", [])))
+
+    def _rematch_level(self, s: GameState, parties) -> int:
+        """The strongest level of the party a beaten trainer brings to a rematch now: the last
+        one the story has unlocked, raised to 5 under the next Gym Leader's strongest before the
+        eighth badge (the hack's catch-up)."""
+        g = self.game
+        level = 0
+        for j, party in enumerate(parties[1:], start=1):
+            gate = g.flags.get(REMATCH_GATES[j - 1])
+            if gate is not None and not s.flag(gate):
+                break
+            if party is not None:
+                level = g.trainers.get(party, {}).get("max_level", 0)
+        badges = sum(1 for i in range(8) if s.flag(g.flags["BADGE01_GET"] + i))
+        if level and badges < 8:
+            level = max(level, g.next_gym_level(s) - 5)
+        return level
+
+    def _rematches(self, s: GameState) -> dict:
+        """Beaten trainers with a rematch, by map: [(local id, x, y, level)]."""
+        g, world = self.game, self.nav.world
+        key = ("rematches", s.badge_count, s.flag(g.flags["SYS_GAME_CLEAR"]), s.flag(g.flags["GOT_VS_SEEKER"]))
+        if key not in self.train_maps:
+            table = {}
+            for r in g.p.get("rematches", []):
+                table.setdefault((r["map"], r["parties"][0]), r["parties"])
+            here = self.nav.name(s.map_id)
+            out = {}
+            for name, m in world.maps.items():
+                for i, o in enumerate(m.objects):
+                    n = g.trainer_ids.get(o[5]) if o[5] else None
+                    parties = table.get((name, n))
+                    if parties is None or not s.flag(g.trainer_flags_start + n) or self.nav._flag_set(o[4], s, here, name):
+                        continue
+                    level = self._rematch_level(s, parties)
+                    if level:
+                        out.setdefault(name, []).append((i + 1, o[1], o[2], level))
+            self.train_maps[key] = out
+        return self.train_maps[key]
+
+    def _rematch_map(self, s: GameState) -> str | None:
+        """Where to grind rematches, if anywhere beats wild training. Per VS Seeker charge (100
+        steps) a map is worth its wild battles in those steps (CHARGE_BATTLES at its wild level)
+        plus the rematches one use reaches (REMATCH_ANSWER of them answer, REMATCH_PARTY Pokémon
+        at their level); the training map, its wild battles alone. The way there counts against
+        a map over REMATCH_CHARGES charges. Rematches have to be beatable (TRAINER_LEVEL_MARGIN
+        over the strongest), and stronger than the training map's wild ones."""
+        if not self._has_vs_seeker(s) or self.nav is None:
+            return None
+        live = [m.level for m in s.party if not m.is_egg]
+        top = max(live, default=0)
+        rested = frozenset(m for m, until in self.rematch_rest.items() if until > self.t)
+        key = ("rematch_map", s.badge_count, top // 3, rested)
+        if key not in self.train_maps:
+            nav, world = self.nav, self.nav.world
+            here = (nav.name(s.map_id), s.x, s.y)
+            levels = self.game.p.get("wild_levels") or {}
+            wild = levels.get(self._training_map(s) or "", 0)
+            train_value = CHARGE_BATTLES * wild
+            options = []
+            for m, ts in self._rematches(s).items():
+                if m not in world.maps or m in rested:
+                    continue
+                ts = [t for t in ts if wild < t[3] <= top + TRAINER_LEVEL_MARGIN]
+                if not ts:
+                    continue
+                best_spot = max((sum(t[3] for t in ts if abs(t[1] - u[1]) <= SEEK_RANGE[0]
+                                     and abs(t[2] - u[2]) <= SEEK_RANGE[1]) for u in ts), default=0)
+                value = CHARGE_BATTLES * levels.get(m, 0) + REMATCH_ANSWER * REMATCH_PARTY * best_spot
+                if value > train_value:
+                    options.append((value, m))
+            found, best = None, None
+            for value, m in sorted(options, reverse=True):
+                if best is not None and value - train_value <= best:
+                    break
+                path = world.route(here, lambda mp, x, y, m=m: mp == m, surf=story.CAN_SURF(s, self.game),
+                                   blocked=nav.obstacles(s)[0])
+                if path is not None and not self._crosses_rival(s, path):
+                    score = value - train_value - train_value * len(path) / (REMATCH_CHARGES * 100)
+                    if score > 0 and (best is None or score > best):
+                        found, best = m, score
+            self.train_maps[key] = found
+        return self.train_maps[key]
+
+    def _reachable(self, s: GameState, mp: str, trainers) -> list:
+        """The trainers there's a way to talk to from here. Victory Road's boulders and ledges cut
+        its floors in parts: a VS Seeker used where it reaches one out of reach found a rematch
+        and never fought it."""
+        nav = self.nav
+        here = (nav.name(s.map_id), s.x, s.y)
+        key = ("reach", here[0], s.x // 4, s.y // 4, mp, tuple(t[0] for t in trainers))  # on mp itself
+        if key not in self.train_maps:
+            blocked = nav.obstacles(s)[0]
+            out = []
+            for t in trainers:
+                spots = {(mp, x, y) for x, y, _d in nav.world.adjacent_spots(mp, t[1], t[2])}
+                path = nav.world.route(here, lambda m, x, y, sp=spots: (m, x, y) in sp,
+                                       surf=story.CAN_SURF(s, self.game), blocked=blocked, limit=REACH_LIMIT)
+                if path is not None:
+                    out.append(t)
+            if len(self.train_maps) > 5000:
+                self.train_maps = {k: v for k, v in self.train_maps.items() if k[0] != "reach"}
+            self.train_maps[key] = out
+        return self.train_maps[key]
+
+    def _seek_spots(self, mp: str, trainers, skip=frozenset(), want: int = 2) -> set:
+        """Where to use the VS Seeker on `mp`: beside one of these trainers (so whoever answers can
+        be reached: from Victory Road 1F's south entrance one is in range across a ledge), where
+        the most of them are in its range (`want` will do)."""
+        world = self.nav.world
+        counts = {}
+        for t in trainers:
+            for x, y, _d in world.adjacent_spots(mp, t[1], t[2]):
+                if (mp, x, y) in skip:
+                    continue
+                counts[(mp, x, y)] = sum(1 for u in trainers if abs(u[1] - x) <= SEEK_RANGE[0]
+                                         and abs(u[2] - y) <= SEEK_RANGE[1])
+        if not counts:
+            return set()
+        want = min(want, max(counts.values()))
+        return {k for k, n in counts.items() if n >= want}
+
+    def _nav_to_seek(self, s: GameState, key, mp: str, trainers, skip=frozenset()) -> Action | None:
+        """Walk to where the VS Seeker reaches two of the trainers, or one: Victory Road 1F's two
+        are only both in range from the south, past a boulder, and the way in is from 2F's ladder."""
+        for want in (2, 1):
+            spots = self._seek_spots(mp, trainers, skip, want)
+            a = self._nav_to(s, key + (want,), lambda m, x, y, sp=spots: (m, x, y) in sp)
+            if a is not None:
+                return a
+        return None
+
+    def _rematch(self, s: GameState) -> Action | None:
+        """Grind VS Seeker rematches: walk to the rematch map, use the VS Seeker in range of the
+        trainers, challenge the ones who want a rematch, and walk about while it charges (100
+        steps). Victory Road's are Lv54-63 once the Route 22 rival is beaten."""
+        target = self._rematch_map(s)
+        if target is None:
+            return None
+        trainers = self._rematches(s).get(target, [])
+        here = self.nav.name(s.map_id)
+        if here != target:
+            a = self._nav_to_seek(s, ("rematch", target), target, trainers)
+            if a is None:  # no way to them from here (Victory Road's boulders back after a faint)
+                self.rematch_rest[target] = self.t + REMATCH_REST
+            return a
+        trainers = self._reachable(s, target, trainers)
+        if not trainers:
+            # Here and none of them in reach from this part of the map: another map for a while
+            # (or leaving and coming straight back, at a gate, for good).
+            self.rematch_rest[target] = self.t + REMATCH_REST
+            return None
+        waiting = [t for t in trainers if t[0] < len(s.rematches) and s.rematches[t[0]]]
+        if waiting:
+            spots = {}
+            for _loc, x, y, _lvl in waiting:
+                for sx, sy, d in self.nav.world.adjacent_spots(target, x, y):
+                    spots[(target, sx, sy)] = d
+            facing = spots.get((target, s.x, s.y))
+            if facing is not None:
+                self._talk(s.map_id, s.x, s.y, facing)
+                return tap((facing,), 10, "rematch")
+            a = self._nav_to(s, ("rematch_talk", target, len(waiting)), lambda m, x, y: (m, x, y) in spots)
+            if a is not None:
+                return a
+        if s.vs_seeker_charge >= 100:
+            where = (target, s.x, s.y)
+            near = [t for t in trainers if abs(t[1] - s.x) <= SEEK_RANGE[0] and abs(t[2] - s.y) <= SEEK_RANGE[1]]
+            if near and self.seek_quiet.get(where, 0) < SEEK_QUIET:
+                self.seeking = {"t": self.t, "used": False, "closes": 0, "where": where}
+                return self._seek(s)
+            quiet = {k for k, n in self.seek_quiet.items() if n >= SEEK_QUIET}
+            a = self._nav_to_seek(s, ("rematch_seek", target, len(quiet)), target, trainers, quiet)
+            if a is not None:
+                return a
+        return self._charge(s, target, trainers)
+
+    def _charge(self, s: GameState, target: str, trainers) -> Action | None:
+        """Charging the VS Seeker (100 steps): pace in this map's grass, cave floor or water,
+        where the steps find wild battles too, near the trainers. Pacing bare ground there, the
+        A/B probe from the Mansion gained half the levels of wild training in 6000 presses."""
+        world = self.nav.world
+        m = world.maps[target]
+        surf = story.CAN_SURF(s, self.game)
+        mask = LAND_ENCOUNTERS | (WATER_ENCOUNTERS if surf else 0)
+
+        def wild(x, y):
+            c = m.cell(x, y)
+            return c is not None and bool(c & mask) and not c & WALL
+
+        mem = self.mem(s.map_id)
+        if wild(s.x, s.y):
+            near = [d for d, (dx, dy) in DIRS.items() if wild(s.x + dx, s.y + dy) and self._on_map(s, d)]
+            options = [d for d in near if (s.x, s.y, d) not in mem.blocked] or near
+        else:
+            # The nearest wild tiles within reach of the seek spots' trainers.
+            close = {(target, x, y) for y in range(m.h) for x in range(m.w) if wild(x, y)
+                     and any(abs(x - t[1]) <= CHARGE_RANGE and abs(y - t[2]) <= CHARGE_RANGE for t in trainers)}
+            if close:
+                a = self._nav_to(s, ("rematch_charge", target), lambda mp, x, y: (mp, x, y) in close)
+                if a is not None:
+                    return a
+            options = [d for d in DIRS if (s.x, s.y, d) not in mem.blocked and self._on_map(s, d)]
+        if not options:
+            return None
+        d = self.rng.choice(options)
+        self.last_move = (s.map_id, s.x, s.y, d)
+        return Action((d,), tag="rematch")
+
+    def _seek(self, s: GameState) -> Action | None:
+        """One press of using the VS Seeker, off each screen's own cursor: START, BAG, the Key
+        Items pocket's VS SEEKER, USE; then B through its messages and the trainers' answers."""
+        p = self.seeking
+        if self.t - p["t"] > SEEK_PRESSES:
+            self.seeking = None
+            return None
+        screen = s.ui_screen
+        if not p["used"]:
+            if screen == "overworld":
+                return tap(("START",), 40, "seek")
+            if screen == "start":
+                target = s.start_items.index(STARTMENU_BAG) if STARTMENU_BAG in s.start_items else 0
+                return self._cursor_to(s.start_cursor, target)
+            if screen == "bag":
+                if s.bag_pocket != KEY_ITEMS_POCKET:
+                    return tap(("RIGHT" if s.bag_pocket < KEY_ITEMS_POCKET else "LEFT",), 40, "seek")
+                keys = [i for i, n in s.bag.get("key_items", []) if n]
+                vs = self.game.item("VS_SEEKER")
+                if vs not in keys:
+                    self.seeking = None
+                    return tap(("B",), 40, "seek")
+                return self._cursor_to(s.bag_row, keys.index(vs))
+            if screen == "bag_context":
+                p["used"] = True
+                return tap(("A",), 60, "seek")  # USE, the first of its menu
+            return tap(("B",), 40, "seek")
+        if screen == "overworld":
+            p["closes"] += 1
+            if p["closes"] > SEEK_CLOSES:
+                # The battery (the low byte) empties on every use, answered or not: a trainer
+                # who wants a rematch has a slot set by local id.
+                answered = any(s.rematches)
+                if answered:
+                    self.seek_quiet.pop(p["where"], None)
+                else:
+                    self.seek_quiet[p["where"]] = self.seek_quiet.get(p["where"], 0) + 1
+                self.seeking = None
+                return None
+        return tap(("B",), 40, "seek")
 
     def _heal_here(self, s: GameState, x, y, facing) -> Action | None:
         """At a healing spot: face them and talk, or give up on the spot after a few tries."""

@@ -1020,3 +1020,47 @@ def test_training_on_a_walled_door_tile_paces_in_not_out_of_the_door(monkeypatch
     for _ in range(20):
         a = ex._train(s)
         assert a is None or a.buttons[0] != "DOWN"
+
+
+def test_rematch_levels_follow_the_story_and_the_catch_up():
+    """VS Seeker rematch parties unlock with the story (src/vs_seeker.c), and before the eighth
+    badge the hack raises them to 5 under the next Gym Leader's strongest."""
+    g, w = Game.load("firered_qol_hard"), World.load("firered_qol_hard")
+    ex = Explorer(random.Random(0), game=g, world=w)
+    colton = next(r for r in g.p["rematches"] if g.trainers[r["parties"][0]]["id"] == "BUG_CATCHER_COLTON")
+    vr = next(r for r in g.p["rematches"] if g.trainers[r["parties"][0]]["id"] == "COOLTRAINER_NAOMI")
+    save = league_save(g, True)  # 8 badges, Celadon and Fuchsia seen, not the Hall of Fame
+    for f in ("GOT_VS_SEEKER", "WORLD_MAP_CELADON_CITY", "WORLD_MAP_FUCHSIA_CITY"):
+        save.flag(f)
+    s = save.state(ex.nav, ("VictoryRoad_1F", 4, 12))
+    assert ex._rematch_level(s, colton["parties"]) == g.trainers[colton["parties"][3]]["max_level"]
+    assert ex._rematch_level(s, vr["parties"]) == 56
+    early = Save(g)
+    early.flag("GOT_VS_SEEKER")
+    for i in range(3):
+        early.flag(f"BADGE0{i + 1}_GET")
+    s = early.state(ex.nav, ("Route3", 10, 10))
+    lvl = ex._rematch_level(s, colton["parties"])
+    assert lvl == max(g.trainers[colton["parties"][1]]["max_level"], g.next_gym_level(s) - 5)
+    s.vs_seeker_charge = 100
+    assert not ex._has_vs_seeker(s)  # not in the bag
+
+
+def test_vs_seeker_spots_are_beside_a_trainer_and_reach_the_most():
+    """The VS Seeker is used next to a rematch trainer (whoever answers can be walked to: Victory
+    Road 1F's south entrance has one in range across a ledge), where it reaches the most."""
+    g, w = Game.load("firered_qol_hard"), World.load("firered_qol_hard")
+    ex = Explorer(random.Random(0), game=g, world=w)
+    ex.nav = Navigator(w, g)
+    trainers = [(1, 5, 2, 56), (2, 14, 6, 56)]  # Naomi and Rolando: 9 apart, no tile reaches both
+    spots = ex._seek_spots("VictoryRoad_1F", trainers)
+    assert spots and all(any(abs(x - t[1]) + abs(y - t[2]) == 1 for t in trainers) for _m, x, y in spots)
+    close = [(1, 5, 2, 56), (2, 9, 4, 56)]
+    both = ex._seek_spots("VictoryRoad_1F", close)
+    assert both
+    for mp, x, y in both:
+        assert any(abs(x - t[1]) + abs(y - t[2]) == 1 for t in close)
+        assert all(abs(x - t[1]) <= 7 and abs(y - t[2]) <= 5 for t in close)
+    one = ex._seek_spots("VictoryRoad_1F", trainers[:1])
+    assert one and all(abs(x - 5) + abs(y - 2) == 1 for _m, x, y in one)
+    assert not ex._seek_spots("VictoryRoad_1F", trainers, skip=spots | one) & spots
