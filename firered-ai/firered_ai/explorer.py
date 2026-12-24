@@ -1525,6 +1525,16 @@ class Explorer:
             self.train_maps[key] = found
         return self.train_maps[key]
 
+    def _past_rival(self, s: GameState, mp: str) -> bool:
+        """The way from here to map `mp` steps on a rival's trigger still waiting."""
+        key = ("past_rival", s.badge_count, mp)
+        if key not in self.train_maps:
+            nav = self.nav
+            path = nav.world.route((nav.name(s.map_id), s.x, s.y), lambda m, x, y: m == mp,
+                                   surf=story.CAN_SURF(s, self.game), blocked=nav.obstacles(s)[0])
+            self.train_maps[key] = path is not None and self._crosses_rival(s, path)
+        return self.train_maps[key]
+
     def _crosses_rival(self, s: GameState, path) -> bool:
         """The way steps on a rival's battle trigger still waiting (Route 22's before Victory Road):
         going there to train would only be fighting him again."""
@@ -1580,6 +1590,10 @@ class Explorer:
         # gained nothing in 7000 presses.
         low = top - BENCH_TRAINER_UNDER if training and top >= self.game.next_gym_level(s) - TRAIN_MARGIN else 0
         spots = self.nav.trainer_spots(s, maps, top + TRAINER_LEVEL_MARGIN, resting, min_level=low)
+        if training:
+            # Not the ones past a rival still waiting: the Victory Road trainers drew it back up
+            # Route 22 to lose to him again (R47 own-team stretch 7, after the shop fix).
+            spots = {k: v for k, v in spots.items() if not self._past_rival(s, k[0])}
         if not spots:
             return None
         here = (self.nav.name(s.map_id), s.x, s.y)
@@ -2021,23 +2035,23 @@ class Explorer:
             return tap(("A",) if screen is None else ("B",), 40, "shop")
         if screen == "shop_menu":
             return self._cursor_to(s.shop_cursor, 0, "shop")  # BUY
+        if screen in ("buy_list", "buy_how_many") and not self._pick_ball(s, p):
+            p["done"] = True
+            return tap(("B",), 40, "shop")
         if screen == "buy_list":
             items = (self.game.p.get("marts") or {}).get(self.nav.name(s.map_id), [])
-            sold = [self.game.item(n) for n, _ in BALLS if self.game.item(n) in items]
-            if p["item"] not in items:
-                afford = [(self.game.item(n), pr) for n, pr in BALLS if self.game.item(n) in sold and s.money >= pr]
-                if not afford:
-                    p["done"] = True
-                    return tap(("B",), 40, "shop")
-                p["item"], p["price"] = afford[0]
-                p["count"] = min(BUY_BALLS, s.money // p["price"])
             return self._cursor_to(s.buy_row, items.index(p["item"]), "shop")
         if screen == "buy_how_many":
-            if s.buy_count < p["count"]:
-                return tap(("UP",), 20, "shop")
-            if s.buy_count > p["count"]:
-                return tap(("DOWN",), 20, "shop")
-            return tap(("A",), 40, "shop")
+            items = (self.game.p.get("marts") or {}).get(self.nav.name(s.map_id), [])
+            if 0 <= s.buy_row < len(items) and items[s.buy_row] != p["item"]:
+                return tap(("B",), 40, "shop")  # how many of the wrong thing: back to the list
+            # The box wraps past what the money covers (top to 1): settle for the top.
+            if s.buy_count < p.get("last_count", 0) and p.get("last_press") == "UP":
+                p["count"] = p["last_count"]
+            p["last_count"] = s.buy_count
+            press = "UP" if s.buy_count < p["count"] else "DOWN" if s.buy_count > p["count"] else "A"
+            p["last_press"] = press
+            return tap((press,), 40 if press == "A" else 20, "shop")
         if screen is not None and screen != "overworld":
             return tap(("B",), 40, "shop")  # some other screen: out of it
         if screen is None:
@@ -2059,6 +2073,24 @@ class Explorer:
             self.queue.append(tap(("A",), 60, "shop"))
             return tap((spots[here],), 10, "shop")
         return self._nav_to(s, "shop", lambda m, x, y: (m, x, y) in spots)
+
+    def _pick_ball(self, s: GameState, p: dict) -> bool:
+        """The ball to buy at this mart, once: the planned one if it sells it, else the best it
+        sells that the money covers, as many as it covers up to ten. The how-many box can come
+        up without the list ever being read (the clerk's A carries through), so this runs at
+        either. False: nothing here it can buy."""
+        if p.get("picked") == self.nav.name(s.map_id):
+            return True
+        items = (self.game.p.get("marts") or {}).get(self.nav.name(s.map_id), [])
+        if p["item"] not in items:
+            afford = [(self.game.item(n), pr) for n, pr in BALLS
+                      if self.game.item(n) in items and s.money >= pr]
+            if not afford:
+                return False
+            p["item"], p["price"] = afford[0]
+        p["count"] = min(BUY_BALLS, s.money // p["price"])
+        p["picked"] = self.nav.name(s.map_id)
+        return p["count"] > 0
 
     @staticmethod
     def _cursor_to(cursor: int, target: int, tag: str = "teach") -> Action:

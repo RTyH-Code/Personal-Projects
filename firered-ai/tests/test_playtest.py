@@ -1261,6 +1261,43 @@ def test_buys_poke_balls_off_the_shop_menus():
     assert at("shop_menu", shop_cursor=0) == ("B",)
 
 
+def test_buys_what_the_money_covers_when_the_count_wraps():
+    """Cinnabar sells no Poké Balls and the A that opens the shop can carry straight to the
+    how-many box: Ultra Balls, as many as the money covers. The box wraps from the top back
+    to 1 (R47 own-team stretch 7 sat there 4,700 presses): it settles for the top."""
+    emu = FakeEmulator()
+    emu.set_party([dict(level=64, hp=200, max_hp=200, species=3)])
+    emu.set_money(4552)
+    ex = Explorer(random.Random(0), catch_prob=0, interact_prob=0, menu_prob=0, game=HACK)
+    from firered_ai.navigate import Navigator
+    from firered_ai.world import World
+    ex.nav = Navigator(World.load(HACK.name), HACK)
+    s = state(emu, HACK)
+    assert ex._plan_shopping(s)
+    ultra, great = HACK.item("ULTRA_BALL"), HACK.item("GREAT_BALL")
+    ex.shopping["count"] = 10  # say it believed it could buy ten of something
+
+    def at(screen, **kw):
+        st = state(emu, HACK)
+        st.ui_screen = screen
+        st.map_group, st.map_num = ex.nav.id_by_name["CinnabarIsland_Mart"]
+        for k, v in kw.items():
+            setattr(st, k, v)
+        return ex._shop(st).buttons
+
+    assert at("buy_how_many", buy_row=0, buy_count=1) == ("UP",)
+    assert ex.shopping["item"] == ultra and ex.shopping["count"] == 3
+    assert at("buy_how_many", buy_row=0, buy_count=3) == ("A",)
+    # Had it believed more: up past the top wraps to 1, and the top is taken.
+    ex.shopping["count"] = 5
+    assert at("buy_how_many", buy_row=0, buy_count=3) == ("UP",)
+    assert at("buy_how_many", buy_row=0, buy_count=1) == ("UP",)
+    assert ex.shopping["count"] == 3
+    assert at("buy_how_many", buy_row=0, buy_count=3) == ("A",)
+    # The box for a Great Ball when it wants Ultras: back to the list.
+    assert at("buy_how_many", buy_row=1, buy_count=1) == ("B",)
+
+
 def test_throws_the_best_ball_at_a_pokemon_the_team_lacks():
     """A wild Pokémon of a type the team doesn't have, not far behind it: BAG, the Poké Balls
     pocket, the best ball, USE. One the team has a type of already gets fought."""

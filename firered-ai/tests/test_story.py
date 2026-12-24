@@ -840,3 +840,23 @@ def test_raising_the_bench_skips_trainers_far_too_weak():
     assert any(m == "ViridianForest" for m, _, _ in every)
     assert worth and not any(m == "ViridianForest" for m, _, _ in worth)
     assert all(g.trainers[g.trainer_ids[t]]["max_level"] >= 44 for t, _ in worth.values())
+
+
+@pytest.mark.parametrize("beaten", [False, True])
+def test_raising_the_bench_leaves_trainers_past_the_waiting_rival(beaten):
+    """R47 own-team stretch 7: the Victory Road trainers drew the bench training from Cinnabar
+    back up Route 22 into the rival it couldn't yet beat. Past him: only once he's beaten."""
+    g, w = Game.load("firered_qol_hard"), World.load("firered_qol_hard")
+    save = Save(g)
+    for o in story.STORY:
+        if o.key == "reach_league":
+            break
+        save.satisfy(o.done)
+        for kind, name, *v in SIDE_EFFECTS.get(o.key, []):
+            if kind in ("flag", "var", "item"):
+                getattr(save, kind)(name, *v) if kind != "item" else save.items.add(name)
+    save.var("MAP_SCENE_ROUTE22", 4 if beaten else 3)
+    ex = Explorer(random.Random(0), game=g, world=w)
+    s = save.state(ex.nav, ("CinnabarIsland", 12, 12))
+    assert ex._past_rival(s, "VictoryRoad_1F") == (not beaten)
+    assert not ex._past_rival(s, "PokemonMansion_3F")
