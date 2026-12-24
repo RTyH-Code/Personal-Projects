@@ -1,0 +1,182 @@
+From ea594da178833dd517d7a3306914384f73facd21 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 21:42:10 +0000
+Subject: [PATCH 123/124] The VS Seeker needs no recharge (R48)
+
+Using it no longer empties its battery, and a save from before R48 with
+the battery mid-charge can use it at once. Trainers who answer still
+wait 100 steps. The item text says so. New playtest check: the Victory
+Road rematch flow with the battery empty.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01JQmLEZftLdDmGYX3wiQ71G
+---
+ HACK_NOTES.md                   |  7 ++++++-
+ include/hack_version.h          |  2 +-
+ src/data/items.json             |  2 +-
+ src/vs_seeker.c                 | 26 +++++++-------------------
+ tools/hack/playtest/playtest.py | 11 +++++++++++
+ tools/hack/spoiler_guide.py     |  7 ++++---
+ 6 files changed, 30 insertions(+), 25 deletions(-)
+
+diff --git a/HACK_NOTES.md b/HACK_NOTES.md
+index 0e0cbe0d0..9fbfca558 100644
+--- a/HACK_NOTES.md
++++ b/HACK_NOTES.md
+@@ -4,6 +4,11 @@ A quality-of-life, modernization and difficulty hack built on the pret/pokefirer
+ 
+ ## Quality of life
+ - Running Shoes work from the start (hold B).
++- **The VS Seeker needs no recharge** (since Release 48): use it again right
++  away. It was 100 steps after every use. Trainers who answer still wait for
++  100 steps. Rematches are now the quickest way to train: from the Cinnabar
++  Mansion with eight badges, a playtest bot gained about four times the levels
++  on Route 21's rematches that it did before.
+ - **The Safari Zone is an ordinary area:** entry is free, there's no step
+   limit and no Safari Balls. Its Pokémon are battled and caught like any
+   other wild Pokémon, with your own Pokémon and Poké Balls. Its 12
+@@ -647,7 +652,7 @@ How the cap works with each way of gaining levels:
+ - **Victory Road rematches:** the VS Seeker now works in Victory Road, and
+   all 12 of its trainers have rematch teams 8 levels higher (Lv. 54–63, evolved
+   where the level allows). Like other VS Seeker rematches, you can fight them
+-  again each time the battery recharges (100 steps).
++  again as often as you like: since Release 48 the VS Seeker needs no recharge.
+ - Regular trainers have at least ~18 IVs. The Elite Four, Champion, Rival and Giovanni have max IVs.
+ - Every trainer uses the smart battle AI.
+ - **Boss movesets:** every rival battle, Giovanni's Team Rocket battles, the
+diff --git a/include/hack_version.h b/include/hack_version.h
+index a407217a0..5ffe75d59 100644
+--- a/include/hack_version.h
++++ b/include/hack_version.h
+@@ -3,6 +3,6 @@
+ 
+ // FireRed QoL+Hard release number, shown in the Options menu. Bump it with
+ // each release (see CHANGELOG.md in the Personal-Projects repository).
+-#define HACK_RELEASE_STRING "R47"
++#define HACK_RELEASE_STRING "R48"
+ 
+ #endif // GUARD_HACK_VERSION_H
+diff --git a/src/data/items.json b/src/data/items.json
+index f8b7940b9..79cf5e415 100644
+--- a/src/data/items.json
++++ b/src/data/items.json
+@@ -5856,7 +5856,7 @@
+       "price": 0,
+       "holdEffect": "HOLD_EFFECT_NONE",
+       "holdEffectParam": 0,
+-      "description_english": "A device that indicates TRAINERS\\nwho want to battle. The battery\\ncharges while traveling.",
++      "description_english": "A device that finds TRAINERS\\nwho want a rematch. It can be\\nused again right away.",
+       "importance": 1,
+       "registrability": 1,
+       "pocket": "POCKET_KEY_ITEMS",
+diff --git a/src/vs_seeker.c b/src/vs_seeker.c
+index 1218dfdc1..8e122c271 100644
+--- a/src/vs_seeker.c
++++ b/src/vs_seeker.c
+@@ -90,7 +90,6 @@ struct VsSeekerStruct
+ // static declarations
+ static EWRAM_DATA struct VsSeekerStruct *sVsSeeker = NULL;
+ 
+-static void VsSeekerResetInBagStepCounter(void);
+ static void VsSeekerResetChargingStepCounter(void);
+ static void Task_ResetObjectsRematchWantedState(u8 taskId);
+ static void ResetMovementOfRematchableTrainers(void);
+@@ -745,11 +744,6 @@ static void ResetMovementOfRematchableTrainers(void)
+     }
+ }
+ 
+-static void VsSeekerResetInBagStepCounter(void)
+-{
+-    gSaveBlock1Ptr->trainerRematchStepCounter &= 0xFF00;
+-}
+-
+ static void VsSeekerSetStepCounterInBagFull(void)
+ {
+     gSaveBlock1Ptr->trainerRematchStepCounter &= 0xFF00;
+@@ -821,7 +815,7 @@ static void Task_VsSeeker_2(u8 taskId)
+     {
+         data[1] = 0;
+         data[2] = 0;
+-        VsSeekerResetInBagStepCounter();
++        VsSeekerSetStepCounterInBagFull(); // Hack: no recharge
+         sVsSeeker->responseCode = GetVsSeekerResponseInArea(sRematches);
+         ScriptMovement_StartObjectMovementScript(0xFF, gSaveBlock1Ptr->location.mapNum, gSaveBlock1Ptr->location.mapGroup, sMovementScript_Wait48);
+         gTasks[taskId].func = Task_VsSeeker_3;
+@@ -874,21 +868,15 @@ static void Task_VsSeeker_3(u8 taskId)
+     }
+ }
+ 
++// Hack: the VS Seeker needs no recharge. Its battery stays full (older saves mid-charge
++// included), so it can be used again at once; trainers who answer still wait 100 steps.
+ static u8 CanUseVsSeeker(void)
+ {
+-    u8 vsSeekerChargeSteps = gSaveBlock1Ptr->trainerRematchStepCounter;
+-    if (vsSeekerChargeSteps == 100)
+-    {
+-        if (GetRematchableTrainerLocalId() == NO_REMATCH_LOCALID)
+-            return VSSEEKER_NO_ONE_IN_RANGE;
+-        else
+-            return VSSEEKER_CAN_USE;
+-    }
++    VsSeekerSetStepCounterInBagFull();
++    if (GetRematchableTrainerLocalId() == NO_REMATCH_LOCALID)
++        return VSSEEKER_NO_ONE_IN_RANGE;
+     else
+-    {
+-        TV_PrintIntToStringVar(0, 100 - vsSeekerChargeSteps);
+-        return VSSEEKER_NOT_CHARGED;
+-    }
++        return VSSEEKER_CAN_USE;
+ }
+ 
+ static u8 GetVsSeekerResponseInArea(const struct RematchData * vsSeekerData)
+diff --git a/tools/hack/playtest/playtest.py b/tools/hack/playtest/playtest.py
+index 616d1f4b7..2401e7524 100644
+--- a/tools/hack/playtest/playtest.py
++++ b/tools/hack/playtest/playtest.py
+@@ -371,6 +371,17 @@ CHECKS = {
+               "press R 6\nwait 40\npress A 6\nwait 40\npress A 6\nwait 400\npress A 6\nwait 120\n"
+               "press U 6\nwait 30\npress U 12\nwait 60\npress A 6\nwait 150\n" + mash(6, 120) + "BATTLE_PEEK\n" + mash(10)),
+         expect=[("foe", "SPECIES_PERSIAN", 56)]),
++    "vs_seeker_no_recharge": dict(
++        # R48: the VS Seeker needs no recharge. With its battery empty (a save from before R48,
++        # mid-charge) the same Victory Road flow still finds Naomi.
++        scenario={"party": [["MEWTWO", 70, ["PSYCHIC"]]], "items": [["VS_SEEKER", 1]],
++                  "set": ["FLAG_GOT_VS_SEEKER", "FLAG_SYS_POKEDEX_GET", "TRAINER_FLAGS_START + TRAINER_COOLTRAINER_NAOMI"],
++                  "warp": ["MAP_VICTORY_ROAD_1F", 14, 8],
++                  "patch": [["src/new_game.c", "(void)slot;", "(void)slot; gSaveBlock1Ptr->trainerRematchStepCounter = 0;"]]},
++        body=("wait 150\npress S 6\nwait 40\npress D 6\nwait 10\npress D 6\nwait 10\npress A 6\nwait 150\n"
++              "press R 6\nwait 40\npress A 6\nwait 40\npress A 6\nwait 400\npress A 6\nwait 120\n"
++              "press U 6\nwait 30\npress U 12\nwait 60\npress A 6\nwait 150\n" + mash(6, 120) + "BATTLE_PEEK\n" + mash(10)),
++        expect=[("foe", "SPECIES_PERSIAN", 56)]),
+     # Difficulty (R44): Koga's lead on HARD has its EVs and chosen nature; on NORMAL it has neither and
+     # IVs of 23. The stats (max HP, Attack, Defense, Speed, Sp. Atk, Sp. Def) are the balance bot's,
+     # so these also check the bot builds bosses as the game does.
+diff --git a/tools/hack/spoiler_guide.py b/tools/hack/spoiler_guide.py
+index d6fab09ad..342f54ee9 100644
+--- a/tools/hack/spoiler_guide.py
++++ b/tools/hack/spoiler_guide.py
+@@ -571,8 +571,8 @@ def write_trainers():
+     if vr:
+         out += ["## Victory Road rematches (VS Seeker)", "",
+                 "Use the VS Seeker in Victory Road and these trainers want a rematch. Their teams are 8 levels "
+-                "higher, evolved where the new level allows. You can fight them again every time the VS Seeker "
+-                "recharges (100 steps), so they're the place to train for the Elite Four.", ""]
++                "higher, evolved where the new level allows. You can fight them again as often as you like (the VS Seeker "
++                "needs no recharge), so they're the place to train for the Elite Four.", ""]
+         for orig, slot in vr:
+             locs = sorted(resolved.get("TRAINER_" + orig, []), key=map_order)
+             floor = f" ({', '.join(map_name(l) for l in locs)})" if locs else ""
+@@ -1497,7 +1497,8 @@ def write_rematches():
+     out = ["# VS Seeker rematches", "",
+            "Use the VS Seeker on a route and the trainers there who want a rematch raise their hands. Each "
+            "trainer's team gets stronger as you progress; the table lists every version and when it unlocks. "
+-           "You can fight the newest one each time the VS Seeker recharges (100 steps).", "",
++           "You can fight the newest one as often as you like: the VS Seeker needs no recharge, so use it "
++           "again until they answer.", "",
+            "**Catch-up:** until you have all eight badges, any rematch Pokémon more than 5 levels under the next "
+            "Gym Leader's strongest is raised to that level and evolves if it can, so rematches stay worth "
+            "fighting even when the listed team is lower.", "",
+-- 
+2.43.0
+

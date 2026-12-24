@@ -207,6 +207,20 @@ Newest first. Champion counts are out of 100 runs.
 | R45 | 64 | 0 | 0 | 39 (61% of 64) |
 | R46 | 64 | 0 | 0 | 39 (61% of 64) |
 | R47 | 64 | 0 | 0 | 39 (61% of 64) |
+| R48 | 64 | 0 | 0 | 39 (61% of 64) |
+
+### R48: the VS Seeker needs no recharge
+
+- **What:** using the VS Seeker no longer empties its battery (100 steps to recharge). Trainers
+  who answer still wait 100 steps.
+- **Why:** rematches were meant to be the way to train, but the emulator playtester found them
+  slower than wild Pokémon. From a Mansion-training save with eight badges (6000 presses, training
+  only), Route 21's rematches gained +4/+4/+3 levels against the Mansion's +5/+6/+5: about one
+  rematch battle per 100-step charge. With no recharge: +10/+12/+12 and 33 rematch battles, where
+  R47 gained +2/+4/+3 from the same save.
+- **Bot numbers:** unchanged (tuned HARD 64 Champions, round 2 39). The balance bot puts teams at
+  the level cap or on a level curve and doesn't model rematches; the level caps still bound how far
+  ahead rematch grinding gets a team.
 
 ### R47: NORMAL caps every trainer's IVs
 
