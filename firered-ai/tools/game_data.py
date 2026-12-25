@@ -377,6 +377,29 @@ def battle_data(root, c):
                 types[c.get("SPECIES_" + name)] = [c.get(m.group(1)), c.get(m.group(2))]
             except ValueError:
                 pass
+    stats, abilities = {}, {}
+    for name, body in species_entries(info):
+        try:
+            sid = c.get("SPECIES_" + name)
+        except ValueError:
+            continue
+        vals = [re.search(rf"\.base{f}\s*=\s*(\d+)", body) for f in ("HP", "Attack", "Defense", "Speed", "SpAttack", "SpDefense")]
+        if all(vals):
+            stats[sid] = [int(v.group(1)) for v in vals]
+        m = re.search(r"\.abilities\s*=\s*\{([^}]*)\}", body)
+        if m:
+            abilities[sid] = list(dict.fromkeys(a.strip().removeprefix("ABILITY_") for a in m.group(1).split(",")
+                                                if a.strip() and a.strip() != "ABILITY_NONE"))
+    sets = strip_comments(read(root, "src/data/pokemon/level_up_learnsets.h"))
+    by_name = {n: [[int(l), c.get(mv)] for l, mv in re.findall(r"LEVEL_UP_MOVE\(\s*(\d+)\s*,\s*(MOVE_\w+)\s*\)", body)]
+               for n, body in re.findall(r"(s\w+LevelUpLearnset)\[\]\s*=\s*\{(.*?)\};", sets, re.S)}
+    levelup = {}
+    for sp, n in re.findall(r"\[(SPECIES_\w+)\]\s*=\s*(s\w+LevelUpLearnset)",
+                            read(root, "src/data/pokemon/level_up_learnset_pointers.h")):
+        try:
+            levelup[c.get(sp)] = by_name[n]
+        except (ValueError, KeyError):
+            pass
     code = strip_comments(read(root, "src/battle_main.c"))
     table = re.search(r"gTypeEffectiveness\[\w*\]\s*=\s*\{(.*?)\};", code, re.S).group(1)
     mul = {"TYPE_MUL_NO_EFFECT": 0, "TYPE_MUL_NOT_EFFECTIVE": 5, "TYPE_MUL_NORMAL": 10,
@@ -388,7 +411,10 @@ def battle_data(root, c):
         chart.append([c.get(a), c.get(d), mul[m]])
     return {"moves": {str(k): v for k, v in sorted(moves.items())},
             "species_types": {str(k): v for k, v in sorted(types.items())},
-            "type_chart": chart}
+            "type_chart": chart,
+            "base_stats": {str(k): v for k, v in sorted(stats.items())},
+            "abilities": {str(k): v for k, v in sorted(abilities.items())},
+            "levelup": {str(k): v for k, v in sorted(levelup.items())}}
 
 
 def tm_data(root, c):

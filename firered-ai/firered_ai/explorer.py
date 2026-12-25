@@ -86,7 +86,8 @@ EXP_SHARE_FLAG = "HACK_PARTY_EXP_SHARE"
 BENCH_WILD_UNDER = 6  # raise the bench on wild Pokémon at least this far under the strongest
 BENCH_TRAINER_UNDER = 20  # raising the bench, skip trainers this far under the strongest
 BENCH_MAP_TRIES = 200  # the strongest maps tried for a way there (all of them, once per badge and 5 levels)
-BENCH_STALL = 3000  # presses without the weakest gaining a level before it stops raising the bench
+BENCH_STALL = 3000  # presses without the weakest gaining Exp. before it stops raising the bench
+BENCH_STALL_LEAGUE = 8000  # ...with all eight badges: the League isn't worth a try with a bench 20 under
 BENCH_STEPS_PER_LEVEL = 100  # steps to a training map worth a level of its wild Pokémon
 EXP_SHARE_PRESSES = 4000  # presses spent trying to switch Party Exp. Share on before giving up
 # Teaching TMs (reusable in the hack): one that makes a Pokémon's moves hit the types this much
@@ -106,7 +107,9 @@ BUY_BALLS = 10
 SHOP_CLOSES = 4  # overworld reads in a row that end a shopping trip
 FLY_COST = 80  # a flight (START, the party, FLY, the map, the flight) against tiles walked
 FLY_PRESSES = 150  # presses a flight may take before giving it up
-FLY_CACHE = 5000  # presses a flight-or-walk choice for one map and goal is kept
+FLY_CACHE = 5000
+LEAGUE_ROOMS = ("PokemonLeague_LoreleisRoom", "PokemonLeague_BrunosRoom", "PokemonLeague_AgathasRoom",
+                "PokemonLeague_LancesRoom", "PokemonLeague_ChampionsRoom")  # presses a flight-or-walk choice for one map and goal is kept
 FLY_REST = 3000  # presses without flying after one that didn't work
 EVO_PRESSES = 200  # presses using an evolution item may take before giving it up
 EVO_TRIPS = 2  # shopping trips for one evolution item before giving it up
@@ -127,7 +130,6 @@ BATTLE_POKEMON = 2  # the action menu: FIGHT, BAG / POKéMON, RUN
 SWITCH_TRAIN_PRESSES = 30  # presses a first-turn switch may take before fighting on
 LEAD_PRESSES = 300  # presses one change of lead may take before giving it up
 LEAD_REST = 3000  # presses between changes of lead (or after one that didn't work)
-LEAD_UNDER_WILD = 2  # the weakest leads only at most this many levels under the training map's wild ones
 PC_DEPOSIT = 1  # the PC's menu: WITHDRAW, DEPOSIT, MOVE, MOVE ITEMS, SEE YA
 STORAGE_PARTY, STORAGE_CLOSE = 1, 6  # the boxes' cursor: the party's area, and its CLOSE BOX
 CATCH_TRIES = 12  # balls thrown at one wild Pokémon before fighting it instead
@@ -162,6 +164,8 @@ REMATCH_PARTY = 2  # Pokémon in a rematch party, about
 STEPS_PER_WILD = 15  # steps in grass per wild battle, about
 REMATCH_COST = 1.5  # wild battles' time a rematch takes with no recharge (the use, the walk), about
 REMATCH_CHARGES = 10  # charges a trip to a rematch map is spread over
+REMATCH_TRIP = 40  # with no recharge (R48), rematches a trip to a rematch map is spread over
+TRAINER_EXP = 1.5  # a trainer's Pokémon give half again as much Exp. as a wild one
 CHARGE_RANGE = 15  # tiles from a rematch trainer that charging the VS Seeker paces in
 REMATCH_REST = 3000  # presses a rematch map is passed over after none of its trainers was in reach
 REACH_LIMIT = 40_000  # tiles searched for a way to a rematch trainer before calling it out of reach
@@ -667,7 +671,18 @@ class Explorer:
         if not live or not (self.heal_spots or self.nav is not None):
             return False
         out_of_pp = self.game is not None and not any(self.game.has_damaging_pp(mon) for mon in live)
-        return s.hp_fraction < HEAL_BELOW or out_of_pp or self._wants_top_up(s)
+        return s.hp_fraction < HEAL_BELOW or out_of_pp or self._wants_top_up(s) or self._trainee_down(s)
+
+    def _trainee_down(self, s: GameState) -> bool:
+        """The one the bench is being raised for is fainted or nearly: it gets nothing like that
+        (a fainted lead is passed over), and the rest of the team's HP hides it. A Mankey caught
+        at low HP fainted in its first battle and gained nothing for 3,000 presses on Victory
+        Road, until a blackout took it to a nurse (R48 own-team rebuild probe)."""
+        if self.game is None or not self._flag(s, EXP_SHARE_FLAG) or not self._bench_lags(s):
+            return False
+        team = [m for m in s.party if not m.is_egg]
+        weakest = min(team, key=lambda m: m.level)
+        return weakest.hp * 3 < weakest.max_hp
 
     def _wants_top_up(self, s: GameState) -> bool:
         """Passing through a town with a Pokémon Center, a person heals anyone hurt, fainted or out
@@ -1641,7 +1656,8 @@ class Explorer:
         gained = (sum(m.level for m in bench), sum(getattr(m, "exp", 0) for m in bench))
         if self.bench_progress is None or gained > self.bench_progress[0]:
             self.bench_progress = (gained, self.t)
-        return self.t - self.bench_progress[1] < BENCH_STALL
+        # A Lv. 40 Dewgong was taken to Bruno eight times (R48 own-team stretch 4).
+        return self.t - self.bench_progress[1] < (BENCH_STALL_LEAGUE if s.badge_count >= 8 else BENCH_STALL)
 
     def _bench_lags(self, s: GameState) -> bool:
         """The weakest is behind the strongest and BENCH_MARGIN or more under the next leader."""
@@ -1947,7 +1963,7 @@ class Explorer:
                 if recharge:
                     value = CHARGE_BATTLES * levels.get(m, 0) + REMATCH_ANSWER * REMATCH_PARTY * best_spot
                 else:
-                    value = REMATCH_PARTY * max(t[3] for t in ts) / REMATCH_COST
+                    value = REMATCH_PARTY * TRAINER_EXP * max(t[3] for t in ts) / REMATCH_COST
                 if value > train_value:
                     options.append((value, m))
             found, best = None, None
@@ -1958,7 +1974,11 @@ class Explorer:
                                    blocked=nav.obstacles(s)[0])
                 if path is not None and not self._crosses_rival(s, path):
                     unit = 100 if recharge else STEPS_PER_WILD  # steps a train_value stands for
-                    score = value - train_value - train_value * len(path) / (REMATCH_CHARGES * unit)
+                    # With no recharge a trip is many rematches, not REMATCH_CHARGES charges: spread
+                    # over 10 rematches, any walk past 100 steps ruled out Victory Road's Lv54-60s
+                    # for its Lv47 wild ones, from Route 22 on (R48 own-team stretch 4).
+                    trip = REMATCH_CHARGES if recharge else REMATCH_TRIP
+                    score = value - train_value - train_value * len(path) / (trip * unit)
                     if score > 0 and (best is None or score > best):
                         found, best = m, score
             self.train_maps[key] = found
@@ -2310,7 +2330,7 @@ class Explorer:
         if first_step:
             self.throws = 0
             self.switch_train = {"done": False, "t": self.t}
-        if wild and not first_step and self._wants_switch_train(s):
+        if not first_step and self._wants_switch_train(s) and (wild or self._raising_bench(s)):
             a = self._switch_train(s)
             if a is not None:
                 return a
@@ -2450,7 +2470,11 @@ class Explorer:
         for a Seel, and three workers trained a Golduck instead (R48 own-team stretch 4)."""
         if self.game is None:
             return True
-        return self.rebuild is None and len([m for m in s.party if not m.is_egg]) >= 6
+        live = [m for m in s.party if not m.is_egg]
+        out = s.party[s.out_slots[0]] if s.out_slots and s.out_slots[0] < len(s.party) else None
+        if out is not None and live and out.level < max(m.level for m in live) - BENCH_MARGIN:
+            return False  # a weak lead shifts out first: a throw is a hit or two on it
+        return self.rebuild is None and len(live) >= 6
 
     def _wants_catch(self, s: GameState) -> bool:
         """A wild Pokémon worth a place on the team: there's room, it brings a type the team
@@ -2515,24 +2539,33 @@ class Explorer:
             self.league_losses[room] = self.league_losses.get(room, 0) + 1
 
     def _team_foes(self, s: GameState):
-        """Who the team is up against: the League room it keeps losing in, else (for a second of
-        one family) the next gym leader's team, or the whole League's with all eight badges."""
+        """Who the team is up against. With all eight badges, the whole League, the room it keeps
+        losing in (else the one its team does worst against) counted twice: a player plans for
+        the fight they fear and doesn't give up the others for it. Before, the next gym leader's
+        team. Planning against the whole League alone chose Seel for a team that lost to Bruno
+        (R48 own-team stretch 4)."""
         g = self.game
-        walls = [r for r, n in self.league_losses.items() if n >= REBUILD_LOSSES]
-        if walls and s.badge_count >= 8:
-            room = max(walls, key=lambda r: self.league_losses[r])
-            return room, team.league_foes(g, room, s.champion)
-        gym = self._next_gym(s)
         ids = team.species_ids(g)
-        if gym is not None:
-            foes = [(ids[sp], lvl, mv) for t in g.trainers.values() if gym in t.get("maps", ())
-                    and t.get("party") and t["class"] == "LEADER" for sp, lvl, mv in t["party"] if sp in ids]
-            return None, foes
-        foes = []
-        for room in ("PokemonLeague_LoreleisRoom", "PokemonLeague_BrunosRoom", "PokemonLeague_AgathasRoom",
-                     "PokemonLeague_LancesRoom", "PokemonLeague_ChampionsRoom"):
-            foes += team.league_foes(g, room, s.champion)
-        return None, foes
+        if s.badge_count < 8:
+            gym = self._next_gym(s)
+            if gym is None:
+                return None, []
+            return None, [(ids[sp], lvl, mv) for t in g.trainers.values() if gym in t.get("maps", ())
+                          and t.get("party") and t["class"] == "LEADER" for sp, lvl, mv in t["party"] if sp in ids]
+        rooms = {r: team.league_foes(g, r, s.champion) for r in LEAGUE_ROOMS}
+        rooms = {r: f for r, f in rooms.items() if f}
+        if not rooms:
+            return None, []
+        walls = [r for r, n in self.league_losses.items() if n >= REBUILD_LOSSES and r in rooms]
+        live = [m for m in s.party if not m.is_egg]
+        if walls:
+            room = max(walls, key=lambda r: self.league_losses[r])
+        else:
+            key = ("worst_room", tuple(sorted((m.species, tuple(m.moves)) for m in live)), s.champion)
+            if key not in self.fly_cache:
+                self.fly_cache[key] = min(rooms, key=lambda r: sum(team.member_score(g, m, rooms[r]) for m in live))
+            room = self.fly_cache[key]
+        return room, [f for fs in rooms.values() for f in fs] + rooms[room]
 
     def _plan_rebuild(self, s: GameState) -> bool:
         """A full team with a weak link against what it's up against, and a better Pokémon to catch
@@ -2543,10 +2576,8 @@ class Explorer:
                 or not self.nav.knows(s.map_id)):
             return False
         room, foes = self._team_foes(s)
-        names = g.p["species"]
-        fams = [team.family(g, names.get(str(m.species), "")) for m in s.party if not m.is_egg]
-        if room is None and len(set(fams)) == len(fams):
-            return False  # no wall and no second of a family: the team is fine as it is
+        if not foes:
+            return False
         self.rebuild_rest = self.t + REBUILD_REST  # planned or not, not again for a while
         live = [m.level for m in s.party if not m.is_egg]
         wild = [m for m, mons in g.p["wild_species"].items()
@@ -2562,7 +2593,7 @@ class Explorer:
                         "before": {m.personality for m in s.party}}
         self.notes.append(f"team: {g.species_name(next(m.species for m in s.party if m.personality == p['drop']))}"
                             f" to the PC for {'/'.join(g.species_name(x) for x in sorted(p['want']))}"
-                            f" from {p['map']} ({room or 'a second of one family'}, {p['score'][0]} -> {p['score'][1]})")
+                            f" from {p['map']} ({room or 'the next gym'}{', a second of one family' if p['dupe'] else ''}, {p['score'][0]} -> {p['score'][1]})")
         return True
 
     def _rebuild_done(self, s: GameState, ok: bool) -> None:
@@ -2615,12 +2646,11 @@ class Explorer:
             return None
         top = max(m.level for _k, m in live)
         if self._flag(s, EXP_SHARE_FLAG) and self._raising_bench(s):
+            # It shifts out for the strongest on its first turn (_switch_train), so it takes no
+            # hits whatever its level: a Lv. 44 Walrein waited at the back for Victory Road's
+            # Lv. 47s and got half shares (R48 own-team stretch 4).
             k, weakest = min(live, key=lambda km: (km[1].level, km[0]))
-            where = self._training_map(s)
-            wild = (self.game.p.get("wild_levels") or {}).get(where, 0)
-            if weakest.level >= wild - LEAD_UNDER_WILD and s.party[0].level > weakest.level:
-                return k
-            return None
+            return k if s.party[0].level > weakest.level else None
         if s.party[0].level < top - BENCH_MARGIN:
             # Back to a strong lead once the bench is raised (or put aside): the League, gyms and
             # trainers on the way see the first in the party first.
@@ -2634,7 +2664,8 @@ class Explorer:
         Lv. 51 Marowak on Victory Road, and fainted ones get nothing (R48 lead probe)."""
         st = getattr(self, "switch_train", None)
         if (st is None or st["done"] or self.t - st["t"] > SWITCH_TRAIN_PRESSES or self.game is None
-                or not self._reads_battle_menus() or not s.out_slots or self._wants_catch(s)):
+                or not self._reads_battle_menus() or not s.out_slots
+                or (not s.trainer_battle and self._wants_catch(s))):
             return False
         live = [m for m in s.party if not m.is_egg]
         out = s.party[s.out_slots[0]] if s.out_slots[0] < len(s.party) else None

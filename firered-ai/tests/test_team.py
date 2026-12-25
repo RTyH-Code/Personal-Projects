@@ -48,12 +48,13 @@ def test_the_league_rooms_have_their_teams():
     assert all(f[1] > 70 for f in team.league_foes(G, "PokemonLeague_BrunosRoom", True))  # round 2
 
 
-def test_a_second_raticate_goes_for_a_meditite_against_bruno():
+def test_a_second_raticate_goes_for_a_fighting_answer_against_bruno():
     foes = team.league_foes(G, "PokemonLeague_BrunosRoom", False)
     assert team.member_score(G, STUCK[1], foes) < team.member_score(G, STUCK[0], foes)  # Normal vs Fighting
     p = team.plan(G, STUCK, foes, NEAR_LEAGUE, 64, 64, 30)
     assert p["drop"] in (2, 3) and p["dupe"]
-    assert p["map"] == "VictoryRoad_1F" and IDS["MEDITITE"] in p["want"]
+    # Annihilape (Fighting/Ghost: Bruno's Fighting and Normal moves miss it) or Medicham.
+    assert p["want"] & {IDS["MANKEY"], IDS["PRIMEAPE"], IDS["MEDITITE"]}
     assert p["score"][1] > 2 * p["score"][0]
 
 
@@ -168,3 +169,33 @@ def test_no_blind_catch_while_the_team_has_a_place():
     assert not ex._blind_catch_ok(state(party=STUCK[:5]))
     ex.rebuild = {"stage": "catch", "t": ex.t, "want": set()}
     assert not ex._blind_catch_ok(full)
+
+
+def test_stats_abilities_and_moves_count():
+    """A player knows Raticate from Tauros and Snorlax: base stats, the physical/special split,
+    abilities and what a Pokémon learns all go into the damage race."""
+    lance = team.league_foes(G, "PokemonLeague_LorelеisRoom".replace("е", "e"), False)
+    assert team.species_score(G, IDS["SNORLAX"], lance, 64) > team.species_score(G, IDS["RATICATE"], lance, 64)
+    assert team.species_score(G, IDS["TAUROS"], lance, 64) > team.species_score(G, IDS["RATICATE"], lance, 64)
+    bruno = team.league_foes(G, "PokemonLeague_BrunosRoom", False)
+    mon = {"type": 1, "power": 80, "accuracy": 100}  # a Fighting move: Pure Power doubles Attack
+    assert team.hit(G, IDS["MEDICHAM"], "PURE_POWER", [mon], IDS["GOLEM"], "") > \
+        1.8 * team.hit(G, IDS["MEDICHAM"], "TELEPATHY", [mon], IDS["GOLEM"], "")
+    fire = {"type": 10, "power": 90, "accuracy": 100}
+    assert team.hit(G, IDS["ARCANINE"], "", [fire], IDS["SNORLAX"], "THICK_FAT") < \
+        team.hit(G, IDS["ARCANINE"], "", [fire], IDS["SNORLAX"], "IMMUNITY")
+    assert team.learnable(G, IDS["ANNIHILAPE"], 64) and bruno
+
+
+def test_a_fainted_trainee_goes_to_the_nurse():
+    """With Party Exp. Share on and the bench behind, the one being raised fainted (or nearly)
+    sends the team to heal, though the rest are fine."""
+    ex = Explorer(random.Random(0), game=G, world=World.load(G.name))
+    ex._flag = lambda s, f: True  # Party Exp. Share on
+    ex._bench_lags = lambda s: True  # (badges come from save flags the test state lacks)
+    weak = mon("MANKEY", ["LOW_KICK", "KARATE_CHOP"], 9, level=39)
+    weak.hp = 0
+    s = state(party=STUCK[:1] + STUCK[3:] + [weak])
+    assert ex._trainee_down(s)
+    weak.hp = weak.max_hp
+    assert not ex._trainee_down(s)

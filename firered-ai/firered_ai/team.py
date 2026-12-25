@@ -11,8 +11,6 @@ Pure functions over the game profile (no emulator), so they can be tested on the
 
 from __future__ import annotations
 
-STAB = 1.5
-WEAK_FLOOR = 0.25  # a defence score is never taken as better than this (immune to everything)
 BETTER_BY = 1.3  # a newcomer must score this many times the member it replaces
 NEAR_BEST = 0.85  # species within this share of the best newcomer's score are worth catching too
 NEW_TYPE = 0.05  # per type a newcomer brings that the team lacks
@@ -53,47 +51,126 @@ def finals(g, name: str, cap: int) -> list[str]:
     return out or [name]
 
 
-def foe_attacks(g, foe) -> list[int]:
-    """The types a League (or leader) Pokémon attacks with: its damaging moves, else its own types."""
-    species, _lvl, moves = foe
+# Gen. 3 splits damage by type: these attack with Attack and hit Defense, the rest Sp. Atk / Sp. Def.
+PHYSICAL = range(0, 9)  # Normal, Fighting, Flying, Poison, Ground, Rock, Bug, Ghost, Steel
+FIRE, WATER, GROUND, ELECTRIC, ICE = 10, 11, 4, 13, 15
+IMMUNE = {"LEVITATE": GROUND, "FLASH_FIRE": FIRE, "WATER_ABSORB": WATER, "VOLT_ABSORB": ELECTRIC}
+FASTER = 1.25  # moving first in a damage race: a hit in before theirs
+RACE_CAP = 4.0  # one foe swept counts for no more than this
+LEVEL = 62  # the damage race is run at about the League's level
+HALF = {"EFFECT_RECHARGE", "EFFECT_SOLAR_BEAM", "EFFECT_SOLARBEAM", "EFFECT_RAZOR_WIND", "EFFECT_SKY_ATTACK",
+        "EFFECT_SKULL_BASH"}  # a turn to charge or recharge
+HITS = {"EFFECT_MULTI_HIT": 3.0, "EFFECT_DOUBLE_HIT": 2.0, "EFFECT_TRIPLE_KICK": 2.0, "EFFECT_TWINEEDLE": 2.0}
+SKIP = {"EFFECT_EXPLOSION", "EFFECT_DREAM_EATER", "EFFECT_MEMENTO", "EFFECT_FOCUS_PUNCH", "EFFECT_SNORE",
+        "EFFECT_FAKE_OUT", "EFFECT_OHKO", "EFFECT_LEVEL_DAMAGE", "EFFECT_DRAGON_RAGE", "EFFECT_SONICBOOM",
+        "EFFECT_SUPER_FANG", "EFFECT_COUNTER", "EFFECT_MIRROR_COAT", "EFFECT_BIDE", "EFFECT_FLAIL",
+        "EFFECT_PSYWAVE", "EFFECT_FUTURE_SIGHT", "EFFECT_ENDEAVOR"}
+
+
+def base(g, species: int) -> list[int]:
+    """Base HP, Attack, Defense, Speed, Sp. Atk, Sp. Def."""
+    return (g.p.get("base_stats") or {}).get(str(species)) or [70] * 6
+
+
+def abilities(g, species: int) -> list[str]:
+    return (g.p.get("abilities") or {}).get(str(species)) or [""]
+
+
+def _stat(b: int) -> float:
+    return (2 * b + 31) * LEVEL / 100 + 5
+
+
+def _hp(b: int) -> float:
+    return (2 * b + 31) * LEVEL / 100 + LEVEL + 10
+
+
+def move_power(g, move) -> float:
+    """What a damaging move is worth per turn: power by accuracy, less for a turn to charge or
+    recharge, more for several hits. 0 for moves that don't do ordinary damage."""
+    if move is None or move.get("power", 0) <= 0 or move.get("effect") in SKIP:
+        return 0.0
+    power = 70 if move["power"] == 1 else move["power"]  # Return, Low Kick and the like
+    acc = move.get("accuracy") or 100
+    p = power * min(acc, 100) / 100 * HITS.get(move.get("effect"), 1.0)
+    return p / 2 if move.get("effect") in HALF else p
+
+
+def hit(g, attacker: int, ability: str, moves, defender: int, d_ability: str) -> float:
+    """The share of the defender's HP the attacker's best move takes per turn, at LEVEL."""
+    a, d = base(g, attacker), base(g, defender)
+    types = g.species_types.get(attacker, [])
+    best = 0.0
+    for m in moves:
+        p = move_power(g, m)
+        if not p:
+            continue
+        t = m["type"]
+        if IMMUNE.get(d_ability) == t:
+            continue
+        mult = (1.5 if t in types else 1.0) * g.effectiveness(t, defender)
+        if d_ability == "THICK_FAT" and t in (FIRE, ICE):
+            mult *= 0.5
+        if t in PHYSICAL:
+            atk = _stat(a[1]) * (2 if ability in ("HUGE_POWER", "PURE_POWER") else 1.2 if ability == "HUSTLE" else 1)
+            dfn = _stat(d[2]) / (0.8 if d_ability == "INTIMIDATE" else 1)
+        else:
+            atk, dfn = _stat(a[4]), _stat(d[5])
+        dmg = ((2 * LEVEL / 5 + 2) * p * atk / dfn / 50 + 2) * mult
+        best = max(best, dmg / _hp(d[0]))
+    return best
+
+
+def race(g, me: int, ability: str, moves, foe) -> float:
+    """A damage race against one foe: how many of its hits it takes to bring us down over how
+    many of ours it takes to bring it down, with a hit in first for the faster. Over 1 wins."""
+    species, _lvl, foe_moves = foe
+    f_ability = abilities(g, species)[0]
     by_name = {m["name"]: m for m in g.moves.values()}
-    types = [by_name[m]["type"] for m in moves if m in by_name and by_name[m]["power"] > 0]
-    return types or list(g.species_types.get(species, []))
+    fm = [by_name[n] for n in foe_moves if n in by_name] or [
+        {"power": 60, "type": t, "accuracy": 100} for t in dict.fromkeys(g.species_types.get(species, []))]
+    ours = hit(g, me, ability, moves, species, f_ability)
+    theirs = hit(g, species, f_ability, fm, me, ability)
+    if ours <= 0:
+        return 0.0
+    if theirs <= 0:
+        return RACE_CAP
+    r = (1 / theirs) / (1 / ours)
+    r *= FASTER if base(g, me)[3] > base(g, species)[3] else 1 / FASTER
+    return min(r, RACE_CAP)
 
 
-def taken(g, types, foes) -> float:
-    """How hard the foes hit a Pokémon of these types: each foe's worst matchup, averaged."""
-    out = []
-    for foe in foes:
-        worst = 0.0
-        for at in foe_attacks(g, foe):
-            mult = 1.0
-            for t in dict.fromkeys(types):
-                mult *= g.type_chart.get((at, t), 1.0)
-            worst = max(worst, mult)
-        out.append(worst)
-    return max(sum(out) / len(out), WEAK_FLOOR) if out else 1.0
-
-
-def dealt(g, attack, foes) -> float:
-    """How hard attacks hit the foes: [(type, same-type bonus)] -> each foe's best, averaged."""
-    if not attack or not foes:
+def score(g, species: int, moves, foes) -> float:
+    """The mean damage race against the foes, with the best of the species' abilities (the
+    tuner in every Pokémon Center sets any of them)."""
+    if not foes:
         return 0.5
-    return sum(max(b * g.effectiveness(t, foe[0]) for t, b in attack) for foe in foes) / len(foes)
+    return max(sum(race(g, species, ab, moves, f) for f in foes) / len(foes) for ab in abilities(g, species))
 
 
 def member_score(g, mon, foes) -> float:
-    """A team member against the foes: its own damaging moves, and the hits its types take."""
-    types = g.species_types.get(mon.species, [])
-    attack = [(g.moves[m]["type"], STAB if g.moves[m]["type"] in types else 1.0)
-              for m in mon.moves if m and m in g.moves and g.moves[m]["power"] > 0]
-    return dealt(g, attack, foes) / taken(g, types, foes)
+    """A team member against the foes, with the moves it has."""
+    return score(g, mon.species, [g.moves[m] for m in mon.moves if m and m in g.moves], foes)
 
 
-def species_score(g, species: int, foes) -> float:
-    """A Pokémon not yet caught: it's taken to learn moves of its own types."""
-    types = g.species_types.get(species, [])
-    return dealt(g, [(t, STAB) for t in dict.fromkeys(types)], foes) / taken(g, types, foes)
+def learnable(g, species: int, cap: int) -> list[dict]:
+    """The damaging moves `species` learns by leveling up to the cap."""
+    out = {mv for lvl, mv in (g.p.get("levelup") or {}).get(str(species), []) if lvl <= cap}
+    return [g.moves[m] for m in out if m in g.moves and move_power(g, g.moves[m]) > 0]
+
+
+def species_score(g, species: int, foes, cap: int = 100) -> float:
+    """A Pokémon not yet caught, with the four of its level-up moves that do the most against the
+    foes (picked one at a time, each for the foes the others do least against)."""
+    pool = learnable(g, species, cap)
+    if not pool:  # no learnset in the profile: moves of its own types
+        pool = [{"power": 80, "type": t, "accuracy": 100} for t in dict.fromkeys(g.species_types.get(species, []))]
+    chosen: list = []
+    for _ in range(4):
+        rest = [m for m in pool if m not in chosen]
+        if not rest:
+            break
+        chosen.append(max(rest, key=lambda m: score(g, species, chosen + [m], foes)))
+    return score(g, species, chosen, foes)
 
 
 def plan(g, party, foes, maps, top: int, cap: int, catch_under: int, keep=frozenset()):
@@ -133,7 +210,7 @@ def plan(g, party, foes, maps, top: int, cap: int, catch_under: int, keep=frozen
         for sp, _lo, hi, _pct in wild.get(mp, []):
             if hi < top - catch_under or sp not in ids or family(g, sp) in others:
                 continue
-            score = max(species_score(g, ids[f], foes) * fits(ids[f]) for f in finals(g, sp, cap) if f in ids)
+            score = max(species_score(g, ids[f], foes, cap) * fits(ids[f]) for f in finals(g, sp, cap) if f in ids)
             best[ids[sp]] = max(best.get(ids[sp], 0.0), score)
     if not best:
         return None
