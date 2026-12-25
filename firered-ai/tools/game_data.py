@@ -193,6 +193,11 @@ def save_layout(root, c):
                 layout[key] = int(m.group(1), 16)
         for obj_name, section, sym_name, kind, key in (
                 ("script_menu", r"\.text", "Task_MultichoiceMenu_HandleInput", "t", "multichoice_task"),
+                # The PC: its main menu (WITHDRAW, DEPOSIT, ...) and the boxes' screen and cursor.
+                ("pokemon_storage_system_menu", r"\.text", "Task_PCMainMenu", "[tT]", "task_pc_main_menu"),
+                ("pokemon_storage_system_tasks", r"\.text", "CB2_PokeStorage", "[tT]", "cb2_poke_storage"),
+                ("pokemon_storage_system_data", "ewram_data", "sCursorArea", "[bdB]", "s_storage_cursor_area"),
+                ("pokemon_storage_system_data", "ewram_data", "sCursorPosition", "[bdB]", "s_storage_cursor_pos"),
                 ("menu", "ewram_data", "sMenu", "d", "s_menu"),
                 ("battle_controller_player", r"\.text", "HandleInputChooseAction", "[tT]", "input_choose_action"),
                 ("battle_controller_player", r"\.text", "HandleInputChooseMove", "[tT]", "input_choose_move"),
@@ -276,15 +281,29 @@ def maps(root):
 
 
 def parties(root):
+    return {name: [m[1] for m in mons] for name, mons in party_mons(root).items()}
+
+
+def party_mons(root):
+    """Each sParty_ table: [[species, level, [moves]]] (moves only where the party sets them)."""
     text = strip_comments(read(root, "src/data/trainer_parties.h"))
     out = {}
     for name, body in re.findall(r"static const struct \w+ (sParty_\w+)\[\]\s*=\s*\{(.*?)\n\};", text, re.S):
-        out[name] = [int(x) for x in re.findall(r"\.lvl\s*=\s*(\d+)", body)]
+        mons = []
+        for mon in re.split(r"\n    \},?", body):
+            lvl = re.search(r"\.lvl\s*=\s*(\d+)", mon)
+            sp = re.search(r"\.species\s*=\s*SPECIES_(\w+)", mon)
+            if lvl and sp:
+                mv = re.search(r"\.moves\s*=\s*\{([^}]*)\}", mon)
+                moves = re.findall(r"MOVE_(\w+)", mv.group(1)) if mv else []
+                mons.append([sp.group(1), int(lvl.group(1)), [m for m in moves if m != "NONE"]])
+        out[name] = mons
     return out
 
 
 def trainers(root, c):
-    party_levels = parties(root)
+    mons_of = party_mons(root)
+    party_levels = {k: [m[1] for m in v] for k, v in mons_of.items()}
     text = strip_comments(read(root, "src/data/trainers.h"))
     where = {}
     for path in glob.glob(os.path.join(root, "data", "maps", "*", "scripts.inc")):
@@ -308,6 +327,8 @@ def trainers(root, c):
             "max_level": max(levels) if levels else 0,
             "maps": sorted(where.get(tid, ())),
         }
+        if out[num]["class"] in ("LEADER", "ELITE_FOUR", "CHAMPION") and party:
+            out[num]["party"] = mons_of.get(party.group(1), [])  # leaders and the League: teams to plan against
     return out
 
 
@@ -403,6 +424,32 @@ def wild_levels(root):
                 continue
             tops = [m["max_level"] for m in e["land_mons"]["mons"]]
             out[ids[e["map"]]] = round(sum(tops) / len(tops), 1)
+    return dict(sorted(out.items()))
+
+
+LAND_RATES = (20, 20, 10, 10, 10, 10, 5, 5, 4, 4, 1, 1)  # FireRed's land encounter slots, in percent
+
+
+def wild_species(root):
+    """Each map's wild Pokémon on land (grass or cave floor), FireRed's tables: {map: [[species,
+    lowest level, highest level, percent of encounters]]}. Where to catch a team member."""
+    import glob
+    ids = {}
+    for f in glob.glob(os.path.join(root, "data", "maps", "*", "map.json")):
+        m = json.load(open(f, encoding="utf-8"))
+        ids[m["id"]] = m["name"]
+    data = json.load(open(os.path.join(root, "src", "data", "wild_encounters.json"), encoding="utf-8"))
+    out = {}
+    for group in data["wild_encounter_groups"]:
+        for e in group["encounters"]:
+            if "LeafGreen" in e.get("base_label", "") or "land_mons" not in e or e["map"] not in ids:
+                continue
+            seen = {}
+            for rate, m in zip(LAND_RATES, e["land_mons"]["mons"]):
+                sp = m["species"].removeprefix("SPECIES_")
+                lo, hi, pct = seen.get(sp, (m["min_level"], m["max_level"], 0))
+                seen[sp] = (min(lo, m["min_level"]), max(hi, m["max_level"]), pct + rate)
+            out[ids[e["map"]]] = [[sp, lo, hi, pct] for sp, (lo, hi, pct) in seen.items()]
     return dict(sorted(out.items()))
 
 
@@ -601,6 +648,7 @@ def main():
         **battle_data(root, c),
         **tm_data(root, c),
         "wild_levels": wild_levels(root),
+        "wild_species": wild_species(root),
         "marts": marts(root, c),
         "store_marts": store_marts(root, c, marts(root, c)),
         "evolutions": evolutions(root),

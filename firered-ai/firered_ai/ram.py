@@ -188,6 +188,8 @@ class GameState:
     bag_row: int = -1  # the highlighted row of that pocket's list
     tm_row: int = -1  # the TM Case list's highlighted row
     shop_cursor: int = -1  # the shop's BUY / SELL / SEE YA cursor
+    pc_cursor: int = -1  # "pc_menu": the PC's WITHDRAW / DEPOSIT / ... cursor
+    storage_cursor: tuple[int, int] | None = None  # "storage": (area, position); area 1 is the party
     in_field: bool = True  # gMain's callback is the overworld's (False on the title screen and its intro)
     field_locked: bool = False  # a script holds the player (text, a cutscene): START does nothing
     party_actions: tuple[int, ...] = ()  # "party_actions": a team member's menu (SUMMARY, FLY, ...)
@@ -454,6 +456,14 @@ def read_state(read: Reader, addrs: dict[str, int] = DEFAULT_ADDRESSES, layout: 
                  ("task_bag_context", "bag_context"), ("task_bag_input", "bag"),
                  ("task_buy_how_many", "buy_how_many"), ("task_buy_menu", "buy_list"), ("task_shop_menu", "shop_menu")]
         screen = next((kind for key, kind in kinds if key in lay and lay[key] | 1 in running), None)
+        if screen is None and "task_pc_main_menu" in lay and lay["task_pc_main_menu"] | 1 in running:
+            screen = "pc_menu"
+            ui["pc_cursor"] = struct.unpack("<b", read(lay["s_menu"] + MENU_CURSOR_POS, 1))[0]
+        if (screen is None and "cb2_poke_storage" in lay
+                and _u32(read, addrs["gMain"] + 4) == lay["cb2_poke_storage"] | 1):
+            screen = "storage"
+            area, pos = struct.unpack("<bb", read(lay["s_storage_cursor_area"], 2))
+            ui["storage_cursor"] = (area, pos)
         if screen is None and lay["task_start_menu"] | 1 in running:
             if _u32(read, lay["s_start_menu_callback"]) == lay["start_cb_handle_input"] | 1:
                 screen = "start"

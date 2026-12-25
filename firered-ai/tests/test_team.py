@@ -1,0 +1,115 @@
+"""Planning the team (team.py) and the explorer's PC visit."""
+
+import os
+import random
+import sys
+from types import SimpleNamespace
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+
+from firered_ai import team  # noqa: E402
+from firered_ai.explorer import Explorer  # noqa: E402
+from firered_ai.game import Game  # noqa: E402
+from firered_ai.ram import GameState  # noqa: E402
+from firered_ai.world import World  # noqa: E402
+
+G = Game.load("firered_qol_hard")
+IDS = team.species_ids(G)
+MOVES = {m["name"]: int(k) for k, m in G.p["moves"].items()}
+
+
+def mon(species, moves, personality, level=64):
+    return SimpleNamespace(species=IDS[species], moves=[MOVES[m] for m in moves], personality=personality,
+                           level=level, is_egg=False, hp=100, max_hp=100)
+
+
+# R48 own-team stretches 1-3: this team, at the League's level cap, lost to Bruno about 60 times.
+STUCK = [mon("VENUSAUR", ["GIGA_DRAIN", "SLUDGE_BOMB", "SLEEP_POWDER", "SYNTHESIS"], 1),
+         mon("RATICATE", ["HYPER_FANG", "QUICK_ATTACK", "CRUNCH", "SUPER_FANG"], 2),
+         mon("RATICATE", ["HYPER_FANG", "QUICK_ATTACK", "CRUNCH", "SUPER_FANG"], 3),
+         mon("MACHAMP", ["CROSS_CHOP", "ROCK_SLIDE", "BULK_UP", "EARTHQUAKE"], 4),
+         mon("GYARADOS", ["WATERFALL", "DRAGON_DANCE", "EARTHQUAKE", "BITE"], 5),
+         mon("NINETALES", ["FLAMETHROWER", "CONFUSE_RAY", "WILL_O_WISP", "EXTRASENSORY"], 6)]
+NEAR_LEAGUE = {"VictoryRoad_1F": 140, "VictoryRoad_2F": 70, "Route23": 30, "Route22": 330, "Route2": 430}
+
+
+def test_families_and_what_they_become_at_the_cap():
+    assert team.family(G, "RATICATE") == "RATTATA"
+    assert team.family(G, "MEDICHAM") == "MEDITITE"
+    assert team.finals(G, "MEDITITE", 64) == ["MEDICHAM"]
+    assert team.finals(G, "MEDITITE", 30) == ["MEDITITE"]  # Lv. 37: not under a cap of 30
+    assert "VILEPLUME" in team.finals(G, "ODDISH", 64)  # by level, then a Leaf Stone from the store
+
+
+def test_the_league_rooms_have_their_teams():
+    bruno = team.league_foes(G, "PokemonLeague_BrunosRoom", False)
+    assert {G.species_name(f[0]) for f in bruno} >= {"MACHAMP", "HITMONLEE", "GOLEM"}
+    assert all(f[1] < 70 for f in bruno)
+    assert all(f[1] > 70 for f in team.league_foes(G, "PokemonLeague_BrunosRoom", True))  # round 2
+
+
+def test_a_second_raticate_goes_for_a_meditite_against_bruno():
+    foes = team.league_foes(G, "PokemonLeague_BrunosRoom", False)
+    assert team.member_score(G, STUCK[1], foes) < team.member_score(G, STUCK[0], foes)  # Normal vs Fighting
+    p = team.plan(G, STUCK, foes, NEAR_LEAGUE, 64, 64, 30)
+    assert p["drop"] in (2, 3) and p["dupe"]
+    assert p["map"] == "VictoryRoad_1F" and IDS["MEDITITE"] in p["want"]
+    assert p["score"][1] > 2 * p["score"][0]
+
+
+def test_no_change_without_a_better_catch_in_reach():
+    foes = team.league_foes(G, "PokemonLeague_BrunosRoom", False)
+    unique = [m for m in STUCK if m.personality != 3]
+    assert team.plan(G, unique, foes, {"Route2": 430}, 64, 64, 30) is None  # Lv. 5 Rattata are no help
+    keep = {m.personality for m in STUCK}
+    assert team.plan(G, STUCK, foes, NEAR_LEAGUE, 64, 64, 30, keep=keep) is None
+
+
+def state(**kw):
+    base = dict(valid=True, map_id=(1, 0), x=5, y=5, party=STUCK, badge_count=8, ui_screen="overworld")
+    base.update(kw)
+    return GameState(**{k: v for k, v in base.items() if k in GameState.__dataclass_fields__})
+
+
+def test_the_pc_deposit_walks_the_menus_to_the_member():
+    ex = Explorer(random.Random(0), game=G, world=World.load(G.name))
+    s = state(ui_screen="pc_menu", pc_cursor=0)
+    assert ex._deposit(s, 3).buttons == ("DOWN",)  # to DEPOSIT
+    assert ex._deposit(state(ui_screen="pc_menu", pc_cursor=1), 3).buttons == ("A",)
+    assert ex._deposit(state(ui_screen="storage", storage_cursor=(1, 0)), 3).buttons == ("DOWN",)
+    assert ex._deposit(state(ui_screen="storage", storage_cursor=(1, 2)), 3).buttons == ("A",)  # slot 2
+    assert ex._deposit(state(multichoice_open=True, menu_cursor=1, ui_screen=None), 3).buttons == ("UP",)
+
+
+def test_leaving_the_boxes_says_yes_to_exit():
+    """CLOSE BOX asks "Exit from the BOX?" with NO highlighted: A alone said NO for 200 presses,
+    and the presses after that stored two more of the team (R48 rebuild probe)."""
+    ex = Explorer(random.Random(0), game=G, world=World.load(G.name))
+    assert ex._leave_pc(state(ui_screen="storage", storage_cursor=(1, 4))).buttons == ("DOWN",)
+    a = ex._leave_pc(state(ui_screen="storage", storage_cursor=(1, 6)))
+    assert a.buttons == ("A",) and [q.buttons for q in ex.queue] == [("UP",), ("A",)]
+
+
+def test_pcs_are_in_every_pokemon_center():
+    ex = Explorer(random.Random(0), game=G, world=World.load(G.name))
+    spots = ex._pc_spots()
+    centers = {m for m in ex.nav.world.maps if m.endswith("PokemonCenter_1F")}
+    assert {m for m, _x, _y in spots} >= centers - {"IndigoPlateau_PokemonCenter_1F"} or len(spots) > 20
+    assert all(d == "UP" for d in spots.values())
+
+
+def test_one_of_a_family_is_no_new_team_member():
+    """R47/R48 own-team runs went to the League with two Raticate: a Rattata beside a Raticate
+    looked like a new species to the catch."""
+    ex = Explorer(random.Random(0), game=G, world=World.load(G.name))
+    five = STUCK[:2] + STUCK[3:]
+
+    def meets(species):
+        foe = SimpleNamespace(species=IDS[species], level=60, hp=50, is_egg=False)
+        return state(party=five, in_battle=True, bag={"poke_balls": [(4, 10)]}, enemy_party=[foe])
+
+    assert ex._wants_catch(meets("MEDITITE"))
+    assert not ex._wants_catch(meets("RATTATA"))
+    ex.rebuild = {"stage": "catch", "t": ex.t, "want": {IDS["ODDISH"]}}
+    assert not ex._wants_catch(meets("MEDITITE"))  # looking for the rebuild's newcomer only
+    assert ex._wants_catch(meets("ODDISH"))

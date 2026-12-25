@@ -64,7 +64,7 @@ from collections import deque
 from types import SimpleNamespace
 from dataclasses import dataclass, field
 
-from . import boulders as boulders_mod, checklist, story
+from . import boulders as boulders_mod, checklist, story, team
 from .navigate import OBSTACLE_TRIES, Navigator, boulder_puzzle
 from . import ram
 from .ram import GameState
@@ -106,12 +106,21 @@ BUY_BALLS = 10
 SHOP_CLOSES = 4  # overworld reads in a row that end a shopping trip
 FLY_COST = 80  # a flight (START, the party, FLY, the map, the flight) against tiles walked
 FLY_PRESSES = 150  # presses a flight may take before giving it up
+FLY_CACHE = 5000  # presses a flight-or-walk choice for one map and goal is kept
 FLY_REST = 3000  # presses without flying after one that didn't work
 EVO_PRESSES = 200  # presses using an evolution item may take before giving it up
 EVO_TRIPS = 2  # shopping trips for one evolution item before giving it up
 EVO_MONEY_LEFT = 0  # money kept back when buying an evolution item: none (blackouts halve it; R48 own1 never had 4100)
 SHOP_PRESSES = 1500  # presses for one shopping trip before giving it up
 EVO_SHOP_PRESSES = 6000  # an evolution item's trip: Celadon from Indigo on foot took ~4000 (R48 own1)
+# Rebuilding the team (team.py): after losses to one League room (or with two of one family on a
+# full team), send the member that does worst against it to the PC and catch one that does better.
+REBUILD_LOSSES = 2  # losses to one League room before rethinking the team
+REBUILD_CATCH_PRESSES = 12_000  # presses looking for the newcomer before settling for any catch
+REBUILD_PC_PRESSES = 1500  # presses for the PC: walking there, the menus, depositing
+REBUILD_REST = 20_000  # presses after a rebuild (done or given up) before planning another
+PC_DEPOSIT = 1  # the PC's menu: WITHDRAW, DEPOSIT, MOVE, MOVE ITEMS, SEE YA
+STORAGE_PARTY, STORAGE_CLOSE = 1, 6  # the boxes' cursor: the party's area, and its CLOSE BOX
 CATCH_TRIES = 12  # balls thrown at one wild Pokémon before fighting it instead
 CATCH_UNDER = 30  # catch only wild Pokémon at most this far under the strongest
 TRAINER_LEVEL_MARGIN = 3  # challenge trainers whose strongest is at most this many levels above ours
@@ -295,10 +304,16 @@ class Explorer:
         self.shopping: dict | None = None  # the ball being bought: item, how many, started
         self.shop_trips = 0
         self.throws = 0  # balls thrown this battle
-        self.bench_progress = None  # (weakest level, press it got there) while raising the bench
+        self.bench_progress = None  # (bench Exp., press it last grew) while raising the bench
         self.goal_turn = None  # ("train" or "story", until press): whose turn the overworld is
         self.seeking: dict | None = None  # a use of the VS Seeker under way
+        self.rebuild: dict | None = None  # a team change under way: who goes, what to catch, where
+        self.rebuild_rest = 0  # press before which no rebuild is planned
+        self.rebuilt: set[int] = set()  # personalities a rebuild brought in: not sent away again
+        self.league_room: str | None = None  # the League room of the battle under way
+        self.league_losses: dict[str, int] = {}  # League room -> losses there since the last rebuild
         self.flying = None  # flying to a town: {"town", "t", "slot", "tried", "chosen"}
+        self.fly_cache: dict = {}  # (map, goal key) -> (town or None, press it's good until)
         self.fly_checked = None  # (map, goal key) the last flight-or-walk choice was made for
         self.fly_rest_until = -1
         self.flights = 0
@@ -315,6 +330,7 @@ class Explorer:
         self.landed = False  # the last step jumped a ledge
         self.arrived_t = -ARRIVAL_PRESSES - 1  # when the player last arrived on a new map
         self.seen_map = None
+        self.notes: list[str] = []  # team changes and such, for the log and the stats
         self.events: list[dict] = []  # {"key", "result": pass/fail/unreached, "detail"}
 
     def new_session(self) -> None:
@@ -322,6 +338,9 @@ class Explorer:
         self.lesson = None
         self.shopping = None
         self.seeking = None
+        self.rebuild = None
+        self.league_room = None
+        self.fly_cache.clear()
         self.forget_walls()
         self.queue.clear()
         self.last_move = None
@@ -499,6 +518,7 @@ class Explorer:
             return a
         if not s.valid:
             return tap(("A",) if self.rng.random() < 0.8 else ("START",), 30, "text")
+        self._watch_league(s)
         if s.in_battle:
             return self._battle(s)
         self._after_trainer(s)
@@ -544,6 +564,11 @@ class Explorer:
                 return a
         if self.pending is None and s.ui_screen == "overworld" and self._plan_shopping(s):
             a = self._shop(s)
+            if a is not None:
+                return a
+        if self.rebuild is not None or (self.pending is None and s.ui_screen == "overworld"
+                                        and self._plan_rebuild(s)):
+            a = self._rebuild_step(s)
             if a is not None:
                 return a
         if self.pending is None and self._wants_exp_share(s):
@@ -698,7 +723,14 @@ class Explorer:
             return None
         if self.fly_checked != (here, key):
             self.fly_checked = (here, key)
-            town = self._fly_choice(s, goal)
+            # Worked out once per map and goal for a while: each try routes from every town, and
+            # goals that take turns (pacing for a catch, the nurse between) asked again and again.
+            cached = self.fly_cache.get((here, key))
+            if cached is not None and self.t < cached[1]:
+                town = cached[0]
+            else:
+                town = self._fly_choice(s, goal)
+                self.fly_cache[(here, key)] = (town, self.t + FLY_CACHE)
             if town is not None:
                 self.flying = {"town": town, "t": self.t, "tried": set(), "chosen": False, "from": here}
                 a = self._fly(s)
@@ -1580,9 +1612,13 @@ class Explorer:
             return False
         # Not for ever: once the weakest has gone BENCH_STALL presses without a level (the wild
         # Pokémon it can reach give too little now), the story gets its share again.
-        weakest = min(live)
-        if self.bench_progress is None or weakest > self.bench_progress[0]:
-            self.bench_progress = (weakest, self.t)
+        # Progress is Exp., not levels: a Lv. 53 newcomer raised on Victory Road's Lv. 47s gets a
+        # level every 4,000 presses or so, and counting levels gave up on it (R48 rebuild probe).
+        top = max(live)
+        bench = [m for m in s.party if not m.is_egg and m.level < top]
+        gained = (sum(m.level for m in bench), sum(getattr(m, "exp", 0) for m in bench))
+        if self.bench_progress is None or gained > self.bench_progress[0]:
+            self.bench_progress = (gained, self.t)
         return self.t - self.bench_progress[1] < BENCH_STALL
 
     def _bench_lags(self, s: GameState) -> bool:
@@ -2386,9 +2422,15 @@ class Explorer:
         g, foe = self.game, s.active_enemy
         if g is None or foe is None or len(s.party) >= 6 or not self._balls(s) or self.throws >= CATCH_TRIES:
             return False
-        if any(m.species == foe.species for m in s.party):
-            return False
+        names = g.p["species"]
+        fam = team.family(g, names.get(str(foe.species), ""))
+        if any(team.family(g, names.get(str(m.species), "")) == fam for m in s.party if not m.is_egg):
+            return False  # one of a family: a Rattata beside a Raticate is no new team member
         live = [m.level for m in s.party if not m.is_egg]
+        r = self.rebuild
+        if r is not None and r["stage"] == "catch" and self.t - r["t"] < REBUILD_CATCH_PRESSES:
+            # The newcomer the rebuild came for, and nothing else while it's looking.
+            return foe.species in r["want"] and foe.level >= max(live, default=0) - CATCH_UNDER
         # Not far behind the strongest (a Lv19 Diglett beside three at Lv64 isn't a team member).
         return (bool(set(g.species_types.get(foe.species, [])) - self._team_types(s))
                 and foe.level >= max(live, default=0) - CATCH_UNDER)
@@ -2419,6 +2461,192 @@ class Explorer:
         if s.battle_menu == "move" and self._wants_catch(s):
             return tap(("B",), 30, "catch")
         return None
+
+    # --- rebuilding the team: the PC, and a better catch --------------------------------------
+
+    def _watch_league(self, s: GameState) -> None:
+        """Count losses in each League room: a battle there that ends anywhere else (the
+        Pokémon Center after a blackout) was lost."""
+        if not s.valid or self.nav is None:
+            return
+        here = self.nav.name(s.map_id)
+        if s.in_battle:
+            if here.startswith("PokemonLeague_") and here.endswith("Room"):
+                self.league_room = here
+            return
+        room, self.league_room = self.league_room, None
+        if room is not None and here != room and not here.startswith("PokemonLeague_"):
+            self.league_losses[room] = self.league_losses.get(room, 0) + 1
+
+    def _team_foes(self, s: GameState):
+        """Who the team is up against: the League room it keeps losing in, else (for a second of
+        one family) the next gym leader's team, or the whole League's with all eight badges."""
+        g = self.game
+        walls = [r for r, n in self.league_losses.items() if n >= REBUILD_LOSSES]
+        if walls and s.badge_count >= 8:
+            room = max(walls, key=lambda r: self.league_losses[r])
+            return room, team.league_foes(g, room, s.champion)
+        gym = self._next_gym(s)
+        ids = team.species_ids(g)
+        if gym is not None:
+            foes = [(ids[sp], lvl, mv) for t in g.trainers.values() if gym in t.get("maps", ())
+                    and t.get("party") and t["class"] == "LEADER" for sp, lvl, mv in t["party"] if sp in ids]
+            return None, foes
+        foes = []
+        for room in ("PokemonLeague_LoreleisRoom", "PokemonLeague_BrunosRoom", "PokemonLeague_AgathasRoom",
+                     "PokemonLeague_LancesRoom", "PokemonLeague_ChampionsRoom"):
+            foes += team.league_foes(g, room, s.champion)
+        return None, foes
+
+    def _plan_rebuild(self, s: GameState) -> bool:
+        """A full team with a weak link against what it's up against, and a better Pokémon to catch
+        within reach: plan to swap them (team.plan)."""
+        g = self.game
+        if (g is None or self.nav is None or self.t < self.rebuild_rest or len(s.party) < 6
+                or not g.p.get("wild_species") or "s_storage_cursor_pos" not in g.layout
+                or not self.nav.knows(s.map_id)):
+            return False
+        room, foes = self._team_foes(s)
+        names = g.p["species"]
+        fams = [team.family(g, names.get(str(m.species), "")) for m in s.party if not m.is_egg]
+        if room is None and len(set(fams)) == len(fams):
+            return False  # no wall and no second of a family: the team is fine as it is
+        self.rebuild_rest = self.t + REBUILD_REST  # planned or not, not again for a while
+        live = [m.level for m in s.party if not m.is_egg]
+        wild = [m for m, mons in g.p["wild_species"].items()
+                if m in self.nav.world.maps and any(hi >= max(live) - CATCH_UNDER for _sp, _lo, hi, _p in mons)
+                and "LostCave" not in m]
+        maps = self.nav.world.distances((self.nav.name(s.map_id), s.x, s.y), wild,
+                                        surf=story.CAN_SURF(s, g), blocked=self.nav.obstacles(s)[0])
+        cap = g.p.get("level_caps", {}).get("league", 100)
+        p = team.plan(g, s.party, foes, maps, max(live), cap, CATCH_UNDER, keep=self.rebuilt)
+        if p is None:
+            return False
+        self.rebuild = {**p, "stage": "deposit", "t": self.t, "room": room,
+                        "before": {m.personality for m in s.party}}
+        self.notes.append(f"team: {g.species_name(next(m.species for m in s.party if m.personality == p['drop']))}"
+                            f" to the PC for {'/'.join(g.species_name(x) for x in sorted(p['want']))}"
+                            f" from {p['map']} ({room or 'a second of one family'}, {p['score'][0]} -> {p['score'][1]})")
+        return True
+
+    def _rebuild_done(self, s: GameState, ok: bool) -> None:
+        r = self.rebuild
+        self.rebuild = None
+        self.rebuild_rest = self.t + REBUILD_REST
+        if r is not None and r.get("room"):
+            self.league_losses.pop(r["room"], None)
+        if ok:
+            self.rebuilt |= {m.personality for m in s.party} - r["before"]
+        new = [m for m in s.party if m.personality not in r["before"]]
+        self.notes.append(f"team: {'caught ' + self.game.species_name(new[0].species) if new else 'no catch'}"
+                          f" after {r['stage']}")
+
+    def _rebuild_step(self, s: GameState) -> Action | None:
+        """One press of the team change: the PC first, then the catch, which the battle's catching
+        does once a wanted Pokémon is met (_wants_catch); training it up is the bench's."""
+        r = self.rebuild
+        if r["stage"] == "deposit":
+            if all(m.personality != r["drop"] for m in s.party):
+                r["stage"], r["t"] = "leave_pc", self.t
+            elif self.t - r["t"] > REBUILD_PC_PRESSES:
+                self._rebuild_done(s, False)
+                return None
+            else:
+                return self._deposit(s, r["drop"])
+        if r["stage"] == "leave_pc":
+            # The field shows for a moment between the boxes and the PC's menu: out once it stays.
+            r["field"] = r.get("field", 0) + 1 if s.ui_screen == "overworld" else 0
+            if r["field"] >= SHOP_CLOSES:
+                r["stage"], r["t"] = "catch", self.t
+            else:
+                return self._leave_pc(s)  # whatever it takes: presses in the boxes store the team
+        if r["stage"] == "catch":
+            if s.ui_screen in ("storage", "pc_menu"):
+                return self._leave_pc(s)
+            if len(s.party) >= 6 or self.t - r["t"] > REBUILD_CATCH_PRESSES:
+                self._rebuild_done(s, len(s.party) >= 6)
+                return None
+            if s.ui_screen != "overworld" or self._needs_healing(s):
+                return None
+            return self._pace_on(s, r["map"])
+        return None
+
+    def _pc_spots(self) -> dict:
+        """Where to stand to use each Pokémon Center's PC: {(map, x, y): facing}."""
+        if getattr(self, "_pcs", None) is None:
+            self._pcs = {}
+            for name, m in self.nav.world.maps.items():
+                if name.endswith("PokemonCenter_1F"):
+                    for sx, sy, kind, _script in m.signs:
+                        if kind == "pc":
+                            for x, y, d in self.nav.world.adjacent_spots(name, sx, sy, counter=False):
+                                self._pcs[(name, x, y)] = d
+        return self._pcs
+
+    def _deposit(self, s: GameState, personality: int) -> Action | None:
+        """One press of putting a team member in the PC: to the nearest Pokémon Center's PC, A,
+        SOMEONE'S PC, DEPOSIT POKéMON, the member, STORE, the box."""
+        screen = s.ui_screen
+        if screen == "storage":
+            slot = next((i for i, m in enumerate(s.party) if m.personality == personality), None)
+            area, pos = s.storage_cursor or (-1, -1)
+            if slot is None or area != STORAGE_PARTY:
+                return tap(("A",), 30, "pc")  # messages ("Which one will you take?")
+            if pos != slot:
+                return tap(("DOWN" if pos < slot else "UP",), 20, "pc")
+            return tap(("A",), 40, "pc")  # the member, STORE, the box
+        if screen == "pc_menu":
+            if s.pc_cursor != PC_DEPOSIT:
+                return tap(("DOWN" if s.pc_cursor < PC_DEPOSIT else "UP",), 20, "pc")
+            return tap(("A",), 60, "pc")
+        if s.multichoice_open:
+            if s.menu_cursor > 0:
+                return tap(("UP",), 20, "pc")  # SOMEONE'S (BILL'S) PC is first
+            return tap(("A",), 40, "pc")
+        if screen != "overworld":
+            return tap(("B",), 30, "pc")  # some other menu
+        if s.field_locked:
+            return tap(("A",), 30, "pc")  # "booted up the PC", "accessed someone's PC"
+        spots = self._pc_spots()
+        here = (self.nav.name(s.map_id), s.x, s.y)
+        if here in spots:
+            self._talk(s.map_id, s.x, s.y, spots[here])
+            return tap((spots[here],), 10, "pc")
+        return self._nav_to(s, "pc", lambda m, x, y: (m, x, y) in spots)
+
+    def _leave_pc(self, s: GameState) -> Action | None:
+        """Out of the boxes (CLOSE BOX, YES) and the PC's menus (SEE YA, then its messages)."""
+        screen = s.ui_screen
+        if screen == "storage":
+            area, pos = s.storage_cursor or (-1, -1)
+            if area == STORAGE_PARTY and pos != STORAGE_CLOSE:
+                return tap(("DOWN" if pos < STORAGE_CLOSE else "UP",), 20, "pc")
+            # CLOSE BOX asks "Exit from the BOX?" with NO highlighted: UP to YES, then A. (A alone
+            # said NO, again and again, and the presses after that stored two more of the team.)
+            self.queue.extend([tap(("UP",), 20, "pc"), tap(("A",), 60, "pc")])
+            return tap(("A",), 40, "pc")
+        if screen == "pc_menu" or s.multichoice_open:
+            return tap(("B",), 40, "pc")
+        return tap(("B",), 30, "pc")
+
+    def _pace_on(self, s: GameState, where: str) -> Action | None:
+        """Walk to the grass (or cave floor) of `where` and pace about in it: wild Pokémon to meet."""
+        world = self.nav.world
+        here = self.nav.name(s.map_id)
+
+        def grass(mp, x, y):
+            c = world.maps[mp].cell(x, y) if mp in world.maps else None
+            return c is not None and bool(c & LAND_ENCOUNTERS) and not c & WALL
+
+        if here == where and grass(here, s.x, s.y):
+            mem = self.mem(s.map_id)
+            near = [d for d, (dx, dy) in DIRS.items() if grass(here, s.x + dx, s.y + dy) and self._on_map(s, d)]
+            options = [d for d in near if (s.x, s.y, d) not in mem.blocked] or near
+            if options:
+                d = self.rng.choice(options)
+                self.last_move = (s.map_id, s.x, s.y, d)
+                return Action((d,), tag="move")
+        return self._nav_to(s, ("rebuild", where), lambda mp, x, y: mp == where and grass(mp, x, y))
 
     def _plan_shopping(self, s: GameState) -> bool:
         """Out of Poké Balls with room on the team and money for some: go buy the best ball it can

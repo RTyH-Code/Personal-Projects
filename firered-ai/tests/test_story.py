@@ -880,7 +880,7 @@ def test_raising_the_bench_trains_near_a_pokemon_center_not_round_kanto():
 def test_raising_the_bench_keeps_at_it_until_the_bench_stalls():
     """R47 own-team stretch 10: training took 60% of presses and the story the rest, and the
     story's walk to Route 22 won the tug of war. With only the bench lagging it trains every
-    press, until the weakest goes BENCH_STALL presses without a level."""
+    press, until the bench goes BENCH_STALL presses without gaining Exp."""
     from firered_ai import explorer as X
     g, w = Game.load("firered_qol_hard"), World.load("firered_qol_hard")
     ex = Explorer(random.Random(0), game=g, world=w)
@@ -896,6 +896,9 @@ def test_raising_the_bench_keeps_at_it_until_the_bench_stalls():
     assert not ex._raising_bench(s)  # no level in all that time: the story's turn again
     s.party = [mk(64), mk(64), mk(39)]
     assert ex._raising_bench(s)  # a level: back at it
+    ex.t += X.BENCH_STALL - 1
+    s.party = [mk(64), mk(64), Mon(level=39, hp=100, max_hp=100, species=3, exp=70_000)]
+    assert ex._raising_bench(s)  # Exp. without a level counts too: high levels come slowly
     s.party = [mk(50), mk(50), mk(30)]
     assert not ex._raising_bench(s)  # the strongest still short of the League: ordinary training
 

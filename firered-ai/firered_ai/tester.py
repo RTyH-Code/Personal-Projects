@@ -77,6 +77,7 @@ class Stats:
     starts: dict = field(default_factory=dict)  # start label -> sessions
     session_ends: list = field(default_factory=list)  # {badges, map, top_level, champion, objective} as each session ended
     story_stalls: dict = field(default_factory=dict)  # story objective -> times it was put aside, not getting done
+    notes: list = field(default_factory=list)  # team changes the explorer made (rebuilds)
     checklist: dict = field(default_factory=dict)  # checklist key -> {"pass": n, "fail": n, "unreached": n}
     strong_team_swaps: int = 0  # times the --strong-team party was swapped in
 
@@ -307,6 +308,11 @@ class Tester:
         """What the explorer's checklist saw: counts for the report, and a finding for each
         hack feature that didn't work."""
         out = []
+        for n in self.explorer.notes:
+            self.stats.notes.append(n)
+            if self.log:
+                self.log(f"[{self.worker}] {n}")
+        self.explorer.notes.clear()
         for ev in self.explorer.events:
             c = self.stats.checklist.setdefault(ev["key"], {"pass": 0, "fail": 0, "unreached": 0})
             c[ev["result"]] += 1
