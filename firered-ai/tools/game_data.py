@@ -194,6 +194,8 @@ def save_layout(root, c):
         for obj_name, section, sym_name, kind, key in (
                 ("script_menu", r"\.text", "Task_MultichoiceMenu_HandleInput", "t", "multichoice_task"),
                 # The PC: its main menu (WITHDRAW, DEPOSIT, ...) and the boxes' screen and cursor.
+                # The naming screen ("RATTATA's nickname?"): over a battle after a catch, too.
+                ("naming_screen", r"\.text", "CB2_NamingScreen", "[tT]", "cb2_naming_screen"),
                 ("pokemon_storage_system_menu", r"\.text", "Task_PCMainMenu", "[tT]", "task_pc_main_menu"),
                 ("pokemon_storage_system_tasks", r"\.text", "CB2_PokeStorage", "[tT]", "cb2_poke_storage"),
                 ("pokemon_storage_system_data", "ewram_data", "sCursorArea", "[bdB]", "s_storage_cursor_area"),

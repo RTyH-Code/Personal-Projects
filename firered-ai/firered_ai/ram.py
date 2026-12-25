@@ -164,6 +164,7 @@ class GameState:
     y: int = 0
     in_battle: bool = False
     battle_type: int = 0
+    party_cursor2: int = -1  # gPartyMenu.slotId2: where SWITCH's "Move to where?" points
     party_cursor: int = -1  # the party menu's highlighted slot, -1 if unknown
     party_menu_open: bool = False  # set by the explorer: in battle the party is then in battle order
     out_slots: tuple[int, ...] = ()  # party slots of our battlers, in field order (menu closed)
@@ -190,6 +191,7 @@ class GameState:
     shop_cursor: int = -1  # the shop's BUY / SELL / SEE YA cursor
     pc_cursor: int = -1  # "pc_menu": the PC's WITHDRAW / DEPOSIT / ... cursor
     storage_cursor: tuple[int, int] | None = None  # "storage": (area, position); area 1 is the party
+    naming: bool = False  # the naming screen is up (a nickname after a catch, the box names)
     in_field: bool = True  # gMain's callback is the overworld's (False on the title screen and its intro)
     field_locked: bool = False  # a script holds the player (text, a cutscene): START does nothing
     party_actions: tuple[int, ...] = ()  # "party_actions": a team member's menu (SUMMARY, FLY, ...)
@@ -404,9 +406,9 @@ def read_state(read: Reader, addrs: dict[str, int] = DEFAULT_ADDRESSES, layout: 
                 continue
             ix, iy, cx, cy = struct.unpack("<hhhh", o[0x0C:0x14])
             objects.append((o[8], ix - MAP_OFFSET, iy - MAP_OFFSET, cx - MAP_OFFSET, cy - MAP_OFFSET))
-    cursor = -1
+    cursor = cursor2 = -1
     if "g_party_menu" in lay:
-        cursor = struct.unpack("<b", read(lay["g_party_menu"] + 9, 1))[0]
+        cursor, cursor2 = struct.unpack("<bb", read(lay["g_party_menu"] + 9, 2))  # slotId, slotId2
     active = enemy_active = ()
     if in_battle and "g_battler_party_indexes" in lay:
         idx = struct.unpack("<4H", read(lay["g_battler_party_indexes"], 8))
@@ -441,6 +443,8 @@ def read_state(read: Reader, addrs: dict[str, int] = DEFAULT_ADDRESSES, layout: 
         battle_screen = _u32(read, addrs["gMain"] + 4) == lay["battle_main_cb2"] | 1
     ui = dict(ui_screen=None)
     evo = [lay[k] | 1 for k in ("cb2_begin_evolution", "cb2_evolution_graphics", "cb2_evolution_scene") if k in lay]
+    if "cb2_naming_screen" in lay:
+        ui["naming"] = _u32(read, addrs["gMain"] + 4) == lay["cb2_naming_screen"] | 1
     if "cb2_overworld" in lay:
         ui["in_field"] = _u32(read, addrs["gMain"] + 4) == lay["cb2_overworld"] | 1
     ui["evolving"] = bool(evo) and _u32(read, addrs["gMain"] + 4) in evo
@@ -511,6 +515,7 @@ def read_state(read: Reader, addrs: dict[str, int] = DEFAULT_ADDRESSES, layout: 
         out_pid = _u32(read, lay["g_battle_mons"] + BATTLE_MON_PERSONALITY)
     return GameState(
         party_cursor=cursor,
+        party_cursor2=cursor2,
         out_slots=active,
         enemy_slots=enemy_active,
         forget_moves=forget,

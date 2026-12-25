@@ -119,6 +119,15 @@ REBUILD_LOSSES = 2  # losses to one League room before rethinking the team
 REBUILD_CATCH_PRESSES = 12_000  # presses looking for the newcomer before settling for any catch
 REBUILD_PC_PRESSES = 1500  # presses for the PC: walking there, the menus, depositing
 REBUILD_REST = 20_000  # presses after a rebuild (done or given up) before planning another
+# Leading with the weakest: with Party Exp. Share on, a Pokémon that battles gets full Exp. and the
+# rest half (the hack's getexp), so raising the bench goes twice as fast with the one raised in front.
+PARTY_SWITCH = 1  # CURSOR_OPTION_SWITCH: the party menu's SWITCH
+PARTY_SHIFT = 10  # CURSOR_OPTION_SHIFT: the battle's party menu's SHIFT
+BATTLE_POKEMON = 2  # the action menu: FIGHT, BAG / POKéMON, RUN
+SWITCH_TRAIN_PRESSES = 30  # presses a first-turn switch may take before fighting on
+LEAD_PRESSES = 300  # presses one change of lead may take before giving it up
+LEAD_REST = 3000  # presses between changes of lead (or after one that didn't work)
+LEAD_UNDER_WILD = 2  # the weakest leads only at most this many levels under the training map's wild ones
 PC_DEPOSIT = 1  # the PC's menu: WITHDRAW, DEPOSIT, MOVE, MOVE ITEMS, SEE YA
 STORAGE_PARTY, STORAGE_CLOSE = 1, 6  # the boxes' cursor: the party's area, and its CLOSE BOX
 CATCH_TRIES = 12  # balls thrown at one wild Pokémon before fighting it instead
@@ -307,6 +316,8 @@ class Explorer:
         self.bench_progress = None  # (bench Exp., press it last grew) while raising the bench
         self.goal_turn = None  # ("train" or "story", until press): whose turn the overworld is
         self.seeking: dict | None = None  # a use of the VS Seeker under way
+        self.leading: dict | None = None  # a change of lead under way: who, and how far it's got
+        self.lead_rest = 0  # press before which the lead isn't changed again
         self.rebuild: dict | None = None  # a team change under way: who goes, what to catch, where
         self.rebuild_rest = 0  # press before which no rebuild is planned
         self.rebuilt: set[int] = set()  # personalities a rebuild brought in: not sent away again
@@ -339,6 +350,7 @@ class Explorer:
         self.shopping = None
         self.seeking = None
         self.rebuild = None
+        self.leading = None
         self.league_room = None
         self.fly_cache.clear()
         self.forget_walls()
@@ -503,6 +515,11 @@ class Explorer:
         if s.valid and s.forget_moves and self.game is not None:
             self.queue.clear()  # fight presses left over would pick for it
             return self._forget_move(s)
+        if s.naming:
+            # START jumps to OK, A takes the name as it is. The battle's B presses only deleted
+            # letters: a caught Rattata's nickname held the R48 lead probe for 1,800 presses.
+            self.queue.clear()
+            return tap(("START",) if self.t % 2 else ("A",), 30, "name")
         if s.evolving:
             # A only: B cancels it. A Magikarp rode to Lv37 unevolved, the battle's B (meant for a
             # bag or party screen over the battle) landing on its evolution (R47 own-team stretch 6 probe).
@@ -569,6 +586,11 @@ class Explorer:
         if self.rebuild is not None or (self.pending is None and s.ui_screen == "overworld"
                                         and self._plan_rebuild(s)):
             a = self._rebuild_step(s)
+            if a is not None:
+                return a
+        if self.leading is not None or (self.pending is None and s.ui_screen == "overworld"
+                                        and self._plan_lead(s)):
+            a = self._lead(s)
             if a is not None:
                 return a
         if self.pending is None and self._wants_exp_share(s):
@@ -2287,6 +2309,11 @@ class Explorer:
             return self.queue.popleft()
         if first_step:
             self.throws = 0
+            self.switch_train = {"done": False, "t": self.t}
+        if wild and not first_step and self._wants_switch_train(s):
+            a = self._switch_train(s)
+            if a is not None:
+                return a
         if wild and self._reads_battle_menus() and (s.ui_screen is not None or self._wants_catch(s)):
             a = self._catch(s)
             if a is not None:
@@ -2570,6 +2597,120 @@ class Explorer:
                 return None
             return self._pace_on(s, r["map"])
         return None
+
+    def _wanted_lead(self, s: GameState) -> int | None:
+        """The slot that should lead: the weakest while raising the bench (if it can stand up to
+        the training map's wild Pokémon), else the strongest. None if the lead is fine as it is."""
+        live = [(k, m) for k, m in enumerate(s.party) if not m.is_egg and m.hp > 0]
+        if len(live) < 2 or s.party[0].is_egg:
+            return None
+        top = max(m.level for _k, m in live)
+        if self._flag(s, EXP_SHARE_FLAG) and self._raising_bench(s):
+            k, weakest = min(live, key=lambda km: (km[1].level, km[0]))
+            where = self._training_map(s)
+            wild = (self.game.p.get("wild_levels") or {}).get(where, 0)
+            if weakest.level >= wild - LEAD_UNDER_WILD and s.party[0].level > weakest.level:
+                return k
+            return None
+        if s.party[0].level < top - BENCH_MARGIN:
+            # Back to a strong lead once the bench is raised (or put aside): the League, gyms and
+            # trainers on the way see the first in the party first.
+            return min(k for k, m in live if m.level == top)
+        return None
+
+    def _wants_switch_train(self, s: GameState) -> bool:
+        """Leading a wild battle with the bench's weakest: switch to the strongest on the first
+        turn. The weakest has battled, so Party Exp. Share gives it the full share, and it takes
+        no hits. A Lv. 53 Meditite with Psych Up, Reversal, Rock Tomb and Counter fainted to a
+        Lv. 51 Marowak on Victory Road, and fainted ones get nothing (R48 lead probe)."""
+        st = getattr(self, "switch_train", None)
+        if (st is None or st["done"] or self.t - st["t"] > SWITCH_TRAIN_PRESSES or self.game is None
+                or not self._reads_battle_menus() or not s.out_slots or self._wants_catch(s)):
+            return False
+        live = [m for m in s.party if not m.is_egg]
+        out = s.party[s.out_slots[0]] if s.out_slots[0] < len(s.party) else None
+        if out is None or not live or s.battle_type & 1:
+            return False
+        top = max(m.level for m in live)
+        return out.level < top - BENCH_MARGIN and any(m.level == top and m.hp > m.max_hp // 2 for m in live)
+
+    def _switch_train(self, s: GameState) -> Action | None:
+        st = self.switch_train
+        screen = s.ui_screen
+        if screen == "party_choose":
+            live = [(k, m) for k, m in enumerate(s.party) if not m.is_egg and m.hp > m.max_hp // 2]
+            top = max(m.level for _k, m in live)
+            target = min(k for k, m in live if m.level == top)
+            return self._cursor_to(s.party_cursor, target, "switch_train")
+        if screen == "party_actions":
+            if PARTY_SHIFT not in s.party_actions:
+                st["done"] = True
+                return tap(("B",), 30, "switch_train")
+            a = self._cursor_to(s.party_action_cursor, s.party_actions.index(PARTY_SHIFT), "switch_train")
+            if a.buttons == ("A",):
+                st["done"] = True  # shifted: the strongest fights from here
+            return a
+        if s.battle_menu == "action":
+            cur = s.battle_cursor
+            if cur == BATTLE_POKEMON:
+                return tap(("A",), 40, "switch_train")
+            return tap(({0: "DOWN", 1: "LEFT", 3: "LEFT"}.get(cur, "DOWN"),), 20, "switch_train")
+        if s.battle_menu == "move":
+            return tap(("B",), 30, "switch_train")
+        return None  # messages: the battle's own presses
+
+    def _plan_lead(self, s: GameState) -> bool:
+        g = self.game
+        if (g is None or self.nav is None or self.t < self.lead_rest or self.rebuild is not None
+                or not all(k in g.layout for k in ram.TEACH_KEYS)):
+            return False
+        k = self._wanted_lead(s)
+        if k is None or k == 0:
+            return False
+        self.lead_rest = self.t + LEAD_REST
+        self.leading = {"personality": s.party[k].personality, "t": self.t, "stage": "pick", "field": 0}
+        return True
+
+    def _lead(self, s: GameState) -> Action | None:
+        """One press of changing the lead: START, POKéMON, the new lead, SWITCH, the first slot,
+        then out of the menus."""
+        L = self.leading
+        screen = s.ui_screen
+        if s.party and s.party[0].personality == L["personality"]:
+            L["stage"] = "close"
+        if self.t - L["t"] > LEAD_PRESSES:
+            L["stage"] = "close"
+            if self.t - L["t"] > LEAD_PRESSES + 100:
+                self.leading = None
+                return None
+        if L["stage"] == "close":
+            L["field"] = L["field"] + 1 if screen == "overworld" else 0
+            if L["field"] >= SHOP_CLOSES:
+                self.leading = None
+                return None
+            return tap(("B",), 30, "lead")
+        if screen == "overworld":
+            return tap(("B",) if s.field_locked else ("START",), 40, "lead")
+        if screen == "start":
+            target = s.start_items.index(STARTMENU_POKEMON) if STARTMENU_POKEMON in s.start_items else 1
+            return self._cursor_to(s.start_cursor, target, "lead")
+        if screen == "party_choose":
+            if L["stage"] == "place":  # "Move to where?": the first slot, by the second cursor
+                return self._cursor_to(s.party_cursor2, 0, "lead")
+            slot = next((k for k, m in enumerate(s.party) if m.personality == L["personality"]), None)
+            if slot is None:
+                L["stage"] = "close"
+                return tap(("B",), 30, "lead")
+            return self._cursor_to(s.party_cursor, slot, "lead")
+        if screen == "party_actions":
+            if PARTY_SWITCH not in s.party_actions:
+                L["stage"] = "close"
+                return tap(("B",), 30, "lead")
+            a = self._cursor_to(s.party_action_cursor, s.party_actions.index(PARTY_SWITCH), "lead")
+            if a.buttons == ("A",):
+                L["stage"] = "place"
+            return a
+        return tap(("B",), 30, "lead")
 
     def _pc_spots(self) -> dict:
         """Where to stand to use each Pokémon Center's PC: {(map, x, y): facing}."""

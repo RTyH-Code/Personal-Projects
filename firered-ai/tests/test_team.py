@@ -113,3 +113,47 @@ def test_one_of_a_family_is_no_new_team_member():
     ex.rebuild = {"stage": "catch", "t": ex.t, "want": {IDS["ODDISH"]}}
     assert not ex._wants_catch(meets("MEDITITE"))  # looking for the rebuild's newcomer only
     assert ex._wants_catch(meets("ODDISH"))
+
+
+def test_the_lead_changes_through_the_party_menu():
+    """START, POKéMON, the new lead, SWITCH, then "Move to where?" by the second cursor
+    (slotId2): the first cursor stays on the one moving, and UP on it went on for 200 presses."""
+    ex = Explorer(random.Random(0), game=G, world=World.load(G.name))
+    ex.leading = {"personality": 3, "t": ex.t, "stage": "pick", "field": 0}
+    assert ex._lead(state(ui_screen="party_choose", party_cursor=0)).buttons == ("DOWN",)
+    assert ex._lead(state(ui_screen="party_choose", party_cursor=2)).buttons == ("A",)
+    s = state(ui_screen="party_actions", party_actions=(0, 1, 3, 2), party_action_cursor=0)
+    assert ex._lead(s).buttons == ("DOWN",)
+    assert ex._lead(state(ui_screen="party_actions", party_actions=(0, 1, 3, 2),
+                          party_action_cursor=1)).buttons == ("A",)
+    assert ex.leading["stage"] == "place"
+    s = state(ui_screen="party_choose", party_cursor=2, party_cursor2=1)
+    assert ex._lead(s).buttons == ("UP",)  # the second cursor, not the first
+    swapped = [STUCK[2], STUCK[1], STUCK[0]] + STUCK[3:]
+    assert ex._lead(state(ui_screen="party_choose", party=swapped)).buttons == ("B",)  # done: out
+
+
+def test_a_weak_lead_switches_out_on_the_first_turn():
+    """Party Exp. Share gives full Exp. to every Pokémon that battled: the weak lead is in, then
+    out for the strongest, and takes no hits (R48 lead probe: Exp. about doubled)."""
+    ex = Explorer(random.Random(0), game=G, world=World.load(G.name))
+    weak = mon("MEDITITE", ["PSYCH_UP", "REVERSAL", "ROCK_TOMB", "COUNTER"], 9, level=53)
+    party = [weak] + STUCK[:1] + STUCK[3:]
+    foe = SimpleNamespace(species=IDS["MAROWAK"], level=51, hp=100, is_egg=False)
+    s = state(party=party, in_battle=True, out_slots=(0,), enemy_party=[foe], battle_menu="action",
+              battle_cursor=0, ui_screen=None)
+    ex.switch_train = {"done": False, "t": ex.t}
+    if not ex._reads_battle_menus():
+        return
+    assert ex._wants_switch_train(s)
+    assert ex._switch_train(s).buttons == ("DOWN",)  # to POKéMON
+    s2 = state(party=party, in_battle=True, out_slots=(0,), enemy_party=[foe], ui_screen="party_choose",
+               party_cursor=0)
+    assert ex._switch_train(s2).buttons == ("DOWN",)  # to the Lv. 64 Venusaur in slot 1
+    s3 = state(party=party, in_battle=True, out_slots=(0,), enemy_party=[foe], ui_screen="party_actions",
+               party_actions=(10, 0, 2), party_action_cursor=0)
+    assert ex._switch_train(s3).buttons == ("A",) and ex.switch_train["done"]
+    assert not ex._wants_switch_train(s)  # once a battle
+    strong_first = state(party=STUCK[:1] + [weak], in_battle=True, out_slots=(0,), enemy_party=[foe])
+    ex.switch_train = {"done": False, "t": ex.t}
+    assert not ex._wants_switch_train(strong_first)
