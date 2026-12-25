@@ -218,7 +218,15 @@ def save_layout(root, c):
                 ("shop", r"\.text", "Task_BuyMenu", "[tT]", "task_buy_menu"),
                 ("shop", r"\.text", "Task_BuyHowManyDialogueHandleInput", "[tT]", "task_buy_how_many"),
                 ("shop", "ewram_data", "sShopData", "[bdB]", "s_shop_data"),
-                ("party_menu", r"\.text", "Task_HandleReplaceMoveYesNoInput", "[tT]", "task_replace_move_yes_no")):
+                ("party_menu", r"\.text", "Task_HandleReplaceMoveYesNoInput", "[tT]", "task_replace_move_yes_no"),
+                # Flying: the party menu's action list (FLY in it), then the Fly map and its cursor.
+                ("party_menu", r"\.text", "Task_HandleSelectionMenuInput", "[tT]", "task_party_actions"),
+                ("party_menu", "ewram_data", "sPartyMenuInternal", "[bdB]", "s_party_menu_internal"),
+                ("region_map", r"\.text", "Task_FlyMap", "[tT]", "task_fly_map"),
+                ("region_map", "ewram_data", "sMapCursor", "[bdB]", "s_map_cursor"),
+                # A script holds the player (a message, the nurse): the field reads as "overworld"
+                # all the while, and START does nothing.
+                ("script", r"\.bss", "sLockFieldControls", "[bB]", "s_lock_field_controls")):
             sec = re.search(rf"^ {section}\s+(0x[0-9a-f]+)\s+0x[0-9a-f]+ src/{obj_name}\.o$", text, re.M)
             obj = os.path.join(root, "build", "firered", "src", obj_name + ".o")
             if sec and os.path.exists(obj) and shutil.which("arm-none-eabi-nm"):
@@ -463,6 +471,47 @@ def store_marts(root, c, plain):
     return out
 
 
+def fly(root, c):
+    """Fly from the party menu (the hack: with HM02 and the Thunder Badge, no Pokemon need know
+    it): the party menu's action for it, the maps it works on, and the Kanto towns to fly to,
+    each with its visited flag, where a flight lands, and its square on the Fly map (the
+    cursor's x, y index the map's layout)."""
+    pm = open(os.path.join(root, "src/data/party_menu.h"), encoding="utf-8").read()
+    enum = re.search(r"enum\s*\{\s*(CURSOR_OPTION_SUMMARY.*?)\}", pm, re.S).group(1)
+    options = [e.strip().split("=")[0].strip() for e in enum.split(",") if e.strip()]
+    fly_move = int(re.search(r"#define FIELD_MOVE_FLY\s+(\d+)", open(os.path.join(
+        root, "include/constants/party_menu.h"), encoding="utf-8").read()).group(1))
+    action = options.index("CURSOR_OPTION_FIELD_MOVES") + fly_move
+    maps = []
+    for f in sorted(glob.glob(os.path.join(root, "data", "maps", "*", "map.json"))):
+        m = json.load(open(f, encoding="utf-8"))
+        if m.get("map_type") in ("MAP_TYPE_ROUTE", "MAP_TYPE_TOWN", "MAP_TYPE_OCEAN_ROUTE", "MAP_TYPE_CITY"):
+            maps.append(os.path.basename(os.path.dirname(f)))
+    rm = open(os.path.join(root, "src/region_map.c"), encoding="utf-8").read()
+    heal = {h["id"]: (h["map"].removeprefix("MAP_"), h["x"], h["y"]) for h in json.load(
+        open(os.path.join(root, "src/data/heal_locations.json"), encoding="utf-8"))["heal_locations"]}
+    flags = dict(re.findall(r"case (MAPSEC_\w+):\s*return FlagGet\(FLAG_(WORLD_MAP_\w+)\)", rm))
+    layout = open(os.path.join(root, "src/data/region_map/region_map_layout_kanto.h"), encoding="utf-8").read()
+    rows = re.findall(r"\{(MAPSEC_[^{}]*)\}", layout.split("LAYER_DUNGEON")[0] if "LAYER_DUNGEON" in layout else layout)
+    grid = [[x.strip() for x in r.split(",") if x.strip()] for r in rows][:15]
+    # The map names as in data/maps: MAP_PALLET_TOWN -> PalletTown, via each map.json's id.
+    by_id = {}
+    for f in glob.glob(os.path.join(root, "data", "maps", "*", "map.json")):
+        m = json.load(open(f, encoding="utf-8"))
+        by_id[m["id"].removeprefix("MAP_")] = os.path.basename(os.path.dirname(f))
+    towns = []
+    for mapsec, heal_name in re.findall(r"\[(MAPSEC_\w+)\s*- KANTO_MAPSEC_START\] = \{MAP\(MAP_\w+\),\s*(HEAL_LOCATION_\w+)\}", rm):
+        if heal_name == "HEAL_LOCATION_NONE" or heal_name not in heal or mapsec not in flags:
+            continue
+        cells = [(x, y) for y, r in enumerate(grid) for x, v in enumerate(r) if v == mapsec]
+        if not cells:
+            continue  # a Sevii island: another page of the map
+        mp, x, y = heal[heal_name]
+        towns.append({"mapsec": mapsec.removeprefix("MAPSEC_"), "flag": flags[mapsec], "map": by_id.get(mp, mp),
+                      "x": x, "y": y, "cursor": list(cells[0]), "cells": [list(c) for c in cells]})
+    return {"action": action, "item": c.get("ITEM_HM02"), "badge": "BADGE03_GET", "maps": maps, "towns": towns}
+
+
 GYM_LEADERS = ["LEADER_BROCK", "LEADER_MISTY", "LEADER_LT_SURGE", "LEADER_ERIKA", "LEADER_KOGA",
                "LEADER_SABRINA", "LEADER_BLAINE", "LEADER_GIOVANNI"]
 LEAGUE = ["ELITE_FOUR_LORELEI", "ELITE_FOUR_BRUNO", "ELITE_FOUR_AGATHA", "ELITE_FOUR_LANCE",
@@ -556,6 +605,7 @@ def main():
         "store_marts": store_marts(root, c, marts(root, c)),
         "evolutions": evolutions(root),
         "evo_items": evo_items(root, c),
+        "fly": fly(root, c),
         "rematches": rematches(root, c),
         # Whether a use empties the VS Seeker's battery (100 steps to recharge); R48 removed it.
         "vs_seeker_recharge": "return VSSEEKER_NOT_CHARGED" in open(os.path.join(root, "src/vs_seeker.c")).read(),

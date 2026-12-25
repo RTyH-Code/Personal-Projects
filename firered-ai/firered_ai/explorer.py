@@ -94,7 +94,7 @@ EXP_SHARE_PRESSES = 4000  # presses spent trying to switch Party Exp. Share on b
 # Blast and Rock Tomb to the League untaught, with a Grass-only Venusaur and a Fighting-only Machamp.
 TEACH_GAIN = 1.10
 TEACH_PRESSES = 400  # presses for one lesson before giving it up
-STARTMENU_BAG = 2  # src/start_menu.c
+STARTMENU_POKEMON, STARTMENU_BAG = 1, 2  # src/start_menu.c
 ITEMS_POCKET, KEY_ITEMS_POCKET = 0, 1
 POKE_BALLS_POCKET = 2
 HM_FIRST_ITEM = 339  # ITEM_HM01: the TM Case lists HMs first, then TMs, each by number
@@ -104,6 +104,9 @@ HM_FIRST_ITEM = 339  # ITEM_HM01: the TM Case lists HMs first, then TMs, each by
 BALLS = (("ULTRA_BALL", 1200), ("GREAT_BALL", 600), ("POKE_BALL", 200))  # best first, with prices
 BUY_BALLS = 10
 SHOP_CLOSES = 4  # overworld reads in a row that end a shopping trip
+FLY_COST = 80  # a flight (START, the party, FLY, the map, the flight) against tiles walked
+FLY_PRESSES = 150  # presses a flight may take before giving it up
+FLY_REST = 3000  # presses without flying after one that didn't work
 EVO_PRESSES = 200  # presses using an evolution item may take before giving it up
 EVO_TRIPS = 2  # shopping trips for one evolution item before giving it up
 EVO_MONEY_LEFT = 0  # money kept back when buying an evolution item: none (blackouts halve it; R48 own1 never had 4100)
@@ -295,6 +298,10 @@ class Explorer:
         self.bench_progress = None  # (weakest level, press it got there) while raising the bench
         self.goal_turn = None  # ("train" or "story", until press): whose turn the overworld is
         self.seeking: dict | None = None  # a use of the VS Seeker under way
+        self.flying = None  # flying to a town: {"town", "t", "slot", "tried", "chosen"}
+        self.fly_checked = None  # (map, goal key) the last flight-or-walk choice was made for
+        self.fly_rest_until = -1
+        self.flights = 0
         self.evo_use = None  # using an evolution item from the Bag: {"item", "personality", "t", ...}
         self.evo_trips: dict = {}  # evolution item -> shopping trips for it
         self.evo_given_up: set = set()  # (personality, item) the game wouldn't use
@@ -504,6 +511,10 @@ class Explorer:
             a = self._teach(s)
             if a is not None:
                 return a
+        if self.flying is not None:
+            a = self._fly(s)
+            if a is not None:
+                return a
         if self.shopping is not None:
             a = self._shop(s)
             if a is not None:
@@ -685,6 +696,14 @@ class Explorer:
         r = self.nav.step(s, key, goal, self.t, avoid=lambda: self.nav.avoid_from(self.maps))
         if r is None:
             return None
+        if self.fly_checked != (here, key):
+            self.fly_checked = (here, key)
+            town = self._fly_choice(s, goal)
+            if town is not None:
+                self.flying = {"town": town, "t": self.t, "tried": set(), "chosen": False, "from": here}
+                a = self._fly(s)
+                if a is not None:
+                    return a
         kind, d = r
         if kind == "use":  # a Cut tree, a rock, a boulder, water: face it and press A (YES)
             dx, dy = DIRS[d]
@@ -2481,6 +2500,116 @@ class Explorer:
             return tap((spots[here],), 10, "shop")
         return self._nav_to(s, "shop", lambda m, x, y: (m, x, y) in spots)
 
+    # --- Fly: from the party menu, to a town on the Fly map ---------------------------------------
+
+    def _can_fly(self, s: GameState) -> bool:
+        """HM02 and the Thunder Badge (the hack: no Pokémon need know Fly), on a map Fly works on."""
+        g = self.game
+        f = (g.p.get("fly") if g else None) or {}
+        if not f or not all(k in g.layout for k in ("task_party_actions", "task_fly_map", "s_map_cursor")):
+            return False
+        if self.t < self.fly_rest_until or f["badge"] not in g.flags or not s.flag(g.flags[f["badge"]]):
+            return False
+        if not any(i == f["item"] and n for i, n in s.bag.get("tm_hm", [])):
+            return False
+        return self.nav.name(s.map_id) in f["maps"]
+
+    def _fly_choice(self, s: GameState, goal):
+        """A town to fly to when landing there and walking is shorter than walking from here
+        (by FLY_COST tiles for the menus and the flight): the town's entry, or None."""
+        if not self._can_fly(s) or self.nav.plan is None:
+            return None
+        here = (self.nav.name(s.map_id), s.x, s.y)
+        walk = len(self.nav.plan) - self.nav.plan_at.get(here, 0)
+        if walk <= FLY_COST:
+            return None
+        g = self.game
+        blocked, _obstacles = self.nav.obstacles(s)
+        surf = story.CAN_SURF(s, g)
+        best, best_len = None, walk - FLY_COST
+        for town in g.p["fly"]["towns"]:
+            if town["map"] == here[0] or town["flag"] not in g.flags or not s.flag(g.flags[town["flag"]]):
+                continue
+            if town["map"] not in self.nav.world.maps:
+                continue
+            start = (town["map"], town["x"], town["y"])
+            if goal(*start):
+                n = 0
+            else:
+                route = self.nav.world.route(start, goal, surf=surf, blocked=blocked)
+                if route is None:
+                    continue
+                n = len(route)
+            if n < best_len:
+                best, best_len = town, n
+        return best
+
+    def _fly_slot(self, s: GameState, tried) -> int:
+        """The team member whose menu shows FLY: one that knows it, else the first that could
+        learn HM02, else the first (Hack_HmFieldMoveMon); then the others in turn."""
+        g = self.game
+        bit = g.p["fly"]["item"] - g.p["tm_first_item"]
+        learn = g.p.get("tmhm_learnsets", {})
+        order = [k for k, m in enumerate(s.party) if not m.is_egg]
+        able = [k for k in order if (int(learn.get(str(s.party[k].species), 0)) >> bit) & 1]
+        for k in able[:1] + order:
+            if k not in tried:
+                return k
+        return order[0] if order else 0
+
+    def _fly(self, s: GameState) -> Action | None:
+        """One press of a flight: START, POKéMON, the team member, FLY, the town's square, A."""
+        F = self.flying
+        town = F["town"]
+        here = self.nav.name(s.map_id) if self.nav and self.nav.knows(s.map_id) else None
+        if here == town["map"] and s.ui_screen == "overworld":
+            self.flying = None
+            self.flights += 1
+            return None
+        if self.t - F["t"] > FLY_PRESSES:
+            self.flying = None
+            self.fly_rest_until = self.t + FLY_REST
+            return None
+        screen = s.ui_screen
+        if screen == "overworld":
+            if F["chosen"]:
+                return tap((), 30, "fly")  # the flight's fade
+            if s.field_locked:
+                return tap(("B",), 30, "fly")  # a message first
+            return tap(("START",), 40, "fly")
+        if screen == "start":
+            target = s.start_items.index(STARTMENU_POKEMON) if STARTMENU_POKEMON in s.start_items else 1
+            return self._cursor_to(s.start_cursor, target, "fly")
+        if screen == "party_choose":
+            slot = self._fly_slot(s, F["tried"])
+            F["slot"] = slot
+            return self._cursor_to(s.party_cursor, slot, "fly")
+        if screen == "party_actions":
+            action = self.game.p["fly"]["action"]
+            if action not in s.party_actions:
+                F["tried"].add(F.get("slot", 0))
+                if len(F["tried"]) >= len(s.party):
+                    F["t"] = -FLY_PRESSES  # no one shows FLY: give it up
+                return tap(("B",), 30, "fly")
+            return self._cursor_to(s.party_action_cursor, s.party_actions.index(action), "fly")
+        if screen == "fly_map":
+            if s.fly_cursor is None:
+                return tap((), 10, "fly")  # the cursor is moving
+            x, y = s.fly_cursor
+            cells = [tuple(c) for c in town.get("cells", [town["cursor"]])]
+            if (x, y) in cells:
+                F["chosen"] = True
+                return tap(("A",), 60, "fly")
+            # Short presses: the cursor keeps moving while a direction is held, and a 6-frame
+            # press took it two squares, back and forth past Celadon's.
+            tx, ty = min(cells, key=lambda c: abs(c[0] - x) + abs(c[1] - y))
+            if x != tx:
+                return Action(("RIGHT" if tx > x else "LEFT",), 2, 14, "fly")
+            return Action(("DOWN" if ty > y else "UP",), 2, 14, "fly")
+        if F["chosen"]:
+            return tap((), 30, "fly")  # the flight
+        return tap(("B",), 30, "fly")  # a message (and out of any other screen)
+
     def _mart_items(self, s: GameState, mp: str) -> list:
         """What the clerk on `mp` sells now: a mart's list, or a store floor's (Celadon 4F sells
         more evolution items from the fifth badge on)."""
@@ -2563,6 +2692,8 @@ class Explorer:
             self.evo_use = None
             return None
         screen = s.ui_screen
+        if screen == "overworld" and s.field_locked:
+            return tap(("B",), 30, "evolve")  # a message first (the nurse's, the clerk's)
         if screen == "overworld":
             if p["used"]:
                 p["closes"] = p.get("closes", 0) + 1

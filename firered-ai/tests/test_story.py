@@ -1100,3 +1100,67 @@ def test_the_celadon_store_sells_more_evolution_items_from_the_fifth_badge():
     s = save.state(Navigator(w, g), ("CeladonCity", 10, 10))
     after = ex._mart_items(s, "CeladonCity_DepartmentStore_4F")
     assert g.item("RAZOR_CLAW") in after and after[:len(before)] == before
+
+
+def fly_save(g, hm02=True):
+    """The story done up to the League and every Kanto town visited (the R48 own-team saves),
+    HM02 or not."""
+    save = league_save(g, True)
+    for town in g.p["fly"]["towns"]:
+        save.flag(town["flag"])
+    return save, ({"tm_hm": [(g.p["fly"]["item"], 1)]} if hm02 else {"tm_hm": []})
+
+
+def test_fly_data_lands_on_real_maps_and_flies_from_the_party_menu():
+    g, w = Game.load("firered_qol_hard"), World.load("firered_qol_hard")
+    f = g.p["fly"]
+    assert f["action"] == 20  # CURSOR_OPTION_FIELD_MOVES (18) + FIELD_MOVE_FLY (2)
+    towns = {t["mapsec"]: t for t in f["towns"]}
+    assert [11, 6] in towns["CELADON_CITY"]["cells"] and towns["INDIGO_PLATEAU"]["map"] == "IndigoPlateau_Exterior"
+    for t in f["towns"]:
+        assert t["map"] in w.maps and t["flag"] in g.flags
+    assert "Route23" in f["maps"] and "VictoryRoad_1F" not in f["maps"]
+
+
+def test_a_long_trip_flies_once_hm02_and_the_thunder_badge_are_had():
+    """Viridian to Celadon's Dept. Store: 526 steps on foot, 67 from where a flight lands. (From
+    Route 23 it took about 4000 presses on foot in the R48 own-team run.)"""
+    g, w = Game.load("firered_qol_hard"), World.load("firered_qol_hard")
+    goal = lambda m, x, y: m == "CeladonCity_DepartmentStore_4F"  # noqa: E731
+    for hm02 in (True, False):
+        ex = Explorer(random.Random(0), game=g, world=w)
+        save, bag = fly_save(g, hm02)
+        s = save.state(ex.nav, ("ViridianCity", 26, 27))
+        s.bag.update(bag)
+        a = ex._nav_to(s, "stone", goal)
+        if hm02:
+            assert a.tag == "fly" and ex.flying["town"]["mapsec"] == "CELADON_CITY"
+        else:
+            assert a.tag == "move" and ex.flying is None
+    # A short walk doesn't fly: Celadon's own streets to its store.
+    ex = Explorer(random.Random(0), game=g, world=w)
+    save, bag = fly_save(g)
+    s = save.state(ex.nav, ("CeladonCity", 48, 12))
+    s.bag.update(bag)
+    assert ex._nav_to(s, "stone", goal).tag == "move"
+
+
+def test_the_fly_map_cursor_steps_to_the_town_and_presses_a():
+    g, w = Game.load("firered_qol_hard"), World.load("firered_qol_hard")
+    ex = Explorer(random.Random(0), game=g, world=w)
+    town = next(t for t in g.p["fly"]["towns"] if t["mapsec"] == "CELADON_CITY")
+    ex.flying = {"town": town, "t": 0, "tried": set(), "chosen": False}
+    s = GameState(True, 0, 0, 0, 0)
+    s.ui_screen, s.fly_cursor = "fly_map", (2, 4)
+    a = ex._fly(s)
+    assert a.buttons == ("RIGHT",) and a.hold <= 2  # a longer press moves the cursor two squares
+    s.fly_cursor = (11, 4)
+    assert ex._fly(s).buttons == ("DOWN",)
+    s.fly_cursor = (11, 6)
+    assert ex._fly(s).buttons == ("A",) and ex.flying["chosen"]
+    # The party menu: FLY on this member's list, or B and the next member.
+    ex.flying = {"town": town, "t": 0, "tried": set(), "chosen": False, "slot": 0}
+    s.ui_screen, s.party_actions, s.party_action_cursor = "party_actions", (0, 20, 1, 3, 2), 0
+    assert ex._fly(s).buttons == ("DOWN",)
+    s.party_actions = (0, 1, 3, 2)
+    assert ex._fly(s).buttons == ("B",) and 0 in ex.flying["tried"]

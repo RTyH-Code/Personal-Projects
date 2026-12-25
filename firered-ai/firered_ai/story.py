@@ -254,6 +254,10 @@ STORY: list[Objective] = [
       needs=CAN_CUT),
     O("tea", "Get the Tea in Celadon Mansion (Saffron's guards want it)", flag("GOT_TEA"),
       S("CeladonCity_Condominiums_1F", talk=["TeaWoman"]), needs=flag("WORLD_MAP_CELADON_CITY")),
+    # The hack: Fly from the party menu with HM02 and the Thunder Badge, no Pokémon need know it.
+    # Route 16's house, west of Celadon past a Cut tree (the Snorlax is further east).
+    O("fly", "Get HM02 Fly from the girl in Route 16's house", flag("GOT_HM02"),
+      S("Route16_House", talk=["Woman"]), needs=all_of(CAN_CUT, flag("WORLD_MAP_CELADON_CITY"))),
     O("silph_scope", "Clear the Rocket Hideout under the Game Corner and take the Silph Scope",
       any_of(item("SILPH_SCOPE"), flag("RESCUED_MR_FUJI")),
       S("RocketHideout_B4F", talk=["Giovanni", "SilphScope", "LiftKey"], when=flag("OPENED_ROCKET_HIDEOUT")),

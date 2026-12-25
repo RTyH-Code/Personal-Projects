@@ -112,6 +112,8 @@ PSS_MODE, PSS_MOVE_IDS, PSS_CURRENT_MON = 0x3208, 0x3258, 0x3290
 PSS_MODE_SELECT_MOVE = 2
 TASK_SIZE, NUM_TASKS = 0x28, 16  # struct Task: func, isActive, prev, next, priority, data[16]
 MENU_CURSOR_POS = 2  # struct Menu: left, top, cursorPos
+PMI_ACTIONS, PMI_NUM_ACTIONS = 15, 23  # struct PartyMenuInternal: two pointers, a u32, windowId[3]
+MAP_CURSOR_MOVE_COUNTER = 12  # struct MapCursor: x, y, spriteX, spriteY, the moves, moveCounter
 # Teaching a TM from the START menu: which screen is up (by the task running its input) and its cursor.
 TEACH_KEYS = ("g_tasks", "cb2_overworld", "task_start_menu", "s_start_menu_cursor_pos", "s_num_start_menu_items",
               "s_start_menu_order", "s_start_menu_callback", "start_cb_handle_input", "g_bag_menu_state",
@@ -186,6 +188,10 @@ class GameState:
     bag_row: int = -1  # the highlighted row of that pocket's list
     tm_row: int = -1  # the TM Case list's highlighted row
     shop_cursor: int = -1  # the shop's BUY / SELL / SEE YA cursor
+    field_locked: bool = False  # a script holds the player (text, a cutscene): START does nothing
+    party_actions: tuple[int, ...] = ()  # "party_actions": a team member's menu (SUMMARY, FLY, ...)
+    party_action_cursor: int = -1
+    fly_cursor: tuple[int, int] | None = None  # "fly_map": the cursor's square, None while it moves
     buy_row: int = -1
     buy_count: int = 0  # how many, in the how-many box
     party: list[Mon] = field(default_factory=list)
@@ -439,7 +445,8 @@ def read_state(read: Reader, addrs: dict[str, int] = DEFAULT_ADDRESSES, layout: 
         funcs = [_u32(lambda a, n: tasks[a:a + n], i * TASK_SIZE) if tasks[i * TASK_SIZE + 4] else 0
                  for i in range(NUM_TASKS)]
         running = set(funcs)
-        kinds = [("task_replace_move_yes_no", "replace_yes_no"), ("task_party_choose", "party_choose"),
+        kinds = [("task_fly_map", "fly_map"), ("task_party_actions", "party_actions"),
+                 ("task_replace_move_yes_no", "replace_yes_no"), ("task_party_choose", "party_choose"),
                  ("task_tm_context", "tm_context"), ("task_tm_list", "tm_list"),
                  ("task_bag_context", "bag_context"), ("task_bag_input", "bag"),
                  ("task_buy_how_many", "buy_how_many"), ("task_buy_menu", "buy_list"), ("task_shop_menu", "shop_menu")]
@@ -450,6 +457,8 @@ def read_state(read: Reader, addrs: dict[str, int] = DEFAULT_ADDRESSES, layout: 
         if screen is None and _u32(read, addrs["gMain"] + 4) == lay["cb2_overworld"] | 1:
             screen = "overworld"
         ui["ui_screen"] = screen
+        if "s_lock_field_controls" in lay:
+            ui["field_locked"] = bool(read(lay["s_lock_field_controls"], 1)[0])
         if screen == "start":
             n = read(lay["s_num_start_menu_items"], 1)[0]
             ui["start_items"] = tuple(read(lay["s_start_menu_order"], min(n, 9)))
@@ -465,6 +474,18 @@ def read_state(read: Reader, addrs: dict[str, int] = DEFAULT_ADDRESSES, layout: 
             ui["tm_row"] = row + scroll
         elif screen == "shop_menu":
             ui["shop_cursor"] = struct.unpack("<b", read(lay["s_menu"] + MENU_CURSOR_POS, 1))[0]
+        elif screen == "party_actions" and "s_party_menu_internal" in lay:
+            p = _u32(read, lay["s_party_menu_internal"])
+            if p:
+                n = read(p + PMI_NUM_ACTIONS, 1)[0]
+                ui["party_actions"] = tuple(read(p + PMI_ACTIONS, min(n, 8)))
+                ui["party_action_cursor"] = struct.unpack("<b", read(lay["s_menu"] + MENU_CURSOR_POS, 1))[0]
+        elif screen == "fly_map" and "s_map_cursor" in lay:
+            p = _u32(read, lay["s_map_cursor"])
+            if p:
+                x, y = struct.unpack("<hh", read(p, 4))
+                moving = struct.unpack("<H", read(p + MAP_CURSOR_MOVE_COUNTER, 2))[0]
+                ui["fly_cursor"] = None if moving else (x, y)
         elif screen in ("buy_list", "buy_how_many"):
             shop = lay["s_shop_data"]
             row, scroll = struct.unpack("<HH", read(shop + SHOP_ROW, 4))
