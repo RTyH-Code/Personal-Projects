@@ -106,8 +106,9 @@ BUY_BALLS = 10
 SHOP_CLOSES = 4  # overworld reads in a row that end a shopping trip
 EVO_PRESSES = 200  # presses using an evolution item may take before giving it up
 EVO_TRIPS = 2  # shopping trips for one evolution item before giving it up
-EVO_MONEY_LEFT = 2000  # money kept back when buying an evolution item (Poké Balls, the tuner)
+EVO_MONEY_LEFT = 0  # money kept back when buying an evolution item: none (blackouts halve it; R48 own1 never had 4100)
 SHOP_PRESSES = 1500  # presses for one shopping trip before giving it up
+EVO_SHOP_PRESSES = 6000  # an evolution item's trip: Celadon from Indigo on foot took ~4000 (R48 own1)
 CATCH_TRIES = 12  # balls thrown at one wild Pokémon before fighting it instead
 CATCH_UNDER = 30  # catch only wild Pokémon at most this far under the strongest
 TRAINER_LEVEL_MARGIN = 3  # challenge trainers whose strongest is at most this many levels above ours
@@ -2420,7 +2421,7 @@ class Explorer:
         """One press of a shopping trip: to the nearest mart clerk, BUY, the ball, how many, YES,
         then B back out. Balls the mart doesn't sell: the next best it does."""
         p = self.shopping
-        if self._shop_got(s, p) or self.t - p["t"] > SHOP_PRESSES:
+        if self._shop_got(s, p) or self.t - p["t"] > p.get("limit", SHOP_PRESSES):
             p["done"] = True
         screen = s.ui_screen
         if screen == "overworld" and p["done"]:
@@ -2434,7 +2435,7 @@ class Explorer:
             return tap(("B",), 30, "shop")
         p["closes"] = 0
         if p["done"]:
-            if self.t - p["t"] > SHOP_PRESSES + 200:
+            if self.t - p["t"] > p.get("limit", SHOP_PRESSES) + 200:
                 self.shopping = None
                 return None
             return tap(("A",) if screen is None else ("B",), 40, "shop")
@@ -2545,7 +2546,7 @@ class Explorer:
         if not any(info["id"] in self._mart_items(s, n) for n in marts):
             return False
         self.evo_trips[name] = self.evo_trips.get(name, 0) + 1
-        self.shopping = {"item": info["id"], "price": info["price"], "count": 1, "max": 1, "kind": "evo",
+        self.shopping = {"item": info["id"], "price": info["price"], "count": 1, "max": 1, "kind": "evo", "limit": EVO_SHOP_PRESSES,
                          "t": self.t, "done": False, "names": ((name, info["price"]),)}
         return True
 
