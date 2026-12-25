@@ -256,3 +256,48 @@ def test_no_member_goes_for_its_own_family():
     foes = team.league_foes(G, "PokemonLeague_LancesRoom", False)
     p = team.plan(G, team6, foes, {"SeafoamIslands_B3F": 100, **NEAR_LEAGUE}, 64, 64, 30)
     assert p is None or not p["want"] & {IDS["SPHEAL"], IDS["SEALEO"], IDS["WALREIN"]}
+
+
+def fighter(species, moves, level=64, hp=None, stats=None):
+    m = mon(species, moves, 0, level)
+    b = team.base(G, IDS[species])
+    m.max_hp = int(team._hp(b[0]))
+    m.hp = m.max_hp if hp is None else hp
+    m.stats = stats or tuple(int(team._stat(x)) for x in (b[1], b[2], b[3], b[4], b[5]))
+    m.pp = (10, 10, 10, 10)
+    return m
+
+
+def test_no_charge_or_recharge_turn_when_another_move_does_the_job():
+    """Venusaur's Solar Beam into Jynx, Gyarados's Hyper Beam into Slowbro (R48 League probe)."""
+    venusaur = fighter("VENUSAUR", ["SOLAR_BEAM", "SLUDGE_BOMB", "SLEEP_POWDER", "SYNTHESIS"])
+    jynx = fighter("JYNX", ["ICE_BEAM", "PSYCHIC", "LOVELY_KISS", "BODY_SLAM"], 58)
+    assert venusaur.moves[team.battle_move(G, venusaur, jynx)] == MOVES["SLUDGE_BOMB"]
+    gyarados = fighter("GYARADOS", ["HYPER_BEAM", "WATERFALL", "EARTHQUAKE", "BITE"])
+    slowbro = fighter("SLOWBRO", ["SURF", "PSYCHIC", "AMNESIA", "SLACK_OFF"], 57)
+    assert gyarados.moves[team.battle_move(G, gyarados, slowbro)] != MOVES["HYPER_BEAM"]
+
+
+def test_a_sure_knockout_beats_a_bigger_hit():
+    machamp = fighter("MACHAMP", ["CROSS_CHOP", "ROCK_SLIDE", "BULK_UP", "EARTHQUAKE"])
+    golem = fighter("GOLEM", ["EARTHQUAKE", "ROCK_SLIDE", "EXPLOSION", "DEFENSE_CURL"], 59)
+    golem.hp = 5  # anything finishes it: the surest move
+    pick = machamp.moves[team.battle_move(G, machamp, golem)]
+    assert pick == MOVES["EARTHQUAKE"]  # 100% accurate, over Cross Chop's 80%
+
+
+def test_a_lost_matchup_switches_to_one_that_wins():
+    """Annihilape stayed in against Psychic Slowbro and Starmie (R48 League probe): a lost damage
+    race switches to the bench's winner, once per foe."""
+    ex = Explorer(random.Random(0), game=G, world=World.load(G.name))
+    venusaur = fighter("VENUSAUR", ["SOLAR_BEAM", "SLUDGE_BOMB", "SLEEP_POWDER", "SYNTHESIS"])
+    venusaur.personality = 1
+    gyarados = fighter("GYARADOS", ["WATERFALL", "EARTHQUAKE", "BITE", "DRAGON_DANCE"])
+    gyarados.personality = 2
+    arcanine = fighter("ARCANINE", ["FLAMETHROWER", "EXTREME_SPEED", "CRUNCH", "BITE"], 60)
+    arcanine.personality = 9
+    s = SimpleNamespace(battle_menu="action", trainer_battle=True, battle_type=8, out_slots=(0,),
+                        party=[venusaur, gyarados], active_enemy=arcanine)
+    assert ex._wants_matchup_switch(s) and ex.switch_train["target"] == 2
+    ex.switch_train["done"] = True
+    assert not ex._wants_matchup_switch(s)  # once per foe

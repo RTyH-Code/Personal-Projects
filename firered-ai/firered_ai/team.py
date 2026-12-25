@@ -271,3 +271,68 @@ def league_foes(g, room: str, champion: bool):
         if room in t.get("maps", ()) and t.get("party") and second == champion:
             out += [(ids[sp], lvl, moves) for sp, lvl, moves in t["party"] if sp in ids]
     return out
+
+
+# --- in battle: the move a player picks -------------------------------------------------------
+RAMPAGE = 0.75  # Thrash, Outrage, Petal Dance: locked in for turns, confused after
+CHARGE = {"EFFECT_SOLAR_BEAM", "EFFECT_SOLARBEAM", "EFFECT_RAZOR_WIND", "EFFECT_SKY_ATTACK", "EFFECT_SKULL_BASH"}
+
+
+def move_damage(g, mon, slot: int, foe) -> float:
+    """One hit of the move in `slot` as a share of the foe's full HP, from both sides' real stats
+    (Attack / Defense for the physical types, Sp. Atk / Sp. Def for the rest), at our level."""
+    m = g.moves.get(mon.moves[slot]) if slot < len(mon.moves) and mon.moves[slot] else None
+    if m is None or m.get("power", 0) <= 0 or m.get("effect") in SKIP or foe is None:
+        return 0.0
+    if slot < len(mon.pp) and mon.pp[slot] == 0:
+        return 0.0
+    t = m["type"]
+    d_ab = abilities(g, foe.species)
+    if any(IMMUNE.get(a) == t for a in d_ab) and len(d_ab) == 1:
+        return 0.0
+    power = 70 if m["power"] == 1 else m["power"]
+    mult = (1.5 if t in g.species_types.get(mon.species, []) else 1.0) * g.effectiveness(t, foe.species)
+    if mult == 0:
+        return 0.0
+    ours, theirs = tuple(mon.stats or ()), tuple(foe.stats or ())
+    if len(ours) == 5 and len(theirs) == 5 and foe.max_hp:
+        atk, dfn = (ours[0], theirs[1]) if t in PHYSICAL else (ours[3], theirs[4])
+        hp = foe.max_hp
+    else:  # no stats read: base stats at the League's level
+        a, d = base(g, mon.species), base(g, foe.species)
+        atk, dfn = (_stat(a[1]), _stat(d[2])) if t in PHYSICAL else (_stat(a[4]), _stat(d[5]))
+        hp = _hp(d[0])
+    level = getattr(mon, "level", LEVEL) or LEVEL
+    dmg = ((2 * level / 5 + 2) * power * atk / max(1, dfn) / 50 + 2) * mult * HITS.get(m.get("effect"), 1.0)
+    return dmg / max(1, hp)
+
+
+def battle_move(g, mon, foe) -> int | None:
+    """The move slot a player picks: one that knocks the foe out this turn if there is one (the
+    surest of those), else the most damage per turn, counting the turn Solar Beam charges and
+    Hyper Beam recharges and the lock-in of Thrash. Venusaur's Solar Beam into Jynx and
+    Cloyster, Gyarados's Hyper Beam four times into Slowbro and Annihilape's Thrash into Starmie
+    lost Lorelei's room (R48 own-team League probe). None: nothing does damage."""
+    if mon is None or foe is None:
+        return None
+    left = foe.hp / foe.max_hp if foe.max_hp else 1.0
+    best, best_v, ko, ko_v = None, 0.0, None, 0.0
+    for slot in range(min(4, len(mon.moves))):
+        dmg = move_damage(g, mon, slot, foe)
+        if dmg <= 0:
+            continue
+        m = g.moves[mon.moves[slot]]
+        acc = min(m.get("accuracy") or 100, 100) / 100
+        eff = m.get("effect")
+        if dmg * 0.85 >= left and eff not in CHARGE:  # knocks it out even on a low roll
+            v = acc + (0.01 if eff != "EFFECT_RECHARGE" else 0)
+            if v > ko_v:
+                ko, ko_v = slot, v
+        v = min(dmg, left) * acc
+        if eff in HALF:
+            v /= 2
+        if eff == "EFFECT_RAMPAGE":
+            v *= RAMPAGE
+        if v > best_v:
+            best, best_v = slot, v
+    return ko if ko is not None else best

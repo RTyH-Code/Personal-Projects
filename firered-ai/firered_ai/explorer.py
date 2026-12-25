@@ -112,6 +112,19 @@ LEAGUE_ROOMS = ("PokemonLeague_LoreleisRoom", "PokemonLeague_BrunosRoom", "Pokem
                 "PokemonLeague_LancesRoom", "PokemonLeague_ChampionsRoom")  # presses a flight-or-walk choice for one map and goal is kept
 FLY_REST = 3000  # presses without flying after one that didn't work
 EVO_PRESSES = 200  # presses using an evolution item may take before giving it up
+# Healing items: stocked for the League (Indigo Plateau's clerk sells Full Restores, Max Potions
+# and Revives), used between its rooms and on a strong member low in a trainer battle. The R48
+# own-team League probe walked into Bruno's room with one of five standing.
+HEALS = (("FULL_RESTORE", 3000, None), ("MAX_POTION", 2500, None), ("HYPER_POTION", 1200, 200),
+         ("SUPER_POTION", 700, 50))  # name, price, HP it restores (None: all)
+REVIVES = (("MAX_REVIVE", 4000), ("REVIVE", 1500))
+STOCK = (("REVIVE", 1500, 5), ("FULL_RESTORE", 3000, 4), ("MAX_POTION", 2500, 4), ("HYPER_POTION", 1200, 6))
+HEAL_SHOP_REST = 6000  # presses between stocking trips
+HEAL_USE_PRESSES = 200  # presses one use of a healing item may take
+BATTLE_HEALS = 3  # healing items used in one battle at most
+BATTLE_HEAL_BELOW = 0.35  # a strong member under this share of its HP gets one
+LEAGUE_HEAL_BELOW = 0.7  # between League rooms, members under this share of their HP get one
+MATCHUP_SWITCH_BELOW = 0.6  # a damage race this badly lost: switch to one that wins it
 EVO_TRIPS = 2  # shopping trips for one evolution item before giving it up
 EVO_MONEY_LEFT = 0  # money kept back when buying an evolution item: none (blackouts halve it; R48 own1 never had 4100)
 SHOP_PRESSES = 1500  # presses for one shopping trip before giving it up
@@ -343,6 +356,11 @@ class Explorer:
         self.fly_rest_until = -1
         self.flights = 0
         self.evo_use = None  # using an evolution item from the Bag: {"item", "personality", "t", ...}
+        self.heal_use = None  # using a healing item from the Bag, out of battle: {"item", "personality", ...}
+        self.battle_heal = None  # using one in battle: {"item", "personality", "count", "t"}
+        self.battle_heals = 0  # healing items used this battle
+        self.switched_vs: set[int] = set()  # foes (personality) switched away from this battle
+        self.heal_shop_rest = 0
         self.evo_trips: dict = {}  # evolution item -> shopping trips for it
         self.evo_given_up: set = set()  # (personality, item) the game wouldn't use
         self.seek_quiet: dict = {}  # (map, x, y) -> uses there in a row nobody answered
@@ -581,8 +599,17 @@ class Explorer:
         if self.rng.random() < self.menu_prob and self.t >= self.no_b_until:
             self._menu_excursion()
             return self.queue.popleft()
+        if self.heal_use is not None or (self.pending is None and s.ui_screen == "overworld"
+                                         and self._plan_league_heal(s)):
+            a = self._use_heal(s)
+            if a is not None:
+                return a
         if self._needs_healing(s):
             a = self._go_heal(s)
+            if a is not None:
+                return a
+        if self.pending is None and s.ui_screen == "overworld" and self._plan_heal_shopping(s):
+            a = self._shop(s)
             if a is not None:
                 return a
         if self.pending is None and s.ui_screen == "overworld" and self._plan_lesson(s):
@@ -2330,6 +2357,9 @@ class Explorer:
                 mon = s.party[i]
                 if self.game is None:
                     return 0.0
+                if foe is not None and self.game.p.get("base_stats") and mon.stats and foe.stats:
+                    # The damage race against the foe out, from both sides' moves and stats.
+                    return self._race(mon, foe) * (1 + mon.level / 100)
                 hit = max(0.0, max(self.game.move_score(mon, j, foe) for j in range(4)))
                 return hit * mon.level * (0.5 + 0.5 * mon.hp / max(1, mon.max_hp))
 
@@ -2375,8 +2405,15 @@ class Explorer:
         if first_step:
             self.throws = 0
             self.switch_train = {"done": False, "t": self.t}
+            self.battle_heal, self.battle_heals, self.switched_vs = None, 0, set()
         if not first_step and self._wants_switch_train(s) and (wild or self._raising_bench(s)):
             a = self._switch_train(s)
+            if a is not None:
+                return a
+        if not first_step and not wild and self._reads_battle_menus():
+            a = self._battle_heal(s)
+            if a is None and self._wants_matchup_switch(s):
+                a = self._switch_train(s)
             if a is not None:
                 return a
         if wild and self._reads_battle_menus() and (s.ui_screen is not None or self._wants_catch(s)):
@@ -2751,7 +2788,14 @@ class Explorer:
         st = self.switch_train
         screen = s.ui_screen
         if screen == "party_choose":
+            want = st.get("target")
+            k = next((k for k, m in enumerate(s.party) if m.personality == want and m.hp > 0), None)
+            if k is not None:
+                return self._cursor_to(s.party_cursor, k, "switch_train")
             live = [(k, m) for k, m in enumerate(s.party) if not m.is_egg and m.hp > m.max_hp // 2]
+            if not live:
+                st["done"] = True
+                return tap(("B",), 30, "switch_train")
             top = max(m.level for _k, m in live)
             target = min(k for k, m in live if m.level == top)
             return self._cursor_to(s.party_cursor, target, "switch_train")
@@ -3105,6 +3149,8 @@ class Explorer:
         return out
 
     def _shop_got(self, s: GameState, p: dict) -> bool:
+        if p.get("kind") == "heal":
+            return self._count(s, p["item"]) >= p["want"]
         if p.get("kind") == "evo":
             return any(i == p["item"] and n for i, n in s.bag.get("items", []))
         return bool(self._balls(s))
@@ -3206,6 +3252,217 @@ class Explorer:
             return tap(("B",), 40, "evolve")  # out of another screen (an A in a buy list buys)
         return tap(("A",), 40, "evolve")  # its messages
 
+    # --- healing items: stocking, between League rooms, in battle ---------------------------------
+
+    def _count(self, s: GameState, item) -> int:
+        return sum(n for i, n in s.bag.get("items", []) if i == item)
+
+    def _first_held(self, s: GameState, names) -> tuple | None:
+        """The first of `names` (name, ...) in the Bag: (item id, the entry)."""
+        g = self.game
+        for entry in names:
+            item = g.item(entry[0])
+            if item is not None and self._count(s, item):
+                return item, entry
+        return None
+
+    def _plan_heal_shopping(self, s: GameState) -> bool:
+        """With all eight badges, stock healing items for the League: the first of STOCK short of
+        its number that the money covers, as many as it covers. Not from inside the League."""
+        g = self.game
+        if (g is None or self.nav is None or s.badge_count < 8 or self.t < self.heal_shop_rest
+                or not all(k in g.layout for k in ram.SHOP_KEYS) or self.shopping is not None
+                or self.nav.name(s.map_id) in LEAGUE_ROOMS):
+            return False
+        self.heal_shop_rest = self.t + HEAL_SHOP_REST
+        marts = {**(g.p.get("store_marts") or {}), **(g.p.get("marts") or {})}
+        for name, price, want in STOCK:
+            item = g.item(name)
+            have = self._count(s, item) if item is not None else want
+            if have >= want or s.money < price or not any(item in self._mart_items(s, n) for n in marts):
+                continue
+            self.shopping = {"item": item, "price": price, "count": min(want - have, s.money // price),
+                             "max": want - have, "want": want, "kind": "heal", "limit": EVO_SHOP_PRESSES,
+                             "t": self.t, "done": False, "names": ((name, price),)}
+            return True
+        return False
+
+    def _plan_league_heal(self, s: GameState) -> bool:
+        """Between League rooms (no nurse until it's over): a Revive for a fainted member, then a
+        healing item for one under LEAGUE_HEAL_BELOW of its HP, the smallest that does."""
+        g = self.game
+        if (g is None or self.nav is None or s.field_locked or s.in_battle
+                or self.nav.name(s.map_id) not in LEAGUE_ROOMS or not all(k in g.layout for k in ram.TEACH_KEYS)):
+            return False
+        live = [m for m in s.party if not m.is_egg]
+        down = [m for m in live if m.hp == 0]
+        rev = self._first_held(s, REVIVES)
+        if down and rev:
+            m = max(down, key=lambda m: m.level)
+            self.heal_use = {"item": rev[0], "personality": m.personality, "t": self.t, "used": False,
+                             "count": self._count(s, rev[0])}
+            return True
+        low = [m for m in live if 0 < m.hp < m.max_hp * LEAGUE_HEAL_BELOW]
+        if not low:
+            return False
+        m = min(low, key=lambda m: m.hp / max(1, m.max_hp))
+        missing = m.max_hp - m.hp
+        held = [(g.item(n), amt) for n, _p, amt in HEALS if g.item(n) is not None and self._count(s, g.item(n))]
+        if not held:
+            return False
+        enough = [h for h in held if h[1] is None or h[1] >= missing * 0.8]
+        item = (enough[-1] if enough else held[0])[0]  # the smallest that does (HEALS is biggest first)
+        self.heal_use = {"item": item, "personality": m.personality, "t": self.t, "used": False,
+                         "count": self._count(s, item)}
+        return True
+
+    def _use_heal(self, s: GameState) -> Action | None:
+        """One press of using a healing item out of battle: START, BAG, the item, USE, the member,
+        its message, then out of the Bag."""
+        p = self.heal_use
+        if p is None:
+            return None
+        if self._count(s, p["item"]) < p["count"]:
+            p["used"] = True
+        if self.t - p["t"] > HEAL_USE_PRESSES:
+            p["used"] = True
+            p["closes"] = 99
+        screen = s.ui_screen
+        if p["used"]:
+            if screen == "overworld" and not s.field_locked:
+                p["closes"] = p.get("closes", 0) + 1
+                if p["closes"] >= SHOP_CLOSES:
+                    self.heal_use = None
+                    return None
+                return tap((), 10, "heal_item")
+            if self.t - p["t"] > HEAL_USE_PRESSES + 100:
+                self.heal_use = None
+                return None
+            return tap(("B",) if screen not in (None,) else ("A",), 30, "heal_item")
+        if screen == "overworld" and s.field_locked:
+            return tap(("B",), 30, "heal_item")
+        if screen == "overworld":
+            return tap(("START",), 40, "heal_item")
+        if screen == "start":
+            target = s.start_items.index(STARTMENU_BAG) if STARTMENU_BAG in s.start_items else 0
+            return self._cursor_to(s.start_cursor, target, "heal_item")
+        if screen == "bag":
+            if s.bag_pocket != ITEMS_POCKET:
+                return tap(("LEFT",), 40, "heal_item")
+            held = [i for i, n in s.bag.get("items", []) if n]
+            if p["item"] not in held:
+                p["used"] = True
+                return tap(("B",), 40, "heal_item")
+            return self._cursor_to(s.bag_row, held.index(p["item"]), "heal_item")
+        if screen == "bag_context":
+            return tap(("A",), 60, "heal_item")  # USE
+        if screen == "party_choose":
+            slot = next((k for k, m in enumerate(s.party) if m.personality == p["personality"]), None)
+            if slot is None:
+                p["used"] = True
+                return tap(("B",), 30, "heal_item")
+            return self._cursor_to(s.party_cursor, slot, "heal_item")
+        return tap(("A",), 40, "heal_item")  # its messages
+
+    def _race(self, mon, foe) -> float:
+        """Our damage race against the foe out: hits it takes to bring us down over hits we take to
+        bring it down, from both sides' moves and stats, a little better for the faster."""
+        g = self.game
+        ours = max((team.move_damage(g, mon, k, foe) for k in range(4)), default=0.0)
+        theirs = max((team.move_damage(g, foe, k, mon) for k in range(4)), default=0.0)
+        if ours <= 0:
+            return 0.0
+        if theirs <= 0:
+            return team.RACE_CAP
+        r = (mon.hp / max(1, mon.max_hp) / theirs) / (max(1, foe.hp) / max(1, foe.max_hp) / ours)
+        if len(mon.stats or ()) == 5 and len(foe.stats or ()) == 5:
+            r *= team.FASTER if mon.stats[2] > foe.stats[2] else 1 / team.FASTER
+        return min(r, team.RACE_CAP)
+
+    def _wants_matchup_switch(self, s: GameState) -> bool:
+        """A trainer's Pokémon out that wins the damage race badly against ours, and one on the
+        bench that wins it: switch to it, once per foe. Annihilape stayed in against Psychic
+        Slowbro and Starmie (R48 own-team League probe)."""
+        st = getattr(self, "switch_train", None)
+        if st is not None and st.get("target") is not None and not st["done"] and self.t - st["t"] < 80:
+            return True  # one under way
+        g = self.game
+        if (g is None or not g.p.get("base_stats") or s.battle_menu != "action" or not s.trainer_battle
+                or s.battle_type & 1 or not s.out_slots or s.out_slots[0] >= len(s.party)):
+            return False
+        mon, foe = s.party[s.out_slots[0]], s.active_enemy
+        if foe is None or mon.hp == 0 or foe.personality in self.switched_vs:
+            return False
+        now = self._race(mon, foe)
+        if now >= MATCHUP_SWITCH_BELOW:
+            return False
+        bench = [(self._race(m, foe), m) for k, m in enumerate(s.party)
+                 if k != s.out_slots[0] and not m.is_egg and m.hp > m.max_hp // 2]
+        if not bench:
+            return False
+        r, best = max(bench, key=lambda b: b[0])
+        if r < max(1.0, 2 * now):
+            return False
+        self.switched_vs.add(foe.personality)
+        self.switch_train = {"done": False, "t": self.t, "target": best.personality}
+        return True
+
+    def _battle_heal(self, s: GameState) -> Action | None:
+        """A strong member low in a trainer battle, a foe it can't knock out this turn and that
+        can't knock it out from full: a healing item from the Bag (BAG, the Items pocket, the
+        item, USE, the member). At most BATTLE_HEALS a battle."""
+        g = self.game
+        p = self.battle_heal
+        if p is not None:
+            if self._count(s, p["item"]) < p["count"] or self.t - p["t"] > HEAL_USE_PRESSES:
+                self.battle_heal = None
+                self.battle_heals += 1 if self.t - p["t"] <= HEAL_USE_PRESSES else BATTLE_HEALS
+                return None
+            return self._battle_heal_press(s, p)
+        if (g is None or not g.p.get("base_stats") or s.battle_menu != "action" or self.battle_heals >= BATTLE_HEALS
+                or s.battle_type & 1 or not s.out_slots or s.out_slots[0] >= len(s.party)):
+            return None
+        mon, foe = s.party[s.out_slots[0]], s.active_enemy
+        live = [m.level for m in s.party if not m.is_egg]
+        if (foe is None or mon.hp == 0 or mon.hp >= mon.max_hp * BATTLE_HEAL_BELOW
+                or mon.level < max(live) - BENCH_MARGIN):
+            return None
+        left = foe.hp / max(1, foe.max_hp)
+        if max((team.move_damage(g, mon, k, foe) for k in range(4)), default=0.0) * 0.85 >= left:
+            return None  # it goes down to this turn's hit
+        if max((team.move_damage(g, foe, k, mon) for k in range(4)), default=0.0) * mon.max_hp >= mon.max_hp * 0.9:
+            return None  # it would knock ours out healed or not
+        held = self._first_held(s, HEALS)
+        if held is None:
+            return None
+        self.battle_heal = {"item": held[0], "personality": mon.personality, "count": self._count(s, held[0]),
+                            "t": self.t}
+        return self._battle_heal_press(s, self.battle_heal)
+
+    def _battle_heal_press(self, s: GameState, p: dict) -> Action:
+        screen = s.ui_screen
+        if screen == "bag":
+            if s.bag_pocket != ITEMS_POCKET:
+                return tap(("LEFT",), 30, "heal_item")
+            held = [i for i, n in s.bag.get("items", []) if n]
+            if p["item"] not in held:
+                p["t"] = -HEAL_USE_PRESSES  # gone: give it up
+                return tap(("B",), 30, "heal_item")
+            return self._cursor_to(s.bag_row, held.index(p["item"]), "heal_item")
+        if screen == "bag_context":
+            return tap(("A",), 60, "heal_item")  # USE
+        if screen == "party_choose":
+            slot = next((k for k, m in enumerate(s.party) if m.personality == p["personality"]), 0)
+            return self._cursor_to(s.party_cursor, slot, "heal_item")
+        if s.battle_menu == "action":
+            cur = s.battle_cursor
+            if cur == 1:
+                return tap(("A",), 40, "heal_item")  # BAG
+            return tap(({0: "RIGHT"}.get(cur, "UP"),), 20, "heal_item")
+        if s.battle_menu == "move":
+            return tap(("B",), 30, "heal_item")
+        return tap(("A",), 30, "heal_item")  # its messages
+
     def _pick_ball(self, s: GameState, p: dict) -> bool:
         """The ball to buy at this mart, once: the planned one if it sells it, else the best it
         sells that the money covers, as many as it covers up to ten. The how-many box can come
@@ -3234,6 +3491,13 @@ class Explorer:
         lay = self.game.layout if self.game is not None else {}
         return all(k in lay for k in ram.BATTLE_MENU_KEYS)
 
+    def _move_slot(self, mon, foe) -> int:
+        """team.battle_move's pick from real stats, else the plain power-and-type one."""
+        if mon is None:
+            return 0
+        slot = team.battle_move(self.game, mon, foe) if self.game.p.get("base_stats") else None
+        return slot if slot is not None else self.game.best_move(mon, foe)
+
     def _fight_by_menu(self, s: GameState) -> Action:
         """FIGHT, then the best move, one press at a time off the menus themselves. A fixed run
         of presses lost its FIGHT to the "Go! RATICATE!" text, and the RIGHT meant for the move
@@ -3251,7 +3515,7 @@ class Explorer:
                 1 if s.battle_menu_battler == 2 else 0) else None
             mon = s.party[slot_of] if slot_of is not None and slot_of < len(s.party) else s.active
             foe = s.active_enemy
-            slot = self.game.best_move(mon, foe) if mon is not None else 0
+            slot = self._move_slot(mon, foe)
             cur = s.battle_cursor if 0 <= s.battle_cursor < 4 else 0
             if cur == slot:
                 return tap(("A",), 30, "fight")
@@ -3268,7 +3532,7 @@ class Explorer:
         if self._reads_battle_menus():
             return self._fight_by_menu(s)
         mon, foe = s.active, s.active_enemy
-        slot = self.game.best_move(mon, foe) if mon is not None else 0
+        slot = self._move_slot(mon, foe)
         seq = [tap(("UP",), 15, "fight"), tap(("LEFT",), 15, "fight"), tap(("A",), 40, "fight"),
                tap(("UP",), 15, "fight"), tap(("LEFT",), 15, "fight")]
         # Nothing changing (no HP or PP moved) for several tries: a stray press left it in the
