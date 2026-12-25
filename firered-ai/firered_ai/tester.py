@@ -171,7 +171,14 @@ class Tester:
             return ok
         self.emu.load_state(start.data)
         fast_text(self.emu, self.addresses)
-        return True
+        return self.playable(self.read())
+
+    @staticmethod
+    def playable(s) -> bool:
+        """A loaded state is in the game: the overworld, a battle or a menu. One saved on the title
+        screen or its intro (by an older session) isn't: pressing on from there starts a new game,
+        and the half-set-up save blocks read as a corrupt party, bag and map."""
+        return s.in_field or s.in_battle or s.ui_screen is not None
 
     def _through_credits(self) -> bool:
         """The Hall of Fame saves the game, the credits roll, and the game starts again at the
@@ -379,9 +386,12 @@ class Tester:
             b["lost_no_blackout"] += 1
 
     def _keepable(self, s, prev) -> bool:
-        """A save state worth keeping: steady reads, and no setting half switched."""
+        """A save state worth keeping: steady reads, in the field, and no setting half switched.
+
+        The title screen loads the save into RAM, so on it (and on the intro it falls back to) the
+        reads are steady and show the saved map: a state kept there starts at the intro."""
         mid = getattr(self.explorer, "mid_setting", None)
-        return self._steady(s, prev) and not (mid is not None and mid())
+        return self._steady(s, prev) and s.in_field and not (mid is not None and mid())
 
     @staticmethod
     def _steady(s, prev) -> bool:

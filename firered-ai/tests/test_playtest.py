@@ -504,6 +504,30 @@ def test_a_garbled_read_ranks_no_save_state(tmp_path):
     assert json.loads((tmp_path / "furthest" / "w0.json").read_text())["badges"] == 1
 
 
+def test_the_title_screen_keeps_no_save_state_and_is_no_start(tmp_path):
+    """R48 own-team stretch 2: the title screen loads the save into RAM, so its reads were steady
+    and showed the saved map (8 badges, Route 23). Stretch 1 kept states there; stretch 2 started
+    from them at the intro, pressed into a new game and read its half-made save blocks as a corrupt
+    party, bag, money and map."""
+    from dataclasses import replace
+    emu = FakeEmulator()
+    emu.set_map(3, 19)
+    emu.set_party([dict(level=20)])
+    t = Tester(emu, VANILLA, tmp_path, worker=0, log=None)
+    t.rng = random.Random(0)
+    t.rng.random = lambda: 0.0  # the pool always saves
+    start = Start(kind="state", label="test", data=b"")
+    a, b = (replace(state(emu), in_field=False) for _ in range(2))
+    t._maybe_furthest(b, start, 0, a)
+    t._maybe_pool(b, a)
+    assert not (tmp_path / "furthest").exists() and not (tmp_path / "pool").exists()
+    assert not Tester.playable(b)
+    c, d = state(emu), state(emu)
+    t._maybe_furthest(d, start, 1, c)
+    assert (tmp_path / "furthest" / "w0.state").exists()
+    assert Tester.playable(d) and Tester.playable(replace(b, ui_screen="bag"))
+
+
 def test_blackout_needs_a_whiteout(tmp_path):
     emu = FakeEmulator()
     emu.set_map(3, 19)

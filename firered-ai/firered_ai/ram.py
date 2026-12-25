@@ -188,6 +188,7 @@ class GameState:
     bag_row: int = -1  # the highlighted row of that pocket's list
     tm_row: int = -1  # the TM Case list's highlighted row
     shop_cursor: int = -1  # the shop's BUY / SELL / SEE YA cursor
+    in_field: bool = True  # gMain's callback is the overworld's (False on the title screen and its intro)
     field_locked: bool = False  # a script holds the player (text, a cutscene): START does nothing
     party_actions: tuple[int, ...] = ()  # "party_actions": a team member's menu (SUMMARY, FLY, ...)
     party_action_cursor: int = -1
@@ -438,6 +439,8 @@ def read_state(read: Reader, addrs: dict[str, int] = DEFAULT_ADDRESSES, layout: 
         battle_screen = _u32(read, addrs["gMain"] + 4) == lay["battle_main_cb2"] | 1
     ui = dict(ui_screen=None)
     evo = [lay[k] | 1 for k in ("cb2_begin_evolution", "cb2_evolution_graphics", "cb2_evolution_scene") if k in lay]
+    if "cb2_overworld" in lay:
+        ui["in_field"] = _u32(read, addrs["gMain"] + 4) == lay["cb2_overworld"] | 1
     ui["evolving"] = bool(evo) and _u32(read, addrs["gMain"] + 4) in evo
     if all(k in lay for k in TEACH_KEYS):
         # In battle too: catching goes through the Bag (the same input tasks as in the field).
