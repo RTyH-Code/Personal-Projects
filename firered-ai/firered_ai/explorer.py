@@ -2318,7 +2318,8 @@ class Explorer:
             a = self._catch(s)
             if a is not None:
                 return a
-        elif first_step and wild and s.bag.get("poke_balls") and self.rng.random() < self.catch_prob:
+        elif (first_step and wild and s.bag.get("poke_balls") and self._blind_catch_ok(s)
+              and self.rng.random() < self.catch_prob):
             # From the opening message: BAG (right of FIGHT), the Poké Balls
             # pocket (two pockets right of Items), the first ball, USE.
             self.queue.extend([Action((), 0, 240, "catch"), tap(("A",), 200, "catch"), tap(("RIGHT",), 30, "catch"),
@@ -2442,6 +2443,14 @@ class Explorer:
 
     def _team_types(self, s: GameState) -> set:
         return {t for m in s.party if not m.is_egg for t in self.game.species_types.get(m.species, [])}
+
+    def _blind_catch_ok(self, s: GameState) -> bool:
+        """The odd ball thrown for the Pokédex's sake: only when it can't change the team. With a
+        place free a catch joins the party: a Lv. 30s Psyduck took the place a rebuild had freed
+        for a Seel, and three workers trained a Golduck instead (R48 own-team stretch 4)."""
+        if self.game is None:
+            return True
+        return self.rebuild is None and len([m for m in s.party if not m.is_egg]) >= 6
 
     def _wants_catch(self, s: GameState) -> bool:
         """A wild Pokémon worth a place on the team: there's room, it brings a type the team

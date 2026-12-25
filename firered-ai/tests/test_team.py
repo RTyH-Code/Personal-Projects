@@ -157,3 +157,14 @@ def test_a_weak_lead_switches_out_on_the_first_turn():
     strong_first = state(party=STUCK[:1] + [weak], in_battle=True, out_slots=(0,), enemy_party=[foe])
     ex.switch_train = {"done": False, "t": ex.t}
     assert not ex._wants_switch_train(strong_first)
+
+
+def test_no_blind_catch_while_the_team_has_a_place():
+    """A ball thrown at random for the Pokédex joins the party if there's room: only with a full
+    party (it goes to the PC), and never while a rebuild looks for its newcomer."""
+    ex = Explorer(random.Random(0), game=G, world=World.load(G.name))
+    full = state(party=STUCK[:6])
+    assert len(STUCK) >= 6 and ex._blind_catch_ok(full)
+    assert not ex._blind_catch_ok(state(party=STUCK[:5]))
+    ex.rebuild = {"stage": "catch", "t": ex.t, "want": set()}
+    assert not ex._blind_catch_ok(full)
