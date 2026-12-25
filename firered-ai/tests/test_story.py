@@ -1064,3 +1064,39 @@ def test_vs_seeker_spots_are_beside_a_trainer_and_reach_the_most():
     one = ex._seek_spots("VictoryRoad_1F", trainers[:1])
     assert one and all(abs(x - 5) + abs(y - 2) == 1 for _m, x, y in one)
     assert not ex._seek_spots("VictoryRoad_1F", trainers, skip=spots | one) & spots
+
+
+def test_evolution_items_pick_the_stone_and_the_form_that_adds_types():
+    """A Vulpix gets a Fire Stone; an Eevee the form whose type the team lacks; a Slowpoke none
+    (it also evolves by leveling up). The R47 own-team stretches took a Vulpix to Lv. 64."""
+    from firered_ai.ram import Mon
+    g, w = Game.load("firered_qol_hard"), World.load("firered_qol_hard")
+    ex = Explorer(random.Random(0), game=g, world=w)
+    ids = {n: int(k) for k, n in g.p["species"].items()}
+
+    def state(*names):
+        s = GameState(True, 0, 0, 0, 0)
+        s.party = [Mon(level=40, hp=1, max_hp=1, species=ids[n], personality=i + 1) for i, n in enumerate(names)]
+        return s
+
+    assert ex._evo_choice(state("VENUSAUR", "VULPIX")) == (2, "FIRE_STONE")
+    assert ex._evo_choice(state("SLOWPOKE")) is None
+    assert ex._evo_choice(state("VENUSAUR", "BLASTOISE")) is None
+    # Grass/Poison and Water on the team: an Eevee shouldn't be a Leafeon or Vaporeon.
+    _p, stone = ex._evo_choice(state("VENUSAUR", "BLASTOISE", "EEVEE"))
+    assert stone not in ("LEAF_STONE", "WATER_STONE")
+    ex.evo_given_up.add((2, "FIRE_STONE"))
+    assert ex._evo_choice(state("VENUSAUR", "VULPIX")) is None
+
+
+def test_the_celadon_store_sells_more_evolution_items_from_the_fifth_badge():
+    g, w = Game.load("firered_qol_hard"), World.load("firered_qol_hard")
+    ex = Explorer(random.Random(0), game=g, world=w)
+    save = Save(g)
+    s = save.state(Navigator(w, g), ("CeladonCity", 10, 10))
+    before = ex._mart_items(s, "CeladonCity_DepartmentStore_4F")
+    assert g.item("FIRE_STONE") in before and g.item("RAZOR_CLAW") not in before
+    save.flag("BADGE05_GET")
+    s = save.state(Navigator(w, g), ("CeladonCity", 10, 10))
+    after = ex._mart_items(s, "CeladonCity_DepartmentStore_4F")
+    assert g.item("RAZOR_CLAW") in after and after[:len(before)] == before

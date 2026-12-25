@@ -412,6 +412,57 @@ def marts(root, c):
     return out
 
 
+def evolutions(root):
+    """Each species' evolutions: {"VULPIX": [["ITEM", "FIRE_STONE", "NINETALES"]], ...}; the
+    method without EVO_, an item's or species' name without its prefix, a level as a number."""
+    text = open(os.path.join(root, "src/data/pokemon/evolution.h"), encoding="utf-8").read()
+    out = {}
+    for sp, body in re.findall(r"\[SPECIES_(\w+)\]\s*=\s*\{(.*?)\}\s*,\s*(?=\[|\};|#|$)", text, re.S):
+        for method, param, target in re.findall(r"\{\s*EVO_(\w+)\s*,\s*(\w+)\s*,\s*SPECIES_(\w+)\s*\}", body):
+            param = int(param) if param.isdigit() else re.sub(r"^(ITEM|MOVE|TYPE)_", "", param)
+            out.setdefault(sp, []).append([method, param, target])
+    return out
+
+
+def evo_items(root, c):
+    """Items used from the Bag to evolve a Pokemon: {"FIRE_STONE": {"id", "price", "pocket"}}."""
+    items = json.load(open(os.path.join(root, "src/data/items.json"), encoding="utf-8"))["items"]
+    return {i["itemId"].removeprefix("ITEM_"): {"id": c.get(i["itemId"]), "price": i["price"],
+                                                "pocket": i["pocket"].removeprefix("POCKET_")}
+            for i in items if i.get("fieldUseFunc") == "FieldUseFunc_EvoItem"}
+
+
+def store_marts(root, c, plain):
+    """Clerks outside the *_Mart maps (the Celadon Dept. Store's floors) with their own list:
+    {map: [{"items": [...], "flag": None}, {"items": [...], "flag": "BADGE05_GET"}]}, the second
+    when a goto_if_set before the clerk's pokemart picks another list. Maps with more than one
+    clerk script are left out (which clerk sells what is in the scripts' names)."""
+    out = {}
+    for f in sorted(glob.glob(os.path.join(root, "data", "maps", "*", "scripts.inc"))):
+        name = os.path.basename(os.path.dirname(f))
+        if name in plain:
+            continue
+        text = open(f, encoding="utf-8").read()
+        objs = json.load(open(os.path.join(os.path.dirname(f), "map.json"), encoding="utf-8")).get("object_events", [])
+        if sum(1 for o in objs if "Clerk" in (o.get("script") or "")) != 1:
+            continue
+        lists = []
+        for label in re.findall(r"pokemart (\w+)", text):
+            body = re.search(rf"^{label}::\n(.*?)ITEM_NONE", text, re.S | re.M)
+            if not body:
+                continue
+            flag = None
+            # A list reached through goto_if_set FLAG_X, <script> whose script runs this pokemart.
+            for fl, target in re.findall(r"goto_if_set FLAG_(\w+), (\w+)", text):
+                block = re.search(rf"^{target}::\n(.*?)(?=^\w+::)", text + "\nEND::", re.S | re.M)
+                if block and re.search(rf"pokemart {label}\b", block.group(1)):
+                    flag = fl
+            lists.append({"items": [c.get(i) for i in re.findall(r"\.2byte (ITEM_\w+)", body.group(1))], "flag": flag})
+        if lists:
+            out[name] = lists
+    return out
+
+
 GYM_LEADERS = ["LEADER_BROCK", "LEADER_MISTY", "LEADER_LT_SURGE", "LEADER_ERIKA", "LEADER_KOGA",
                "LEADER_SABRINA", "LEADER_BLAINE", "LEADER_GIOVANNI"]
 LEAGUE = ["ELITE_FOUR_LORELEI", "ELITE_FOUR_BRUNO", "ELITE_FOUR_AGATHA", "ELITE_FOUR_LANCE",
@@ -502,6 +553,9 @@ def main():
         **tm_data(root, c),
         "wild_levels": wild_levels(root),
         "marts": marts(root, c),
+        "store_marts": store_marts(root, c, marts(root, c)),
+        "evolutions": evolutions(root),
+        "evo_items": evo_items(root, c),
         "rematches": rematches(root, c),
         # Whether a use empties the VS Seeker's battery (100 steps to recharge); R48 removed it.
         "vs_seeker_recharge": "return VSSEEKER_NOT_CHARGED" in open(os.path.join(root, "src/vs_seeker.c")).read(),

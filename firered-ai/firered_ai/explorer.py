@@ -95,7 +95,7 @@ EXP_SHARE_PRESSES = 4000  # presses spent trying to switch Party Exp. Share on b
 TEACH_GAIN = 1.10
 TEACH_PRESSES = 400  # presses for one lesson before giving it up
 STARTMENU_BAG = 2  # src/start_menu.c
-KEY_ITEMS_POCKET = 1
+ITEMS_POCKET, KEY_ITEMS_POCKET = 0, 1
 POKE_BALLS_POCKET = 2
 HM_FIRST_ITEM = 339  # ITEM_HM01: the TM Case lists HMs first, then TMs, each by number
 # A sixth team member: buy Poké Balls at a mart when out of them, and throw them (off the battle
@@ -103,6 +103,10 @@ HM_FIRST_ITEM = 339  # ITEM_HM01: the TM Case lists HMs first, then TMs, each by
 # to the League with five, two of them Raticate, and no Poké Balls at all.
 BALLS = (("ULTRA_BALL", 1200), ("GREAT_BALL", 600), ("POKE_BALL", 200))  # best first, with prices
 BUY_BALLS = 10
+SHOP_CLOSES = 4  # overworld reads in a row that end a shopping trip
+EVO_PRESSES = 200  # presses using an evolution item may take before giving it up
+EVO_TRIPS = 2  # shopping trips for one evolution item before giving it up
+EVO_MONEY_LEFT = 2000  # money kept back when buying an evolution item (Poké Balls, the tuner)
 SHOP_PRESSES = 1500  # presses for one shopping trip before giving it up
 CATCH_TRIES = 12  # balls thrown at one wild Pokémon before fighting it instead
 CATCH_UNDER = 30  # catch only wild Pokémon at most this far under the strongest
@@ -290,6 +294,9 @@ class Explorer:
         self.bench_progress = None  # (weakest level, press it got there) while raising the bench
         self.goal_turn = None  # ("train" or "story", until press): whose turn the overworld is
         self.seeking: dict | None = None  # a use of the VS Seeker under way
+        self.evo_use = None  # using an evolution item from the Bag: {"item", "personality", "t", ...}
+        self.evo_trips: dict = {}  # evolution item -> shopping trips for it
+        self.evo_given_up: set = set()  # (personality, item) the game wouldn't use
         self.seek_quiet: dict = {}  # (map, x, y) -> uses there in a row nobody answered
         self.rematch_rest: dict = {}  # rematch map -> press until which it's passed over
         self.watching: dict[str, int] = {}  # watch key -> press its `after` became true
@@ -500,6 +507,10 @@ class Explorer:
             a = self._shop(s)
             if a is not None:
                 return a
+        if self.evo_use is not None:
+            a = self._use_evo_item(s)
+            if a is not None:
+                return a
         if self.seeking is not None:
             a = self._seek(s)
             if a is not None:
@@ -513,6 +524,10 @@ class Explorer:
                 return a
         if self.pending is None and s.ui_screen == "overworld" and self._plan_lesson(s):
             a = self._teach(s)
+            if a is not None:
+                return a
+        if self.pending is None and s.ui_screen == "overworld" and self._plan_evolution(s):
+            a = self._use_evo_item(s) if self.evo_use is not None else self._shop(s)
             if a is not None:
                 return a
         if self.pending is None and s.ui_screen == "overworld" and self._plan_shopping(s):
@@ -2405,12 +2420,19 @@ class Explorer:
         """One press of a shopping trip: to the nearest mart clerk, BUY, the ball, how many, YES,
         then B back out. Balls the mart doesn't sell: the next best it does."""
         p = self.shopping
-        if self._balls(s) or self.t - p["t"] > SHOP_PRESSES:
+        if self._shop_got(s, p) or self.t - p["t"] > SHOP_PRESSES:
             p["done"] = True
         screen = s.ui_screen
         if screen == "overworld" and p["done"]:
-            self.shopping = None
-            return None
+            # The field shows for a press between the shop's menus (after a purchase, back to
+            # the list): a few in a row, or a stone's use after it pressed A in the buy list and
+            # bought nine more (R48 own-team evolution test).
+            p["closes"] = p.get("closes", 0) + 1
+            if p["closes"] >= SHOP_CLOSES:
+                self.shopping = None
+                return None
+            return tap(("B",), 30, "shop")
+        p["closes"] = 0
         if p["done"]:
             if self.t - p["t"] > SHOP_PRESSES + 200:
                 self.shopping = None
@@ -2422,10 +2444,10 @@ class Explorer:
             p["done"] = True
             return tap(("B",), 40, "shop")
         if screen == "buy_list":
-            items = (self.game.p.get("marts") or {}).get(self.nav.name(s.map_id), [])
+            items = self._mart_items(s, self.nav.name(s.map_id))
             return self._cursor_to(s.buy_row, items.index(p["item"]), "shop")
         if screen == "buy_how_many":
-            items = (self.game.p.get("marts") or {}).get(self.nav.name(s.map_id), [])
+            items = self._mart_items(s, self.nav.name(s.map_id))
             if 0 <= s.buy_row < len(items) and items[s.buy_row] != p["item"]:
                 return tap(("B",), 40, "shop")  # how many of the wrong thing: back to the list
             # The box wraps past what the money covers (top to 1): settle for the top.
@@ -2444,8 +2466,9 @@ class Explorer:
         if not nav.knows(s.map_id):
             return None
         spots = {}
-        sells = {n for n, items in (self.game.p.get("marts") or {}).items()
-                 if any(self.game.item(b) in items for b, _ in BALLS)}
+        names = p.get("names", BALLS)
+        marts = {**(self.game.p.get("store_marts") or {}), **(self.game.p.get("marts") or {})}
+        sells = {n for n in marts if any(self.game.item(b) in self._mart_items(s, n) for b, _ in names)}
         for name, m in nav.world.maps.items():
             if name in sells:
                 for x, y, d in [sp for ts in nav.talk_spots(s, name, ["Clerk"]) for sp in ts]:
@@ -2457,6 +2480,118 @@ class Explorer:
             return tap((spots[here],), 10, "shop")
         return self._nav_to(s, "shop", lambda m, x, y: (m, x, y) in spots)
 
+    def _mart_items(self, s: GameState, mp: str) -> list:
+        """What the clerk on `mp` sells now: a mart's list, or a store floor's (Celadon 4F sells
+        more evolution items from the fifth badge on)."""
+        g = self.game
+        if mp in (g.p.get("marts") or {}):
+            return g.p["marts"][mp]
+        out = []
+        for L in (g.p.get("store_marts") or {}).get(mp, []):
+            if L["flag"] is None or (L["flag"] in g.flags and s.flag(g.flags[L["flag"]])):
+                out = L["items"]
+        return out
+
+    def _shop_got(self, s: GameState, p: dict) -> bool:
+        if p.get("kind") == "evo":
+            return any(i == p["item"] and n for i, n in s.bag.get("items", []))
+        return bool(self._balls(s))
+
+    def _evo_choice(self, s: GameState):
+        """A team member that evolves by an item, and the item: (personality, item name). Not
+        species that also evolve by leveling up (Slowpoke, Kirlia). With a
+        choice (Eevee, Gloom, Poliwhirl), the evolution that brings the team the most types it
+        doesn't have. The R47 own-team stretches took a Vulpix to Lv. 64 and the Elite Four."""
+        g = self.game
+        evos, items = g.p.get("evolutions"), g.p.get("evo_items")
+        if not evos or not items:
+            return None
+        ids = {name: int(k) for k, name in g.p["species"].items()}
+        for k, mon in enumerate(s.party):
+            if mon.is_egg:
+                continue
+            options = evos.get(g.p["species"].get(str(mon.species), ""), [])
+            if not options or any(o[0].startswith("LEVEL") for o in options):
+                continue  # leveling up does it (Slowpoke, Kirlia, Snorunt)
+            options = [o for o in options if o[0] == "ITEM" and o[1] in items
+                       and (mon.personality, o[1]) not in self.evo_given_up]
+            if not options:
+                continue
+            others = {ty for j, m in enumerate(s.party) if j != k and not m.is_egg
+                      for ty in g.species_types.get(m.species, [])}
+            best = max(options, key=lambda o: len(set(g.species_types.get(ids.get(o[2], 0), [])) - others))
+            return mon.personality, best[1]
+        return None
+
+    def _plan_evolution(self, s: GameState) -> bool:
+        """An evolution item for the team: use it if it's in the Bag, else go buy it where a clerk
+        sells it, with money to spare."""
+        g = self.game
+        if g is None or self.nav is None or not all(k in g.layout for k in ram.TEACH_KEYS):
+            return False
+        choice = self._evo_choice(s)
+        if choice is None:
+            return False
+        personality, name = choice
+        info = g.p["evo_items"][name]
+        if any(i == info["id"] and n for i, n in s.bag.get("items", [])):
+            self.evo_use = {"item": info["id"], "name": name, "personality": personality, "t": self.t,
+                            "used": False, "species": next(m.species for m in s.party if m.personality == personality)}
+            return True
+        if (not all(k in g.layout for k in ram.SHOP_KEYS) or self.evo_trips.get(name, 0) >= EVO_TRIPS
+                or s.money < info["price"] + EVO_MONEY_LEFT):
+            return False
+        marts = {**(g.p.get("store_marts") or {}), **(g.p.get("marts") or {})}
+        if not any(info["id"] in self._mart_items(s, n) for n in marts):
+            return False
+        self.evo_trips[name] = self.evo_trips.get(name, 0) + 1
+        self.shopping = {"item": info["id"], "price": info["price"], "count": 1, "max": 1, "kind": "evo",
+                         "t": self.t, "done": False, "names": ((name, info["price"]),)}
+        return True
+
+    def _use_evo_item(self, s: GameState) -> Action | None:
+        """One press of using an evolution item: START, BAG, the Items pocket's item, USE, the
+        team member; the evolution scene takes it from there."""
+        p = self.evo_use
+        mon = next((m for m in s.party if m.personality == p["personality"]), None)
+        if mon is None or mon.species != p["species"] or s.evolving:
+            self.evo_use = None  # evolved (or gone): the scene is the evolving handler's
+            return None
+        if self.t - p["t"] > EVO_PRESSES:
+            self.evo_given_up.add((p["personality"], p["name"]))
+            self.evo_use = None
+            return None
+        screen = s.ui_screen
+        if screen == "overworld":
+            if p["used"]:
+                p["closes"] = p.get("closes", 0) + 1
+                if p["closes"] > 6:  # used and nothing happened: the game won't
+                    self.evo_given_up.add((p["personality"], p["name"]))
+                    self.evo_use = None
+                    return None
+            return tap(("START",), 40, "evolve")
+        if screen == "start":
+            target = s.start_items.index(STARTMENU_BAG) if STARTMENU_BAG in s.start_items else 0
+            return self._cursor_to(s.start_cursor, target, "evolve")
+        if screen == "bag":
+            if s.bag_pocket != ITEMS_POCKET:
+                return tap(("LEFT",), 40, "evolve")
+            held = [i for i, n in s.bag.get("items", []) if n]
+            if p["item"] not in held:
+                self.evo_use = None
+                return tap(("B",), 40, "evolve")
+            return self._cursor_to(s.bag_row, held.index(p["item"]), "evolve")
+        if screen == "bag_context":
+            return tap(("A",), 60, "evolve")  # USE, the first of its menu
+        if screen == "party_choose":
+            slot = next(k for k, m in enumerate(s.party) if m.personality == p["personality"])
+            if s.party_cursor == slot:
+                p["used"] = True
+            return self._cursor_to(s.party_cursor, slot, "evolve")
+        if screen in ("shop_menu", "buy_list", "buy_how_many") or not p["used"]:
+            return tap(("B",), 40, "evolve")  # out of another screen (an A in a buy list buys)
+        return tap(("A",), 40, "evolve")  # its messages
+
     def _pick_ball(self, s: GameState, p: dict) -> bool:
         """The ball to buy at this mart, once: the planned one if it sells it, else the best it
         sells that the money covers, as many as it covers up to ten. The how-many box can come
@@ -2464,14 +2599,14 @@ class Explorer:
         either. False: nothing here it can buy."""
         if p.get("picked") == self.nav.name(s.map_id):
             return True
-        items = (self.game.p.get("marts") or {}).get(self.nav.name(s.map_id), [])
+        items = self._mart_items(s, self.nav.name(s.map_id))
         if p["item"] not in items:
-            afford = [(self.game.item(n), pr) for n, pr in BALLS
+            afford = [(self.game.item(n), pr) for n, pr in p.get("names", BALLS)
                       if self.game.item(n) in items and s.money >= pr]
             if not afford:
                 return False
             p["item"], p["price"] = afford[0]
-        p["count"] = min(BUY_BALLS, s.money // p["price"])
+        p["count"] = min(p.get("max", BUY_BALLS), s.money // p["price"])
         p["picked"] = self.nav.name(s.map_id)
         return p["count"] > 0
 

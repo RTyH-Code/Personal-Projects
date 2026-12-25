@@ -18895,6 +18895,1747 @@
    18
   ]
  },
+ "store_marts": {
+  "CeladonCity_DepartmentStore_4F": [
+   {
+    "items": [
+     80,
+     132,
+     95,
+     96,
+     97,
+     98,
+     94,
+     93,
+     55,
+     56,
+     62,
+     72,
+     187,
+     199,
+     201,
+     218,
+     192,
+     193
+    ],
+    "flag": null
+   },
+   {
+    "items": [
+     80,
+     132,
+     95,
+     96,
+     97,
+     98,
+     94,
+     93,
+     55,
+     56,
+     62,
+     72,
+     187,
+     199,
+     201,
+     218,
+     192,
+     193,
+     53,
+     54,
+     57,
+     58,
+     59,
+     60,
+     61,
+     82,
+     87
+    ],
+    "flag": "BADGE05_GET"
+   }
+  ],
+  "IndigoPlateau_PokemonCenter_1F": [
+   {
+    "items": [
+     2,
+     3,
+     19,
+     20,
+     24,
+     23,
+     84
+    ],
+    "flag": null
+   }
+  ],
+  "TrainerTower_Lobby": [
+   {
+    "items": [
+     2,
+     3,
+     19,
+     20,
+     21,
+     24,
+     23,
+     85,
+     84,
+     200,
+     186,
+     219,
+     196,
+     183,
+     198,
+     179,
+     187,
+     197,
+     217,
+     215,
+     209,
+     208,
+     205,
+     212,
+     207,
+     211,
+     203,
+     210,
+     214,
+     188,
+     204,
+     213,
+     216,
+     206,
+     199
+    ],
+    "flag": null
+   }
+  ],
+  "TwoIsland": [
+   {
+    "items": [
+     3,
+     26
+    ],
+    "flag": null
+   },
+   {
+    "items": [
+     2,
+     3,
+     27,
+     26
+    ],
+    "flag": null
+   },
+   {
+    "items": [
+     2,
+     3,
+     28,
+     27,
+     26,
+     29
+    ],
+    "flag": null
+   },
+   {
+    "items": [
+     2,
+     9,
+     10,
+     28,
+     27,
+     26,
+     29,
+     38
+    ],
+    "flag": null
+   }
+  ]
+ },
+ "evolutions": {
+  "BULBASAUR": [
+   [
+    "LEVEL",
+    16,
+    "IVYSAUR"
+   ]
+  ],
+  "IVYSAUR": [
+   [
+    "LEVEL",
+    32,
+    "VENUSAUR"
+   ]
+  ],
+  "CHARMANDER": [
+   [
+    "LEVEL",
+    16,
+    "CHARMELEON"
+   ]
+  ],
+  "CHARMELEON": [
+   [
+    "LEVEL",
+    36,
+    "CHARIZARD"
+   ]
+  ],
+  "SQUIRTLE": [
+   [
+    "LEVEL",
+    16,
+    "WARTORTLE"
+   ]
+  ],
+  "WARTORTLE": [
+   [
+    "LEVEL",
+    36,
+    "BLASTOISE"
+   ]
+  ],
+  "CATERPIE": [
+   [
+    "LEVEL",
+    7,
+    "METAPOD"
+   ]
+  ],
+  "METAPOD": [
+   [
+    "LEVEL",
+    10,
+    "BUTTERFREE"
+   ]
+  ],
+  "WEEDLE": [
+   [
+    "LEVEL",
+    7,
+    "KAKUNA"
+   ]
+  ],
+  "KAKUNA": [
+   [
+    "LEVEL",
+    10,
+    "BEEDRILL"
+   ]
+  ],
+  "PIDGEY": [
+   [
+    "LEVEL",
+    18,
+    "PIDGEOTTO"
+   ]
+  ],
+  "PIDGEOTTO": [
+   [
+    "LEVEL",
+    36,
+    "PIDGEOT"
+   ]
+  ],
+  "RATTATA": [
+   [
+    "LEVEL",
+    20,
+    "RATICATE"
+   ]
+  ],
+  "SPEAROW": [
+   [
+    "LEVEL",
+    20,
+    "FEAROW"
+   ]
+  ],
+  "EKANS": [
+   [
+    "LEVEL",
+    22,
+    "ARBOK"
+   ]
+  ],
+  "PIKACHU": [
+   [
+    "ITEM",
+    "THUNDER_STONE",
+    "RAICHU"
+   ]
+  ],
+  "SANDSHREW": [
+   [
+    "LEVEL",
+    22,
+    "SANDSLASH"
+   ]
+  ],
+  "NIDORAN_F": [
+   [
+    "LEVEL",
+    16,
+    "NIDORINA"
+   ]
+  ],
+  "NIDORINA": [
+   [
+    "ITEM",
+    "MOON_STONE",
+    "NIDOQUEEN"
+   ]
+  ],
+  "NIDORAN_M": [
+   [
+    "LEVEL",
+    16,
+    "NIDORINO"
+   ]
+  ],
+  "NIDORINO": [
+   [
+    "ITEM",
+    "MOON_STONE",
+    "NIDOKING"
+   ]
+  ],
+  "CLEFAIRY": [
+   [
+    "ITEM",
+    "MOON_STONE",
+    "CLEFABLE"
+   ]
+  ],
+  "VULPIX": [
+   [
+    "ITEM",
+    "FIRE_STONE",
+    "NINETALES"
+   ]
+  ],
+  "JIGGLYPUFF": [
+   [
+    "ITEM",
+    "MOON_STONE",
+    "WIGGLYTUFF"
+   ]
+  ],
+  "ZUBAT": [
+   [
+    "LEVEL",
+    22,
+    "GOLBAT"
+   ]
+  ],
+  "SNEASEL": [
+   [
+    "ITEM",
+    "RAZOR_CLAW",
+    "WEAVILE"
+   ]
+  ],
+  "MAGNETON": [
+   [
+    "ITEM",
+    "THUNDER_STONE",
+    "MAGNEZONE"
+   ]
+  ],
+  "LICKITUNG": [
+   [
+    "MOVE",
+    "ROLLOUT",
+    "LICKILICKY"
+   ]
+  ],
+  "RHYDON": [
+   [
+    "ITEM",
+    "PROTECTOR",
+    "RHYPERIOR"
+   ]
+  ],
+  "TANGELA": [
+   [
+    "MOVE",
+    "ANCIENT_POWER",
+    "TANGROWTH"
+   ]
+  ],
+  "ELECTABUZZ": [
+   [
+    "ITEM",
+    "ELECTIRIZER",
+    "ELECTIVIRE"
+   ]
+  ],
+  "MAGMAR": [
+   [
+    "ITEM",
+    "MAGMARIZER",
+    "MAGMORTAR"
+   ]
+  ],
+  "TOGETIC": [
+   [
+    "ITEM",
+    "SHINY_STONE",
+    "TOGEKISS"
+   ]
+  ],
+  "YANMA": [
+   [
+    "MOVE",
+    "ANCIENT_POWER",
+    "YANMEGA"
+   ]
+  ],
+  "GLIGAR": [
+   [
+    "ITEM",
+    "RAZOR_FANG",
+    "GLISCOR"
+   ]
+  ],
+  "PILOSWINE": [
+   [
+    "MOVE",
+    "ANCIENT_POWER",
+    "MAMOSWINE"
+   ]
+  ],
+  "PORYGON2": [
+   [
+    "ITEM",
+    "DUBIOUS_DISC",
+    "PORYGON_Z"
+   ]
+  ],
+  "DUSCLOPS": [
+   [
+    "ITEM",
+    "REAPER_CLOTH",
+    "DUSKNOIR"
+   ]
+  ],
+  "MURKROW": [
+   [
+    "ITEM",
+    "DUSK_STONE",
+    "HONCHKROW"
+   ]
+  ],
+  "MISDREAVUS": [
+   [
+    "ITEM",
+    "DUSK_STONE",
+    "MISMAGIUS"
+   ]
+  ],
+  "AIPOM": [
+   [
+    "MOVE",
+    "DOUBLE_HIT",
+    "AMBIPOM"
+   ]
+  ],
+  "ROSELIA": [
+   [
+    "ITEM",
+    "SHINY_STONE",
+    "ROSERADE"
+   ]
+  ],
+  "GIRAFARIG": [
+   [
+    "LEVEL",
+    32,
+    "FARIGIRAF"
+   ]
+  ],
+  "DUNSPARCE": [
+   [
+    "LEVEL",
+    32,
+    "DUDUNSPARCE"
+   ]
+  ],
+  "NOSEPASS": [
+   [
+    "ITEM",
+    "THUNDER_STONE",
+    "PROBOPASS"
+   ]
+  ],
+  "STANTLER": [
+   [
+    "MOVE",
+    "ZEN_HEADBUTT",
+    "WYRDEER"
+   ]
+  ],
+  "URSARING": [
+   [
+    "ITEM",
+    "PEAT_BLOCK",
+    "URSALUNA"
+   ]
+  ],
+  "PRIMEAPE": [
+   [
+    "LEVEL",
+    35,
+    "ANNIHILAPE"
+   ]
+  ],
+  "GOLBAT": [
+   [
+    "FRIENDSHIP",
+    0,
+    "CROBAT"
+   ]
+  ],
+  "ODDISH": [
+   [
+    "LEVEL",
+    21,
+    "GLOOM"
+   ]
+  ],
+  "GLOOM": [
+   [
+    "ITEM",
+    "LEAF_STONE",
+    "VILEPLUME"
+   ],
+   [
+    "ITEM",
+    "SUN_STONE",
+    "BELLOSSOM"
+   ]
+  ],
+  "PARAS": [
+   [
+    "LEVEL",
+    24,
+    "PARASECT"
+   ]
+  ],
+  "VENONAT": [
+   [
+    "LEVEL",
+    31,
+    "VENOMOTH"
+   ]
+  ],
+  "DIGLETT": [
+   [
+    "LEVEL",
+    26,
+    "DUGTRIO"
+   ]
+  ],
+  "MEOWTH": [
+   [
+    "LEVEL",
+    28,
+    "PERSIAN"
+   ]
+  ],
+  "PSYDUCK": [
+   [
+    "LEVEL",
+    33,
+    "GOLDUCK"
+   ]
+  ],
+  "MANKEY": [
+   [
+    "LEVEL",
+    28,
+    "PRIMEAPE"
+   ]
+  ],
+  "GROWLITHE": [
+   [
+    "ITEM",
+    "FIRE_STONE",
+    "ARCANINE"
+   ]
+  ],
+  "POLIWAG": [
+   [
+    "LEVEL",
+    25,
+    "POLIWHIRL"
+   ]
+  ],
+  "POLIWHIRL": [
+   [
+    "ITEM",
+    "WATER_STONE",
+    "POLIWRATH"
+   ],
+   [
+    "ITEM",
+    "KINGS_ROCK",
+    "POLITOED"
+   ]
+  ],
+  "ABRA": [
+   [
+    "LEVEL",
+    16,
+    "KADABRA"
+   ]
+  ],
+  "KADABRA": [
+   [
+    "LEVEL",
+    37,
+    "ALAKAZAM"
+   ]
+  ],
+  "MACHOP": [
+   [
+    "LEVEL",
+    28,
+    "MACHOKE"
+   ]
+  ],
+  "MACHOKE": [
+   [
+    "LEVEL",
+    37,
+    "MACHAMP"
+   ]
+  ],
+  "BELLSPROUT": [
+   [
+    "LEVEL",
+    21,
+    "WEEPINBELL"
+   ]
+  ],
+  "WEEPINBELL": [
+   [
+    "ITEM",
+    "LEAF_STONE",
+    "VICTREEBEL"
+   ]
+  ],
+  "TENTACOOL": [
+   [
+    "LEVEL",
+    30,
+    "TENTACRUEL"
+   ]
+  ],
+  "GEODUDE": [
+   [
+    "LEVEL",
+    25,
+    "GRAVELER"
+   ]
+  ],
+  "GRAVELER": [
+   [
+    "LEVEL",
+    37,
+    "GOLEM"
+   ]
+  ],
+  "PONYTA": [
+   [
+    "LEVEL",
+    40,
+    "RAPIDASH"
+   ]
+  ],
+  "SLOWPOKE": [
+   [
+    "LEVEL",
+    37,
+    "SLOWBRO"
+   ],
+   [
+    "ITEM",
+    "KINGS_ROCK",
+    "SLOWKING"
+   ]
+  ],
+  "MAGNEMITE": [
+   [
+    "LEVEL",
+    30,
+    "MAGNETON"
+   ]
+  ],
+  "DODUO": [
+   [
+    "LEVEL",
+    31,
+    "DODRIO"
+   ]
+  ],
+  "SEEL": [
+   [
+    "LEVEL",
+    34,
+    "DEWGONG"
+   ]
+  ],
+  "GRIMER": [
+   [
+    "LEVEL",
+    38,
+    "MUK"
+   ]
+  ],
+  "SHELLDER": [
+   [
+    "ITEM",
+    "WATER_STONE",
+    "CLOYSTER"
+   ]
+  ],
+  "GASTLY": [
+   [
+    "LEVEL",
+    25,
+    "HAUNTER"
+   ]
+  ],
+  "HAUNTER": [
+   [
+    "LEVEL",
+    37,
+    "GENGAR"
+   ]
+  ],
+  "ONIX": [
+   [
+    "ITEM",
+    "METAL_COAT",
+    "STEELIX"
+   ]
+  ],
+  "DROWZEE": [
+   [
+    "LEVEL",
+    26,
+    "HYPNO"
+   ]
+  ],
+  "KRABBY": [
+   [
+    "LEVEL",
+    28,
+    "KINGLER"
+   ]
+  ],
+  "VOLTORB": [
+   [
+    "LEVEL",
+    30,
+    "ELECTRODE"
+   ]
+  ],
+  "EXEGGCUTE": [
+   [
+    "ITEM",
+    "LEAF_STONE",
+    "EXEGGUTOR"
+   ]
+  ],
+  "CUBONE": [
+   [
+    "LEVEL",
+    28,
+    "MAROWAK"
+   ]
+  ],
+  "KOFFING": [
+   [
+    "LEVEL",
+    35,
+    "WEEZING"
+   ]
+  ],
+  "RHYHORN": [
+   [
+    "LEVEL",
+    42,
+    "RHYDON"
+   ]
+  ],
+  "CHANSEY": [
+   [
+    "FRIENDSHIP",
+    0,
+    "BLISSEY"
+   ]
+  ],
+  "HORSEA": [
+   [
+    "LEVEL",
+    32,
+    "SEADRA"
+   ]
+  ],
+  "SEADRA": [
+   [
+    "ITEM",
+    "DRAGON_SCALE",
+    "KINGDRA"
+   ]
+  ],
+  "GOLDEEN": [
+   [
+    "LEVEL",
+    33,
+    "SEAKING"
+   ]
+  ],
+  "STARYU": [
+   [
+    "ITEM",
+    "WATER_STONE",
+    "STARMIE"
+   ]
+  ],
+  "SCYTHER": [
+   [
+    "ITEM",
+    "METAL_COAT",
+    "SCIZOR"
+   ],
+   [
+    "ITEM",
+    "BLACK_AUGURITE",
+    "KLEAVOR"
+   ]
+  ],
+  "MAGIKARP": [
+   [
+    "LEVEL",
+    20,
+    "GYARADOS"
+   ]
+  ],
+  "EEVEE": [
+   [
+    "ITEM",
+    "THUNDER_STONE",
+    "JOLTEON"
+   ],
+   [
+    "ITEM",
+    "WATER_STONE",
+    "VAPOREON"
+   ],
+   [
+    "ITEM",
+    "FIRE_STONE",
+    "FLAREON"
+   ],
+   [
+    "ITEM",
+    "SUN_STONE",
+    "ESPEON"
+   ],
+   [
+    "ITEM",
+    "MOON_STONE",
+    "UMBREON"
+   ],
+   [
+    "ITEM",
+    "LEAF_STONE",
+    "LEAFEON"
+   ],
+   [
+    "ITEM",
+    "ICE_STONE",
+    "GLACEON"
+   ],
+   [
+    "MOVE_TYPE",
+    "FAIRY",
+    "SYLVEON"
+   ]
+  ],
+  "PORYGON": [
+   [
+    "ITEM",
+    "UP_GRADE",
+    "PORYGON2"
+   ]
+  ],
+  "OMANYTE": [
+   [
+    "LEVEL",
+    40,
+    "OMASTAR"
+   ]
+  ],
+  "KABUTO": [
+   [
+    "LEVEL",
+    40,
+    "KABUTOPS"
+   ]
+  ],
+  "DRATINI": [
+   [
+    "LEVEL",
+    30,
+    "DRAGONAIR"
+   ]
+  ],
+  "DRAGONAIR": [
+   [
+    "LEVEL",
+    55,
+    "DRAGONITE"
+   ]
+  ],
+  "CHIKORITA": [
+   [
+    "LEVEL",
+    16,
+    "BAYLEEF"
+   ]
+  ],
+  "BAYLEEF": [
+   [
+    "LEVEL",
+    32,
+    "MEGANIUM"
+   ]
+  ],
+  "CYNDAQUIL": [
+   [
+    "LEVEL",
+    14,
+    "QUILAVA"
+   ]
+  ],
+  "QUILAVA": [
+   [
+    "LEVEL",
+    36,
+    "TYPHLOSION"
+   ]
+  ],
+  "TOTODILE": [
+   [
+    "LEVEL",
+    18,
+    "CROCONAW"
+   ]
+  ],
+  "CROCONAW": [
+   [
+    "LEVEL",
+    30,
+    "FERALIGATR"
+   ]
+  ],
+  "SENTRET": [
+   [
+    "LEVEL",
+    15,
+    "FURRET"
+   ]
+  ],
+  "HOOTHOOT": [
+   [
+    "LEVEL",
+    20,
+    "NOCTOWL"
+   ]
+  ],
+  "LEDYBA": [
+   [
+    "LEVEL",
+    18,
+    "LEDIAN"
+   ]
+  ],
+  "SPINARAK": [
+   [
+    "LEVEL",
+    22,
+    "ARIADOS"
+   ]
+  ],
+  "CHINCHOU": [
+   [
+    "LEVEL",
+    27,
+    "LANTURN"
+   ]
+  ],
+  "PICHU": [
+   [
+    "FRIENDSHIP",
+    0,
+    "PIKACHU"
+   ]
+  ],
+  "CLEFFA": [
+   [
+    "FRIENDSHIP",
+    0,
+    "CLEFAIRY"
+   ]
+  ],
+  "IGGLYBUFF": [
+   [
+    "FRIENDSHIP",
+    0,
+    "JIGGLYPUFF"
+   ]
+  ],
+  "TOGEPI": [
+   [
+    "FRIENDSHIP",
+    0,
+    "TOGETIC"
+   ]
+  ],
+  "NATU": [
+   [
+    "LEVEL",
+    25,
+    "XATU"
+   ]
+  ],
+  "MAREEP": [
+   [
+    "LEVEL",
+    15,
+    "FLAAFFY"
+   ]
+  ],
+  "FLAAFFY": [
+   [
+    "LEVEL",
+    30,
+    "AMPHAROS"
+   ]
+  ],
+  "MARILL": [
+   [
+    "LEVEL",
+    18,
+    "AZUMARILL"
+   ]
+  ],
+  "HOPPIP": [
+   [
+    "LEVEL",
+    18,
+    "SKIPLOOM"
+   ]
+  ],
+  "SKIPLOOM": [
+   [
+    "LEVEL",
+    27,
+    "JUMPLUFF"
+   ]
+  ],
+  "SUNKERN": [
+   [
+    "ITEM",
+    "SUN_STONE",
+    "SUNFLORA"
+   ]
+  ],
+  "WOOPER": [
+   [
+    "LEVEL",
+    20,
+    "QUAGSIRE"
+   ]
+  ],
+  "PINECO": [
+   [
+    "LEVEL",
+    31,
+    "FORRETRESS"
+   ]
+  ],
+  "SNUBBULL": [
+   [
+    "LEVEL",
+    23,
+    "GRANBULL"
+   ]
+  ],
+  "TEDDIURSA": [
+   [
+    "LEVEL",
+    30,
+    "URSARING"
+   ]
+  ],
+  "SLUGMA": [
+   [
+    "LEVEL",
+    38,
+    "MAGCARGO"
+   ]
+  ],
+  "SWINUB": [
+   [
+    "LEVEL",
+    33,
+    "PILOSWINE"
+   ]
+  ],
+  "REMORAID": [
+   [
+    "LEVEL",
+    25,
+    "OCTILLERY"
+   ]
+  ],
+  "HOUNDOUR": [
+   [
+    "LEVEL",
+    24,
+    "HOUNDOOM"
+   ]
+  ],
+  "PHANPY": [
+   [
+    "LEVEL",
+    25,
+    "DONPHAN"
+   ]
+  ],
+  "TYROGUE": [
+   [
+    "LEVEL_ATK_LT_DEF",
+    20,
+    "HITMONCHAN"
+   ],
+   [
+    "LEVEL_ATK_GT_DEF",
+    20,
+    "HITMONLEE"
+   ],
+   [
+    "LEVEL_ATK_EQ_DEF",
+    20,
+    "HITMONTOP"
+   ]
+  ],
+  "SMOOCHUM": [
+   [
+    "LEVEL",
+    30,
+    "JYNX"
+   ]
+  ],
+  "ELEKID": [
+   [
+    "LEVEL",
+    30,
+    "ELECTABUZZ"
+   ]
+  ],
+  "MAGBY": [
+   [
+    "LEVEL",
+    30,
+    "MAGMAR"
+   ]
+  ],
+  "LARVITAR": [
+   [
+    "LEVEL",
+    30,
+    "PUPITAR"
+   ]
+  ],
+  "PUPITAR": [
+   [
+    "LEVEL",
+    55,
+    "TYRANITAR"
+   ]
+  ],
+  "TREECKO": [
+   [
+    "LEVEL",
+    16,
+    "GROVYLE"
+   ]
+  ],
+  "GROVYLE": [
+   [
+    "LEVEL",
+    36,
+    "SCEPTILE"
+   ]
+  ],
+  "TORCHIC": [
+   [
+    "LEVEL",
+    16,
+    "COMBUSKEN"
+   ]
+  ],
+  "COMBUSKEN": [
+   [
+    "LEVEL",
+    36,
+    "BLAZIKEN"
+   ]
+  ],
+  "MUDKIP": [
+   [
+    "LEVEL",
+    16,
+    "MARSHTOMP"
+   ]
+  ],
+  "MARSHTOMP": [
+   [
+    "LEVEL",
+    36,
+    "SWAMPERT"
+   ]
+  ],
+  "POOCHYENA": [
+   [
+    "LEVEL",
+    18,
+    "MIGHTYENA"
+   ]
+  ],
+  "ZIGZAGOON": [
+   [
+    "LEVEL",
+    20,
+    "LINOONE"
+   ]
+  ],
+  "WURMPLE": [
+   [
+    "LEVEL_SILCOON",
+    7,
+    "SILCOON"
+   ],
+   [
+    "LEVEL_CASCOON",
+    7,
+    "CASCOON"
+   ]
+  ],
+  "SILCOON": [
+   [
+    "LEVEL",
+    10,
+    "BEAUTIFLY"
+   ]
+  ],
+  "CASCOON": [
+   [
+    "LEVEL",
+    10,
+    "DUSTOX"
+   ]
+  ],
+  "LOTAD": [
+   [
+    "LEVEL",
+    14,
+    "LOMBRE"
+   ]
+  ],
+  "LOMBRE": [
+   [
+    "ITEM",
+    "WATER_STONE",
+    "LUDICOLO"
+   ]
+  ],
+  "SEEDOT": [
+   [
+    "LEVEL",
+    14,
+    "NUZLEAF"
+   ]
+  ],
+  "NUZLEAF": [
+   [
+    "ITEM",
+    "LEAF_STONE",
+    "SHIFTRY"
+   ]
+  ],
+  "NINCADA": [
+   [
+    "LEVEL_NINJASK",
+    20,
+    "NINJASK"
+   ],
+   [
+    "LEVEL_SHEDINJA",
+    20,
+    "SHEDINJA"
+   ]
+  ],
+  "TAILLOW": [
+   [
+    "LEVEL",
+    22,
+    "SWELLOW"
+   ]
+  ],
+  "SHROOMISH": [
+   [
+    "LEVEL",
+    23,
+    "BRELOOM"
+   ]
+  ],
+  "WINGULL": [
+   [
+    "LEVEL",
+    25,
+    "PELIPPER"
+   ]
+  ],
+  "SURSKIT": [
+   [
+    "LEVEL",
+    22,
+    "MASQUERAIN"
+   ]
+  ],
+  "WAILMER": [
+   [
+    "LEVEL",
+    40,
+    "WAILORD"
+   ]
+  ],
+  "SKITTY": [
+   [
+    "ITEM",
+    "MOON_STONE",
+    "DELCATTY"
+   ]
+  ],
+  "BALTOY": [
+   [
+    "LEVEL",
+    36,
+    "CLAYDOL"
+   ]
+  ],
+  "BARBOACH": [
+   [
+    "LEVEL",
+    30,
+    "WHISCASH"
+   ]
+  ],
+  "CORPHISH": [
+   [
+    "LEVEL",
+    30,
+    "CRAWDAUNT"
+   ]
+  ],
+  "FEEBAS": [
+   [
+    "ITEM",
+    "DEEP_SEA_SCALE",
+    "MILOTIC"
+   ]
+  ],
+  "CARVANHA": [
+   [
+    "LEVEL",
+    30,
+    "SHARPEDO"
+   ]
+  ],
+  "TRAPINCH": [
+   [
+    "LEVEL",
+    35,
+    "VIBRAVA"
+   ]
+  ],
+  "VIBRAVA": [
+   [
+    "LEVEL",
+    45,
+    "FLYGON"
+   ]
+  ],
+  "MAKUHITA": [
+   [
+    "LEVEL",
+    24,
+    "HARIYAMA"
+   ]
+  ],
+  "ELECTRIKE": [
+   [
+    "LEVEL",
+    26,
+    "MANECTRIC"
+   ]
+  ],
+  "NUMEL": [
+   [
+    "LEVEL",
+    33,
+    "CAMERUPT"
+   ]
+  ],
+  "SPHEAL": [
+   [
+    "LEVEL",
+    32,
+    "SEALEO"
+   ]
+  ],
+  "SEALEO": [
+   [
+    "LEVEL",
+    44,
+    "WALREIN"
+   ]
+  ],
+  "CACNEA": [
+   [
+    "LEVEL",
+    32,
+    "CACTURNE"
+   ]
+  ],
+  "SNORUNT": [
+   [
+    "LEVEL",
+    42,
+    "GLALIE"
+   ],
+   [
+    "ITEM_FEMALE",
+    "DAWN_STONE",
+    "FROSLASS"
+   ]
+  ],
+  "AZURILL": [
+   [
+    "FRIENDSHIP",
+    0,
+    "MARILL"
+   ]
+  ],
+  "SPOINK": [
+   [
+    "LEVEL",
+    32,
+    "GRUMPIG"
+   ]
+  ],
+  "MEDITITE": [
+   [
+    "LEVEL",
+    37,
+    "MEDICHAM"
+   ]
+  ],
+  "SWABLU": [
+   [
+    "LEVEL",
+    35,
+    "ALTARIA"
+   ]
+  ],
+  "WYNAUT": [
+   [
+    "LEVEL",
+    15,
+    "WOBBUFFET"
+   ]
+  ],
+  "DUSKULL": [
+   [
+    "LEVEL",
+    37,
+    "DUSCLOPS"
+   ]
+  ],
+  "SLAKOTH": [
+   [
+    "LEVEL",
+    18,
+    "VIGOROTH"
+   ]
+  ],
+  "VIGOROTH": [
+   [
+    "LEVEL",
+    36,
+    "SLAKING"
+   ]
+  ],
+  "GULPIN": [
+   [
+    "LEVEL",
+    26,
+    "SWALOT"
+   ]
+  ],
+  "WHISMUR": [
+   [
+    "LEVEL",
+    20,
+    "LOUDRED"
+   ]
+  ],
+  "LOUDRED": [
+   [
+    "LEVEL",
+    40,
+    "EXPLOUD"
+   ]
+  ],
+  "CLAMPERL": [
+   [
+    "ITEM",
+    "DEEP_SEA_TOOTH",
+    "HUNTAIL"
+   ],
+   [
+    "ITEM",
+    "DEEP_SEA_SCALE",
+    "GOREBYSS"
+   ]
+  ],
+  "SHUPPET": [
+   [
+    "LEVEL",
+    37,
+    "BANETTE"
+   ]
+  ],
+  "ARON": [
+   [
+    "LEVEL",
+    32,
+    "LAIRON"
+   ]
+  ],
+  "LAIRON": [
+   [
+    "LEVEL",
+    42,
+    "AGGRON"
+   ]
+  ],
+  "LILEEP": [
+   [
+    "LEVEL",
+    40,
+    "CRADILY"
+   ]
+  ],
+  "ANORITH": [
+   [
+    "LEVEL",
+    40,
+    "ARMALDO"
+   ]
+  ],
+  "RALTS": [
+   [
+    "LEVEL",
+    20,
+    "KIRLIA"
+   ]
+  ],
+  "KIRLIA": [
+   [
+    "LEVEL",
+    30,
+    "GARDEVOIR"
+   ],
+   [
+    "ITEM_MALE",
+    "DAWN_STONE",
+    "GALLADE"
+   ]
+  ],
+  "BAGON": [
+   [
+    "LEVEL",
+    30,
+    "SHELGON"
+   ]
+  ],
+  "SHELGON": [
+   [
+    "LEVEL",
+    50,
+    "SALAMENCE"
+   ]
+  ],
+  "BELDUM": [
+   [
+    "LEVEL",
+    20,
+    "METANG"
+   ]
+  ],
+  "METANG": [
+   [
+    "LEVEL",
+    45,
+    "METAGROSS"
+   ]
+  ]
+ },
+ "evo_items": {
+  "RAZOR_CLAW": {
+   "id": 53,
+   "price": 2100,
+   "pocket": "ITEMS"
+  },
+  "RAZOR_FANG": {
+   "id": 54,
+   "price": 2100,
+   "pocket": "ITEMS"
+  },
+  "DUSK_STONE": {
+   "id": 55,
+   "price": 2100,
+   "pocket": "ITEMS"
+  },
+  "SHINY_STONE": {
+   "id": 56,
+   "price": 2100,
+   "pocket": "ITEMS"
+  },
+  "PROTECTOR": {
+   "id": 57,
+   "price": 2100,
+   "pocket": "ITEMS"
+  },
+  "ELECTIRIZER": {
+   "id": 58,
+   "price": 2100,
+   "pocket": "ITEMS"
+  },
+  "MAGMARIZER": {
+   "id": 59,
+   "price": 2100,
+   "pocket": "ITEMS"
+  },
+  "DUBIOUS_DISC": {
+   "id": 60,
+   "price": 2100,
+   "pocket": "ITEMS"
+  },
+  "REAPER_CLOTH": {
+   "id": 61,
+   "price": 2100,
+   "pocket": "ITEMS"
+  },
+  "DAWN_STONE": {
+   "id": 62,
+   "price": 2100,
+   "pocket": "ITEMS"
+  },
+  "ICE_STONE": {
+   "id": 72,
+   "price": 2100,
+   "pocket": "ITEMS"
+  },
+  "PEAT_BLOCK": {
+   "id": 82,
+   "price": 2100,
+   "pocket": "ITEMS"
+  },
+  "BLACK_AUGURITE": {
+   "id": 87,
+   "price": 2100,
+   "pocket": "ITEMS"
+  },
+  "SUN_STONE": {
+   "id": 93,
+   "price": 2100,
+   "pocket": "ITEMS"
+  },
+  "MOON_STONE": {
+   "id": 94,
+   "price": 2100,
+   "pocket": "ITEMS"
+  },
+  "FIRE_STONE": {
+   "id": 95,
+   "price": 2100,
+   "pocket": "ITEMS"
+  },
+  "THUNDER_STONE": {
+   "id": 96,
+   "price": 2100,
+   "pocket": "ITEMS"
+  },
+  "WATER_STONE": {
+   "id": 97,
+   "price": 2100,
+   "pocket": "ITEMS"
+  },
+  "LEAF_STONE": {
+   "id": 98,
+   "price": 2100,
+   "pocket": "ITEMS"
+  },
+  "KINGS_ROCK": {
+   "id": 187,
+   "price": 3000,
+   "pocket": "ITEMS"
+  },
+  "DEEP_SEA_TOOTH": {
+   "id": 192,
+   "price": 3000,
+   "pocket": "ITEMS"
+  },
+  "DEEP_SEA_SCALE": {
+   "id": 193,
+   "price": 3000,
+   "pocket": "ITEMS"
+  },
+  "METAL_COAT": {
+   "id": 199,
+   "price": 3000,
+   "pocket": "ITEMS"
+  },
+  "DRAGON_SCALE": {
+   "id": 201,
+   "price": 3000,
+   "pocket": "ITEMS"
+  },
+  "UP_GRADE": {
+   "id": 218,
+   "price": 3000,
+   "pocket": "ITEMS"
+  }
+ },
  "rematches": [
   {
    "map": "Route3",
