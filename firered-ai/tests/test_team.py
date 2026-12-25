@@ -199,3 +199,60 @@ def test_a_fainted_trainee_goes_to_the_nurse():
     assert ex._trainee_down(s)
     weak.hp = weak.max_hp
     assert not ex._trainee_down(s)
+
+
+def test_a_loss_in_a_league_room_counts_after_the_blackout_warp():
+    """The battle ends on the room's own map and the warp to the Pokémon Center comes after:
+    Bruno's eight blackouts never counted (R48 own-team stretch 4)."""
+    ex = Explorer(random.Random(0), game=G, world=World.load(G.name))
+    for _ in range(2):
+        ex._watch_league(state(map_group=1, map_num=76, in_battle=True))
+        ex._watch_league(state(map_group=1, map_num=76, in_battle=False))  # "whited out", still in the room
+        ex._watch_league(state(map_group=13, map_num=0))  # the Indigo Plateau Pokémon Center
+    assert ex.league_losses == {"PokemonLeague_BrunosRoom": 2}
+    # A win walks on to the next room: no loss.
+    ex._watch_league(state(map_group=1, map_num=75, in_battle=True))
+    ex._watch_league(state(map_group=1, map_num=75))
+    ex._watch_league(state(map_group=1, map_num=76))
+    assert "PokemonLeague_LoreleisRoom" not in ex.league_losses
+    room, _foes = ex._team_foes(SimpleNamespace(badge_count=8, party=STUCK, champion=False))
+    assert room == "PokemonLeague_BrunosRoom"
+
+
+def test_a_trained_member_needs_a_much_better_newcomer():
+    """A Lv64 Machamp went to the PC for a Magneton, 0.99 -> 1.69 (R48 own-team stretch 4)."""
+    trained = [mon("MACHAMP", ["CROSS_CHOP", "ROCK_SLIDE", "BULK_UP", "EARTHQUAKE"], 4)]
+    fresh = [mon("MACHAMP", ["CROSS_CHOP", "ROCK_SLIDE", "BULK_UP", "EARTHQUAKE"], 4, level=50)]
+    foes = team.league_foes(G, "PokemonLeague_LancesRoom", False)
+    base = [m for m in STUCK if m.personality not in (3, 4)] + [mon("WALREIN", ["SURF", "ICE_BEAM", "BODY_SLAM", "REST"], 7)]
+    old = team.member_score(G, trained[0], foes)
+    p = team.plan(G, base + trained, foes, {"PowerPlant": 100}, 64, 64, 30)
+    assert p is None or p["drop"] != 4 or p["score"][1] >= team.TRAINED_BETTER_BY * old
+    q = team.plan(G, base + fresh, foes, {"PowerPlant": 100}, 64, 64, 30)
+    assert q is None or q["drop"] != 4 or q["score"][1] >= team.BETTER_BY * team.member_score(G, fresh[0], foes)
+
+
+def test_an_empty_place_plans_a_catch():
+    """Five after a catch that never came planned nothing again (R48 own-team stretch 4)."""
+    five = [m for m in STUCK if m.personality != 3]
+    foes = team.league_foes(G, "PokemonLeague_BrunosRoom", False)
+    p = team.refill(G, five, foes, NEAR_LEAGUE, 64, 64, 30)
+    assert p is not None and p["drop"] is None and p["want"]
+    assert not any(team.family(G, G.p["species"][str(sp)]) == team.family(G, "RATICATE") for sp in p["want"])
+
+
+def test_a_catch_map_out_of_reach_is_given_up():
+    ex = Explorer(random.Random(0), game=G, world=World.load(G.name))
+    ex.rebuild = {"stage": "catch", "t": 0, "map": "PowerPlant", "want": {IDS["MAGNEMITE"]}, "room": None,
+                  "before": {m.personality for m in STUCK[:5]}, "drop": None}
+    ex.t = 5000
+    s = state(party=STUCK[:5], map_group=3, map_num=19)
+    assert ex._rebuild_step(s) is None
+    assert ex.rebuild is None and ex.bad_catch_maps["PowerPlant"] > ex.t and ex.rebuild_rest <= ex.t
+
+
+def test_no_member_goes_for_its_own_family():
+    team6 = [m for m in STUCK if m.personality != 3] + [mon("WALREIN", ["AURORA_BEAM", "BODY_SLAM", "REST", "ICE_BALL"], 7, level=44)]
+    foes = team.league_foes(G, "PokemonLeague_LancesRoom", False)
+    p = team.plan(G, team6, foes, {"SeafoamIslands_B3F": 100, **NEAR_LEAGUE}, 64, 64, 30)
+    assert p is None or not p["want"] & {IDS["SPHEAL"], IDS["SEALEO"], IDS["WALREIN"]}

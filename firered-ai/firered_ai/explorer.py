@@ -122,6 +122,9 @@ REBUILD_LOSSES = 2  # losses to one League room before rethinking the team
 REBUILD_CATCH_PRESSES = 12_000  # presses looking for the newcomer before settling for any catch
 REBUILD_PC_PRESSES = 1500  # presses for the PC: walking there, the menus, depositing
 REBUILD_REST = 20_000  # presses after a rebuild (done or given up) before planning another
+REBUILD_REACH_PRESSES = 4000  # presses to reach the catch's map before trying another map
+REFILL_REST = 2000  # presses between plans to fill an empty place on the team
+BAD_MAP_REST = 60_000  # presses a catch map that couldn't be reached is left out of plans
 # Leading with the weakest: with Party Exp. Share on, a Pokémon that battles gets full Exp. and the
 # rest half (the hack's getexp), so raising the bench goes twice as fast with the one raised in front.
 PARTY_SWITCH = 1  # CURSOR_OPTION_SWITCH: the party menu's SWITCH
@@ -254,6 +257,12 @@ class MansionOnly:
         return r is not None and not r[0].startswith("PokemonMansion")
 
 
+def here_on_plan(nav, s) -> bool:
+    """Standing on the navigator's plan: off it, the walk left reads as the whole plan, and a
+    flight looks shorter than the few steps it really is."""
+    return (nav.name(s.map_id), s.x, s.y) in nav.plan_at
+
+
 class Explorer:
     def __init__(self, rng: random.Random | None = None, map_visits=None, interact_prob=0.02, menu_prob=0.003,
                  catch_prob=0.35, game=None, world=None):
@@ -325,6 +334,7 @@ class Explorer:
         self.rebuild: dict | None = None  # a team change under way: who goes, what to catch, where
         self.rebuild_rest = 0  # press before which no rebuild is planned
         self.rebuilt: set[int] = set()  # personalities a rebuild brought in: not sent away again
+        self.bad_catch_maps: dict[str, int] = {}  # catch map -> press until which it's left out
         self.league_room: str | None = None  # the League room of the battle under way
         self.league_losses: dict[str, int] = {}  # League room -> losses there since the last rebuild
         self.flying = None  # flying to a town: {"town", "t", "slot", "tried", "chosen"}
@@ -747,7 +757,7 @@ class Explorer:
 
     # --- the story ------------------------------------------------------------------
 
-    def _nav_to(self, s: GameState, key, goal) -> Action | None:
+    def _nav_to(self, s: GameState, key, goal) -> Action | None:  # noqa: C901
         """One press along the world map's way to a tile where goal(map, x, y) holds."""
         here = self.nav.name(s.map_id)
         if self.field_map != here:
@@ -758,7 +768,7 @@ class Explorer:
         r = self.nav.step(s, key, goal, self.t, avoid=lambda: self.nav.avoid_from(self.maps))
         if r is None:
             return None
-        if self.fly_checked != (here, key):
+        if self.fly_checked != (here, key) and not s.field_locked and here_on_plan(self.nav, s):
             self.fly_checked = (here, key)
             # Worked out once per map and goal for a while: each try routes from every town, and
             # goals that take turns (pacing for a catch, the nurse between) asked again and again.
@@ -1739,6 +1749,12 @@ class Explorer:
                     break  # nothing further down can score better
                 path = world.route(here, lambda mp, x, y, m=m: mp == m, surf=story.CAN_SURF(s, self.game),
                                    blocked=nav.obstacles(s)[0])
+                if path is None and m.startswith("VictoryRoad_"):
+                    # Behind boulders, which are back in place after every load: a way if they're
+                    # pushed (_boulder_puzzle on the way), at a cost for the pushing. Without
+                    # this its 2F and 3F rematches were never chosen (R48 own-team stretch 4).
+                    path = world.route(here, lambda mp, x, y, m=m: mp == m, surf=story.CAN_SURF(s, self.game))
+                    path = path and path + path[:len(path) // 2]
                 if path is not None and not self._crosses_rival(s, path):
                     score = lvl - len(path) / BENCH_STEPS_PER_LEVEL
                     if best is None or score > best:
@@ -1972,6 +1988,12 @@ class Explorer:
                     break
                 path = world.route(here, lambda mp, x, y, m=m: mp == m, surf=story.CAN_SURF(s, self.game),
                                    blocked=nav.obstacles(s)[0])
+                if path is None and m.startswith("VictoryRoad_"):
+                    # Behind boulders, which are back in place after every load: a way if they're
+                    # pushed (_boulder_puzzle on the way), at a cost for the pushing. Without
+                    # this its 2F and 3F rematches were never chosen (R48 own-team stretch 4).
+                    path = world.route(here, lambda mp, x, y, m=m: mp == m, surf=story.CAN_SURF(s, self.game))
+                    path = path and path + path[:len(path) // 2]
                 if path is not None and not self._crosses_rival(s, path):
                     unit = 100 if recharge else STEPS_PER_WILD  # steps a train_value stands for
                     # With no recharge a trip is many rematches, not REMATCH_CHARGES charges: spread
@@ -2032,6 +2054,15 @@ class Explorer:
                 return a
         return None
 
+    def _through_victory_road(self, s: GameState, here: str, target: str) -> Action | None:
+        """Towards a Victory Road floor the boulders cut off: into Victory Road, then the story's
+        boulder pushing (_boulder_puzzle) with that floor as the goal."""
+        if not here.startswith("VictoryRoad_"):
+            return self._nav_to(s, ("rematch_vr", target), lambda m, x, y: m.startswith("VictoryRoad_"))
+        if not boulder_puzzle(self.nav.world.maps[here]):
+            return None
+        return self._boulder_puzzle(s, here, [SimpleNamespace(map=target)])
+
     def _rematch(self, s: GameState) -> Action | None:
         """Grind VS Seeker rematches: walk to the rematch map, use the VS Seeker in range of the
         trainers, challenge the ones who want a rematch, and walk about while it charges (100
@@ -2043,6 +2074,8 @@ class Explorer:
         here = self.nav.name(s.map_id)
         if here != target:
             a = self._nav_to_seek(s, ("rematch", target), target, trainers)
+            if a is None and target.startswith("VictoryRoad_"):
+                a = self._through_victory_road(s, here, target)
             if a is None:  # no way to them from here (Victory Road's boulders back after a faint)
                 self.rematch_rest[target] = self.t + REMATCH_REST
             return a
@@ -2244,6 +2277,11 @@ class Explorer:
         alive = [i for i, mon in enumerate(s.party) if not mon.is_egg and mon.hp > 0]
         first_step = not self.was_in_battle
         self.was_in_battle = True
+        if self.flying is not None and not self.flying["chosen"]:
+            # A trainer who saw it, or a wild one, came first: the way is worked out again after
+            # (a flight picked in Pokémaniac Mark's intro by the Power Plant took it to Viridian
+            # after the battle, again and again: R48 own-team probe).
+            self.flying = None
         # The game puts the party in battle order (ours out first) only while its party
         # menu is up. The battle keeps its own copy of the one out: if the party slot it
         # came from holds someone else, the party isn't in field order, so the menu is up.
@@ -2534,8 +2572,14 @@ class Explorer:
             if here.startswith("PokemonLeague_") and here.endswith("Room"):
                 self.league_room = here
             return
-        room, self.league_room = self.league_room, None
-        if room is not None and here != room and not here.startswith("PokemonLeague_"):
+        room = self.league_room
+        if room is None or here == room:
+            # Still in the room: a battle ends on its own map (the blackout's warp comes after),
+            # and clearing the room there counted no loss at all. Bruno's eight blackouts never
+            # made his room the wall (R48 own-team stretch 4).
+            return
+        self.league_room = None
+        if not here.startswith("PokemonLeague_"):
             self.league_losses[room] = self.league_losses.get(room, 0) + 1
 
     def _team_foes(self, s: GameState):
@@ -2571,21 +2615,34 @@ class Explorer:
         """A full team with a weak link against what it's up against, and a better Pokémon to catch
         within reach: plan to swap them (team.plan)."""
         g = self.game
-        if (g is None or self.nav is None or self.t < self.rebuild_rest or len(s.party) < 6
+        refill = len(s.party) < 6 and s.badge_count >= 8 and self._balls(s)
+        if (g is None or self.nav is None or self.t < self.rebuild_rest
+                or len(s.party) < 6 and not refill
                 or not g.p.get("wild_species") or "s_storage_cursor_pos" not in g.layout
                 or not self.nav.knows(s.map_id)):
             return False
         room, foes = self._team_foes(s)
         if not foes:
             return False
-        self.rebuild_rest = self.t + REBUILD_REST  # planned or not, not again for a while
+        self.rebuild_rest = self.t + (REFILL_REST if refill else REBUILD_REST)  # not again for a while
         live = [m.level for m in s.party if not m.is_egg]
         wild = [m for m, mons in g.p["wild_species"].items()
                 if m in self.nav.world.maps and any(hi >= max(live) - CATCH_UNDER for _sp, _lo, hi, _p in mons)
-                and "LostCave" not in m]
+                and "LostCave" not in m and self.bad_catch_maps.get(m, 0) <= self.t]
         maps = self.nav.world.distances((self.nav.name(s.map_id), s.x, s.y), wild,
                                         surf=story.CAN_SURF(s, g), blocked=self.nav.obstacles(s)[0])
         cap = g.p.get("level_caps", {}).get("league", 100)
+        if refill:
+            # A place empty since a catch that never came (w0 surfed past the Power Plant for 45
+            # minutes with five, and five never planned again: R48 own-team stretch 4).
+            p = team.refill(g, s.party, foes, maps, max(live), cap, CATCH_UNDER)
+            if p is None:
+                return False
+            self.rebuild = {**p, "stage": "catch", "t": self.t, "room": None,
+                            "before": {m.personality for m in s.party}}
+            self.notes.append(f"team: a place to fill, {'/'.join(g.species_name(x) for x in sorted(p['want']))}"
+                              f" from {p['map']} ({p['score'][1]})")
+            return True
         p = team.plan(g, s.party, foes, maps, max(live), cap, CATCH_UNDER, keep=self.rebuilt)
         if p is None:
             return False
@@ -2599,7 +2656,7 @@ class Explorer:
     def _rebuild_done(self, s: GameState, ok: bool) -> None:
         r = self.rebuild
         self.rebuild = None
-        self.rebuild_rest = self.t + REBUILD_REST
+        self.rebuild_rest = self.t + (REBUILD_REST if len(s.party) >= 6 else REFILL_REST)
         if r is not None and r.get("room"):
             self.league_losses.pop(r["room"], None)
         if ok:
@@ -2632,6 +2689,15 @@ class Explorer:
                 return self._leave_pc(s)
             if len(s.party) >= 6 or self.t - r["t"] > REBUILD_CATCH_PRESSES:
                 self._rebuild_done(s, len(s.party) >= 6)
+                return None
+            here = self.nav.name(s.map_id)
+            if here == r["map"]:
+                r["reached"] = True
+            elif not r.get("reached") and self.t - r["t"] > REBUILD_REACH_PRESSES:
+                # No way there that works (Route 10's river past the Power Plant): another map.
+                self.bad_catch_maps[r["map"]] = self.t + BAD_MAP_REST
+                self._rebuild_done(s, False)
+                self.rebuild_rest = self.t  # the place to fill is planned again straight away
                 return None
             if s.ui_screen != "overworld" or self._needs_healing(s):
                 return None

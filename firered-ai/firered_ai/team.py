@@ -12,6 +12,9 @@ Pure functions over the game profile (no emulator), so they can be tested on the
 from __future__ import annotations
 
 BETTER_BY = 1.3  # a newcomer must score this many times the member it replaces
+TRAINED_BETTER_BY = 2.0  # ... and this many times one already as strong as the strongest: a Lv64
+# Machamp went to the PC for a Magneton yet to be caught and raised, 0.99 -> 1.69, between
+# League attempts (R48 own-team stretch 4)
 NEAR_BEST = 0.85  # species within this share of the best newcomer's score are worth catching too
 NEW_TYPE = 0.05  # per type a newcomer brings that the team lacks
 SAME_TYPES = 0.8  # a newcomer whose types a kept member already has all of
@@ -192,10 +195,21 @@ def plan(g, party, foes, maps, top: int, cap: int, catch_under: int, keep=frozen
     dupes = {i for i, f in enumerate(fam) if fam.index(f) != i}
     order = sorted((i for i in range(len(live)) if live[i].personality not in keep),
                    key=lambda i: (i not in dupes, scores[i]))
-    if not order:
-        return None
-    drop = order[0]
-    others = {f for i, f in enumerate(fam) if i != drop}
+    memo: dict[int, float] = {}  # species -> species_score, the same whoever goes
+    for drop in order:
+        p = _plan_for(g, live, fam, scores, dupes, drop, foes, maps, top, cap, catch_under, memo)
+        if p is not None:
+            return p
+    return None
+
+
+def _plan_for(g, live, fam, scores, dupes, drop, foes, maps, top, cap, catch_under, memo):
+    """plan() with `drop` the one to go: the newcomer to catch for it, or None. With `drop` None,
+    a place to fill: the best newcomer, however it compares."""
+    ids = species_ids(g)
+    # Not its own family either: a Lv44 Walrein went to the PC for a Spheal, its own moves
+    # scoring under the best it could learn (R48 own-team probe). Moves are the tuner's job.
+    others = set(fam)
     kept_types = [set(g.species_types.get(m.species, [])) for i, m in enumerate(live) if i != drop]
     have = set().union(*kept_types) if kept_types else set()
 
@@ -210,12 +224,16 @@ def plan(g, party, foes, maps, top: int, cap: int, catch_under: int, keep=frozen
         for sp, _lo, hi, _pct in wild.get(mp, []):
             if hi < top - catch_under or sp not in ids or family(g, sp) in others:
                 continue
-            score = max(species_score(g, ids[f], foes, cap) * fits(ids[f]) for f in finals(g, sp, cap) if f in ids)
+            for f in finals(g, sp, cap):
+                if f in ids and ids[f] not in memo:
+                    memo[ids[f]] = species_score(g, ids[f], foes, cap)
+            score = max(memo[ids[f]] * fits(ids[f]) for f in finals(g, sp, cap) if f in ids)
             best[ids[sp]] = max(best.get(ids[sp], 0.0), score)
     if not best:
         return None
     top_score = max(best.values())
-    if drop not in dupes and top_score < scores[drop] * BETTER_BY:
+    if drop is not None and drop not in dupes and top_score < scores[drop] * (
+            TRAINED_BETTER_BY if live[drop].level >= top else BETTER_BY):
         return None
     want = {sp for sp, v in best.items() if v >= top_score * NEAR_BEST}
     # The map: the best chance of meeting one per encounter, less for the walk there.
@@ -229,8 +247,19 @@ def plan(g, party, foes, maps, top: int, cap: int, catch_under: int, keep=frozen
     if choice is None:
         return None
     here = {ids[sp] for sp, _lo, hi, _p in wild[choice] if sp in ids and hi >= top - catch_under}
-    return {"drop": live[drop].personality, "want": want & here, "map": choice,
-            "score": (round(scores[drop], 2), round(top_score, 2)), "dupe": drop in dupes}
+    return {"drop": None if drop is None else live[drop].personality, "want": want & here, "map": choice,
+            "score": (0.0 if drop is None else round(scores[drop], 2), round(top_score, 2)), "dupe": drop in dupes}
+
+
+def refill(g, party, foes, maps, top: int, cap: int, catch_under: int):
+    """What to catch for an empty place on the team (a rebuild whose catch never came): plan()'s
+    answer with nobody to send away."""
+    names = g.p["species"]
+    live = [m for m in party if not m.is_egg]
+    if not live or not foes:
+        return None
+    fam = [family(g, names.get(str(m.species), "")) for m in live]
+    return _plan_for(g, live, fam, [], set(), None, foes, maps, top, cap, catch_under, {})
 
 
 def league_foes(g, room: str, champion: bool):
