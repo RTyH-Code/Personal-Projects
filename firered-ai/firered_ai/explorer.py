@@ -2098,7 +2098,9 @@ class Explorer:
             a = self._nav_to(s, ("rematch_talk", target, len(waiting)), lambda m, x, y: (m, x, y) in spots)
             if a is not None:
                 return a
-        if s.vs_seeker_charge >= 100:
+        # R48's VS Seeker needs no recharge and its step count never fills: it paced the whole
+        # time "charging" one that was ready (R48 own-team rematch probe).
+        if s.vs_seeker_charge >= 100 or not self.game.p.get("vs_seeker_recharge", True):
             where = (target, s.x, s.y)
             near = [t for t in trainers if abs(t[1] - s.x) <= SEEK_RANGE[0] and abs(t[2] - s.y) <= SEEK_RANGE[1]]
             if near and self.seek_quiet.get(where, 0) < SEEK_QUIET:
@@ -2108,6 +2110,11 @@ class Explorer:
             a = self._nav_to_seek(s, ("rematch_seek", target, len(quiet)), target, trainers, quiet)
             if a is not None:
                 return a
+            if not self.game.p.get("vs_seeker_recharge", True):
+                # Ready and no spot to use it from that can be walked to: nothing to charge,
+                # so another map (or wild training) for a while.
+                self.rematch_rest[target] = self.t + REMATCH_REST
+                return None
         return self._charge(s, target, trainers)
 
     def _charge(self, s: GameState, target: str, trainers) -> Action | None:
