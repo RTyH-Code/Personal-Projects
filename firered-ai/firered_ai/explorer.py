@@ -118,7 +118,7 @@ EVO_PRESSES = 200  # presses using an evolution item may take before giving it u
 HEALS = (("FULL_RESTORE", 3000, None), ("MAX_POTION", 2500, None), ("HYPER_POTION", 1200, 200),
          ("SUPER_POTION", 700, 50))  # name, price, HP it restores (None: all)
 REVIVES = (("MAX_REVIVE", 4000), ("REVIVE", 1500))
-STOCK = (("REVIVE", 1500, 5), ("FULL_RESTORE", 3000, 4), ("MAX_POTION", 2500, 4), ("HYPER_POTION", 1200, 6))
+STOCK = (("REVIVE", 1500, 5), ("FULL_RESTORE", 3000, 4), ("MAX_POTION", 2500, 4))  # all at Indigo Plateau
 HEAL_SHOP_REST = 6000  # presses between stocking trips
 HEAL_USE_PRESSES = 200  # presses one use of a healing item may take
 BATTLE_HEALS = 3  # healing items used in one battle at most
@@ -794,8 +794,19 @@ class Explorer:
             self.field_tries = {k: v for k, v in self.field_tries.items() if k[0] != here}
         r = self.nav.step(s, key, goal, self.t, avoid=lambda: self.nav.avoid_from(self.maps))
         if r is None:
+            if self.fly_checked != (here, key, None) and not getattr(s, "field_locked", False):
+                self.fly_checked = (here, key, None)
+                cached = self.fly_cache.get((here, key, None))
+                if cached is not None and self.t < cached[1]:
+                    town = cached[0]
+                else:
+                    town = self._fly_choice(s, goal, no_walk=True)
+                    self.fly_cache[(here, key, None)] = (town, self.t + FLY_CACHE)
+                if town is not None:
+                    self.flying = {"town": town, "t": self.t, "tried": set(), "chosen": False, "from": here}
+                    return self._fly(s)
             return None
-        if self.fly_checked != (here, key) and not s.field_locked and here_on_plan(self.nav, s):
+        if self.fly_checked != (here, key) and not getattr(s, "field_locked", False) and here_on_plan(self.nav, s):
             self.fly_checked = (here, key)
             # Worked out once per map and goal for a while: each try routes from every town, and
             # goals that take turns (pacing for a catch, the nurse between) asked again and again.
@@ -3022,13 +3033,21 @@ class Explorer:
             return False
         return self.nav.name(s.map_id) in f["maps"]
 
-    def _fly_choice(self, s: GameState, goal):
+    def _fly_choice(self, s: GameState, goal, no_walk: bool = False):
         """A town to fly to when landing there and walking is shorter than walking from here
         (by FLY_COST tiles for the menus and the flight): the town's entry, or None."""
-        if not self._can_fly(s) or self.nav.plan is None:
+        if not self._can_fly(s):
             return None
         here = (self.nav.name(s.map_id), s.x, s.y)
-        walk = len(self.nav.plan) - self.nav.plan_at.get(here, 0)
+        # No way on foot (Victory Road's boulders, back after every load): any town with a way
+        # from its landing will do. Indigo Plateau's flight was never taken, and the walk back
+        # pushed boulders for 10,000 presses (R48 own-team League probe 5).
+        if no_walk:
+            walk = 10 ** 6
+        elif self.nav.plan is None:
+            return None
+        else:
+            walk = len(self.nav.plan) - self.nav.plan_at.get(here, 0)
         if walk <= FLY_COST:
             return None
         g = self.game
