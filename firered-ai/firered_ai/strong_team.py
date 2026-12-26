@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import struct
 
+from . import ram
 from .ram import BOX_OT_ID, BOX_PERSONALITY, BOX_SECURE, MON_SIZE, SB1_VARS, VARS_START, _u32
 
 BOX_OT_NAME = 0x14  # 7 bytes
@@ -138,3 +139,13 @@ def assist_story(emu, addresses: dict, game, s) -> bool:
         emu._invalidate()
         wrote = True
     return wrote
+
+
+def set_money(emu, addresses: dict, game, amount: int) -> None:
+    """Set the player's money (stored XOR the save's encryption key)."""
+    lay = {**ram.VANILLA_LAYOUT, **(game.layout or {})}
+    sb1 = int.from_bytes(emu.read(addresses["gSaveBlock1Ptr"], 4), "little")
+    sb2 = int.from_bytes(emu.read(addresses["gSaveBlock2Ptr"], 4), "little")
+    key = int.from_bytes(emu.read(sb2 + lay["sb2_encryption_key"], 4), "little")
+    emu.env.data.memory.assign(sb1 + ram.SB1_MONEY, "<u4", (amount ^ key) & 0xFFFFFFFF)
+    emu._invalidate()

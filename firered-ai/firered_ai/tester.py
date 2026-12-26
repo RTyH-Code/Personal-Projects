@@ -80,6 +80,7 @@ class Stats:
     notes: list = field(default_factory=list)  # team changes the explorer made (rebuilds)
     checklist: dict = field(default_factory=dict)  # checklist key -> {"pass": n, "fail": n, "unreached": n}
     strong_team_swaps: int = 0  # times the --strong-team party was swapped in
+    money_topped_up: int = 0  # money added by --money-floor, in all
 
     def to_json(self):
         d = asdict(self)
@@ -129,8 +130,10 @@ def screen_hash(screen: np.ndarray) -> int:
 class Tester:
     __test__ = False  # not a pytest test class
     def __init__(self, emu, game: Game, out: Path, worker: int = 0, seed: int | None = None,
-                 addresses=DEFAULT_ADDRESSES, log=print, stop=None, world=None, strong_team: bytes | None = None):
+                 addresses=DEFAULT_ADDRESSES, log=print, stop=None, world=None, strong_team: bytes | None = None,
+                 money_floor: int = 0):
         self.emu = emu
+        self.money_floor = money_floor  # --money-floor: with eight badges, money under it is topped up
         self.strong_team = strong_team  # a party to swap in once the starter is received (--strong-team)
         self.game = game
         self.out = Path(out)
@@ -273,6 +276,14 @@ class Tester:
                 self.stats.strong_team_swaps += 1
             if self.strong_team and step % 20 == 0:
                 strong_team.keep_repel(self.emu, self.addresses, self.game, s)
+            if (self.money_floor and step % 50 == 0 and s.valid and not s.in_battle and s.badge_count >= 8
+                    and s.money < self.money_floor):
+                # A stand-in for trainer money (--money-floor): the League's healing items, restocked
+                # after every blackout, were more than an own-team run ever earned.
+                strong_team.set_money(self.emu, self.addresses, self.game, self.money_floor)
+                self.stats.money_topped_up += self.money_floor - s.money
+                s = self.read()
+                prev = s
                 if (strong_team.fill_dex(self.emu, self.addresses, self.game, s)
                         | strong_team.assist_story(self.emu, self.addresses, self.game, s)):
                     s = self.read()

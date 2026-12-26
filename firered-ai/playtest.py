@@ -51,6 +51,9 @@ def main():
     p.add_argument("--strong-team", metavar="PARTY.bin",
                    help="continuity run: once the starter is received, swap in this party (600 bytes of "
                         "gPlayerParty, six Pokemon) so battles never block the story")
+    p.add_argument("--money-floor", type=int, default=0, metavar="MONEY",
+                   help="own-team runs: with all eight badges, money under this is topped back up to it "
+                        "(a stand-in for the trainer battles a player earns it from; logged in the stats)")
     args = p.parse_args()
     if args.out is None:
         args.out = os.path.join("runs", time.strftime("playtest-%Y%m%d-%H%M"))
