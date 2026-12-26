@@ -86,7 +86,8 @@ def worker_main(config: dict, worker: int, stop) -> None:
         tester = Tester(emu, game, out, worker, seed=config["seed"] + worker,
                         addresses=load_addresses(config.get("addresses")), log=log, stop=stop,
                         strong_team=load_bytes(config["strong_team"]) if config.get("strong_team") else None,
-                        money_floor=config.get("money_floor", 0))
+                        money_floor=config.get("money_floor", 0),
+                        league_assist=load_bytes(config["league_assist"]) if config.get("league_assist") else None)
         starts = user_starts(config)
         rng = random.Random(config["seed"] * 1000 + worker)
         done_file = out / f"checked-w{worker}.json"
@@ -261,6 +262,7 @@ def prepare(args, log=print) -> dict:
         "workers": args.workers,
         "strong_team": os.path.abspath(args.strong_team) if getattr(args, "strong_team", None) else None,
         "money_floor": getattr(args, "money_floor", 0) or 0,
+        "league_assist": os.path.abspath(args.league_assist) if getattr(args, "league_assist", None) else None,
     }
     (out / "config.json").write_text(json.dumps(config, indent=1))
     return config

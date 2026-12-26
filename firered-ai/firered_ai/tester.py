@@ -35,7 +35,7 @@ from . import strong_team
 from . import checklist, story
 from .bootstrap import continue_from_save
 from .detectors import Detectors, Finding
-from .explorer import Action, Explorer
+from .explorer import LEAGUE_ROOMS, Action, Explorer
 from .game import Game
 from .ram import DEFAULT_ADDRESSES, MAIN_HELD_KEYS_RAW, read_state
 from .world import World
@@ -81,6 +81,7 @@ class Stats:
     checklist: dict = field(default_factory=dict)  # checklist key -> {"pass": n, "fail": n, "unreached": n}
     strong_team_swaps: int = 0  # times the --strong-team party was swapped in
     money_topped_up: int = 0  # money added by --money-floor, in all
+    league_assists: int = 0  # times --league-assist swapped its party in for a League room
 
     def to_json(self):
         d = asdict(self)
@@ -131,8 +132,9 @@ class Tester:
     __test__ = False  # not a pytest test class
     def __init__(self, emu, game: Game, out: Path, worker: int = 0, seed: int | None = None,
                  addresses=DEFAULT_ADDRESSES, log=print, stop=None, world=None, strong_team: bytes | None = None,
-                 money_floor: int = 0):
+                 money_floor: int = 0, league_assist: bytes | None = None):
         self.emu = emu
+        self.league_assist = league_assist  # --league-assist: a party for the League's rooms until Champion
         self.money_floor = money_floor  # --money-floor: with eight badges, money under it is topped up
         self.strong_team = strong_team  # a party to swap in once the starter is received (--strong-team)
         self.game = game
@@ -150,6 +152,32 @@ class Tester:
         self.best_progress = None  # how far this worker has got, for "How far it got" in the report
 
     # --- plumbing ---------------------------------------------------------------
+
+    def _assist(self, s) -> bool:
+        """--league-assist: swap the assist party in for the League's rooms (topped up between
+        fights) until the Champion is beaten, then put the player's own back. The player's party is
+        kept on disk, so a session that starts mid-League can still give it back."""
+        here = self.game.map_name(*s.map_id)
+        mine = self.out / f"own-party-w{self.worker}.bin"
+        assisted = bool(s.party) and min(m.level for m in s.party) >= 100
+        if here == HALL_OF_FAME:
+            return False
+        if here in LEAGUE_ROOMS and not s.champion:
+            if not assisted:
+                base = self.addresses["gPlayerParty"]
+                n = self.emu.read(self.addresses["gPlayerPartyCount"], 1)[0]
+                mine.write_bytes(self.emu.read(base, 100 * n))
+                strong_team.inject(self.emu, self.addresses, self.league_assist)
+                self.stats.league_assists += 1
+                return True
+            if strong_team.worn(s):
+                strong_team.inject(self.emu, self.addresses, self.league_assist)
+                return True
+            return False
+        if assisted and mine.exists():
+            strong_team.inject(self.emu, self.addresses, mine.read_bytes())
+            return True
+        return False
 
     def read(self):
         return read_state(self.emu.read, self.addresses, self.game.layout)
@@ -276,6 +304,11 @@ class Tester:
                 self.stats.strong_team_swaps += 1
             if self.strong_team and step % 20 == 0:
                 strong_team.keep_repel(self.emu, self.addresses, self.game, s)
+            if self.league_assist and s.valid and not s.in_battle and step % 5 == 0:
+                if self._assist(s):
+                    s = self.read()
+                    det = Detectors(self.game)  # the party changed on purpose
+                    prev = s
             if (self.money_floor and step % 50 == 0 and s.valid and not s.in_battle and s.badge_count >= 8
                     and s.money < self.money_floor):
                 # A stand-in for trainer money (--money-floor): the League's healing items, restocked
