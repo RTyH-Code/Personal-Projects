@@ -382,6 +382,19 @@ CHECKS = {
               "press R 6\nwait 40\npress A 6\nwait 40\npress A 6\nwait 400\npress A 6\nwait 120\n"
               "press U 6\nwait 30\npress U 12\nwait 60\npress A 6\nwait 150\n" + mash(6, 120) + "BATTLE_PEEK\n" + mash(10)),
         expect=[("foe", "SPECIES_PERSIAN", 56)]),
+    "pc_back_out": dict(
+        # R49: backing out of BILL's PC with B frees its menu's window. Vanilla left it allocated,
+        # and about 19 rounds in one visit ran out of windows and hung the game (R48 own-team
+        # playtest). After 20 rounds no more windows are in use than after the first, and the
+        # game still leaves the PC and goes out of the door.
+        scenario={"party": [["PIDGEY", 5, ["TACKLE"]], ["RATTATA", 5, ["TACKLE"]]], "set": ["FLAG_SYS_POKEDEX_GET"],
+                  "warp": ["MAP_VIRIDIAN_CITY_POKEMON_CENTER_1F", 11, 2]},
+        body=("wait 150\npress U 6\nwait 30\npress A 6\nwait 120\npress A 6\nwait 120\nshot pc_back_out_menu\n"
+              + "press A 6\nwait 90\npress A 6\nwait 90\npress A 6\nwait 90\nshot pc_back_out_storage\npress B 6\nwait 90\n"
+              + "press A 6\nwait 90\npress A 6\nwait 90\npress A 6\nwait 90\npress B 6\nwait 90\n" * 19
+              + "WINDOWS_PEEK\npress B 6\nwait 90\n" + mash(4, 60).replace("A", "B")
+              + "press D 16\nwait 8\n" * 4 + "press L 16\nwait 8\n" * 4 + "press D 16\nwait 8\n" * 4 + "wait 200\n"),
+        expect=[("windows_max", "after 20 rounds", 3), ("map", "location", "MAP_VIRIDIAN_CITY")]),
     # Difficulty (R44): Koga's lead on HARD has its EVs and chosen nature; on NORMAL it has neither and
     # IVs of 23. The stats (max HP, Attack, Defense, Speed, Sp. Atk, Sp. Def) are the balance bot's,
     # so these also check the bot builds bosses as the game does.
@@ -541,6 +554,7 @@ def run(rom, body, outdir, name):
     and battle (gBattleMons, if the body asked for it with BATTLE_PEEK)."""
     ptr = SYMS["gSaveBlock1Ptr"]
     body = body.replace("BATTLE_PEEK", f"peek {SYMS['gBattleMons']:x} {4 * 0x58}")
+    body = body.replace("WINDOWS_PEEK", f"peek {SYMS['gWindows']:x} {32 * 12}")
     script = INTRO + body + f"shot {name}_end\n"
     script += f"peekp {ptr:x} {SB1_FLAGS:x} 288\npeekp {ptr:x} {SB1_VARS:x} 512\npeekp {ptr:x} 0 8\n"
     script += f"peek {SYMS['gPlayerPartyCount']:x} 1\npeek {SYMS['gPlayerParty']:x} 600\n"
@@ -554,7 +568,7 @@ def run(rom, body, outdir, name):
         reads[addr] = bytes.fromhex(data)
     keyed = {"where": reads.get(f"{ptr:08x}+0"), "flags": reads.get(f"{ptr:08x}+{SB1_FLAGS:x}"), "vars": reads.get(f"{ptr:08x}+{SB1_VARS:x}"),
              "count": reads.get(f"{SYMS['gPlayerPartyCount']:08x}"), "party": reads.get(f"{SYMS['gPlayerParty']:08x}"),
-             "battle": reads.get(f"{SYMS['gBattleMons']:08x}"), "bag": (reads.get(f"{ptr:08x}+{SB1_BAG:x}") or b"") + (reads.get(f"{ptr:08x}+{SB1_ITEMS:x}") or b"")
+             "battle": reads.get(f"{SYMS['gBattleMons']:08x}"), "windows": reads.get(f"{SYMS['gWindows']:08x}"), "bag": (reads.get(f"{ptr:08x}+{SB1_BAG:x}") or b"") + (reads.get(f"{ptr:08x}+{SB1_ITEMS:x}") or b"")
              + (reads.get(f"{ptr:08x}+{SB1_BALLS:x}") or b"")}
     return keyed
 
@@ -614,6 +628,11 @@ def check(name, spec, workdir, outdir):
             got = tuple(m[2 * i] | (m[2 * i + 1] << 8) for i in range(6))
         elif kind == "alive":
             got = int((r["party"][100 * what + 0x56] | (r["party"][100 * what + 0x57] << 8)) > 0)
+        elif kind == "windows_max":
+            # what: a label; want: the most windows allowed in use (struct Window is 12 bytes, bg 0xFF = free)
+            w = r["windows"] or b""
+            n = sum(w[12 * i] != 0xFF for i in range(len(w) // 12))
+            got = want if n <= want else n
         elif kind == "party_count":
             got = r["count"][0]
         elif kind == "tower_foes":

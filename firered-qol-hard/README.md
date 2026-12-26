@@ -6,7 +6,7 @@ A quality-of-life, modernization and difficulty hack built on the pret/pokefirer
 
 > **Balance:** how hard each boss is for a strong team, measured over 100 simulated Nuzlocke runs, and what each release changed, is in [tools/balance/BALANCE.md](tools/balance/BALANCE.md).
 
-## What's new (releases 10–48)
+## What's new (releases 10–49)
 Coming back after a while? Here's the short version. Every detail is in
 [CHANGELOG.md](CHANGELOG.md), and the full feature list follows below.
 
@@ -68,6 +68,8 @@ Coming back after a while? Here's the short version. Every detail is in
     Koga (14).
   - A berry and herb stand at the Celadon Department Store, plus PP
     restorers and Max Revive on 5F (15).
+- **Bug fixes:** backing out of BILL's PC again and again in one visit no
+  longer runs out of window memory and freezes the game (49).
 - **Post-game:**
   - Harder Sevii Islands 4–7 and post-game rematches (16).
   - Late-game trainer Pokémon that are properly evolved (20–22).
@@ -89,6 +91,10 @@ Coming back after a while? Here's the short version. Every detail is in
 
 ## Quality of life
 - Running Shoes work from the start (hold B).
+- **Backing out of BILL's PC can't hang the game** (since Release 49). The
+  original never freed the storage menu's window when you pressed B there, so
+  backing out about 15–20 times in one visit ran out of windows and froze the
+  game on "Which PC should be accessed?". A playtest bot found it.
 - **The VS Seeker needs no recharge** (since Release 48): use it again right
   away. It was 100 steps after every use. Trainers who answer still wait for
   100 steps. Rematches are now the quickest way to train: from the Cinnabar

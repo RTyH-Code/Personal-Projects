@@ -1,0 +1,117 @@
+From 5a4e066cd40614a8a62ba788a18a66a0eefa4099 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 26 Dec 2026 21:28:47 +0000
+Subject: [PATCH] Backing out of BILL's PC frees its window (R49)
+
+Pressing B on the storage system's menu cleared its window but never
+removed it (vanilla). About 15-20 rounds in one visit ran out of window
+memory, and in the R48 own-team playtest the game froze on "Which PC
+should be accessed?". New playtest check: 20 rounds leave no more
+windows in use than one, and the game still leaves by the door.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01JQmLEZftLdDmGYX3wiQ71G
+---
+ HACK_NOTES.md                     |  4 ++++
+ include/hack_version.h            |  2 +-
+ src/pokemon_storage_system_menu.c |  3 +++
+ tools/hack/playtest/playtest.py   | 21 ++++++++++++++++++++-
+ 4 files changed, 28 insertions(+), 2 deletions(-)
+
+diff --git a/HACK_NOTES.md b/HACK_NOTES.md
+index 9fbfca558..6eae77ca4 100644
+--- a/HACK_NOTES.md
++++ b/HACK_NOTES.md
+@@ -9,6 +9,10 @@ A quality-of-life, modernization and difficulty hack built on the pret/pokefirer
+   100 steps. Rematches are now the quickest way to train: from the Cinnabar
+   Mansion with eight badges, a playtest bot gained about four times the levels
+   on Route 21's rematches that it did before.
++- **Backing out of BILL's PC can't hang the game** (since Release 49). The
++  original never freed the storage menu's window when you pressed B there, so
++  backing out about 15–20 times in one visit ran out of windows and froze the
++  game on "Which PC should be accessed?". A playtest bot found it.
+ - **The Safari Zone is an ordinary area:** entry is free, there's no step
+   limit and no Safari Balls. Its Pokémon are battled and caught like any
+   other wild Pokémon, with your own Pokémon and Poké Balls. Its 12
+diff --git a/include/hack_version.h b/include/hack_version.h
+index 5ffe75d59..1f92358ee 100644
+--- a/include/hack_version.h
++++ b/include/hack_version.h
+@@ -3,6 +3,6 @@
+ 
+ // FireRed QoL+Hard release number, shown in the Options menu. Bump it with
+ // each release (see CHANGELOG.md in the Personal-Projects repository).
+-#define HACK_RELEASE_STRING "R48"
++#define HACK_RELEASE_STRING "R49"
+ 
+ #endif // GUARD_HACK_VERSION_H
+diff --git a/src/pokemon_storage_system_menu.c b/src/pokemon_storage_system_menu.c
+index 93678028e..aef62c0d3 100644
+--- a/src/pokemon_storage_system_menu.c
++++ b/src/pokemon_storage_system_menu.c
+@@ -282,6 +282,9 @@ static void Task_PCMainMenu(u8 taskId)
+         case OPTION_EXIT:
+             ClearStdWindowAndFrame(0, TRUE);
+             ClearStdWindowAndFrame(task->tWindowId, TRUE);
++            // FireRed QoL+Hard: free the menu's window. Vanilla left it allocated, so backing
++            // out of BILL's PC about 15 times in one visit ran out of windows and hung the game.
++            RemoveWindow(task->tWindowId);
+             UnlockPlayerFieldControls();
+             ScriptContext_Enable();
+             DestroyTask(taskId);
+diff --git a/tools/hack/playtest/playtest.py b/tools/hack/playtest/playtest.py
+index 2401e7524..b0fa480d2 100644
+--- a/tools/hack/playtest/playtest.py
++++ b/tools/hack/playtest/playtest.py
+@@ -382,6 +382,19 @@ CHECKS = {
+               "press R 6\nwait 40\npress A 6\nwait 40\npress A 6\nwait 400\npress A 6\nwait 120\n"
+               "press U 6\nwait 30\npress U 12\nwait 60\npress A 6\nwait 150\n" + mash(6, 120) + "BATTLE_PEEK\n" + mash(10)),
+         expect=[("foe", "SPECIES_PERSIAN", 56)]),
++    "pc_back_out": dict(
++        # R49: backing out of BILL's PC with B frees its menu's window. Vanilla left it allocated,
++        # and about 19 rounds in one visit ran out of windows and hung the game (R48 own-team
++        # playtest). After 20 rounds no more windows are in use than after the first, and the
++        # game still leaves the PC and goes out of the door.
++        scenario={"party": [["PIDGEY", 5, ["TACKLE"]], ["RATTATA", 5, ["TACKLE"]]], "set": ["FLAG_SYS_POKEDEX_GET"],
++                  "warp": ["MAP_VIRIDIAN_CITY_POKEMON_CENTER_1F", 11, 2]},
++        body=("wait 150\npress U 6\nwait 30\npress A 6\nwait 120\npress A 6\nwait 120\nshot pc_back_out_menu\n"
++              + "press A 6\nwait 90\npress A 6\nwait 90\npress A 6\nwait 90\nshot pc_back_out_storage\npress B 6\nwait 90\n"
++              + "press A 6\nwait 90\npress A 6\nwait 90\npress A 6\nwait 90\npress B 6\nwait 90\n" * 19
++              + "WINDOWS_PEEK\npress B 6\nwait 90\n" + mash(4, 60).replace("A", "B")
++              + "press D 16\nwait 8\n" * 4 + "press L 16\nwait 8\n" * 4 + "press D 16\nwait 8\n" * 4 + "wait 200\n"),
++        expect=[("windows_max", "after 20 rounds", 3), ("map", "location", "MAP_VIRIDIAN_CITY")]),
+     # Difficulty (R44): Koga's lead on HARD has its EVs and chosen nature; on NORMAL it has neither and
+     # IVs of 23. The stats (max HP, Attack, Defense, Speed, Sp. Atk, Sp. Def) are the balance bot's,
+     # so these also check the bot builds bosses as the game does.
+@@ -541,6 +554,7 @@ def run(rom, body, outdir, name):
+     and battle (gBattleMons, if the body asked for it with BATTLE_PEEK)."""
+     ptr = SYMS["gSaveBlock1Ptr"]
+     body = body.replace("BATTLE_PEEK", f"peek {SYMS['gBattleMons']:x} {4 * 0x58}")
++    body = body.replace("WINDOWS_PEEK", f"peek {SYMS['gWindows']:x} {32 * 12}")
+     script = INTRO + body + f"shot {name}_end\n"
+     script += f"peekp {ptr:x} {SB1_FLAGS:x} 288\npeekp {ptr:x} {SB1_VARS:x} 512\npeekp {ptr:x} 0 8\n"
+     script += f"peek {SYMS['gPlayerPartyCount']:x} 1\npeek {SYMS['gPlayerParty']:x} 600\n"
+@@ -554,7 +568,7 @@ def run(rom, body, outdir, name):
+         reads[addr] = bytes.fromhex(data)
+     keyed = {"where": reads.get(f"{ptr:08x}+0"), "flags": reads.get(f"{ptr:08x}+{SB1_FLAGS:x}"), "vars": reads.get(f"{ptr:08x}+{SB1_VARS:x}"),
+              "count": reads.get(f"{SYMS['gPlayerPartyCount']:08x}"), "party": reads.get(f"{SYMS['gPlayerParty']:08x}"),
+-             "battle": reads.get(f"{SYMS['gBattleMons']:08x}"), "bag": (reads.get(f"{ptr:08x}+{SB1_BAG:x}") or b"") + (reads.get(f"{ptr:08x}+{SB1_ITEMS:x}") or b"")
++             "battle": reads.get(f"{SYMS['gBattleMons']:08x}"), "windows": reads.get(f"{SYMS['gWindows']:08x}"), "bag": (reads.get(f"{ptr:08x}+{SB1_BAG:x}") or b"") + (reads.get(f"{ptr:08x}+{SB1_ITEMS:x}") or b"")
+              + (reads.get(f"{ptr:08x}+{SB1_BALLS:x}") or b"")}
+     return keyed
+ 
+@@ -614,6 +628,11 @@ def check(name, spec, workdir, outdir):
+             got = tuple(m[2 * i] | (m[2 * i + 1] << 8) for i in range(6))
+         elif kind == "alive":
+             got = int((r["party"][100 * what + 0x56] | (r["party"][100 * what + 0x57] << 8)) > 0)
++        elif kind == "windows_max":
++            # what: a label; want: the most windows allowed in use (struct Window is 12 bytes, bg 0xFF = free)
++            w = r["windows"] or b""
++            n = sum(w[12 * i] != 0xFF for i in range(len(w) // 12))
++            got = want if n <= want else n
+         elif kind == "party_count":
+             got = r["count"][0]
+         elif kind == "tower_foes":
+-- 
+2.43.0
+
