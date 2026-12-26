@@ -608,19 +608,24 @@ class Explorer:
             a = self._go_heal(s)
             if a is not None:
                 return a
-        if self.pending is None and s.ui_screen == "overworld" and self._plan_heal_shopping(s):
+        # A team change under way has the PC: a shopping trip planned in its messages pressed B
+        # on the storage menu every fourth press, and the game ran out of windows (R48 own-team
+        # stretch 7, a vanilla leak: that menu's window isn't freed on B).
+        free = (self.pending is None and s.ui_screen == "overworld"
+                and (self.rebuild or {}).get("stage") not in ("deposit", "leave_pc"))
+        if free and self._plan_heal_shopping(s):
             a = self._shop(s)
             if a is not None:
                 return a
-        if self.pending is None and s.ui_screen == "overworld" and self._plan_lesson(s):
+        if free and self._plan_lesson(s):
             a = self._teach(s)
             if a is not None:
                 return a
-        if self.pending is None and s.ui_screen == "overworld" and self._plan_evolution(s):
+        if free and self._plan_evolution(s):
             a = self._use_evo_item(s) if self.evo_use is not None else self._shop(s)
             if a is not None:
                 return a
-        if self.pending is None and s.ui_screen == "overworld" and self._plan_shopping(s):
+        if free and self._plan_shopping(s):
             a = self._shop(s)
             if a is not None:
                 return a

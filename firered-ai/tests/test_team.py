@@ -301,3 +301,22 @@ def test_a_lost_matchup_switches_to_one_that_wins():
     assert ex._wants_matchup_switch(s) and ex.switch_train["target"] == 2
     ex.switch_train["done"] = True
     assert not ex._wants_matchup_switch(s)  # once per foe
+
+
+def test_no_shopping_while_a_team_change_has_the_pc():
+    """A heal-shopping trip planned in the PC's messages pressed B on the storage menu every
+    fourth press while the team change pressed A to open it again; each B leaked the menu's
+    window and the game hung (R48 own-team stretch 7)."""
+    ex = Explorer(random.Random(0), game=G, world=World.load(G.name))
+    ex.menu_prob = 0.0
+    planned = []
+    for name in ("_plan_heal_shopping", "_plan_lesson", "_plan_evolution", "_plan_shopping"):
+        setattr(ex, name, lambda s, n=name: planned.append(n) or False)
+    ex._needs_healing = lambda s: False
+    ex._rebuild_step = lambda s: "pc press"
+    ex.rebuild = {"stage": "deposit", "t": ex.t}
+    s = state(party=STUCK, ui_screen="overworld")
+    assert ex.next(s) == "pc press" and planned == []
+    ex.rebuild = {"stage": "catch", "t": ex.t}  # out in the grass: shopping may come first
+    ex.next(s)
+    assert "_plan_heal_shopping" in planned
