@@ -62,6 +62,9 @@ class Start:
     data: bytes
 
 
+LEGEND_GAP = 1500  # presses after a legend warp before the next (time to meet and battle it)
+
+
 @dataclass
 class Stats:
     """What happened, for coverage and difficulty numbers."""
@@ -83,6 +86,7 @@ class Stats:
     money_topped_up: int = 0  # money added by --money-floor, in all
     post_game_assists: int = 0  # times the Pokédex fill or a Sevii step was done for the playtester
     league_assists: int = 0  # times --league-assist swapped its party in for a League room
+    legend_warps: dict = field(default_factory=dict)  # --legend-assist: legend -> warps beside it
 
     def to_json(self):
         d = asdict(self)
@@ -133,10 +137,15 @@ class Tester:
     __test__ = False  # not a pytest test class
     def __init__(self, emu, game: Game, out: Path, worker: int = 0, seed: int | None = None,
                  addresses=DEFAULT_ADDRESSES, log=print, stop=None, world=None, strong_team: bytes | None = None,
-                 money_floor: int = 0, league_assist: bytes | None = None, post_game_assist: bool = False):
+                 money_floor: int = 0, league_assist: bytes | None = None, post_game_assist: bool = False,
+                 legend_assist: bool = False):
         self.emu = emu
         self.league_assist = league_assist  # --league-assist: a party for the League's rooms until Champion
         self.post_game_assist = post_game_assist  # --post-game-assist: continuity runs' post-game steps
+        self.legend_assist = legend_assist  # --legend-assist: warp beside each legend still to meet
+        self.legend_tries: dict = {}
+        self.legend_next = 0  # step count (over sessions) before the next warp
+        self.steps_total = 0
         self.money_floor = money_floor  # --money-floor: with eight badges, money under it is topped up
         self.strong_team = strong_team  # a party to swap in once the starter is received (--strong-team)
         self.game = game
@@ -329,6 +338,29 @@ class Tester:
                     self.stats.post_game_assists += 1
                     s = self.read()
                     det = Detectors(self.game)  # the Pokédex changed on purpose
+                    prev = s
+            self.steps_total += 1
+            if (self.legend_assist and step % 25 == 0 and self.steps_total >= self.legend_next
+                    and s.ui_screen == "overworld" and not getattr(s, "field_locked", False)):
+                # Legends the bot doesn't route to (--legend-assist): land beside one, then the
+                # checklist's own step talks to it and the battle code fights or catches it.
+                t = strong_team.legend_target(self.game, self.explorer.nav.world, s, self.legend_tries)
+                if t is not None and self.game.map_name(*s.map_id) != self.game.map_name(t[1], t[2]):
+                    strong_team.warp(self.emu, self.addresses, *t[1:])
+                    self.emu.press((), 240)
+                    self.legend_tries[t[0]] = self.legend_tries.get(t[0], 0) + 1
+                    self.stats.legend_warps[t[0]] = self.legend_tries[t[0]]
+                    self.legend_next = self.steps_total + LEGEND_GAP
+                    self.explorer.new_session()
+                    strong_team.talk_to_legend(self.emu, t[0], t[3], t[4])
+                    s = self.read()
+                    key = "mewtwo" if t[0] == "MEWTWO" else f"legend_{t[0].lower()}"
+                    if s.in_battle:
+                        self.explorer._event(key, "pass", "talked to after a warp beside it (--legend-assist)")
+                    elif self.legend_tries[t[0]] >= strong_team.LEGEND_WARP_TRIES:
+                        self.explorer._event(key, "fail", f"no battle after {self.legend_tries[t[0]]} warps beside "
+                                                          f"it, facing it and pressing A (--legend-assist)")
+                    det = Detectors(self.game)  # a map change without a walk
                     prev = s
             screen = self.emu.screen()
             if step % CLIP_EVERY == 0:

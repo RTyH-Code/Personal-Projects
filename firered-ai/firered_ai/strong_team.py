@@ -149,3 +149,78 @@ def set_money(emu, addresses: dict, game, amount: int) -> None:
     key = int.from_bytes(emu.read(sb2 + lay["sb2_encryption_key"], 4), "little")
     emu.env.data.memory.assign(sb1 + ram.SB1_MONEY, "<u4", (amount ^ key) & 0xFFFFFFFF)
     emu._invalidate()
+
+
+def warp(emu, addresses: dict, group: int, num: int, x: int, y: int) -> None:
+    """Put the player at (x, y) on map (group, num), the way a debug menu's warp does it: set
+    the warp destination (struct WarpData, warp id -1 for the coordinates) and load the map
+    through CB2_LoadMap. Needs "sWarpDestination" and "CB2_LoadMap" in `addresses` (the
+    release's pokefirered.elf: `arm-none-eabi-nm`)."""
+    m = emu.env.data.memory
+    sb1 = _u32(emu.read, addresses["gSaveBlock1Ptr"])
+    # WarpIntoMap's work before the load: the destination becomes the save's location
+    # (SaveBlock1.location, read by LoadMapFromWarp) and the player's position (SaveBlock1.pos).
+    for a in (addresses["sWarpDestination"], sb1 + ram.SB1_LOCATION):
+        for off, v in ((0, group), (1, num), (2, 0xFF)):
+            m.assign(a + off, "|u1", v & 0xFF)
+        m.assign(a + 4, "<i2", x)
+        m.assign(a + 6, "<i2", y)
+    m.assign(sb1 + ram.SB1_POS, "<i2", x)
+    m.assign(sb1 + ram.SB1_POS + 2, "<i2", y)
+    m.assign(addresses["gMain"] + 4, "<u4", addresses["CB2_LoadMap"] | 1)  # callback2, Thumb
+    emu._invalidate()
+
+
+# The hack's one-time legendaries (data/scripts/hack_legendaries.inc) and Mewtwo: map, the
+# Pokémon's tile, its "caught" flag. The assist lands the player beside one still to meet.
+LEGEND_SPOTS = [
+    ("ENTEI", "MtEmber_Exterior", 34, 21), ("SUICUNE", "TwoIsland_CapeBrink", 12, 36),
+    ("REGIROCK", "SevenIsland_TanobyRuins_LiptooChamber", 11, 8),
+    ("REGICE", "SevenIsland_TanobyRuins_WeepthChamber", 10, 8),
+    ("REGISTEEL", "SevenIsland_TanobyRuins_DilfordChamber", 10, 8),
+    ("KYOGRE", "SeafoamIslands_B3F", 20, 14), ("GROUDON", "MtEmber_RubyPath_B3F", 13, 3),
+    ("RAYQUAZA", "SevenIsland_SevaultCanyon", 13, 4), ("LATIAS", "SixIsland_OutcastIsland", 10, 22),
+    ("LATIOS", "FiveIsland_MemorialPillar", 12, 4), ("JIRACHI", "MtMoon_B2F", 11, 3),
+    ("MEW", "PokemonMansion_B1F", 6, 4), ("CELEBI", "ViridianForest", 36, 16),
+    ("RAIKOU", "PowerPlant", 40, 17),
+]
+MEWTWO_SPOT = ("MEWTWO", "CeruleanCave_B1F", 7, 12)
+LEGEND_WARP_TRIES = 3  # warps to one legend before it's left to the bot
+FACE = {(0, 1): "UP", (-1, 0): "RIGHT", (1, 0): "LEFT", (0, -1): "DOWN"}  # landing offset -> facing
+
+
+def legend_spot(name):
+    return next(sp for sp in LEGEND_SPOTS + [MEWTWO_SPOT] if sp[0] == name)
+
+
+def talk_to_legend(emu, name, x, y) -> None:
+    """Beside the legend after a warp: face it and press A through its cry to the battle
+    (the script waits for a button after the cry)."""
+    _n, _m, lx, ly = legend_spot(name)
+    d = FACE[(x - lx, y - ly)]
+    emu.press((d,), 4)
+    emu.press((), 20)
+    for _ in range(5):
+        emu.press(("A",), 6)
+        emu.press((), 80)
+
+
+def legend_target(game, world, s, tries: dict):
+    """The next legend to meet and the tile to land on: (name, group, num, x, y), or None.
+    Each one still uncaught after the Champion, then Mewtwo after the round 2 Champion (R40)."""
+    if not s.valid or s.in_battle or not s.flag(game.flags["SYS_GAME_CLEAR"]):
+        return None
+    spots = [sp for sp in LEGEND_SPOTS if not s.flag(game.flags.get(f"HACK_CAUGHT_{sp[0]}", 0))]
+    end, fought = game.flags.get("HACK_TRUE_ENDGAME"), game.flags.get("FOUGHT_MEWTWO")
+    if end is not None and s.flag(end) and fought is not None and not s.flag(fought):
+        spots.append(MEWTWO_SPOT)
+    ids = {m["name"]: (g, n) for (g, n), m in game.maps.items()}
+    for name, map_name, x, y in spots:
+        if tries.get(name, 0) >= LEGEND_WARP_TRIES or map_name not in ids or map_name not in world.maps:
+            continue
+        md = world.maps[map_name]
+        for dx, dy in ((0, 1), (-1, 0), (1, 0), (0, -1)):  # below it first: face up and talk
+            c = md.cell(x + dx, y + dy)
+            if c is not None and not c & 3:  # WALL | WATER
+                return (name, *ids[map_name], x + dx, y + dy)
+    return None

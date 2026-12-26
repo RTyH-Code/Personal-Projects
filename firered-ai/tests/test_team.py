@@ -320,3 +320,45 @@ def test_no_shopping_while_a_team_change_has_the_pc():
     ex.rebuild = {"stage": "catch", "t": ex.t}  # out in the grass: shopping may come first
     ex.next(s)
     assert "_plan_heal_shopping" in planned
+
+
+def _flags(*names):
+    b = bytearray(0x120)
+    for n in names:
+        f = G.flags[n]
+        b[f // 8] |= 1 << (f % 8)
+    return bytes(b)
+
+
+def test_legend_assist_lands_beside_the_next_legend_to_meet():
+    """--legend-assist (R49 own-team stretch 8): once Champion, a tile beside the first legend
+    not yet caught, never in a wall; Mewtwo only after the round 2 Champion; three tries each."""
+    from firered_ai import strong_team
+    w = World.load(G.name)
+    assert strong_team.legend_target(G, w, state(flags=_flags()), {}) is None  # not Champion yet
+    s = state(flags=_flags("SYS_GAME_CLEAR"))
+    name, group, num, x, y = strong_team.legend_target(G, w, s, {})
+    assert name == "ENTEI" and G.map_name(group, num) == "MtEmber_Exterior" and abs(x - 34) + abs(y - 21) == 1
+    assert not w.maps["MtEmber_Exterior"].cell(x, y) & 3
+    assert strong_team.legend_target(G, w, state(flags=_flags("SYS_GAME_CLEAR", "HACK_CAUGHT_ENTEI")), {})[0] == "SUICUNE"
+    assert strong_team.legend_target(G, w, s, {"ENTEI": 3})[0] == "SUICUNE"
+    every = ["SYS_GAME_CLEAR"] + [f"HACK_CAUGHT_{sp[0]}" for sp in strong_team.LEGEND_SPOTS]
+    assert strong_team.legend_target(G, w, state(flags=_flags(*every)), {}) is None
+    assert strong_team.legend_target(G, w, state(flags=_flags(*every, "HACK_TRUE_ENDGAME")), {})[0] == "MEWTWO"
+    assert strong_team.legend_target(G, w, state(flags=_flags(*every, "HACK_TRUE_ENDGAME", "FOUGHT_MEWTWO")), {}) is None
+    assert strong_team.legend_target(G, w, state(flags=_flags("SYS_GAME_CLEAR"), in_battle=True), {}) is None
+
+
+def test_warp_writes_the_destination_and_loads_the_map():
+    from firered_ai import strong_team
+    mem = {}
+    emu = SimpleNamespace(env=SimpleNamespace(data=SimpleNamespace(memory=SimpleNamespace(
+        assign=lambda a, fmt, v: mem.__setitem__((a, fmt), v)))), _invalidate=lambda: None,
+        read=lambda a, n: (0x02025000).to_bytes(4, "little"))
+    addrs = {"gSaveBlock1Ptr": 0x03005008, "gMain": 0x030030F0, "sWarpDestination": 0x02031DC8, "CB2_LoadMap": 0x0805D044}
+    strong_team.warp(emu, addrs, 1, 97, 33, 21)
+    for base in (0x02031DC8, 0x02025004):  # the destination, and the save's location
+        assert mem[(base, "|u1")] == 1 and mem[(base + 1, "|u1")] == 97 and mem[(base + 2, "|u1")] == 0xFF
+        assert mem[(base + 4, "<i2")] == 33 and mem[(base + 6, "<i2")] == 21
+    assert mem[(0x02025000, "<i2")] == 33 and mem[(0x02025002, "<i2")] == 21  # the player's position
+    assert mem[(0x030030F4, "<u4")] == 0x0805D045  # gMain.callback2 = CB2_LoadMap (Thumb)
