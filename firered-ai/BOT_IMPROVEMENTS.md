@@ -1,0 +1,15 @@
+# Playtester improvements, for after the game is tested
+
+Bot limitations found during the R48 own-team playthrough. Each has a workaround or is put up
+with for now; none of them is a game bug. Testing the game comes first.
+
+| Limitation | Workaround now | Fix later |
+|---|---|---|
+| Doesn't earn enough money for League healing items; blackouts drain it | `--money-floor` tops money up with eight badges (counted as `money_topped_up`) | Grind VS Seeker rematches for money, with an Amulet Coin holder in the fight |
+| Never gets the Amulet Coin: Oak's aide on Route 16 wants 40 species caught, the bot has about 21 by the League | None | Catch for the Pokédex, then visit the aide and give the coin to a member that fights |
+| Victory Road's rematch trainers are behind boulders; pushing them for rematches broke the story's way through | Rematches only on maps it can walk to | Plan boulder pushes for rematches without disturbing the story's |
+| Leads into a League room with whoever is first, even at low HP | Heals between rooms | Choose the lead for the room's first Pokémon and current HP |
+| Keeps attacking a foe the trainer heals each turn (Walrein's Earthquake on Lorelei's Dewgong) | None | Spot a foe that's being healed and switch to the biggest hit or a KO |
+| Still picks rampage moves (Outrage) when nothing else scores higher | Scored down by 25% | Weigh the confusion and lock-in against the next foe |
+| Matchup switch (switch to a member that wins the damage race) not yet seen firing in a League log | Unit test only | Confirm in a League trace |
+| Team building has no answer for Agatha's Ghost types | League losses steer team changes to the room it loses in | Weigh coverage for the whole League when choosing members |
