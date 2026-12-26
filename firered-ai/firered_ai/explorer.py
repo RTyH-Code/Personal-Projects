@@ -1776,12 +1776,6 @@ class Explorer:
                     break  # nothing further down can score better
                 path = world.route(here, lambda mp, x, y, m=m: mp == m, surf=story.CAN_SURF(s, self.game),
                                    blocked=nav.obstacles(s)[0])
-                if path is None and m.startswith("VictoryRoad_"):
-                    # Behind boulders, which are back in place after every load: a way if they're
-                    # pushed (_boulder_puzzle on the way), at a cost for the pushing. Without
-                    # this its 2F and 3F rematches were never chosen (R48 own-team stretch 4).
-                    path = world.route(here, lambda mp, x, y, m=m: mp == m, surf=story.CAN_SURF(s, self.game))
-                    path = path and path + path[:len(path) // 2]
                 if path is not None and not self._crosses_rival(s, path):
                     score = lvl - len(path) / BENCH_STEPS_PER_LEVEL
                     if best is None or score > best:
@@ -2015,12 +2009,6 @@ class Explorer:
                     break
                 path = world.route(here, lambda mp, x, y, m=m: mp == m, surf=story.CAN_SURF(s, self.game),
                                    blocked=nav.obstacles(s)[0])
-                if path is None and m.startswith("VictoryRoad_"):
-                    # Behind boulders, which are back in place after every load: a way if they're
-                    # pushed (_boulder_puzzle on the way), at a cost for the pushing. Without
-                    # this its 2F and 3F rematches were never chosen (R48 own-team stretch 4).
-                    path = world.route(here, lambda mp, x, y, m=m: mp == m, surf=story.CAN_SURF(s, self.game))
-                    path = path and path + path[:len(path) // 2]
                 if path is not None and not self._crosses_rival(s, path):
                     unit = 100 if recharge else STEPS_PER_WILD  # steps a train_value stands for
                     # With no recharge a trip is many rematches, not REMATCH_CHARGES charges: spread
@@ -2081,15 +2069,6 @@ class Explorer:
                 return a
         return None
 
-    def _through_victory_road(self, s: GameState, here: str, target: str) -> Action | None:
-        """Towards a Victory Road floor the boulders cut off: into Victory Road, then the story's
-        boulder pushing (_boulder_puzzle) with that floor as the goal."""
-        if not here.startswith("VictoryRoad_"):
-            return self._nav_to(s, ("rematch_vr", target), lambda m, x, y: m.startswith("VictoryRoad_"))
-        if not boulder_puzzle(self.nav.world.maps[here]):
-            return None
-        return self._boulder_puzzle(s, here, [SimpleNamespace(map=target)])
-
     def _rematch(self, s: GameState) -> Action | None:
         """Grind VS Seeker rematches: walk to the rematch map, use the VS Seeker in range of the
         trainers, challenge the ones who want a rematch, and walk about while it charges (100
@@ -2101,8 +2080,6 @@ class Explorer:
         here = self.nav.name(s.map_id)
         if here != target:
             a = self._nav_to_seek(s, ("rematch", target), target, trainers)
-            if a is None and target.startswith("VictoryRoad_"):
-                a = self._through_victory_road(s, here, target)
             if a is None:  # no way to them from here (Victory Road's boulders back after a faint)
                 self.rematch_rest[target] = self.t + REMATCH_REST
             return a
@@ -2979,6 +2956,11 @@ class Explorer:
                 return None
             return tap(("B",), 30, "shop")
         p["closes"] = 0
+        if p["done"] and screen not in (None, "shop_menu", "buy_list", "buy_how_many"):
+            # Done, and a screen that isn't the shop's: someone else's (the VS Seeker's START menu,
+            # which this B closed and it opened again, for 3,000 presses: R48 own-team item probe).
+            self.shopping = None
+            return None
         if p["done"]:
             if self.t - p["t"] > p.get("limit", SHOP_PRESSES) + 200:
                 self.shopping = None
@@ -3274,7 +3256,13 @@ class Explorer:
                 or not all(k in g.layout for k in ram.SHOP_KEYS) or self.shopping is not None
                 or self.nav.name(s.map_id) in LEAGUE_ROOMS):
             return False
-        self.heal_shop_rest = self.t + HEAL_SHOP_REST
+        # The next item straight after the last (a player buys the whole list at the counter: one
+        # a trip, then a rest, took Revives alone into the League, R48 own-team League probe 4),
+        # unless the last trip came back without it.
+        last, self.heal_last = getattr(self, "heal_last", None), None
+        if last is not None and self._count(s, last[0]) <= last[1]:
+            self.heal_shop_rest = self.t + HEAL_SHOP_REST
+            return False
         marts = {**(g.p.get("store_marts") or {}), **(g.p.get("marts") or {})}
         for name, price, want in STOCK:
             item = g.item(name)
@@ -3284,7 +3272,9 @@ class Explorer:
             self.shopping = {"item": item, "price": price, "count": min(want - have, s.money // price),
                              "max": want - have, "want": want, "kind": "heal", "limit": EVO_SHOP_PRESSES,
                              "t": self.t, "done": False, "names": ((name, price),)}
+            self.heal_last = (item, have)
             return True
+        self.heal_shop_rest = self.t + HEAL_SHOP_REST
         return False
 
     def _plan_league_heal(self, s: GameState) -> bool:
