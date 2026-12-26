@@ -15,3 +15,6 @@ with for now; none of them is a game bug. Testing the game comes first.
 | Team building has no answer for Agatha's Ghost types | League losses steer team changes to the room it loses in | Weigh coverage for the whole League when choosing members |
 | A shopping trip read the Fly map as the shop's screen and pressed A for 4,000 presses (stretch 5's one finding) | A trip past twice its time limit is dropped with B | Recognise the Fly map screen, and find how the trip got there |
 | Team changes keep cycling (Walrein to the PC for a Magneton, then back) between League attempts | Put up with | Weigh the whole League, not the last room lost in |
+| Can't win the League with its own team (no Champion in about 70 attempts, though a damage-race check gives the team 95%) | `--league-assist`: a strong party fights the League's rooms until Champion | Better League play: leads, switching, a Ghost answer for Agatha |
+| Catches for its team only, so never has the 60 species Oak wants for the National Pokédex | `--post-game-assist` marks the Pokédex to 60 caught (and does the continuity runs' Sevii steps) | Catch for the Pokédex |
+| Pressed START under the VS Seeker's "not ready" message for 4,000 presses | Closes a message before seeking | — (fixed) |

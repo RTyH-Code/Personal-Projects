@@ -2173,6 +2173,10 @@ class Explorer:
             return None
         screen = s.ui_screen
         if not p["used"]:
+            if screen == "overworld" and getattr(s, "field_locked", False):
+                # A message still up ("The other TRAINERS don't appear to be ready"): START does
+                # nothing under it, and pressing it went on for 4,000 presses (R48 own-team stretch 6).
+                return tap(("B",), 40, "seek")
             if screen == "overworld":
                 return tap(("START",), 40, "seek")
             if screen == "start":
