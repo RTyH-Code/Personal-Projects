@@ -1,3 +1,4 @@
+import dataclasses
 import json
 import os
 import random
@@ -28,11 +29,14 @@ def state(emu, game=VANILLA):
     return ram.read_state(emu.read, layout=game.layout)
 
 
-def run_checks(det, emu, n, buttons=("A",), game=VANILLA, screen=None, **kw):
+def run_checks(det, emu, n, buttons=("A",), game=VANILLA, screen=None, ui=None, **kw):
     out = []
     for i in range(n):
         emu.press(buttons, 8)
-        out += det.check(state(emu, game), buttons, screen if screen is not None else i, step=i, **kw)
+        s = state(emu, game)
+        if ui is not None:
+            s = dataclasses.replace(s, ui_screen=ui)
+        out += det.check(s, buttons, screen if screen is not None else i, step=i, **kw)
     return out
 
 
@@ -116,9 +120,11 @@ def test_money_bag_and_map():
     enc = struct.unpack("<I", emu.read(0x02024588 + ram.SB2_ENCRYPTION_KEY, 4))[0] & 0xFFFF
     emu.write(SB1 + pocket, struct.pack("<HH", 9999, 3 ^ enc))
     emu.set_map(40, 99)
-    found = kinds(run_checks(Detectors(VANILLA), emu, 3))
+    found = kinds(run_checks(Detectors(VANILLA), emu, 3, ui="overworld"))
     assert ("corrupt", "money", "Money over the limit") in found
     assert ("corrupt", "bag", "Bad bag slot") in found
+    # Not while a battle starts (the screen isn't the field): the bag reads as nonsense for a frame
+    assert ("corrupt", "bag", "Bad bag slot") not in kinds(run_checks(Detectors(VANILLA), emu, 3))
     assert ("corrupt", "map", "Unknown map") in found
     del key
 

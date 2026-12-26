@@ -81,6 +81,7 @@ class Stats:
     checklist: dict = field(default_factory=dict)  # checklist key -> {"pass": n, "fail": n, "unreached": n}
     strong_team_swaps: int = 0  # times the --strong-team party was swapped in
     money_topped_up: int = 0  # money added by --money-floor, in all
+    post_game_assists: int = 0  # times the Pokédex fill or a Sevii step was done for the playtester
     league_assists: int = 0  # times --league-assist swapped its party in for a League room
 
     def to_json(self):
@@ -132,9 +133,10 @@ class Tester:
     __test__ = False  # not a pytest test class
     def __init__(self, emu, game: Game, out: Path, worker: int = 0, seed: int | None = None,
                  addresses=DEFAULT_ADDRESSES, log=print, stop=None, world=None, strong_team: bytes | None = None,
-                 money_floor: int = 0, league_assist: bytes | None = None):
+                 money_floor: int = 0, league_assist: bytes | None = None, post_game_assist: bool = False):
         self.emu = emu
         self.league_assist = league_assist  # --league-assist: a party for the League's rooms until Champion
+        self.post_game_assist = post_game_assist  # --post-game-assist: continuity runs' post-game steps
         self.money_floor = money_floor  # --money-floor: with eight badges, money under it is topped up
         self.strong_team = strong_team  # a party to swap in once the starter is received (--strong-team)
         self.game = game
@@ -292,6 +294,8 @@ class Tester:
                     self.log(f"[{self.worker}] couldn't continue after the Hall of Fame")
                     break
                 s = self.read()
+                if self.league_assist and self._assist(s):  # the player's own party back before any save
+                    s = self.read()
                 det = Detectors(self.game)  # a fresh load: not corruption
                 prev = s
                 self.explorer.new_session()
@@ -317,8 +321,12 @@ class Tester:
                 self.stats.money_topped_up += self.money_floor - s.money
                 s = self.read()
                 prev = s
+            if (self.strong_team or self.post_game_assist) and step % 20 == 0:
+                # Post-game steps the playtester can't do (continuity runs, --post-game-assist):
+                # 60 caught for the National Pokédex, and the Sevii steps in assist_story.
                 if (strong_team.fill_dex(self.emu, self.addresses, self.game, s)
                         | strong_team.assist_story(self.emu, self.addresses, self.game, s)):
+                    self.stats.post_game_assists += 1
                     s = self.read()
                     det = Detectors(self.game)  # the Pokédex changed on purpose
                     prev = s

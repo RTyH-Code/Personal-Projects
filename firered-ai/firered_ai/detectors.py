@@ -195,7 +195,10 @@ class Detectors:
         if self._persist("money", self.trust_key and s.raw_money > 999_999, seen):
             add("corrupt", "money", "Money over the limit", f"Money is {s.raw_money} (the cap is 999,999).")
 
-        for pocket, items in (s.bag.items() if self.trust_key else ()):
+        # Only on the field: as a wild battle starts the bag reads as nonsense for a frame or two
+        # (28 "Bad bag slot" findings in R48 own-team stretch 6, all fine 30 frames on); real
+        # corruption is still there when the field comes back.
+        for pocket, items in (s.bag.items() if self.trust_key and s.ui_screen == "overworld" else ()):
             for item, qty in items:
                 if item > g.items_count or qty == 0 or qty > 999:
                     if self._persist(f"bag|{pocket}|{item}", True, seen):

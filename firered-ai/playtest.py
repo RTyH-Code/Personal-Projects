@@ -54,6 +54,9 @@ def main():
     p.add_argument("--league-assist", metavar="PARTY.bin",
                    help="own-team runs: in the League's rooms, until the Champion is beaten, this party fights "
                         "in place of the player's (the --strong-team file format); the player's own comes back after")
+    p.add_argument("--post-game-assist", action="store_true",
+                   help="own-team runs: the continuity runs' post-game help, once Champion: the Pokédex marked "
+                        "to 60 caught for Oak's National Pokédex, and the Sevii steps the playtester can't do")
     p.add_argument("--money-floor", type=int, default=0, metavar="MONEY",
                    help="own-team runs: with all eight badges, money under this is topped back up to it "
                         "(a stand-in for the trainer battles a player earns it from; logged in the stats)")
