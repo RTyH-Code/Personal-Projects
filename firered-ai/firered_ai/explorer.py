@@ -2954,6 +2954,12 @@ class Explorer:
         """One press of a shopping trip: to the nearest mart clerk, BUY, the ball, how many, YES,
         then B back out. Balls the mart doesn't sell: the next best it does."""
         p = self.shopping
+        if self.t - p["t"] > 2 * p.get("limit", SHOP_PRESSES):
+            # Well past its time and still going: it pressed A on the Fly map for 4,000 presses,
+            # reading it as the shop's (R48 own-team stretch 5). Drop the trip; B gets out.
+            self.shopping = None
+            self.heal_shop_rest = self.t + HEAL_SHOP_REST
+            return Action(("B",), tag="shop_quit")
         if self._shop_got(s, p) or self.t - p["t"] > p.get("limit", SHOP_PRESSES):
             p["done"] = True
         screen = s.ui_screen

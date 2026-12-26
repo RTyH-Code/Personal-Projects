@@ -13,3 +13,5 @@ with for now; none of them is a game bug. Testing the game comes first.
 | Still picks rampage moves (Outrage) when nothing else scores higher | Scored down by 25% | Weigh the confusion and lock-in against the next foe |
 | Matchup switch (switch to a member that wins the damage race) not yet seen firing in a League log | Unit test only | Confirm in a League trace |
 | Team building has no answer for Agatha's Ghost types | League losses steer team changes to the room it loses in | Weigh coverage for the whole League when choosing members |
+| A shopping trip read the Fly map as the shop's screen and pressed A for 4,000 presses (stretch 5's one finding) | A trip past twice its time limit is dropped with B | Recognise the Fly map screen, and find how the trip got there |
+| Team changes keep cycling (Walrein to the PC for a Magneton, then back) between League attempts | Put up with | Weigh the whole League, not the last room lost in |
