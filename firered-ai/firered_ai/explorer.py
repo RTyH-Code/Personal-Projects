@@ -3487,6 +3487,10 @@ class Explorer:
                 return False
             p["item"], p["price"] = afford[0]
         p["count"] = min(p.get("max", BUY_BALLS), s.money // p["price"])
+        if p["count"] < 1:
+            # Not one it can pay for (the money went since it was planned): pressing down to zero
+            # in the how-many box wrapped round for 4,000 presses (R48 own-team League probe 6).
+            return False
         p["picked"] = self.nav.name(s.map_id)
         return p["count"] > 0
 
