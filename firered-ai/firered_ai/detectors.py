@@ -132,7 +132,9 @@ class Detectors:
                     f"{FROZEN_STEPS * 24 // 3600} minutes) of A, B, START and directions.", fatal=True,
                     reproducible=False)
 
-        if not s.valid:
+        if not s.valid or s.map_id == (0, 0):
+            # Map 0.0 is the save blocks mid-move (a battle starting): the bag read as nonsense for
+            # one frame in Pokemon Mansion (R48 own-team stretch 6, "Bad bag slot" in BattleColosseum_2P).
             self.prev = s
             return out
 
