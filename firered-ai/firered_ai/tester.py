@@ -87,6 +87,7 @@ class Stats:
     post_game_assists: int = 0  # times the Pokédex fill or a Sevii step was done for the playtester
     league_assists: int = 0  # times --league-assist swapped its party in for a League room
     legend_warps: dict = field(default_factory=dict)  # --legend-assist: legend -> warps beside it
+    legend_catches: dict = field(default_factory=dict)  # legend -> "caught", "gone", "back" or "not caught"
 
     def to_json(self):
         d = asdict(self)
@@ -145,6 +146,7 @@ class Tester:
         self.legend_assist = legend_assist  # --legend-assist: warp beside each legend still to meet
         self.legend_tries: dict = {}
         self.legend_next = 0  # step count (over sessions) before the next warp
+        self.legend_pending = None  # (name, warp target, Master Balls before) while its battle plays out
         self.steps_total = 0
         self.money_floor = money_floor  # --money-floor: with eight badges, money under it is topped up
         self.strong_team = strong_team  # a party to swap in once the starter is received (--strong-team)
@@ -189,6 +191,33 @@ class Tester:
             strong_team.inject(self.emu, self.addresses, mine.read_bytes())
             return True
         return False
+
+    def _legend_after_battle(self, s):
+        """The legend's battle is over: was the Master Ball thrown and did it set the flag that
+        keeps the legend away? Then warp back beside it: talking there must start no battle."""
+        t, balls, _at = self.legend_pending
+        self.legend_pending, self.explorer.legend_catch = None, None
+        name = t[0]
+        thrown = s.item_count(self.game.item("MASTER_BALL")) < balls
+        if not (thrown and strong_team.legend_gone(self.game, s, name)):
+            self.stats.legend_catches[name] = "not caught"
+            self.explorer._event("legend_catch", "fail", f"{name}: " + (
+                "the Master Ball was thrown but the caught flag isn't set" if thrown else
+                "the battle ended without the Master Ball thrown"))
+            return s
+        self.stats.legend_catches[name] = "caught"
+        self.explorer._event("legend_catch", "pass", f"{name} caught with a Master Ball")
+        strong_team.warp(self.emu, self.addresses, *t[1:])
+        self.emu.press((), 240)
+        strong_team.talk_to_legend(self.emu, name, t[3], t[4])
+        s = self.read()
+        if s.in_battle:
+            self.stats.legend_catches[name] = "back"
+            self.explorer._event("legend_caught_gone", "fail", f"{name} battled again after being caught")
+        else:
+            self.stats.legend_catches[name] = "gone"
+            self.explorer._event("legend_caught_gone", "pass", f"{name} wasn't there after being caught")
+        return s
 
     def read(self):
         return read_state(self.emu.read, self.addresses, self.game.layout)
@@ -340,6 +369,11 @@ class Tester:
                     det = Detectors(self.game)  # the Pokédex changed on purpose
                     prev = s
             self.steps_total += 1
+            if (self.legend_pending is not None and not s.in_battle and s.ui_screen == "overworld"
+                    and not getattr(s, "field_locked", False)):
+                s = self._legend_after_battle(s)
+                det = Detectors(self.game)
+                prev = s
             if (self.legend_assist and step % 25 == 0 and self.steps_total >= self.legend_next
                     and s.ui_screen == "overworld" and not getattr(s, "field_locked", False)):
                 # Legends the bot doesn't route to (--legend-assist): land beside one, then the
@@ -352,11 +386,18 @@ class Tester:
                     self.stats.legend_warps[t[0]] = self.legend_tries[t[0]]
                     self.legend_next = self.steps_total + LEGEND_GAP
                     self.explorer.new_session()
+                    # A Master Ball to catch it with (logged): the catch is what's tested, not the throw.
+                    master = self.game.item("MASTER_BALL")
+                    s = self.read()
+                    strong_team.give_item(self.emu, self.addresses, self.game, "poke_balls", master,
+                                          s.item_count(master) + 1)
+                    self.explorer.legend_catch = strong_team.legend_species(self.game, t[0])
                     strong_team.talk_to_legend(self.emu, t[0], t[3], t[4])
                     s = self.read()
                     key = "mewtwo" if t[0] == "MEWTWO" else f"legend_{t[0].lower()}"
                     if s.in_battle:
                         self.explorer._event(key, "pass", "talked to after a warp beside it (--legend-assist)")
+                        self.legend_pending = (t, s.item_count(master), self.steps_total)
                     elif self.legend_tries[t[0]] >= strong_team.LEGEND_WARP_TRIES:
                         self.explorer._event(key, "fail", f"no battle after {self.legend_tries[t[0]]} warps beside "
                                                           f"it, facing it and pressing A (--legend-assist)")

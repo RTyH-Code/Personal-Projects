@@ -205,6 +205,36 @@ def talk_to_legend(emu, name, x, y) -> None:
         emu.press((), 80)
 
 
+def give_item(emu, addresses: dict, game, pocket: str, item: int, qty: int) -> bool:
+    """Put `qty` of `item` in a bag pocket (quantities are stored XOR the save's key): the
+    item's own slot if it has one, else the first free one. False when the pocket is full."""
+    lay = {**ram.VANILLA_LAYOUT, **(game.layout or {})}
+    sb1 = int.from_bytes(emu.read(addresses["gSaveBlock1Ptr"], 4), "little")
+    sb2 = int.from_bytes(emu.read(addresses["gSaveBlock2Ptr"], 4), "little")
+    key = int.from_bytes(emu.read(sb2 + lay["sb2_encryption_key"], 4), "little")
+    off, slots = lay["sb1_bag_pockets"][pocket]
+    data = emu.read(sb1 + off, 4 * slots)
+    ids = [int.from_bytes(data[4 * j:4 * j + 2], "little") for j in range(slots)]
+    slot = ids.index(item) if item in ids else (ids.index(0) if 0 in ids else None)
+    if slot is None:
+        return False
+    emu.env.data.memory.assign(sb1 + off + 4 * slot, "<u2", item)
+    emu.env.data.memory.assign(sb1 + off + 4 * slot + 2, "<u2", (qty ^ key) & 0xFFFF)
+    emu._invalidate()
+    return True
+
+
+def legend_species(game, name: str):
+    return next((int(k) for k, v in game.p["species"].items() if v == name), None)
+
+
+def legend_gone(game, s, name: str) -> bool:
+    """The flag that keeps a legend away once its battle is over: caught (HACK_CAUGHT_X), or
+    for Mewtwo, fought (caught or beaten, R40)."""
+    f = "FOUGHT_MEWTWO" if name == "MEWTWO" else f"HACK_CAUGHT_{name}"
+    return f in game.flags and s.flag(game.flags[f])
+
+
 def legend_target(game, world, s, tries: dict):
     """The next legend to meet and the tile to land on: (name, group, num, x, y), or None.
     Each one still uncaught after the Champion, then Mewtwo after the round 2 Champion (R40)."""

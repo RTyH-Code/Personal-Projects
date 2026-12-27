@@ -339,6 +339,7 @@ class Explorer:
         self.shopping: dict | None = None  # the ball being bought: item, how many, started
         self.shop_trips = 0
         self.throws = 0  # balls thrown this battle
+        self.legend_catch = None  # --legend-assist: the legend's species, to catch with a Master Ball
         self.bench_progress = None  # (bench Exp., press it last grew) while raising the bench
         self.goal_turn = None  # ("train" or "story", until press): whose turn the overworld is
         self.seeking: dict | None = None  # a use of the VS Seeker under way
@@ -2538,6 +2539,9 @@ class Explorer:
     def _balls(self, s: GameState) -> list[int]:
         """The Poké Balls in the bag worth throwing (not a Master Ball), in the pocket's order."""
         master = self.game.item("MASTER_BALL")
+        foe = s.active_enemy
+        if self.legend_catch is not None and foe is not None and foe.species == self.legend_catch:
+            master = None  # the legend the Master Ball is for
         return [i for i, n in s.bag.get("poke_balls", []) if n and i != master]
 
     def _team_types(self, s: GameState) -> set:
@@ -2559,6 +2563,8 @@ class Explorer:
         """A wild Pokémon worth a place on the team: there's room, it brings a type the team
         doesn't have, it isn't one the team has, and it's not far behind the team."""
         g, foe = self.game, s.active_enemy
+        if self.legend_catch is not None and foe is not None and foe.species == self.legend_catch:
+            return bool(self._balls(s)) and self.throws < CATCH_TRIES  # a legend: the PC takes it
         if g is None or foe is None or len(s.party) >= 6 or not self._balls(s) or self.throws >= CATCH_TRIES:
             return False
         names = g.p["species"]
@@ -2584,7 +2590,7 @@ class Explorer:
                 return tap(("B",), 30, "catch")
             if s.bag_pocket != POKE_BALLS_POCKET:
                 return tap(("RIGHT" if s.bag_pocket < POKE_BALLS_POCKET else "LEFT",), 30, "catch")
-            prefer = [g for g, _ in BALLS if self.game.item(g) in balls]
+            prefer = [g for g, _ in (("MASTER_BALL", 0),) + BALLS if self.game.item(g) in balls]
             ball = self.game.item(prefer[0]) if prefer else balls[0]
             return self._cursor_to(s.bag_row, balls.index(ball), "catch")
         if screen == "bag_context":

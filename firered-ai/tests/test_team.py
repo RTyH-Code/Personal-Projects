@@ -362,3 +362,19 @@ def test_warp_writes_the_destination_and_loads_the_map():
         assert mem[(base + 4, "<i2")] == 33 and mem[(base + 6, "<i2")] == 21
     assert mem[(0x02025000, "<i2")] == 33 and mem[(0x02025002, "<i2")] == 21  # the player's position
     assert mem[(0x030030F4, "<u4")] == 0x0805D045  # gMain.callback2 = CB2_LoadMap (Thumb)
+
+
+def test_a_legend_is_caught_with_the_master_ball_a_full_team_or_not():
+    """--legend-assist catches the legend it warped to (the PC takes it with six in the party),
+    throwing the Master Ball it was given; any other wild Pokémon never gets the Master Ball."""
+    ex = Explorer(random.Random(0), game=G, world=World.load(G.name))
+    master, ultra = G.item("MASTER_BALL"), G.item("ULTRA_BALL")
+    mew = fighter("MEW", ["PSYCHIC", "TRANSFORM", "METRONOME", "ANCIENT_POWER"], 30)
+    six = [fighter("TAUROS", ["BODY_SLAM", "EARTHQUAKE", "HYPER_BEAM", "REST"]) for _ in range(6)]
+    s = SimpleNamespace(party=six, active_enemy=mew, bag={"poke_balls": [(ultra, 5), (master, 1)]})
+    assert not ex._wants_catch(s) and ex._balls(s) == [ultra]  # no legend asked for
+    from firered_ai import strong_team
+    ex.legend_catch = strong_team.legend_species(G, "MEW")
+    assert ex._wants_catch(s) and ex._balls(s) == [ultra, master]
+    s.ui_screen, s.bag_pocket, s.bag_row = "bag", 2, 0
+    assert ex._catch(s).buttons == ("DOWN",)  # to the Master Ball, below the Ultra Balls

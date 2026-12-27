@@ -203,6 +203,12 @@ HACK_AFTER = [
       S("CeruleanCave_B1F", talk=["CeruleanCave_B1F_EventScript_Mewtwo"]),
       needs=all_of(flag("HACK_TRUE_ENDGAME"), not_(flag("FOUGHT_MEWTWO"))),
       verify="battle", post_game=True, why="Release 40: Mewtwo after the round 2 Champion"),
+    # Recorded by --legend-assist only (never an objective): a caught legend sets its flag and
+    # doesn't come back when the player returns.
+    C("legend_catch", "Catch a legendary (its caught flag is set)", TRUE, needs=not_(TRUE),
+      post_game=True, why="One-time legendary encounters: catching one"),
+    C("legend_caught_gone", "A caught legendary isn't there when you come back", TRUE, needs=not_(TRUE),
+      post_game=True, why="One-time legendary encounters: catching one"),
 ]
 
 WATCHES = [
