@@ -378,3 +378,13 @@ def test_a_legend_is_caught_with_the_master_ball_a_full_team_or_not():
     assert ex._wants_catch(s) and ex._balls(s) == [ultra, master]
     s.ui_screen, s.bag_pocket, s.bag_row = "bag", 2, 0
     assert ex._catch(s).buttons == ("DOWN",)  # to the Master Ball, below the Ultra Balls
+
+
+def test_a_trainer_battle_after_a_legend_warp_is_not_the_legends():
+    """Bird Keeper Milo saw the tile beside Latios and his battle passed as Latios's, and the
+    catch then failed (R49 own-team stretch 9): a trainer battle doesn't count as a try."""
+    import inspect
+    from firered_ai import tester
+    src = inspect.getsource(tester.Tester)
+    assert 's.in_battle and getattr(s, "trainer_battle", False)' in src
+    assert "if s.in_battle and s.trainer_battle:" in src

@@ -211,6 +211,8 @@ class Tester:
         self.emu.press((), 240)
         strong_team.talk_to_legend(self.emu, name, t[3], t[4])
         s = self.read()
+        if s.in_battle and s.trainer_battle:
+            return s  # a trainer saw the landing spot: nothing to tell about the legend
         if s.in_battle:
             self.stats.legend_catches[name] = "back"
             self.explorer._event("legend_caught_gone", "fail", f"{name} battled again after being caught")
@@ -395,7 +397,12 @@ class Tester:
                     strong_team.talk_to_legend(self.emu, t[0], t[3], t[4])
                     s = self.read()
                     key = "mewtwo" if t[0] == "MEWTWO" else f"legend_{t[0].lower()}"
-                    if s.in_battle:
+                    if s.in_battle and getattr(s, "trainer_battle", False):
+                        # A trainer saw the landing spot (Five Island's Memorial Pillar, R49 own-team
+                        # stretch 9): that battle isn't the legend's. The try doesn't count.
+                        self.legend_tries[t[0]] -= 1
+                        self.legend_next = self.steps_total + LEGEND_GAP // 5
+                    elif s.in_battle:
                         self.explorer._event(key, "pass", "talked to after a warp beside it (--legend-assist)")
                         self.legend_pending = (t, s.item_count(master), self.steps_total)
                     elif self.legend_tries[t[0]] >= strong_team.LEGEND_WARP_TRIES:
