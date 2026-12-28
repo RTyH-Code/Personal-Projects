@@ -14,6 +14,8 @@ presses, then reads the save block to confirm the milestone happened:
   tower_*     Trainer Tower 1F in the Single, Double and Knockout challenges:
               the foes are that floor's Pokemon, everyone battles at Lv. 50, and
               the player's Pokemon are back to their real level afterwards
+  tower_hurt  a hurt Lv. 100 Pokemon keeps its share of HP through the Lv. 50
+              rule: no HP wrap-around above max HP (R51)
   misty, surge  their real gym scripts: battle won, badge awarded
   berry_shop  buy a Cheri Berry at the Celadon 2F berry stand (it lands in the Berry Pouch)
   held_item_shop  buy Leftovers at the post-game Trainer Tower lobby shop
@@ -180,6 +182,27 @@ CHECKS = {
         body="wait 150\nshot snorlax16_nap_spot\npress L 2\nwait 30\npress A 6\nwait 200\npress A 6\nwait 200\n"
              + "press B 6\nwait 150\n" * 12 + "BATTLE_PEEK\n",
         expect=[("foe", "SPECIES_SNORLAX", 30), ("flag", "FLAG_HACK_HIDE_NAP_SNORLAX_16", 0)]),
+    # The two gym double battles no playthrough ever fought (all runs to R49): talking to the
+    # trainer starts the double battle, and two Pokémon win it.
+    "doubles_viridian": dict(
+        scenario={"party": [["MEWTWO", 100, ["SURF"]], ["GYARADOS", 100, ["SURF"]]],
+                  "set": ["FLAG_BADGE07_GET"], "warp": ["MAP_VIRIDIAN_CITY_GYM", 6, 9]},
+        body="wait 150\npress U 2\nwait 30\npress A 6\nwait 120\n" + mash(80, 90),
+        expect=[("flag", "TRAINER_FLAGS_START + TRAINER_COOLTRAINER_SAMUEL", 1), ("map", None, "MAP_VIRIDIAN_CITY_GYM")]),
+    "doubles_celadon": dict(
+        scenario={"party": [["CHARIZARD", 100, ["FLAMETHROWER"]], ["MACHAMP", 100, ["CROSS_CHOP"]]],
+                  "set": ["FLAG_BADGE03_GET"], "warp": ["MAP_CELADON_CITY_GYM", 8, 10]},
+        body="wait 150\npress R 2\nwait 30\npress A 6\nwait 120\n" + mash(80, 90),
+        expect=[("flag", "TRAINER_FLAGS_START + TRAINER_BEAUTY_BRIDGET", 1), ("map", None, "MAP_CELADON_CITY_GYM")]),
+    # Strength with HM04 in the bag and nobody knowing it (the hack's field moves): push the
+    # Warden's house boulder off the Rare Candy and pick it up.
+    "strength_boulder": dict(
+        scenario={"party": [["MACHAMP", 50, ["CROSS_CHOP"]]], "items": [["HM04", 1]],
+                  "set": ["FLAG_BADGE04_GET"], "warp": ["MAP_FUCHSIA_CITY_WARDENS_HOUSE", 10, 6]},
+        body="wait 150\npress R 2\nwait 30\npress A 6\nwait 120\n" + "press A 6\nwait 150\n" * 4
+             + "shot strength_ready\npress R 16\nwait 60\npress R 16\nwait 60\nshot strength_pushed\n"
+               "press U 2\nwait 30\npress A 6\nwait 150\n" + "press B 6\nwait 90\n" * 4,
+        expect=[("bag_has", "ITEM_RARE_CANDY", 1)]),
     "nuzlocke": dict(
         scenario={"party": [["MEWTWO", 50, ["CONFUSION"]]], "items": [["MASTER_BALL", 3]],
                   "set": ["FLAG_HACK_NUZLOCKE", "FLAG_SYS_POKEDEX_GET"], "warp": VIRIDIAN,
@@ -220,6 +243,14 @@ CHECKS = {
                   "warp": ["MAP_TRAINER_TOWER_1F", 10, 14]},
         body="wait 120\npress U 12\nwait 300\n" + mash(12, 90) + "BATTLE_PEEK\n" + mash(60, 90),
         expect=[("tower_foes", 2, 1), ("level", 0, 100)]),
+    # A hurt Lv. 100 Mewtwo (100 HP of about 416) is scaled to Lv. 50 for the battle. Its
+    # HP must keep its share of max HP, not drop below 0 and wrap to about 65,000 (R51).
+    "tower_hurt": dict(
+        scenario={"party": [["MEWTWO", 100, ["PSYCHIC"]]], "tower": 0,
+                  "code": ["{ u16 hp = 100; SetMonData(&gPlayerParty[0], MON_DATA_HP, &hp); }"],
+                  "warp": ["MAP_TRAINER_TOWER_1F", 10, 14]},
+        body="wait 120\npress U 12\nwait 300\n" + mash(12, 90) + "BATTLE_PEEK\n" + mash(60, 90),
+        expect=[("level", 0, 100), ("hp_le_max", 0, 1), ("battle_hp_le", 0, 120)]),
     "misty": dict(
         scenario={"party": [["RAICHU", 45, ["THUNDERBOLT"]]] * 2,
                   "set": ["FLAG_SYS_POKEDEX_GET", "FLAG_BADGE01_GET", "TRAINER_FLAGS_START + TRAINER_SWIMMER_MALE_LUIS",
@@ -661,6 +692,15 @@ def check(name, spec, workdir, outdir):
         elif kind == "stats":
             m = r["party"][100 * what + 0x58:100 * what + 0x64]  # max HP, Attack, Defense, Speed, Sp. Atk, Sp. Def
             got = tuple(m[2 * i] | (m[2 * i + 1] << 8) for i in range(6))
+        elif kind == "hp_le_max":
+            hp = r["party"][100 * what + 0x56] | (r["party"][100 * what + 0x57] << 8)
+            mx = r["party"][100 * what + 0x58] | (r["party"][100 * what + 0x59] << 8)
+            got = int(0 < hp <= mx)
+        elif kind == "battle_hp_le":
+            # what: battler; want: most HP it may have mid-battle (struct BattlePokemon hp at 0x28)
+            b = r["battle"] or bytes(4 * 0x58)
+            hp = b[0x58 * what + 0x28] | (b[0x58 * what + 0x29] << 8)
+            got = want if hp <= want else hp
         elif kind == "alive":
             got = int((r["party"][100 * what + 0x56] | (r["party"][100 * what + 0x57] << 8)) > 0)
         elif kind == "windows_max":

@@ -8,6 +8,25 @@ made it, so you can see exactly what changed.
 previous release keeps working. In short, saves made on **release 7 or later**
 carry over to the current release. Older saves need a new game.
 
+## Release 51 (2026-12-28)
+Pull requests: (this release's PR)
+
+A Trainer Tower fix, found by the own-team playthrough's first visit to the
+tower's floors.
+- **A hurt Pokémon keeps its share of HP under the Lv. 50 rule:** when a
+  Pokémon above Lv. 50 went into a tower battle hurt, scaling it down took
+  the lost max HP straight off its HP, which went below zero and wrapped
+  around to about 65,000 HP. It was all but unbeatable in that battle and
+  still had far more than its max HP afterwards, until healed. Now it keeps
+  the same share of its HP going to Lv. 50 and coming back. A Pokémon
+  already carrying wrapped HP from an earlier release is set back to its
+  max HP after its next tower battle.
+- New playtest checks: the hurt-Pokémon case above; Viridian's and
+  Celadon's gym double battles; Strength from the bag (HM04 in the bag, no
+  Pokémon knowing it) moves the Warden's house boulder.
+- **Balance:** unchanged.
+- **Saves:** release 50 saves carry over.
+
 ## Release 50 (2026-12-27)
 Pull requests: [#113](https://github.com/RTyH-Code/Personal-Projects/pull/113)
 
