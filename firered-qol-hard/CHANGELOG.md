@@ -9,7 +9,7 @@ previous release keeps working. In short, saves made on **release 7 or later**
 carry over to the current release. Older saves need a new game.
 
 ## Release 51 (2026-12-28)
-Pull requests: (this release's PR)
+Pull requests: [#114](https://github.com/RTyH-Code/Personal-Projects/pull/114)
 
 A Trainer Tower fix, found by the own-team playthrough's first visit to the
 tower's floors.
