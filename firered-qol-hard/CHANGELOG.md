@@ -9,7 +9,7 @@ previous release keeps working. In short, saves made on **release 7 or later**
 carry over to the current release. Older saves need a new game.
 
 ## Release 52 (2026-12-29)
-Pull requests: (this release's PR)
+Pull requests: [#115](https://github.com/RTyH-Code/Personal-Projects/pull/115)
 
 The Trainer Tower on NORMAL, found by the playtester's first full climbs.
 - **NORMAL eases the Trainer Tower:** the tower's trainers now follow
