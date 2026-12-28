@@ -214,8 +214,10 @@ class Tester:
         self.explorer.legend_catch = strong_team.legend_species(self.game, name)
         strong_team.talk_to_legend(self.emu, name, t[3], t[4])
         s = self.read()
-        if s.in_battle and s.trainer_battle:
-            self.explorer.legend_catch = None
+        foe = s.enemy.species if s.enemy else None
+        if s.in_battle and (s.trainer_battle or (foe is not None and foe != strong_team.legend_species(self.game, name))):
+            self.explorer.legend_catch = None  # a trainer or a wild Pokemon on landing: try again later
+            self.legend_pending = (t, s.item_count(master), self.steps_total, "ko")
             return s
         if s.in_battle:
             self.legend_returned[name] = True
@@ -251,6 +253,9 @@ class Tester:
         s = self.read()
         if s.in_battle and s.trainer_battle:
             return s  # a trainer saw the landing spot: nothing to tell about the legend
+        foe = s.enemy.species if s.enemy else None
+        if s.in_battle and foe is not None and foe != strong_team.legend_species(self.game, name):
+            return s  # a wild Pokemon's encounter on landing, not the legend
         if s.in_battle:
             self.stats.legend_catches[name] = "back"
             self.explorer._event("legend_caught_gone", "fail", f"{name} battled again after being caught")

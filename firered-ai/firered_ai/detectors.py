@@ -217,7 +217,9 @@ class Detectors:
                         f"{m.hp} HP.")
 
         # NORMAL difficulty (R44): no trainer's Pokemon has an IV above 23 or any EVs.
-        if rules["normal"] and s.in_battle and s.trainer_battle:
+        # Trainer Tower trainers are the facility's own fixed builds, on both difficulties.
+        tower = s.valid and self.game.map_name(*s.map_id).startswith("TrainerTower_")
+        if rules["normal"] and s.in_battle and s.trainer_battle and not tower:
             for i, m in enumerate(s.enemy_party):
                 if not m.checksum_ok or not m.species or not m.ivs:
                     continue
@@ -238,6 +240,9 @@ class Detectors:
         """Levels and Exp. never go down, and Exp. can't carry a Pokémon past the level cap."""
         cap = self.game.level_cap(s)
         current = {}
+        if s.valid and self.game.map_name(*s.map_id).startswith("TrainerTower_") \
+                and self.game.map_name(*s.map_id) != "TrainerTower_Lobby":
+            return  # the tower's Lv. 50 rule lowers levels for its battles (R17), on purpose
         for i, m in enumerate(s.party):
             if m.is_egg or not m.checksum_ok:
                 continue

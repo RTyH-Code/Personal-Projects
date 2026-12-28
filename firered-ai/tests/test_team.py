@@ -395,6 +395,24 @@ def test_a_trainer_battle_after_a_legend_warp_is_not_the_legends():
     assert "if s.in_battle and s.trainer_battle:" in src
 
 
+def test_a_wild_battle_on_landing_is_not_the_legends():
+    """A wild Ditto on the tile beside Mew passed as Mew battling again after its catch
+    (R50 own-team stretch 10): only a battle with the legend's species counts."""
+    import inspect
+    from firered_ai import tester
+    src = inspect.getsource(tester.Tester)
+    assert src.count("foe != strong_team.legend_species(self.game, name)") == 2
+
+
+def test_trainer_tower_levels_and_builds_are_not_reported():
+    """The tower's Lv. 50 rule lowers levels on purpose, and its trainers are the facility's own
+    builds (R50 own-team stretch 10 reported both)."""
+    import inspect
+    from firered_ai import detectors
+    src = inspect.getsource(detectors)
+    assert 'startswith("TrainerTower_")' in src and "and not tower" in src
+
+
 def test_area_assist_visits_each_unplayed_area_once_after_the_champion():
     from firered_ai import strong_team
     assert strong_team.area_target(G, state(flags=_flags()), set()) is None
