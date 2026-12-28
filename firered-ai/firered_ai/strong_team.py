@@ -196,6 +196,98 @@ AREAS = [("FourIsland", 18, 21), ("FourIsland_IcefallCave_Entrance", 17, 29),
          ("SilphCo_8F", 16, 3), ("SilphCo_10F", 6, 3), ("Route18", 41, 8),
          ("ThreeIsland_DunsparceTunnel", 3, 3), ("SaffronCity_Dojo", 5, 13)]
 LEGEND_WARP_TRIES = 3  # warps to one legend before it's left to the bot
+# --tower-assist: a Trainer Tower climb after the Champion. Every floor has the same
+# tiles: its battle trigger at (10, 13) (doubles at (9, 12) and (9, 13)), stairs up at
+# (15, 6) taken by pressing LEFT on them, and the Owner at (9, 7) on the Roof.
+TOWER_MODES = ["SINGLE", "DOUBLE", "KNOCKOUT", "MIXED"]  # the lobby's challenge menu, in order
+TOWER_RECORDS = 0x3D38  # SaveBlock1.trainerTower[4]: timer, bestTime, floorsCleared, ... (12 bytes each)
+
+
+def _walk(emu, d: str, n: int = 1) -> None:
+    for _ in range(n):
+        emu.press((d,), 16)
+        emu.press((), 8)
+
+
+def _mash(emu, n: int, gap: int = 60) -> None:
+    for _ in range(n):
+        emu.press(("A",), 6)
+        emu.press((), gap)
+
+
+def tower_record(emu, addresses: dict, mode: int) -> dict:
+    """That challenge's record in the save: best time (frames) and floors cleared."""
+    sb1 = _u32(emu.read, addresses["gSaveBlock1Ptr"])
+    b = emu.read(sb1 + TOWER_RECORDS + 12 * mode, 12)
+    return {"best": int.from_bytes(b[4:8], "little"), "floors": b[8]}
+
+
+def tower_start(emu, addresses: dict, game, mode: int) -> None:
+    """From anywhere: land in the lobby below the counter, step onto its entry trigger, say
+    YES, pick the challenge (`mode`, an index into TOWER_MODES), and take the stairs to 1F."""
+    lobby = next(k for k, m in game.maps.items() if m["name"] == "TrainerTower_Lobby")
+    warp(emu, addresses, *lobby, 9, 8)
+    emu.press((), 240)
+    emu.press(("UP",), 20)
+    emu.press((), 90)
+    _mash(emu, 4)  # welcome, the floors, "challenge the waiting trainers?" YES
+    for _ in range(mode):
+        emu.press(("DOWN",), 6)
+        emu.press((), 20)
+    _mash(emu, 6)  # the challenge, then "get set... go!"
+    _walk(emu, "UP", 5)
+    _walk(emu, "RIGHT")  # the lobby's stairs to 1F
+    emu.press((), 200)
+
+
+def tower_trigger(emu, addresses: dict, map_id) -> None:
+    """Land left of the floor's battle trigger and walk onto it; the trainer comes over."""
+    warp(emu, addresses, *map_id, 8, 13)
+    emu.press((), 200)
+    _walk(emu, "RIGHT", 2)
+    emu.press((), 60)
+    for _ in range(8):
+        emu.press(("A",), 6)
+        emu.press((), 40)
+
+
+def tower_stairs(emu, addresses: dict, map_id) -> None:
+    """Take the floor's stairs up: stand on them and press LEFT."""
+    warp(emu, addresses, *map_id, 15, 6)
+    emu.press((), 200)
+    emu.press(("LEFT",), 16)
+    emu.press((), 200)
+
+
+def tower_owner(emu, addresses: dict, map_id) -> None:
+    """On the Roof: talk to the Owner, through the prize and the time."""
+    warp(emu, addresses, *map_id, 9, 8)
+    emu.press((), 200)
+    emu.press(("UP",), 4)
+    emu.press((), 20)
+    _mash(emu, 16, 70)
+
+
+def tower_elevator(emu, addresses: dict, game) -> None:
+    """From the Roof: into the elevator, choose the lobby (one below the Roof) and ride down."""
+    roof = next(k for k, m in game.maps.items() if m["name"] == "TrainerTower_Roof")
+    warp(emu, addresses, *roof, 13, 6)
+    emu.press((), 200)
+    _walk(emu, "UP")
+    emu.press((), 200)
+    elev = next(k for k, m in game.maps.items() if m["name"] == "TrainerTower_Elevator")
+    warp(emu, addresses, *elev, 1, 2)  # beside its floor panel
+    emu.press((), 200)
+    emu.press(("LEFT",), 4)
+    emu.press((), 20)
+    emu.press(("A",), 6)
+    emu.press((), 90)
+    emu.press(("DOWN",), 6)
+    emu.press((), 20)
+    emu.press(("A",), 6)
+    emu.press((), 600)
+
+
 FACE = {(0, 1): "UP", (-1, 0): "RIGHT", (1, 0): "LEFT", (0, -1): "DOWN"}  # landing offset -> facing
 
 

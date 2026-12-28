@@ -60,6 +60,9 @@ def main():
     p.add_argument("--area-assist", action="store_true",
                    help="After the Champion, warp into each area no playthrough had entered (Four "
                         "Island, Icefall Cave, Lost Cave, Trainer Tower...) and explore it for a while")
+    p.add_argument("--tower-assist", action="store_true",
+                   help="After the Champion, climb the Trainer Tower in each challenge: warped beside each "
+                        "floor's battle and up its stairs, the battles its own; then the Owner's prize and the elevator")
     p.add_argument("--legend-assist", action="store_true",
                    help="own-team runs: once Champion, warp beside each one-time legendary still to meet (and "
                         "Mewtwo after the round 2 Champion), up to 3 times each; needs sWarpDestination and "

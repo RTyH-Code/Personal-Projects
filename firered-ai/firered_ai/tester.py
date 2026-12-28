@@ -63,6 +63,8 @@ class Start:
 
 
 LEGEND_GAP = 1500
+TOWER_GAP = 500  # --tower-assist: presses after a climb before the next
+TOWER_STEPS = 20000  # ... and the most a climb may take before it's given up
 AREA_PRESSES = 3000  # --area-assist: presses of exploring an area before the next warp  # presses after a legend warp before the next (time to meet and battle it)
 
 
@@ -90,6 +92,7 @@ class Stats:
     legend_warps: dict = field(default_factory=dict)  # --legend-assist: legend -> warps beside it
     legend_catches: dict = field(default_factory=dict)  # legend -> "caught", "gone", "back" or "not caught"
     area_warps: list = field(default_factory=list)  # --area-assist: the areas warped to, in order
+    tower_climbs: list = field(default_factory=list)  # --tower-assist: {mode, floors won, result, prize...}
 
     def to_json(self):
         d = asdict(self)
@@ -141,7 +144,7 @@ class Tester:
     def __init__(self, emu, game: Game, out: Path, worker: int = 0, seed: int | None = None,
                  addresses=DEFAULT_ADDRESSES, log=print, stop=None, world=None, strong_team: bytes | None = None,
                  money_floor: int = 0, league_assist: bytes | None = None, post_game_assist: bool = False,
-                 legend_assist: bool = False, area_assist: bool = False):
+                 legend_assist: bool = False, area_assist: bool = False, tower_assist: bool = False):
         self.emu = emu
         self.league_assist = league_assist  # --league-assist: a party for the League's rooms until Champion
         self.post_game_assist = post_game_assist  # --post-game-assist: continuity runs' post-game steps
@@ -152,6 +155,10 @@ class Tester:
         self.legend_returned: dict = {}  # birds seen back after a battle without a catch
         self.area_assist = area_assist  # --area-assist: warp into each area no playthrough had entered
         self.area_done: set = set()
+        self.tower_assist = tower_assist  # --tower-assist: climb the Trainer Tower in each challenge
+        self.tower = None  # the climb under way: mode, floor fought, steps idle, bag before...
+        self.tower_modes_done = 0
+        self.tower_next = 0
         self.steps_total = 0
         self.money_floor = money_floor  # --money-floor: with eight badges, money under it is topped up
         self.strong_team = strong_team  # a party to swap in once the starter is received (--strong-team)
@@ -175,6 +182,8 @@ class Tester:
         """--league-assist: swap the assist party in for the League's rooms (topped up between
         fights) until the Champion is beaten, then put the player's own back. The player's party is
         kept on disk, so a session that starts mid-League can still give it back."""
+        if self.tower is not None:
+            return False  # a Trainer Tower climb with the assist party (--tower-assist): it's given back after
         here = self.game.map_name(*s.map_id)
         mine = self.out / f"own-party-w{self.worker}.bin"
         assisted = bool(s.party) and min(m.level for m in s.party) >= 100
@@ -264,6 +273,118 @@ class Tester:
             self.explorer._event("legend_caught_gone", "pass", f"{name} wasn't there after being caught")
         return s
 
+    def _bag_total(self, s) -> int:
+        return sum(q for pocket in s.bag.values() for _it, q in pocket)
+
+    def _tower_end(self, result: str, **more) -> None:
+        t = self.tower
+        self.stats.tower_climbs.append({"mode": strong_team.TOWER_MODES[t["mode"]], "floors_won": t["won"],
+                                        "result": result, "assist_party": bool(self.league_assist),
+                                        "top_ups": t.get("top_ups", 0), **more})
+        self.log(f"[{self.worker}] Trainer Tower {strong_team.TOWER_MODES[t['mode']]}: {result} "
+                 f"({t['won']} floors won)")
+        self.tower = None
+        self.tower_next = self.steps_total + TOWER_GAP
+        self.explorer.new_session()
+
+    def _tower_step(self, s) -> bool:
+        """--tower-assist, called with the field idle. Start a challenge, then on each floor land
+        beside its battle trigger (the battle code fights), take the stairs once it's won, and on
+        the Roof talk to the Owner and ride the elevator down. Each move is made at once, so the
+        explorer never walks in between (it took the stairs back down). True if it moved."""
+        if self.tower is None:
+            mode = self.tower_modes_done
+            self.tower_modes_done += 1
+            rec = strong_team.tower_record(self.emu, self.addresses, mode)
+            if self.league_assist:
+                # The own team, scaled to Lv. 50, lost on floors 3 and 4 to the tower's builds (R51
+                # smoke run): the League's assist party climbs instead (logged), and the player's own
+                # comes back after through --league-assist's swap back.
+                assisted = bool(s.party) and min(m.level for m in s.party) >= 100
+                if not assisted:
+                    base = self.addresses["gPlayerParty"]
+                    n = self.emu.read(self.addresses["gPlayerPartyCount"], 1)[0]
+                    (self.out / f"own-party-w{self.worker}.bin").write_bytes(self.emu.read(base, 100 * n))
+                strong_team.inject(self.emu, self.addresses, self.league_assist)
+                self.stats.league_assists += 1
+            strong_team.tower_start(self.emu, self.addresses, self.game, mode)
+            self.tower = {"mode": mode, "won": 0, "start": self.steps_total,
+                          "best_before": rec["best"], "floors_before": rec["floors"]}
+            s = self.read()
+            if self.game.map_name(*s.map_id) == "TrainerTower_1F":
+                self.explorer._event("tower_start", "pass", f"{strong_team.TOWER_MODES[mode]} challenge started")
+                return self._tower_arrive(s) or True
+            self.explorer._event("tower_start", "fail", f"the {strong_team.TOWER_MODES[mode]} challenge didn't "
+                                 f"start or 1F wasn't reached (at {self.game.map_name(*s.map_id)})")
+            self._tower_end("didn't start")
+            return True
+        name = self.game.map_name(*s.map_id)
+        if self.steps_total - self.tower["start"] > TOWER_STEPS:
+            self._tower_end("gave up (too long)", map=name)
+            return False
+        # A floor's battle is over and the field is idle. A knockout floor's next battle, or the
+        # walk back to the lobby after a loss, starts within a moment: wait for it.
+        for _ in range(3):
+            self.emu.press((), 60)
+            s = self.read()
+            if s.in_battle or getattr(s, "field_locked", False) or s.ui_screen != "overworld":
+                return True
+        name = self.game.map_name(*s.map_id)
+        if name == "TrainerTower_Lobby":
+            self._tower_end(f"lost on floor {self.tower['won'] + 1}")
+            return False
+        if not name.startswith("TrainerTower_") or name in ("TrainerTower_Elevator", "TrainerTower_Roof"):
+            self._tower_end(f"left the tower ({name})")
+            return False
+        self.tower["won"] += 1
+        self.explorer._event("tower_floor", "pass", f"{name} won")
+        if self.league_assist and strong_team.worn(s):
+            # The tower doesn't heal between floors, and even the assist party lost by floor 5 in
+            # each challenge (R51 smoke run): topped up (logged) so the Roof is reached and tested.
+            strong_team.inject(self.emu, self.addresses, self.league_assist)
+            self.tower["top_ups"] = self.tower.get("top_ups", 0) + 1
+        strong_team.tower_stairs(self.emu, self.addresses, s.map_id)
+        s = self.read()
+        if self.game.map_name(*s.map_id) == name:
+            self.explorer._event("tower_floor", "fail", f"{name}: its stairs up didn't lead anywhere")
+            self._tower_end(f"stuck on {name}")
+            return True
+        return self._tower_arrive(s) or True
+
+    def _tower_arrive(self, s) -> bool:
+        """Just up the stairs: start the floor's battle, or on the Roof finish the climb."""
+        t = self.tower
+        name = self.game.map_name(*s.map_id)
+        if name == "TrainerTower_Roof":
+            before = self._bag_total(s)
+            strong_team.tower_owner(self.emu, self.addresses, s.map_id)
+            s = self.read()
+            gained = self._bag_total(s) - before
+            rec = strong_team.tower_record(self.emu, self.addresses, t["mode"])
+            self.explorer._event("tower_clear", "pass", f"reached the Owner after {t['won']} floors")
+            self.explorer._event("tower_prize", "pass" if gained >= 1 else "fail",
+                                 f"the Owner's prize: {gained} item(s) added to the bag")
+            first = t["best_before"] == 0 or t["floors_before"] == 0
+            if gained >= 2:
+                self.explorer._event("tower_record", "pass", f"record-time bonus: {gained} items in all")
+            elif first:
+                self.explorer._event("tower_record", "fail", "a first clear is a record, but no bonus came "
+                                     f"({gained} item(s) from the Owner)")
+            strong_team.tower_elevator(self.emu, self.addresses, self.game)
+            s = self.read()
+            down = self.game.map_name(*s.map_id) == "TrainerTower_Lobby"
+            self.explorer._event("tower_elevator", "pass" if down else "fail",
+                                 "the Roof's elevator took the player to the lobby" if down else
+                                 f"the elevator from the Roof ended at {self.game.map_name(*s.map_id)}")
+            self._tower_end("cleared", items=gained, best_before=t["best_before"], best_after=rec["best"])
+            return True
+        strong_team.tower_trigger(self.emu, self.addresses, s.map_id)
+        s = self.read()
+        if not s.in_battle:
+            self.explorer._event("tower_floor", "fail", f"{name}: no battle after walking onto its trigger")
+            self._tower_end(f"no battle on {name}")
+        return True
+
     def read(self):
         return read_state(self.emu.read, self.addresses, self.game.layout)
 
@@ -342,6 +463,9 @@ class Tester:
             return []
         self.stats.sessions += 1
         self.stats.starts[start.label] = self.stats.starts.get(start.label, 0) + 1
+        if self.tower is not None:  # a climb the last session didn't finish: that save is gone
+            self._tower_end("session ended mid-climb")
+            self.tower_modes_done -= 1  # that challenge gets another climb
         det = Detectors(self.game)
         ring: deque = deque(maxlen=RING_KEEP)  # (step, state, index into actions)
         actions: list = []
@@ -456,7 +580,19 @@ class Tester:
                                                           f"it, facing it and pressing A (--legend-assist)")
                     det = Detectors(self.game)  # a map change without a walk
                     prev = s
-            if (self.area_assist and step % 25 == 0 and self.steps_total >= self.legend_next
+            if (self.tower_assist and self.legend_pending is None and s.valid and not s.in_battle
+                    and s.ui_screen == "overworld" and not getattr(s, "field_locked", False)
+                    and (self.tower is not None or (step % 25 == 0 and self.steps_total >= self.tower_next
+                                                    and self.tower_modes_done < len(strong_team.TOWER_MODES)
+                                                    and s.flag(self.game.flags["SYS_GAME_CLEAR"])
+                                                    and not (self.legend_assist and strong_team.legend_target(
+                                                        self.game, self.explorer.nav.world, s, self.legend_tries))))):
+                moved = self._tower_step(s)
+                if moved:
+                    s = self.read()
+                    det = Detectors(self.game)  # a map change without a walk
+                    prev = s
+            if (self.area_assist and self.tower is None and step % 25 == 0 and self.steps_total >= self.legend_next
                     and self.legend_pending is None and s.ui_screen == "overworld"
                     and not getattr(s, "field_locked", False)
                     and not (self.legend_assist and strong_team.legend_target(

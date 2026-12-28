@@ -205,6 +205,19 @@ HACK_AFTER = [
       verify="battle", post_game=True, why="Release 40: Mewtwo after the round 2 Champion"),
     # Recorded by --legend-assist only (never an objective): a caught legend sets its flag and
     # doesn't come back when the player returns.
+    # Recorded by --tower-assist only: a Trainer Tower climb in each challenge.
+    C("tower_start", "Start a Trainer Tower challenge at the lobby counter", TRUE, needs=not_(TRUE),
+      post_game=True, why="Trainer Tower: competitive teams and the Lv. 50 rule (R13, R17)"),
+    C("tower_floor", "Win a Trainer Tower floor and take its stairs up", TRUE, needs=not_(TRUE),
+      post_game=True, why="Trainer Tower floors"),
+    C("tower_clear", "Reach the Trainer Tower's Owner on the Roof", TRUE, needs=not_(TRUE),
+      post_game=True, why="Trainer Tower: a full climb"),
+    C("tower_prize", "The Owner gives a prize on every clear", TRUE, needs=not_(TRUE),
+      post_game=True, why="Release 17: a prize every clear"),
+    C("tower_record", "A record time adds the Owner's bonus prize", TRUE, needs=not_(TRUE),
+      post_game=True, why="Release 18: the record-time bonus"),
+    C("tower_elevator", "The Roof's elevator goes down to the lobby", TRUE, needs=not_(TRUE),
+      post_game=True, why="Trainer Tower: the elevator"),
     C("legend_catch", "Catch a legendary (its caught flag is set)", TRUE, needs=not_(TRUE),
       post_game=True, why="One-time legendary encounters: catching one"),
     C("legend_returns", "A legendary bird is back after a battle without a catch (R50)", TRUE, needs=not_(TRUE),

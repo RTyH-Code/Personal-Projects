@@ -424,3 +424,20 @@ def test_area_assist_visits_each_unplayed_area_once_after_the_champion():
     w = World.load(G.name)
     for m, ax, ay in strong_team.AREAS:  # every landing tile is one the player can stand on
         assert not w.maps[m].cell(ax, ay) & 3, m
+
+
+def test_tower_assist_climbs_each_challenge_after_the_champion():
+    """--tower-assist: one climb per challenge in the lobby's menu order, each floor's battle
+    started at once on arrival (the explorer took the stairs back down when it moved first)."""
+    import inspect
+    from firered_ai import strong_team, tester
+    assert strong_team.TOWER_MODES == ["SINGLE", "DOUBLE", "KNOCKOUT", "MIXED"]
+    w = World.load(G.name)
+    for f in ("1F", "2F", "3F", "4F", "5F", "6F", "7F", "8F"):  # landing tiles: left of the trigger, the stairs
+        m = w.maps["TrainerTower_" + f]
+        assert not m.cell(8, 13) & 3 and not m.cell(15, 6) & 3, f
+    assert not w.maps["TrainerTower_Roof"].cell(9, 8) & 3 and not w.maps["TrainerTower_Roof"].cell(13, 6) & 3
+    src = inspect.getsource(tester.Tester)
+    assert "return self._tower_arrive(s) or True" in src
+    assert "session ended mid-climb" in src
+    assert "if self.tower is not None:\n            return False" in src  # no League swap back mid-climb
