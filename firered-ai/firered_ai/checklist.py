@@ -207,6 +207,8 @@ HACK_AFTER = [
     # doesn't come back when the player returns.
     C("legend_catch", "Catch a legendary (its caught flag is set)", TRUE, needs=not_(TRUE),
       post_game=True, why="One-time legendary encounters: catching one"),
+    C("legend_returns", "A legendary bird is back after a battle without a catch (R50)", TRUE, needs=not_(TRUE),
+      post_game=True, why="Release 50: Mewtwo and the birds come back"),
     C("legend_caught_gone", "A caught legendary isn't there when you come back", TRUE, needs=not_(TRUE),
       post_game=True, why="One-time legendary encounters: catching one"),
 ]

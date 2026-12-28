@@ -340,6 +340,7 @@ class Explorer:
         self.shop_trips = 0
         self.throws = 0  # balls thrown this battle
         self.legend_catch = None  # --legend-assist: the legend's species, to catch with a Master Ball
+        self.area_until = 0  # --area-assist: until this press, explore where it was put (no training or story)
         self.bench_progress = None  # (bench Exp., press it last grew) while raising the bench
         self.goal_turn = None  # ("train" or "story", until press): whose turn the overworld is
         self.seeking: dict | None = None  # a use of the VS Seeker under way
@@ -612,7 +613,7 @@ class Explorer:
         # A team change under way has the PC: a shopping trip planned in its messages pressed B
         # on the storage menu every fourth press, and the game ran out of windows (R48 own-team
         # stretch 7, a vanilla leak: that menu's window isn't freed on B).
-        free = (self.pending is None and s.ui_screen == "overworld"
+        free = (self.pending is None and s.ui_screen == "overworld" and self.t >= self.area_until
                 and (self.rebuild or {}).get("stage") not in ("deposit", "leave_pc"))
         if free and self._plan_heal_shopping(s):
             a = self._shop(s)
@@ -645,7 +646,8 @@ class Explorer:
             if a is not None:
                 return a
         turn = self.goal_turn[0] if self.goal_turn is not None and self.t < self.goal_turn[1] else None
-        if self._wants_training(s) and (self._raising_bench(s) or turn == "train"
+        exploring = self.t < self.area_until
+        if not exploring and self._wants_training(s) and (self._raising_bench(s) or turn == "train"
                                         or (turn is None and self.rng.random() < TRAIN_SHARE)):
             a = self._train(s)
             if a is not None:
@@ -656,7 +658,7 @@ class Explorer:
         if self.nav is not None:
             if self.pending is not None:
                 return Action((), 0, 30, "wait")  # let the last try show what it did
-            if self.rng.random() < STORY_SHARE:
+            if not exploring and self.rng.random() < STORY_SHARE:
                 queued = len(self.queue)
                 a = self._story(s)
                 if story_turn:
@@ -668,7 +670,8 @@ class Explorer:
             a = self._errand(s)
             if a is not None:
                 return a
-        if self.rng.random() < self.interact_prob and not self._settings_ahead(s, s.x, s.y, self.heading):
+        if (self.rng.random() < self.interact_prob * (3 if exploring else 1)
+                and not self._settings_ahead(s, s.x, s.y, self.heading)):
             self.last_talk = (s.map_id, s.x, s.y, self.heading, self.t)
             return tap(("A",), 30, "interact")
         d = self._direction(s)

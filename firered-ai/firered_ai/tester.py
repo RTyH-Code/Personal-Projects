@@ -62,7 +62,8 @@ class Start:
     data: bytes
 
 
-LEGEND_GAP = 1500  # presses after a legend warp before the next (time to meet and battle it)
+LEGEND_GAP = 1500
+AREA_PRESSES = 3000  # --area-assist: presses of exploring an area before the next warp  # presses after a legend warp before the next (time to meet and battle it)
 
 
 @dataclass
@@ -88,6 +89,7 @@ class Stats:
     league_assists: int = 0  # times --league-assist swapped its party in for a League room
     legend_warps: dict = field(default_factory=dict)  # --legend-assist: legend -> warps beside it
     legend_catches: dict = field(default_factory=dict)  # legend -> "caught", "gone", "back" or "not caught"
+    area_warps: list = field(default_factory=list)  # --area-assist: the areas warped to, in order
 
     def to_json(self):
         d = asdict(self)
@@ -139,14 +141,17 @@ class Tester:
     def __init__(self, emu, game: Game, out: Path, worker: int = 0, seed: int | None = None,
                  addresses=DEFAULT_ADDRESSES, log=print, stop=None, world=None, strong_team: bytes | None = None,
                  money_floor: int = 0, league_assist: bytes | None = None, post_game_assist: bool = False,
-                 legend_assist: bool = False):
+                 legend_assist: bool = False, area_assist: bool = False):
         self.emu = emu
         self.league_assist = league_assist  # --league-assist: a party for the League's rooms until Champion
         self.post_game_assist = post_game_assist  # --post-game-assist: continuity runs' post-game steps
         self.legend_assist = legend_assist  # --legend-assist: warp beside each legend still to meet
         self.legend_tries: dict = {}
         self.legend_next = 0  # step count (over sessions) before the next warp
-        self.legend_pending = None  # (name, warp target, Master Balls before) while its battle plays out
+        self.legend_pending = None  # (warp target, Master Balls before, step, phase) while its battle plays out
+        self.legend_returned: dict = {}  # birds seen back after a battle without a catch
+        self.area_assist = area_assist  # --area-assist: warp into each area no playthrough had entered
+        self.area_done: set = set()
         self.steps_total = 0
         self.money_floor = money_floor  # --money-floor: with eight badges, money under it is topped up
         self.strong_team = strong_team  # a party to swap in once the starter is received (--strong-team)
@@ -192,12 +197,45 @@ class Tester:
             return True
         return False
 
+    def _legend_back(self, s, t):
+        """A bird's battle ended without a catch: knocked out, run from or a black-out, it must
+        be there again on returning (R50; the original removed it for good after a knockout).
+        Then the Master Ball battle that catches it."""
+        name = t[0]
+        if strong_team.legend_gone(self.game, s, name):
+            self.stats.legend_catches[name] = "gone after its battle"
+            self.explorer._event("legend_returns", "fail", f"{name}'s flag says it's gone for good after a battle without a catch")
+            return s
+        strong_team.warp(self.emu, self.addresses, *t[1:])
+        self.emu.press((), 240)
+        master = self.game.item("MASTER_BALL")
+        s = self.read()
+        strong_team.give_item(self.emu, self.addresses, self.game, "poke_balls", master, s.item_count(master) + 1)
+        self.explorer.legend_catch = strong_team.legend_species(self.game, name)
+        strong_team.talk_to_legend(self.emu, name, t[3], t[4])
+        s = self.read()
+        if s.in_battle and s.trainer_battle:
+            self.explorer.legend_catch = None
+            return s
+        if s.in_battle:
+            self.legend_returned[name] = True
+            self.stats.legend_catches[name] = "back after its battle"
+            self.explorer._event("legend_returns", "pass", f"{name} was back after a battle without a catch")
+            self.legend_pending = (t, s.item_count(master), self.steps_total, "catch")
+        else:
+            self.explorer.legend_catch = None
+            self.stats.legend_catches[name] = "not back"
+            self.explorer._event("legend_returns", "fail", f"{name} wasn't there after a battle without a catch")
+        return s
+
     def _legend_after_battle(self, s):
         """The legend's battle is over: was the Master Ball thrown and did it set the flag that
         keeps the legend away? Then warp back beside it: talking there must start no battle."""
-        t, balls, _at = self.legend_pending
+        t, balls, _at, phase = self.legend_pending
         self.legend_pending, self.explorer.legend_catch = None, None
         name = t[0]
+        if phase == "ko":
+            return self._legend_back(s, t)
         thrown = s.item_count(self.game.item("MASTER_BALL")) < balls
         if not (thrown and strong_team.legend_gone(self.game, s, name)):
             self.stats.legend_catches[name] = "not caught"
@@ -391,9 +429,12 @@ class Tester:
                     # A Master Ball to catch it with (logged): the catch is what's tested, not the throw.
                     master = self.game.item("MASTER_BALL")
                     s = self.read()
-                    strong_team.give_item(self.emu, self.addresses, self.game, "poke_balls", master,
-                                          s.item_count(master) + 1)
-                    self.explorer.legend_catch = strong_team.legend_species(self.game, t[0])
+                    # A bird is first fought without a catch: it must be back afterwards (R50).
+                    phase = "ko" if t[0] in strong_team.BIRDS and not self.legend_returned.get(t[0]) else "catch"
+                    if phase == "catch":
+                        strong_team.give_item(self.emu, self.addresses, self.game, "poke_balls", master,
+                                              s.item_count(master) + 1)
+                        self.explorer.legend_catch = strong_team.legend_species(self.game, t[0])
                     strong_team.talk_to_legend(self.emu, t[0], t[3], t[4])
                     s = self.read()
                     key = "mewtwo" if t[0] == "MEWTWO" else f"legend_{t[0].lower()}"
@@ -404,11 +445,29 @@ class Tester:
                         self.legend_next = self.steps_total + LEGEND_GAP // 5
                     elif s.in_battle:
                         self.explorer._event(key, "pass", "talked to after a warp beside it (--legend-assist)")
-                        self.legend_pending = (t, s.item_count(master), self.steps_total)
+                        self.legend_pending = (t, s.item_count(master), self.steps_total, phase)
                     elif self.legend_tries[t[0]] >= strong_team.LEGEND_WARP_TRIES:
                         self.explorer._event(key, "fail", f"no battle after {self.legend_tries[t[0]]} warps beside "
                                                           f"it, facing it and pressing A (--legend-assist)")
                     det = Detectors(self.game)  # a map change without a walk
+                    prev = s
+            if (self.area_assist and step % 25 == 0 and self.steps_total >= self.legend_next
+                    and self.legend_pending is None and s.ui_screen == "overworld"
+                    and not getattr(s, "field_locked", False)
+                    and not (self.legend_assist and strong_team.legend_target(
+                        self.game, self.explorer.nav.world, s, self.legend_tries))):
+                # Areas no playthrough had entered: land inside and explore for a while.
+                area = strong_team.area_target(self.game, s, self.area_done)
+                if area is not None:
+                    strong_team.warp(self.emu, self.addresses, *area[1:])
+                    self.emu.press((), 240)
+                    self.area_done.add(area[0])
+                    self.stats.area_warps.append(area[0])
+                    self.legend_next = self.steps_total + AREA_PRESSES
+                    self.explorer.new_session()
+                    self.explorer.area_until = self.explorer.t + AREA_PRESSES
+                    s = self.read()
+                    det = Detectors(self.game)
                     prev = s
             screen = self.emu.screen()
             if step % CLIP_EVERY == 0:

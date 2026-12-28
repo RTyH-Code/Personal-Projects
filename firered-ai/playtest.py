@@ -57,6 +57,9 @@ def main():
     p.add_argument("--post-game-assist", action="store_true",
                    help="own-team runs: the continuity runs' post-game help, once Champion: the Pokédex marked "
                         "to 60 caught for Oak's National Pokédex, and the Sevii steps the playtester can't do")
+    p.add_argument("--area-assist", action="store_true",
+                   help="After the Champion, warp into each area no playthrough had entered (Four "
+                        "Island, Icefall Cave, Lost Cave, Trainer Tower...) and explore it for a while")
     p.add_argument("--legend-assist", action="store_true",
                    help="own-team runs: once Champion, warp beside each one-time legendary still to meet (and "
                         "Mewtwo after the round 2 Champion), up to 3 times each; needs sWarpDestination and "

@@ -332,17 +332,22 @@ def _flags(*names):
 
 def test_legend_assist_lands_beside_the_next_legend_to_meet():
     """--legend-assist (R49 own-team stretch 8): once Champion, a tile beside the first legend
-    not yet caught, never in a wall; Mewtwo only after the round 2 Champion; three tries each."""
+    not yet caught, never in a wall; the birds first (R50), Mewtwo only after the round 2
+    Champion; three tries each."""
     from firered_ai import strong_team
     w = World.load(G.name)
     assert strong_team.legend_target(G, w, state(flags=_flags()), {}) is None  # not Champion yet
     s = state(flags=_flags("SYS_GAME_CLEAR"))
     name, group, num, x, y = strong_team.legend_target(G, w, s, {})
+    assert name == "ARTICUNO" and G.map_name(group, num) == "SeafoamIslands_B4F" and abs(x - 9) + abs(y - 2) == 1
+    birds = [f"FOUGHT_{b}" for b in strong_team.BIRDS]
+    s = state(flags=_flags("SYS_GAME_CLEAR", *birds))
+    name, group, num, x, y = strong_team.legend_target(G, w, s, {})
     assert name == "ENTEI" and G.map_name(group, num) == "MtEmber_Exterior" and abs(x - 34) + abs(y - 21) == 1
     assert not w.maps["MtEmber_Exterior"].cell(x, y) & 3
-    assert strong_team.legend_target(G, w, state(flags=_flags("SYS_GAME_CLEAR", "HACK_CAUGHT_ENTEI")), {})[0] == "SUICUNE"
+    assert strong_team.legend_target(G, w, state(flags=_flags("SYS_GAME_CLEAR", "HACK_CAUGHT_ENTEI", *birds)), {})[0] == "SUICUNE"
     assert strong_team.legend_target(G, w, s, {"ENTEI": 3})[0] == "SUICUNE"
-    every = ["SYS_GAME_CLEAR"] + [f"HACK_CAUGHT_{sp[0]}" for sp in strong_team.LEGEND_SPOTS]
+    every = ["SYS_GAME_CLEAR"] + [f"HACK_CAUGHT_{sp[0]}" for sp in strong_team.LEGEND_SPOTS] + birds
     assert strong_team.legend_target(G, w, state(flags=_flags(*every)), {}) is None
     assert strong_team.legend_target(G, w, state(flags=_flags(*every, "HACK_TRUE_ENDGAME")), {})[0] == "MEWTWO"
     assert strong_team.legend_target(G, w, state(flags=_flags(*every, "HACK_TRUE_ENDGAME", "FOUGHT_MEWTWO")), {}) is None
@@ -388,3 +393,16 @@ def test_a_trainer_battle_after_a_legend_warp_is_not_the_legends():
     src = inspect.getsource(tester.Tester)
     assert 's.in_battle and getattr(s, "trainer_battle", False)' in src
     assert "if s.in_battle and s.trainer_battle:" in src
+
+
+def test_area_assist_visits_each_unplayed_area_once_after_the_champion():
+    from firered_ai import strong_team
+    assert strong_team.area_target(G, state(flags=_flags()), set()) is None
+    s = state(flags=_flags("SYS_GAME_CLEAR"))
+    name, group, num, x, y = strong_team.area_target(G, s, set())
+    assert name == "FourIsland" and G.map_name(group, num) == "FourIsland"
+    assert strong_team.area_target(G, s, {"FourIsland"})[0] == "FourIsland_IcefallCave_Entrance"
+    assert strong_team.area_target(G, s, {a[0] for a in strong_team.AREAS}) is None
+    w = World.load(G.name)
+    for m, ax, ay in strong_team.AREAS:  # every landing tile is one the player can stand on
+        assert not w.maps[m].cell(ax, ay) & 3, m

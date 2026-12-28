@@ -185,12 +185,22 @@ LEGEND_SPOTS = [
     ("RAIKOU", "PowerPlant", 40, 17),
 ]
 MEWTWO_SPOT = ("MEWTWO", "CeruleanCave_B1F", 7, 12)
+# The legendary birds: knocked out, each must be back on returning (R50), then caught.
+BIRD_SPOTS = [("ARTICUNO", "SeafoamIslands_B4F", 9, 2), ("ZAPDOS", "PowerPlant", 5, 11),
+              ("MOLTRES", "MtEmber_Summit", 9, 6)]
+BIRDS = {b[0] for b in BIRD_SPOTS}
+# Areas no playthrough had entered (all runs to R49), each with a tile inside its entrance.
+AREAS = [("FourIsland", 18, 21), ("FourIsland_IcefallCave_Entrance", 17, 29),
+         ("FiveIsland_LostCave_Entrance", 5, 7), ("FiveIsland_ResortGorgeous", 64, 14),
+         ("FiveIsland_WaterLabyrinth", 7, 6), ("TrainerTower_Lobby", 9, 3), ("SilphCo_6F", 14, 3),
+         ("SilphCo_8F", 16, 3), ("SilphCo_10F", 6, 3), ("Route18", 41, 8),
+         ("ThreeIsland_DunsparceTunnel", 3, 3), ("SaffronCity_Dojo", 5, 13)]
 LEGEND_WARP_TRIES = 3  # warps to one legend before it's left to the bot
 FACE = {(0, 1): "UP", (-1, 0): "RIGHT", (1, 0): "LEFT", (0, -1): "DOWN"}  # landing offset -> facing
 
 
 def legend_spot(name):
-    return next(sp for sp in LEGEND_SPOTS + [MEWTWO_SPOT] if sp[0] == name)
+    return next(sp for sp in LEGEND_SPOTS + BIRD_SPOTS + [MEWTWO_SPOT] if sp[0] == name)
 
 
 def talk_to_legend(emu, name, x, y) -> None:
@@ -231,7 +241,7 @@ def legend_species(game, name: str):
 def legend_gone(game, s, name: str) -> bool:
     """The flag that keeps a legend away once its battle is over: caught (HACK_CAUGHT_X), or
     for Mewtwo, fought (caught or beaten, R40)."""
-    f = "FOUGHT_MEWTWO" if name == "MEWTWO" else f"HACK_CAUGHT_{name}"
+    f = f"FOUGHT_{name}" if name == "MEWTWO" or name in BIRDS else f"HACK_CAUGHT_{name}"
     return f in game.flags and s.flag(game.flags[f])
 
 
@@ -240,7 +250,7 @@ def legend_target(game, world, s, tries: dict):
     Each one still uncaught after the Champion, then Mewtwo after the round 2 Champion (R40)."""
     if not s.valid or s.in_battle or not s.flag(game.flags["SYS_GAME_CLEAR"]):
         return None
-    spots = [sp for sp in LEGEND_SPOTS if not s.flag(game.flags.get(f"HACK_CAUGHT_{sp[0]}", 0))]
+    spots = [sp for sp in BIRD_SPOTS + LEGEND_SPOTS if not legend_gone(game, s, sp[0])]
     end, fought = game.flags.get("HACK_TRUE_ENDGAME"), game.flags.get("FOUGHT_MEWTWO")
     if end is not None and s.flag(end) and fought is not None and not s.flag(fought):
         spots.append(MEWTWO_SPOT)
@@ -253,4 +263,16 @@ def legend_target(game, world, s, tries: dict):
             c = md.cell(x + dx, y + dy)
             if c is not None and not c & 3:  # WALL | WATER
                 return (name, *ids[map_name], x + dx, y + dy)
+    return None
+
+
+def area_target(game, s, done: set):
+    """The next area no playthrough had entered, to warp to after the Champion: (map, group,
+    num, x, y), or None once each has had its visit."""
+    if not s.valid or s.in_battle or not s.flag(game.flags["SYS_GAME_CLEAR"]):
+        return None
+    ids = {m["name"]: (g, n) for (g, n), m in game.maps.items()}
+    for name, x, y in AREAS:
+        if name not in done and name in ids:
+            return (name, *ids[name], x, y)
     return None
