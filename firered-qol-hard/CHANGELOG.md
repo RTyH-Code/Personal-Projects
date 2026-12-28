@@ -8,6 +8,21 @@ made it, so you can see exactly what changed.
 previous release keeps working. In short, saves made on **release 7 or later**
 carry over to the current release. Older saves need a new game.
 
+## Release 49 (2026-12-26)
+Pull requests: [#112](https://github.com/RTyH-Code/Personal-Projects/pull/112)
+
+A bug fix found by the own-team playtest bot.
+- **Backing out of BILL's PC can't hang the game:** pressing B on the
+  storage system's menu (WITHDRAW, DEPOSIT, ...) cleared its window from
+  the screen but never freed it. That's how the original game works too.
+  Backing out about 15–20 times in one visit ran out of window memory, and
+  the game froze on "Which PC should be accessed?". Leaving the map
+  always cleared it, so it only bit if you went in and out of the boxes
+  again and again. New playtest check: 20 rounds leave no more windows in
+  use than one.
+- **Balance:** unchanged.
+- **Saves:** release 48 saves carry over.
+
 ## Release 48 (2026-12-24)
 Pull requests: [#111](https://github.com/RTyH-Code/Personal-Projects/pull/111)
 
