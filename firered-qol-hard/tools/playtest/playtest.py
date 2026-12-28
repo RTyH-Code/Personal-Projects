@@ -145,6 +145,41 @@ CHECKS = {
                   "warp": ["MAP_CERULEAN_CAVE_B1F", 7, 13]},
         body="wait 150\npress U 2\nwait 30\npress A 6\nwait 200\n" + "press B 6\nwait 120\n" * 8 + "BATTLE_PEEK\n",
         expect=[("foe", "SPECIES_MEWTWO", 70)]),
+    # Knocked out, Mewtwo flies off and is back when the player returns (R50); vanilla set
+    # FLAG_FOUGHT_MEWTWO and it was gone for good. Articuno, Zapdos and Moltres share the change.
+    "mewtwo_returns": dict(
+        scenario={"party": [["MEWTWO", 100, ["SHADOW_BALL"]]], "set": ["FLAG_HACK_TRUE_ENDGAME"],
+                  "warp": ["MAP_CERULEAN_CAVE_B1F", 7, 13]},
+        body="wait 150\npress U 2\nwait 30\npress A 6\nwait 200\n" + "press B 6\nwait 120\n" * 4
+             + "BATTLE_PEEK\n" + mash(40, 90) + "press B 6\nwait 90\n" * 6,
+        expect=[("flag", "FLAG_FOUGHT_MEWTWO", 0), ("flag", "FLAG_HIDE_MEWTWO", 1), ("map", None, "MAP_CERULEAN_CAVE_B1F")]),
+    # A road Snorlax that isn't caught naps beside the road (R50): beaten on Route 12, it's at
+    # 8,64 beside the bridge; there it can be woken again and caught, and then it's gone.
+    "snorlax_naps": dict(
+        scenario={"party": [["MACHAMP", 100, ["CROSS_CHOP"]]], "set": ["FLAG_GOT_POKE_FLUTE"],
+                  "warp": ["MAP_ROUTE12", 14, 71]},
+        body="wait 150\npress U 2\nwait 30\npress A 6\nwait 200\npress A 6\nwait 200\n"
+             + "press B 6\nwait 150\n" * 6 + "BATTLE_PEEK\n" + mash(30, 90) + "press B 6\nwait 90\n" * 6
+             + "press U 16\nwait 10\n" * 6 + "shot snorlax_nap_spot\n",
+        expect=[("foe", "SPECIES_SNORLAX", 30), ("flag", "FLAG_HIDE_ROUTE_12_SNORLAX", 1),
+                ("flag", "FLAG_HACK_CAUGHT_SNORLAX_12", 0), ("flag", "FLAG_HACK_HIDE_NAP_SNORLAX_12", 0)]),
+    "snorlax_nap_caught": dict(
+        scenario={"party": [["MACHAMP", 100, ["CROSS_CHOP"]]], "items": [["MASTER_BALL", 1]],
+                  "set": ["FLAG_GOT_POKE_FLUTE", "FLAG_HIDE_ROUTE_12_SNORLAX", "FLAG_WOKE_UP_ROUTE_12_SNORLAX"],
+                  "warp": ["MAP_ROUTE12", 8, 63]},
+        body="wait 150\npress D 2\nwait 30\npress A 6\nwait 200\npress A 6\nwait 200\n"
+             + "press B 6\nwait 150\n" * 12 + "BATTLE_PEEK\n"
+             + "press R 6\nwait 30\npress A 6\nwait 150\npress R 6\nwait 40\npress R 6\nwait 40\n"
+               "press A 6\nwait 40\npress A 6\nwait 400\n" + "press B 6\nwait 120\n" * 10,
+        expect=[("foe", "SPECIES_SNORLAX", 30), ("party_count", None, 2),
+                ("flag", "FLAG_HACK_CAUGHT_SNORLAX_12", 1), ("flag", "FLAG_HACK_HIDE_NAP_SNORLAX_12", 1)]),
+    "snorlax16_nap": dict(
+        # Route 16's, already woken and not caught: napping at 27,9, north of the road.
+        scenario={"party": [["MACHAMP", 100, ["CROSS_CHOP"]]], "set": ["FLAG_GOT_POKE_FLUTE", "FLAG_HIDE_ROUTE_16_SNORLAX"],
+                  "warp": ["MAP_ROUTE16", 28, 9]},
+        body="wait 150\nshot snorlax16_nap_spot\npress L 2\nwait 30\npress A 6\nwait 200\npress A 6\nwait 200\n"
+             + "press B 6\nwait 150\n" * 12 + "BATTLE_PEEK\n",
+        expect=[("foe", "SPECIES_SNORLAX", 30), ("flag", "FLAG_HACK_HIDE_NAP_SNORLAX_16", 0)]),
     "nuzlocke": dict(
         scenario={"party": [["MEWTWO", 50, ["CONFUSION"]]], "items": [["MASTER_BALL", 3]],
                   "set": ["FLAG_HACK_NUZLOCKE", "FLAG_SYS_POKEDEX_GET"], "warp": VIRIDIAN,
