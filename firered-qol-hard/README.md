@@ -6,7 +6,7 @@ A quality-of-life, modernization and difficulty hack built on the pret/pokefirer
 
 > **Balance:** how hard each boss is for a strong team, measured over 100 simulated Nuzlocke runs, and what each release changed, is in [tools/balance/BALANCE.md](tools/balance/BALANCE.md).
 
-## What's new (releases 10–50)
+## What's new (releases 10–51)
 Coming back after a while? Here's the short version. Every detail is in
 [CHANGELOG.md](CHANGELOG.md), and the full feature list follows below.
 
@@ -78,7 +78,8 @@ Coming back after a while? Here's the short version. Every detail is in
   - A held-item shop in the Trainer Tower lobby (16).
 - **Trainer Tower:**
   - Competitive teams (13).
-  - A Lv. 50 rule and a prize on every clear (17).
+  - A Lv. 50 rule and a prize on every clear (17); a hurt Pokémon keeps
+    its share of HP under the rule (51).
   - A record-time bonus and a treasure trader (18, 19).
 - **Removed in 31:** the post-game Lv. 100 peak trainers (Gym Leader
   rematches and Elite Four round 3) and their rewards, while the base game
@@ -825,7 +826,9 @@ teams are:
 
 - **Level 50 rule:** your Pokémon above Lv. 50 battle as Lv. 50, with
   their stats recalculated, and the opponents are all Lv. 50. Your team goes
-  back to its real level after each battle, keeping the same share of its HP.
+  back to its real level after each battle. A hurt Pokémon keeps the same
+  share of its HP both ways (since Release 51; before, scaling a hurt one
+  down wrapped its HP to about 65,000).
 - **A prize every clear:** you get a prize each time you reach the Owner, not
   just the first time. It's the floor set's usual prize (25%), PP Up (20%),
   PP Max (10%), Nugget (20%), Big Pearl (15%) or Star Piece (10%).

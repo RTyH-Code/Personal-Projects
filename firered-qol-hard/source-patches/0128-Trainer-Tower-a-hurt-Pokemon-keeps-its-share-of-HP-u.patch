@@ -1,0 +1,108 @@
+From 0527672302bf1f75034fda7de065344a818c1c87 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 28 Dec 2026 04:23:20 +0000
+Subject: [PATCH 128/129] Trainer Tower: a hurt Pokemon keeps its share of HP
+ under the Lv. 50 rule
+
+Scaling a damaged Pokemon down to Lv. 50 took the lost max HP off its HP,
+which wrapped below 0 to about 65,000 HP (nearly unbeatable in the battle,
+and still above max afterwards). Keep the same share of max HP instead, and
+clamp HP already wrapped by earlier releases on the way back. New playtest
+check tower_hurt.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01JQmLEZftLdDmGYX3wiQ71G
+---
+ src/trainer_tower.c             | 15 ++++++++++++++-
+ tools/hack/playtest/playtest.py | 19 +++++++++++++++++++
+ 2 files changed, 33 insertions(+), 1 deletion(-)
+
+diff --git a/src/trainer_tower.c b/src/trainer_tower.c
+index b862db5fc..06678c8f3 100644
+--- a/src/trainer_tower.c
++++ b/src/trainer_tower.c
+@@ -727,7 +727,7 @@ static EWRAM_DATA u32 sTowerPersonality[PARTY_SIZE] = {0};
+ static void Hack_TowerScaleParty(void)
+ {
+     s32 i;
+-    u32 exp;
++    u32 exp, hp, maxHP;
+ 
+     for (i = 0; i < PARTY_SIZE; i++)
+     {
+@@ -740,8 +740,19 @@ static void Hack_TowerScaleParty(void)
+         sTowerPersonality[i] = GetMonData(mon, MON_DATA_PERSONALITY);
+         sTowerExpBackup[i] = GetMonData(mon, MON_DATA_EXP);
+         exp = gExperienceTables[gSpeciesInfo[GetMonData(mon, MON_DATA_SPECIES)].growthRate][TOWER_LEVEL];
++        hp = GetMonData(mon, MON_DATA_HP);
++        maxHP = GetMonData(mon, MON_DATA_MAX_HP);
+         SetMonData(mon, MON_DATA_EXP, &exp);
+         CalculateMonStats(mon);
++        // R51: keep the same share of max HP. CalculateMonStats takes off the max HP
++        // lost, which wrapped a hurt Pokemon's HP around to about 65,000.
++        if (hp != 0 && maxHP != 0)
++        {
++            hp = hp * GetMonData(mon, MON_DATA_MAX_HP) / maxHP;
++            if (hp == 0)
++                hp = 1;
++        }
++        SetMonData(mon, MON_DATA_HP, &hp);
+     }
+ }
+ 
+@@ -762,6 +773,8 @@ static void Hack_TowerRestoreParty(void)
+         CalculateMonStats(mon);
+         if (hp != 0 && maxHP != 0)
+         {
++            if (hp > maxHP) // R51: HP wrapped by the scaling before R51
++                hp = maxHP;
+             hp = hp * GetMonData(mon, MON_DATA_MAX_HP) / maxHP;
+             if (hp == 0)
+                 hp = 1;
+diff --git a/tools/hack/playtest/playtest.py b/tools/hack/playtest/playtest.py
+index 938a2331a..e04d149c0 100644
+--- a/tools/hack/playtest/playtest.py
++++ b/tools/hack/playtest/playtest.py
+@@ -14,6 +14,8 @@ presses, then reads the save block to confirm the milestone happened:
+   tower_*     Trainer Tower 1F in the Single, Double and Knockout challenges:
+               the foes are that floor's Pokemon, everyone battles at Lv. 50, and
+               the player's Pokemon are back to their real level afterwards
++  tower_hurt  a hurt Lv. 100 Pokemon keeps its share of HP through the Lv. 50
++              rule: no HP wrap-around above max HP (R51)
+   misty, surge  their real gym scripts: battle won, badge awarded
+   berry_shop  buy a Cheri Berry at the Celadon 2F berry stand (it lands in the Berry Pouch)
+   held_item_shop  buy Leftovers at the post-game Trainer Tower lobby shop
+@@ -241,6 +243,14 @@ CHECKS = {
+                   "warp": ["MAP_TRAINER_TOWER_1F", 10, 14]},
+         body="wait 120\npress U 12\nwait 300\n" + mash(12, 90) + "BATTLE_PEEK\n" + mash(60, 90),
+         expect=[("tower_foes", 2, 1), ("level", 0, 100)]),
++    # A hurt Lv. 100 Mewtwo (100 HP of about 416) is scaled to Lv. 50 for the battle. Its
++    # HP must keep its share of max HP, not drop below 0 and wrap to about 65,000 (R51).
++    "tower_hurt": dict(
++        scenario={"party": [["MEWTWO", 100, ["PSYCHIC"]]], "tower": 0,
++                  "code": ["{ u16 hp = 100; SetMonData(&gPlayerParty[0], MON_DATA_HP, &hp); }"],
++                  "warp": ["MAP_TRAINER_TOWER_1F", 10, 14]},
++        body="wait 120\npress U 12\nwait 300\n" + mash(12, 90) + "BATTLE_PEEK\n" + mash(60, 90),
++        expect=[("level", 0, 100), ("hp_le_max", 0, 1), ("battle_hp_le", 0, 120)]),
+     "misty": dict(
+         scenario={"party": [["RAICHU", 45, ["THUNDERBOLT"]]] * 2,
+                   "set": ["FLAG_SYS_POKEDEX_GET", "FLAG_BADGE01_GET", "TRAINER_FLAGS_START + TRAINER_SWIMMER_MALE_LUIS",
+@@ -682,6 +692,15 @@ def check(name, spec, workdir, outdir):
+         elif kind == "stats":
+             m = r["party"][100 * what + 0x58:100 * what + 0x64]  # max HP, Attack, Defense, Speed, Sp. Atk, Sp. Def
+             got = tuple(m[2 * i] | (m[2 * i + 1] << 8) for i in range(6))
++        elif kind == "hp_le_max":
++            hp = r["party"][100 * what + 0x56] | (r["party"][100 * what + 0x57] << 8)
++            mx = r["party"][100 * what + 0x58] | (r["party"][100 * what + 0x59] << 8)
++            got = int(0 < hp <= mx)
++        elif kind == "battle_hp_le":
++            # what: battler; want: most HP it may have mid-battle (struct BattlePokemon hp at 0x28)
++            b = r["battle"] or bytes(4 * 0x58)
++            hp = b[0x58 * what + 0x28] | (b[0x58 * what + 0x29] << 8)
++            got = want if hp <= want else hp
+         elif kind == "alive":
+             got = int((r["party"][100 * what + 0x56] | (r["party"][100 * what + 0x57] << 8)) > 0)
+         elif kind == "windows_max":
+-- 
+2.43.0
+

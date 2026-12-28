@@ -1,0 +1,52 @@
+From 75844ec771b927c0cbe0dd9be0e97bd99bb83903 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 28 Dec 2026 02:29:52 +0000
+Subject: [PATCH 127/129] Playtest checks: Viridian's and Celadon's gym
+ doubles, Strength from the bag
+
+No playthrough to R49 had fought Cool Trainer Samuel's or Beauty
+Bridget's double battle or pushed a boulder: doubles_viridian,
+doubles_celadon and strength_boulder (HM04 in the bag, nobody knowing
+it, pushes the Warden's boulder off the Rare Candy).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01JQmLEZftLdDmGYX3wiQ71G
+---
+ tools/hack/playtest/playtest.py | 21 +++++++++++++++++++++
+ 1 file changed, 21 insertions(+)
+
+diff --git a/tools/hack/playtest/playtest.py b/tools/hack/playtest/playtest.py
+index 032eef672..938a2331a 100644
+--- a/tools/hack/playtest/playtest.py
++++ b/tools/hack/playtest/playtest.py
+@@ -180,6 +180,27 @@ CHECKS = {
+         body="wait 150\nshot snorlax16_nap_spot\npress L 2\nwait 30\npress A 6\nwait 200\npress A 6\nwait 200\n"
+              + "press B 6\nwait 150\n" * 12 + "BATTLE_PEEK\n",
+         expect=[("foe", "SPECIES_SNORLAX", 30), ("flag", "FLAG_HACK_HIDE_NAP_SNORLAX_16", 0)]),
++    # The two gym double battles no playthrough ever fought (all runs to R49): talking to the
++    # trainer starts the double battle, and two Pokémon win it.
++    "doubles_viridian": dict(
++        scenario={"party": [["MEWTWO", 100, ["SURF"]], ["GYARADOS", 100, ["SURF"]]],
++                  "set": ["FLAG_BADGE07_GET"], "warp": ["MAP_VIRIDIAN_CITY_GYM", 6, 9]},
++        body="wait 150\npress U 2\nwait 30\npress A 6\nwait 120\n" + mash(80, 90),
++        expect=[("flag", "TRAINER_FLAGS_START + TRAINER_COOLTRAINER_SAMUEL", 1), ("map", None, "MAP_VIRIDIAN_CITY_GYM")]),
++    "doubles_celadon": dict(
++        scenario={"party": [["CHARIZARD", 100, ["FLAMETHROWER"]], ["MACHAMP", 100, ["CROSS_CHOP"]]],
++                  "set": ["FLAG_BADGE03_GET"], "warp": ["MAP_CELADON_CITY_GYM", 8, 10]},
++        body="wait 150\npress R 2\nwait 30\npress A 6\nwait 120\n" + mash(80, 90),
++        expect=[("flag", "TRAINER_FLAGS_START + TRAINER_BEAUTY_BRIDGET", 1), ("map", None, "MAP_CELADON_CITY_GYM")]),
++    # Strength with HM04 in the bag and nobody knowing it (the hack's field moves): push the
++    # Warden's house boulder off the Rare Candy and pick it up.
++    "strength_boulder": dict(
++        scenario={"party": [["MACHAMP", 50, ["CROSS_CHOP"]]], "items": [["HM04", 1]],
++                  "set": ["FLAG_BADGE04_GET"], "warp": ["MAP_FUCHSIA_CITY_WARDENS_HOUSE", 10, 6]},
++        body="wait 150\npress R 2\nwait 30\npress A 6\nwait 120\n" + "press A 6\nwait 150\n" * 4
++             + "shot strength_ready\npress R 16\nwait 60\npress R 16\nwait 60\nshot strength_pushed\n"
++               "press U 2\nwait 30\npress A 6\nwait 150\n" + "press B 6\nwait 90\n" * 4,
++        expect=[("bag_has", "ITEM_RARE_CANDY", 1)]),
+     "nuzlocke": dict(
+         scenario={"party": [["MEWTWO", 50, ["CONFUSION"]]], "items": [["MASTER_BALL", 3]],
+                   "set": ["FLAG_HACK_NUZLOCKE", "FLAG_SYS_POKEDEX_GET"], "warp": VIRIDIAN,
+-- 
+2.43.0
+

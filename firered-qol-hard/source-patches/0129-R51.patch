@@ -1,0 +1,42 @@
+From a00524ea8ebc7dac419ad5035efef396b4408597 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 28 Dec 2026 04:28:12 +0000
+Subject: [PATCH 129/129] R51
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01JQmLEZftLdDmGYX3wiQ71G
+---
+ HACK_NOTES.md          | 4 +++-
+ include/hack_version.h | 2 +-
+ 2 files changed, 4 insertions(+), 2 deletions(-)
+
+diff --git a/HACK_NOTES.md b/HACK_NOTES.md
+index 5de02069d..3f78d4a29 100644
+--- a/HACK_NOTES.md
++++ b/HACK_NOTES.md
+@@ -736,7 +736,9 @@ teams are:
+ 
+ - **Level 50 rule:** your Pokémon above Lv. 50 battle as Lv. 50, with
+   their stats recalculated, and the opponents are all Lv. 50. Your team goes
+-  back to its real level after each battle, keeping the same share of its HP.
++  back to its real level after each battle. A hurt Pokémon keeps the same
++  share of its HP both ways (before R51, scaling a hurt one down wrapped its
++  HP to about 65,000).
+ - **A prize every clear:** you get a prize each time you reach the Owner, not
+   just the first time. It's the floor set's usual prize (25%), PP Up (20%),
+   PP Max (10%), Nugget (20%), Big Pearl (15%) or Star Piece (10%).
+diff --git a/include/hack_version.h b/include/hack_version.h
+index 63cf5ec0a..6cf03fd07 100644
+--- a/include/hack_version.h
++++ b/include/hack_version.h
+@@ -3,6 +3,6 @@
+ 
+ // FireRed QoL+Hard release number, shown in the Options menu. Bump it with
+ // each release (see CHANGELOG.md in the Personal-Projects repository).
+-#define HACK_RELEASE_STRING "R50"
++#define HACK_RELEASE_STRING "R51"
+ 
+ #endif // GUARD_HACK_VERSION_H
+-- 
+2.43.0
+
