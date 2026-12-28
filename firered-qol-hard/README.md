@@ -6,7 +6,7 @@ A quality-of-life, modernization and difficulty hack built on the pret/pokefirer
 
 > **Balance:** how hard each boss is for a strong team, measured over 100 simulated Nuzlocke runs, and what each release changed, is in [tools/balance/BALANCE.md](tools/balance/BALANCE.md).
 
-## What's new (releases 10–51)
+## What's new (releases 10–52)
 Coming back after a while? Here's the short version. Every detail is in
 [CHANGELOG.md](CHANGELOG.md), and the full feature list follows below.
 
@@ -14,7 +14,8 @@ Coming back after a while? Here's the short version. Every detail is in
   - A NORMAL difficulty for players who don't tune their teams: bosses keep
     their teams but lose their EVs and chosen natures, and have lower IVs.
     Pick it at the start or switch any time in Viridian City (44). Since
-    47 it caps every trainer's IVs, not just the bosses'.
+    47 it caps every trainer's IVs, not just the bosses', and since 52 it
+    eases the Trainer Tower too (NORMAL builds and a heal after each floor).
   - Modern Exp. formula (release 10).
   - A FAST battle speed option (12).
   - A Nuzlocke tracker in the Start menu (12).
@@ -541,7 +542,9 @@ Gym Leaders, the Elite Four, the Champion and the other bosses have trained
 Pokémon (EVs, chosen natures, perfect IVs). On NORMAL they keep the same teams,
 levels, held items and moves, but without the EVs or chosen natures, and with
 IVs of 23 instead of 31. Since Release 47, no other trainer's IVs go above 23
-on NORMAL either (the rival's first battle in Oak's Lab had 31). It's for players who don't use the team tuner much: a
+on NORMAL either (the rival's first battle in Oak's Lab had 31). Since Release
+52 the Trainer Tower follows the same rule on NORMAL, and your party is healed
+after each of its floors. It's for players who don't use the team tuner much: a
 balance bot playing that way beats the Champion in about half its runs on
 NORMAL, against none on HARD.
 
@@ -824,6 +827,10 @@ teams are:
   (Choice Band, Leftovers, Lum or Sitrus Berry, or a type booster), with no
   item repeated on a team.
 
+- **On NORMAL (since Release 52):** the tower follows NORMAL's rule for
+  every trainer: IVs of at most 23 and no EVs. Your party is also healed
+  after each floor. HARD keeps the perfect builds and, as in the original,
+  no healing until the climb ends.
 - **Level 50 rule:** your Pokémon above Lv. 50 battle as Lv. 50, with
   their stats recalculated, and the opponents are all Lv. 50. Your team goes
   back to its real level after each battle. A hurt Pokémon keeps the same

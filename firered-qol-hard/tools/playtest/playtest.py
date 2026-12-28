@@ -16,6 +16,10 @@ presses, then reads the save block to confirm the milestone happened:
               the player's Pokemon are back to their real level afterwards
   tower_hurt  a hurt Lv. 100 Pokemon keeps its share of HP through the Lv. 50
               rule: no HP wrap-around above max HP (R51)
+  tower_hard  on HARD, the tower's trainers keep perfect IVs and a won floor
+              doesn't heal the party
+  tower_normal  on NORMAL, the tower's trainers have IVs of at most 23, and the
+              party is healed after each floor (R52)
   misty, surge  their real gym scripts: battle won, badge awarded
   berry_shop  buy a Cheri Berry at the Celadon 2F berry stand (it lands in the Berry Pouch)
   held_item_shop  buy Leftovers at the post-game Trainer Tower lobby shop
@@ -251,6 +255,24 @@ CHECKS = {
                   "warp": ["MAP_TRAINER_TOWER_1F", 10, 14]},
         body="wait 120\npress U 12\nwait 300\n" + mash(12, 90) + "BATTLE_PEEK\n" + mash(60, 90),
         expect=[("level", 0, 100), ("hp_le_max", 0, 1), ("battle_hp_le", 0, 120)]),
+    # A full-HP Mewtwo wins floor 1 against foes patched down to Lv. 5 (the map is still 1F: a
+    # loss goes back to the lobby, which heals). The hurt Pidgeot on the bench shows whether the floor healed the party: on HARD
+    # no, on NORMAL yes (R52), where the foes' IVs are also at most 23.
+    "tower_hard": dict(
+        scenario={"party": [["MEWTWO", 100, ["PSYCHIC"]], ["PIDGEOT", 100, ["FLY"]]], "tower": 0,
+                  "code": ["{ u16 hp = 10; SetMonData(&gPlayerParty[1], MON_DATA_HP, &hp); }"],
+                  "patch": [("src/trainer_tower.c", "s32 level = TOWER_LEVEL; // FireRed QoL+Hard: was GetPartyMaxLevel()", "s32 level = 5;")],
+                  "warp": ["MAP_TRAINER_TOWER_1F", 10, 14]},
+        body="wait 120\npress U 12\nwait 300\n" + mash(12, 90) + "BATTLE_PEEK\n" + mash(60, 90),
+        expect=[("map", None, "MAP_TRAINER_TOWER_1F"), ("hp_full", 1, 0), ("foe_iv_max", 1, 31)]),
+    "tower_normal": dict(
+        scenario={"party": [["MEWTWO", 100, ["PSYCHIC"]], ["PIDGEOT", 100, ["FLY"]]], "tower": 0,
+                  "set": ["FLAG_HACK_NORMAL_DIFFICULTY"],
+                  "code": ["{ u16 hp = 10; SetMonData(&gPlayerParty[1], MON_DATA_HP, &hp); }"],
+                  "patch": [("src/trainer_tower.c", "s32 level = TOWER_LEVEL; // FireRed QoL+Hard: was GetPartyMaxLevel()", "s32 level = 5;")],
+                  "warp": ["MAP_TRAINER_TOWER_1F", 10, 14]},
+        body="wait 120\npress U 12\nwait 300\n" + mash(12, 90) + "BATTLE_PEEK\n" + mash(70, 90),
+        expect=[("map", None, "MAP_TRAINER_TOWER_1F"), ("hp_full", 1, 1), ("foe_iv_max", 1, 23)]),
     "misty": dict(
         scenario={"party": [["RAICHU", 45, ["THUNDERBOLT"]]] * 2,
                   "set": ["FLAG_SYS_POKEDEX_GET", "FLAG_BADGE01_GET", "TRAINER_FLAGS_START + TRAINER_SWIMMER_MALE_LUIS",
@@ -696,6 +718,15 @@ def check(name, spec, workdir, outdir):
             hp = r["party"][100 * what + 0x56] | (r["party"][100 * what + 0x57] << 8)
             mx = r["party"][100 * what + 0x58] | (r["party"][100 * what + 0x59] << 8)
             got = int(0 < hp <= mx)
+        elif kind == "hp_full":
+            hp = r["party"][100 * what + 0x56] | (r["party"][100 * what + 0x57] << 8)
+            mx = r["party"][100 * what + 0x58] | (r["party"][100 * what + 0x59] << 8)
+            got = int(hp == mx)
+        elif kind == "foe_iv_max":
+            # what: battler; want: its highest IV mid-battle (struct BattlePokemon IVs at 0x14, 5 bits each)
+            b = r["battle"] or bytes(4 * 0x58)
+            bits = int.from_bytes(b[0x58 * what + 0x14:0x58 * what + 0x18], "little")
+            got = max((bits >> (5 * k)) & 31 for k in range(6))
         elif kind == "battle_hp_le":
             # what: battler; want: most HP it may have mid-battle (struct BattlePokemon hp at 0x28)
             b = r["battle"] or bytes(4 * 0x58)

@@ -1,0 +1,28 @@
+From 76e0d32c33b2722dc379bc379a038f17771b6a3b Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 28 Dec 2026 21:23:10 +0000
+Subject: [PATCH 133/133] Spoiler guide: the Trainer Tower on NORMAL (R52)
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01JQmLEZftLdDmGYX3wiQ71G
+---
+ tools/hack/spoiler_guide.py | 3 +++
+ 1 file changed, 3 insertions(+)
+
+diff --git a/tools/hack/spoiler_guide.py b/tools/hack/spoiler_guide.py
+index 342f54ee9..d929dfba3 100644
+--- a/tools/hack/spoiler_guide.py
++++ b/tools/hack/spoiler_guide.py
+@@ -1430,6 +1430,9 @@ def write_tower():
+            "from Pokémon Showdown's role-based sets (doubles sets on Double floors).", "",
+            "**Level 50 rule:** every opponent is Lv. 50, and your Pokémon above Lv. 50 battle as Lv. 50. "
+            "They get their real level back after each battle.", "",
++           "**NORMAL (since Release 52):** the same Pokémon, but with IVs of at most 23 and no EVs (the EVs "
++           "below are HARD's), and your party is healed after each floor. On HARD there's no healing until the "
++           "climb ends.", "",
+            "**Prize:** you get one each time you reach the Owner. It's the prize listed below (25%), "
+            "PP Up (20%), PP Max (10%), Nugget (20%), Big Pearl (15%) or Star Piece (10%).", "",
+            "**Record bonus:** beat your best time for a challenge (your first clear counts) and the Owner adds "
+-- 
+2.43.0
+

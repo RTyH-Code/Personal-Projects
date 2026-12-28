@@ -4,6 +4,8 @@ The Trainer Tower on Seven Island has four challenges of eight floors each. Ever
 
 **Level 50 rule:** every opponent is Lv. 50, and your Pokémon above Lv. 50 battle as Lv. 50. They get their real level back after each battle.
 
+**NORMAL (since Release 52):** the same Pokémon, but with IVs of at most 23 and no EVs (the EVs below are HARD's), and your party is healed after each floor. On HARD there's no healing until the climb ends.
+
 **Prize:** you get one each time you reach the Owner. It's the prize listed below (25%), PP Up (20%), PP Max (10%), Nugget (20%), Big Pearl (15%) or Star Piece (10%).
 
 **Record bonus:** beat your best time for a challenge (your first clear counts) and the Owner adds a PP Max (40%), 2 Star Pieces (30%), 3 Rare Candies (20%) or a Master Ball (10%).

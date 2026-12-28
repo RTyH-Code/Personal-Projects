@@ -8,6 +8,26 @@ made it, so you can see exactly what changed.
 previous release keeps working. In short, saves made on **release 7 or later**
 carry over to the current release. Older saves need a new game.
 
+## Release 52 (2026-12-29)
+Pull requests: (this release's PR)
+
+The Trainer Tower on NORMAL, found by the playtester's first full climbs.
+- **NORMAL eases the Trainer Tower:** the tower's trainers now follow
+  NORMAL's rule for every trainer, with IVs of at most 23 and no EVs (they
+  kept perfect IVs and 252/252 EVs on both difficulties). Your party is also
+  healed after each floor. HARD is unchanged: perfect builds, and no healing
+  until the climb ends.
+- **Why:** with no healing between floors, the playtester's own team
+  (Lv. 66–70, battling at Lv. 50) lost by floor 5 in every challenge, and
+  even its Lv. 100 League team lost by floor 5. On NORMAL now, that own team
+  clears all four challenges. On HARD it still loses on floors 1 to 5.
+- New playtest checks: on HARD the tower's trainers keep perfect IVs and a
+  won floor doesn't heal; on NORMAL their IVs are at most 23 and it does.
+- **Spoiler guide:** the Trainer Tower page explains NORMAL.
+- **Balance:** the boss balance numbers are unchanged (the tower isn't part
+  of them).
+- **Saves:** release 51 saves carry over.
+
 ## Release 51 (2026-12-28)
 Pull requests: [#114](https://github.com/RTyH-Code/Personal-Projects/pull/114)
 

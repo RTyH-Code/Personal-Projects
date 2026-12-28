@@ -1,0 +1,29 @@
+From 00dfab13caba291c5241c7f44d7ccde892687732 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 28 Dec 2026 20:34:45 +0000
+Subject: [PATCH 131/133] Notes: the Trainer Tower on NORMAL (R52)
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01JQmLEZftLdDmGYX3wiQ71G
+---
+ HACK_NOTES.md | 4 ++++
+ 1 file changed, 4 insertions(+)
+
+diff --git a/HACK_NOTES.md b/HACK_NOTES.md
+index 3f78d4a29..b34bc94bd 100644
+--- a/HACK_NOTES.md
++++ b/HACK_NOTES.md
+@@ -734,6 +734,10 @@ teams are:
+   (Choice Band, Leftovers, Lum or Sitrus Berry, or a type booster), with no
+   item repeated on a team.
+ 
++- **On NORMAL (R52):** the tower follows NORMAL's rule for every trainer:
++  IVs of at most 23 and no EVs. Your party is also healed after each floor.
++  HARD keeps the perfect builds and, as in the original, no healing until
++  the climb ends.
+ - **Level 50 rule:** your Pokémon above Lv. 50 battle as Lv. 50, with
+   their stats recalculated, and the opponents are all Lv. 50. Your team goes
+   back to its real level after each battle. A hurt Pokémon keeps the same
+-- 
+2.43.0
+
