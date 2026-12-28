@@ -217,9 +217,9 @@ class Detectors:
                         f"{m.hp} HP.")
 
         # NORMAL difficulty (R44): no trainer's Pokemon has an IV above 23 or any EVs.
-        # Trainer Tower trainers are the facility's own fixed builds, on both difficulties.
-        tower = s.valid and self.game.map_name(*s.map_id).startswith("TrainerTower_")
-        if rules["normal"] and s.in_battle and s.trainer_battle and not tower:
+        # The Trainer Tower's trainers follow NORMAL's rule too since R52 (before, they kept their
+        # perfect builds on both difficulties).
+        if rules["normal"] and s.in_battle and s.trainer_battle:
             for i, m in enumerate(s.enemy_party):
                 if not m.checksum_ok or not m.species or not m.ivs:
                     continue
