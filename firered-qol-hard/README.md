@@ -6,7 +6,7 @@ A quality-of-life, modernization and difficulty hack built on the pret/pokefirer
 
 > **Balance:** how hard each boss is for a strong team, measured over 100 simulated Nuzlocke runs, and what each release changed, is in [tools/balance/BALANCE.md](tools/balance/BALANCE.md).
 
-## What's new (releases 10–48)
+## What's new (releases 10–50)
 Coming back after a while? Here's the short version. Every detail is in
 [CHANGELOG.md](CHANGELOG.md), and the full feature list follows below.
 
@@ -68,7 +68,11 @@ Coming back after a while? Here's the short version. Every detail is in
     Koga (14).
   - A berry and herb stand at the Celadon Department Store, plus PP
     restorers and Max Revive on 5F (15).
+- **Bug fixes:** backing out of BILL's PC again and again in one visit no
+  longer runs out of window memory and freezes the game (49).
 - **Post-game:**
+  - No one-time Pokémon lost for good: Mewtwo and the legendary birds come
+    back after a knockout, and a road Snorlax naps beside the road (50).
   - Harder Sevii Islands 4–7 and post-game rematches (16).
   - Late-game trainer Pokémon that are properly evolved (20–22).
   - A held-item shop in the Trainer Tower lobby (16).
@@ -89,6 +93,10 @@ Coming back after a while? Here's the short version. Every detail is in
 
 ## Quality of life
 - Running Shoes work from the start (hold B).
+- **Backing out of BILL's PC can't hang the game** (since Release 49). The
+  original never freed the storage menu's window when you pressed B there, so
+  backing out about 15–20 times in one visit ran out of windows and froze the
+  game on "Which PC should be accessed?". A playtest bot found it.
 - **The VS Seeker needs no recharge** (since Release 48): use it again right
   away. It was 100 steps after every use. Trainers who answer still wait for
   100 steps. Rematches are now the quickest way to train: from the Cinnabar
@@ -495,6 +503,15 @@ All 386 Pokémon can be caught, evolved or bred in a single FireRed save:
   whichever starter you chose.
 - **Retries:** if you run or knock a legendary out, it stays for another try.
   Catching it removes it.
+- **Mewtwo, Articuno, Zapdos and Moltres come back** (since Release 50). In
+  the original, knocking one out removed it for good. Now it flies off and is
+  back as soon as you leave the area and return, until you catch it. Lugia,
+  Ho-Oh and Deoxys already return after each Hall of Fame entry.
+- **Snorlax naps beside the road** (since Release 50). The two road-blocking
+  Snorlax are the only ones in the game. If you knock one out or run, it now
+  dozes off beside the road (at the west end of Route 12's pier, and north of
+  Route 16's road by Celadon) instead of leaving for good. Wake it with the
+  Poké Flute and try again until it's caught.
 - **Mewtwo** is in Cerulean Cave, but it won't battle until you beat the
   round 2 Champion (see [True endgame](#true-endgame-after-beating-the-round-2-champion)).
 

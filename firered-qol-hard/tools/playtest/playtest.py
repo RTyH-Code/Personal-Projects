@@ -145,6 +145,41 @@ CHECKS = {
                   "warp": ["MAP_CERULEAN_CAVE_B1F", 7, 13]},
         body="wait 150\npress U 2\nwait 30\npress A 6\nwait 200\n" + "press B 6\nwait 120\n" * 8 + "BATTLE_PEEK\n",
         expect=[("foe", "SPECIES_MEWTWO", 70)]),
+    # Knocked out, Mewtwo flies off and is back when the player returns (R50); vanilla set
+    # FLAG_FOUGHT_MEWTWO and it was gone for good. Articuno, Zapdos and Moltres share the change.
+    "mewtwo_returns": dict(
+        scenario={"party": [["MEWTWO", 100, ["SHADOW_BALL"]]], "set": ["FLAG_HACK_TRUE_ENDGAME"],
+                  "warp": ["MAP_CERULEAN_CAVE_B1F", 7, 13]},
+        body="wait 150\npress U 2\nwait 30\npress A 6\nwait 200\n" + "press B 6\nwait 120\n" * 4
+             + "BATTLE_PEEK\n" + mash(40, 90) + "press B 6\nwait 90\n" * 6,
+        expect=[("flag", "FLAG_FOUGHT_MEWTWO", 0), ("flag", "FLAG_HIDE_MEWTWO", 1), ("map", None, "MAP_CERULEAN_CAVE_B1F")]),
+    # A road Snorlax that isn't caught naps beside the road (R50): beaten on Route 12, it's at
+    # 8,64 beside the bridge; there it can be woken again and caught, and then it's gone.
+    "snorlax_naps": dict(
+        scenario={"party": [["MACHAMP", 100, ["CROSS_CHOP"]]], "set": ["FLAG_GOT_POKE_FLUTE"],
+                  "warp": ["MAP_ROUTE12", 14, 71]},
+        body="wait 150\npress U 2\nwait 30\npress A 6\nwait 200\npress A 6\nwait 200\n"
+             + "press B 6\nwait 150\n" * 6 + "BATTLE_PEEK\n" + mash(30, 90) + "press B 6\nwait 90\n" * 6
+             + "press U 16\nwait 10\n" * 6 + "shot snorlax_nap_spot\n",
+        expect=[("foe", "SPECIES_SNORLAX", 30), ("flag", "FLAG_HIDE_ROUTE_12_SNORLAX", 1),
+                ("flag", "FLAG_HACK_CAUGHT_SNORLAX_12", 0), ("flag", "FLAG_HACK_HIDE_NAP_SNORLAX_12", 0)]),
+    "snorlax_nap_caught": dict(
+        scenario={"party": [["MACHAMP", 100, ["CROSS_CHOP"]]], "items": [["MASTER_BALL", 1]],
+                  "set": ["FLAG_GOT_POKE_FLUTE", "FLAG_HIDE_ROUTE_12_SNORLAX", "FLAG_WOKE_UP_ROUTE_12_SNORLAX"],
+                  "warp": ["MAP_ROUTE12", 8, 63]},
+        body="wait 150\npress D 2\nwait 30\npress A 6\nwait 200\npress A 6\nwait 200\n"
+             + "press B 6\nwait 150\n" * 12 + "BATTLE_PEEK\n"
+             + "press R 6\nwait 30\npress A 6\nwait 150\npress R 6\nwait 40\npress R 6\nwait 40\n"
+               "press A 6\nwait 40\npress A 6\nwait 400\n" + "press B 6\nwait 120\n" * 10,
+        expect=[("foe", "SPECIES_SNORLAX", 30), ("party_count", None, 2),
+                ("flag", "FLAG_HACK_CAUGHT_SNORLAX_12", 1), ("flag", "FLAG_HACK_HIDE_NAP_SNORLAX_12", 1)]),
+    "snorlax16_nap": dict(
+        # Route 16's, already woken and not caught: napping at 27,9, north of the road.
+        scenario={"party": [["MACHAMP", 100, ["CROSS_CHOP"]]], "set": ["FLAG_GOT_POKE_FLUTE", "FLAG_HIDE_ROUTE_16_SNORLAX"],
+                  "warp": ["MAP_ROUTE16", 28, 9]},
+        body="wait 150\nshot snorlax16_nap_spot\npress L 2\nwait 30\npress A 6\nwait 200\npress A 6\nwait 200\n"
+             + "press B 6\nwait 150\n" * 12 + "BATTLE_PEEK\n",
+        expect=[("foe", "SPECIES_SNORLAX", 30), ("flag", "FLAG_HACK_HIDE_NAP_SNORLAX_16", 0)]),
     "nuzlocke": dict(
         scenario={"party": [["MEWTWO", 50, ["CONFUSION"]]], "items": [["MASTER_BALL", 3]],
                   "set": ["FLAG_HACK_NUZLOCKE", "FLAG_SYS_POKEDEX_GET"], "warp": VIRIDIAN,
@@ -382,6 +417,19 @@ CHECKS = {
               "press R 6\nwait 40\npress A 6\nwait 40\npress A 6\nwait 400\npress A 6\nwait 120\n"
               "press U 6\nwait 30\npress U 12\nwait 60\npress A 6\nwait 150\n" + mash(6, 120) + "BATTLE_PEEK\n" + mash(10)),
         expect=[("foe", "SPECIES_PERSIAN", 56)]),
+    "pc_back_out": dict(
+        # R49: backing out of BILL's PC with B frees its menu's window. Vanilla left it allocated,
+        # and about 19 rounds in one visit ran out of windows and hung the game (R48 own-team
+        # playtest). After 20 rounds no more windows are in use than after the first, and the
+        # game still leaves the PC and goes out of the door.
+        scenario={"party": [["PIDGEY", 5, ["TACKLE"]], ["RATTATA", 5, ["TACKLE"]]], "set": ["FLAG_SYS_POKEDEX_GET"],
+                  "warp": ["MAP_VIRIDIAN_CITY_POKEMON_CENTER_1F", 11, 2]},
+        body=("wait 150\npress U 6\nwait 30\npress A 6\nwait 120\npress A 6\nwait 120\nshot pc_back_out_menu\n"
+              + "press A 6\nwait 90\npress A 6\nwait 90\npress A 6\nwait 90\nshot pc_back_out_storage\npress B 6\nwait 90\n"
+              + "press A 6\nwait 90\npress A 6\nwait 90\npress A 6\nwait 90\npress B 6\nwait 90\n" * 19
+              + "WINDOWS_PEEK\npress B 6\nwait 90\n" + mash(4, 60).replace("A", "B")
+              + "press D 16\nwait 8\n" * 4 + "press L 16\nwait 8\n" * 4 + "press D 16\nwait 8\n" * 4 + "wait 200\n"),
+        expect=[("windows_max", "after 20 rounds", 3), ("map", "location", "MAP_VIRIDIAN_CITY")]),
     # Difficulty (R44): Koga's lead on HARD has its EVs and chosen nature; on NORMAL it has neither and
     # IVs of 23. The stats (max HP, Attack, Defense, Speed, Sp. Atk, Sp. Def) are the balance bot's,
     # so these also check the bot builds bosses as the game does.
@@ -541,6 +589,7 @@ def run(rom, body, outdir, name):
     and battle (gBattleMons, if the body asked for it with BATTLE_PEEK)."""
     ptr = SYMS["gSaveBlock1Ptr"]
     body = body.replace("BATTLE_PEEK", f"peek {SYMS['gBattleMons']:x} {4 * 0x58}")
+    body = body.replace("WINDOWS_PEEK", f"peek {SYMS['gWindows']:x} {32 * 12}")
     script = INTRO + body + f"shot {name}_end\n"
     script += f"peekp {ptr:x} {SB1_FLAGS:x} 288\npeekp {ptr:x} {SB1_VARS:x} 512\npeekp {ptr:x} 0 8\n"
     script += f"peek {SYMS['gPlayerPartyCount']:x} 1\npeek {SYMS['gPlayerParty']:x} 600\n"
@@ -554,7 +603,7 @@ def run(rom, body, outdir, name):
         reads[addr] = bytes.fromhex(data)
     keyed = {"where": reads.get(f"{ptr:08x}+0"), "flags": reads.get(f"{ptr:08x}+{SB1_FLAGS:x}"), "vars": reads.get(f"{ptr:08x}+{SB1_VARS:x}"),
              "count": reads.get(f"{SYMS['gPlayerPartyCount']:08x}"), "party": reads.get(f"{SYMS['gPlayerParty']:08x}"),
-             "battle": reads.get(f"{SYMS['gBattleMons']:08x}"), "bag": (reads.get(f"{ptr:08x}+{SB1_BAG:x}") or b"") + (reads.get(f"{ptr:08x}+{SB1_ITEMS:x}") or b"")
+             "battle": reads.get(f"{SYMS['gBattleMons']:08x}"), "windows": reads.get(f"{SYMS['gWindows']:08x}"), "bag": (reads.get(f"{ptr:08x}+{SB1_BAG:x}") or b"") + (reads.get(f"{ptr:08x}+{SB1_ITEMS:x}") or b"")
              + (reads.get(f"{ptr:08x}+{SB1_BALLS:x}") or b"")}
     return keyed
 
@@ -614,6 +663,11 @@ def check(name, spec, workdir, outdir):
             got = tuple(m[2 * i] | (m[2 * i + 1] << 8) for i in range(6))
         elif kind == "alive":
             got = int((r["party"][100 * what + 0x56] | (r["party"][100 * what + 0x57] << 8)) > 0)
+        elif kind == "windows_max":
+            # what: a label; want: the most windows allowed in use (struct Window is 12 bytes, bg 0xFF = free)
+            w = r["windows"] or b""
+            n = sum(w[12 * i] != 0xFF for i in range(len(w) // 12))
+            got = want if n <= want else n
         elif kind == "party_count":
             got = r["count"][0]
         elif kind == "tower_foes":

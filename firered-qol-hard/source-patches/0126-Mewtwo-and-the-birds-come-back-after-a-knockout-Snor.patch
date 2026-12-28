@@ -1,0 +1,411 @@
+From 431cf214be0eda598af970cf757680ff540823cc Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 27 Dec 2026 01:20:42 +0000
+Subject: [PATCH] Mewtwo and the birds come back after a knockout; Snorlax naps
+ beside the road (R50)
+
+Knocked out, Mewtwo, Articuno, Zapdos and Moltres fly off as when you run
+and are back on returning, until caught (they set FLAG_FOUGHT_* and were
+gone for good). A road Snorlax not caught naps beside the road (Route 12's
+pier, north of Route 16's road) and can be woken again until caught: they
+are the only Snorlax in the game. Playtest checks mewtwo_returns,
+snorlax_naps, snorlax_nap_caught and snorlax16_nap.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01JQmLEZftLdDmGYX3wiQ71G
+---
+ HACK_NOTES.md                            |  9 +++++
+ data/maps/CeruleanCave_B1F/scripts.inc   |  5 ++-
+ data/maps/MtEmber_Summit/scripts.inc     |  5 ++-
+ data/maps/PowerPlant/scripts.inc         |  5 ++-
+ data/maps/Route12/map.json               | 15 ++++++++
+ data/maps/Route12/scripts.inc            | 47 +++++++++++++++++++++++-
+ data/maps/Route16/map.json               | 15 ++++++++
+ data/maps/Route16/scripts.inc            | 43 +++++++++++++++++++++-
+ data/maps/SeafoamIslands_B4F/scripts.inc |  5 ++-
+ data/scripts/hack_legendaries.inc        | 12 ++++++
+ include/constants/flags.h                |  5 +++
+ include/hack_version.h                   |  2 +-
+ tools/hack/playtest/playtest.py          | 35 ++++++++++++++++++
+ 13 files changed, 192 insertions(+), 11 deletions(-)
+
+diff --git a/HACK_NOTES.md b/HACK_NOTES.md
+index 6eae77ca4..5de02069d 100644
+--- a/HACK_NOTES.md
++++ b/HACK_NOTES.md
+@@ -414,6 +414,15 @@ All 386 Pokémon can be caught, evolved or bred in a single FireRed save:
+   whichever starter you chose.
+ - **Retries:** if you run or knock a legendary out, it stays for another try.
+   Catching it removes it.
++- **Mewtwo, Articuno, Zapdos and Moltres come back** (since Release 50). In
++  the original, knocking one out removed it for good. Now it flies off and is
++  back as soon as you leave the area and return, until you catch it. Lugia,
++  Ho-Oh and Deoxys already return after each Hall of Fame entry.
++- **Snorlax naps beside the road** (since Release 50). The two road-blocking
++  Snorlax are the only ones in the game. If you knock one out or run, it now
++  dozes off beside the road (at the west end of Route 12's pier, and north of
++  Route 16's road by Celadon) instead of leaving for good. Wake it with the
++  Poké Flute and try again until it's caught.
+ - **Mewtwo** is in Cerulean Cave, but it won't battle until you beat the
+   round 2 Champion (see [True endgame](#true-endgame-after-beating-the-round-2-champion)).
+ 
+diff --git a/data/maps/CeruleanCave_B1F/scripts.inc b/data/maps/CeruleanCave_B1F/scripts.inc
+index cd44b5aa9..cb7cac846 100644
+--- a/data/maps/CeruleanCave_B1F/scripts.inc
++++ b/data/maps/CeruleanCave_B1F/scripts.inc
+@@ -49,8 +49,9 @@ CeruleanCave_B1F_EventScript_Mewtwo::
+ 	end
+ 
+ CeruleanCave_B1F_EventScript_DefeatedMewtwo::
+-	setflag FLAG_FOUGHT_MEWTWO
+-	goto EventScript_RemoveStaticMon
++	@ FireRed QoL+Hard: it flies off and is back when you return, until it's caught
++	setvar VAR_0x8004, SPECIES_MEWTWO
++	goto EventScript_MonFlewAway
+ 	end
+ 
+ CeruleanCave_B1F_EventScript_RanFromMewtwo::
+diff --git a/data/maps/MtEmber_Summit/scripts.inc b/data/maps/MtEmber_Summit/scripts.inc
+index 5cc41d7ad..4dd3046d8 100644
+--- a/data/maps/MtEmber_Summit/scripts.inc
++++ b/data/maps/MtEmber_Summit/scripts.inc
+@@ -48,8 +48,9 @@ MtEmber_Summit_EventScript_Moltres::
+ 	end
+ 
+ MtEmber_Summit_EventScript_DefeatedMoltres::
+-	setflag FLAG_FOUGHT_MOLTRES
+-	goto EventScript_RemoveStaticMon
++	@ FireRed QoL+Hard: it flies off and is back when you return, until it's caught
++	setvar VAR_0x8004, SPECIES_MOLTRES
++	goto EventScript_MonFlewAway
+ 	end
+ 
+ MtEmber_Summit_EventScript_RanFromMoltres::
+diff --git a/data/maps/PowerPlant/scripts.inc b/data/maps/PowerPlant/scripts.inc
+index ec48a3778..ae663fd49 100644
+--- a/data/maps/PowerPlant/scripts.inc
++++ b/data/maps/PowerPlant/scripts.inc
+@@ -59,8 +59,9 @@ PowerPlant_EventScript_Zapdos::
+ 	end
+ 
+ PowerPlant_EventScript_DefeatedZapdos::
+-	setflag FLAG_FOUGHT_ZAPDOS
+-	goto EventScript_RemoveStaticMon
++	@ FireRed QoL+Hard: it flies off and is back when you return, until it's caught
++	setvar VAR_0x8004, SPECIES_ZAPDOS
++	goto EventScript_MonFlewAway
+ 	end
+ 
+ PowerPlant_EventScript_RanFromZapdos::
+diff --git a/data/maps/Route12/map.json b/data/maps/Route12/map.json
+index ec90e4440..f8928e70b 100644
+--- a/data/maps/Route12/map.json
++++ b/data/maps/Route12/map.json
+@@ -226,6 +226,21 @@
+       "trainer_sight_or_berry_tree_id": "0",
+       "script": "EventScript_CutTree",
+       "flag": "FLAG_TEMP_13"
++    },
++    {
++      "local_id": "LOCALID_ROUTE12_NAP_SNORLAX",
++      "type": "object",
++      "graphics_id": "OBJ_EVENT_GFX_SNORLAX",
++      "x": 8,
++      "y": 64,
++      "elevation": 3,
++      "movement_type": "MOVEMENT_TYPE_FACE_DOWN",
++      "movement_range_x": 1,
++      "movement_range_y": 1,
++      "trainer_type": "TRAINER_TYPE_NONE",
++      "trainer_sight_or_berry_tree_id": "0",
++      "script": "Route12_EventScript_NapSnorlax",
++      "flag": "FLAG_HACK_HIDE_NAP_SNORLAX_12"
+     }
+   ],
+   "warp_events": [
+diff --git a/data/maps/Route12/scripts.inc b/data/maps/Route12/scripts.inc
+index 7e17f2573..7233174aa 100644
+--- a/data/maps/Route12/scripts.inc
++++ b/data/maps/Route12/scripts.inc
+@@ -1,11 +1,16 @@
+ Route12_MapScripts::
+ 	map_script MAP_SCRIPT_ON_RESUME, Route12_OnResume
++	map_script MAP_SCRIPT_ON_TRANSITION, Route12_OnTransition
+ 	.byte 0
+ 
+ Route12_OnResume::
+ 	call_if_set FLAG_SYS_SPECIAL_WILD_BATTLE, Route12_EventScript_TryRemoveSnorlax
+ 	end
+ 
++Route12_OnTransition::
++	call Route12_EventScript_SetNapSnorlax
++	end
++
+ Route12_EventScript_TryRemoveSnorlax::
+ 	removeobject VAR_LAST_TALKED
+ 	return
+@@ -30,6 +35,7 @@ Route12_EventScript_Snorlax::
+ 	dowildbattle
+ 	clearflag FLAG_SYS_SPECIAL_WILD_BATTLE
+ 	specialvar VAR_RESULT, GetBattleOutcome
++	goto_if_eq VAR_RESULT, B_OUTCOME_CAUGHT, Route12_EventScript_CaughtSnorlax
+ 	goto_if_eq VAR_RESULT, B_OUTCOME_WON, Route12_EventScript_FoughtSnorlax
+ 	goto_if_eq VAR_RESULT, B_OUTCOME_RAN, Route12_EventScript_FoughtSnorlax
+ 	goto_if_eq VAR_RESULT, B_OUTCOME_PLAYER_TELEPORTED, Route12_EventScript_FoughtSnorlax
+@@ -40,8 +46,47 @@ Route12_EventScript_DontUsePokeFlute::
+ 	release
+ 	end
+ 
++@ FireRed QoL+Hard (R50): not caught, it naps beside the road and can be woken again
+ Route12_EventScript_FoughtSnorlax::
+-	msgbox Text_SnorlaxReturnedToMountains
++	msgbox Text_HackSnorlaxNappedOffRoad
++	clearflag FLAG_HACK_HIDE_NAP_SNORLAX_12
++	addobject LOCALID_ROUTE12_NAP_SNORLAX
++	release
++	end
++
++Route12_EventScript_CaughtSnorlax::
++	setflag FLAG_HACK_CAUGHT_SNORLAX_12
++	release
++	end
++
++Route12_EventScript_SetNapSnorlax::
++	setflag FLAG_HACK_HIDE_NAP_SNORLAX_12
++	goto_if_unset FLAG_HIDE_ROUTE_12_SNORLAX, EventScript_Return
++	goto_if_set FLAG_HACK_CAUGHT_SNORLAX_12, EventScript_Return
++	clearflag FLAG_HACK_HIDE_NAP_SNORLAX_12
++	return
++
++Route12_EventScript_NapSnorlax::
++	lock
++	faceplayer
++	goto_if_questlog EventScript_ReleaseEnd
++	special QuestLog_CutRecording
++	msgbox Text_WantToUsePokeFlute, MSGBOX_YESNO
++	goto_if_eq VAR_RESULT, NO, Route12_EventScript_DontUsePokeFlute
++	call EventScript_AwakenSnorlax
++	setwildbattle SPECIES_SNORLAX, 30
++	waitse
++	playmoncry SPECIES_SNORLAX, CRY_MODE_ENCOUNTER
++	delay 40
++	waitmoncry
++	setflag FLAG_SYS_SPECIAL_WILD_BATTLE
++	dowildbattle
++	clearflag FLAG_SYS_SPECIAL_WILD_BATTLE
++	specialvar VAR_RESULT, GetBattleOutcome
++	goto_if_eq VAR_RESULT, B_OUTCOME_CAUGHT, Route12_EventScript_CaughtSnorlax
++	msgbox Text_HackSnorlaxDozedOff
++	clearflag FLAG_HACK_HIDE_NAP_SNORLAX_12
++	addobject LOCALID_ROUTE12_NAP_SNORLAX
+ 	release
+ 	end
+ 
+diff --git a/data/maps/Route16/map.json b/data/maps/Route16/map.json
+index c49959463..b0bf882df 100644
+--- a/data/maps/Route16/map.json
++++ b/data/maps/Route16/map.json
+@@ -166,6 +166,21 @@
+       "trainer_sight_or_berry_tree_id": "0",
+       "script": "Route16_EventScript_Snorlax",
+       "flag": "FLAG_HIDE_ROUTE_16_SNORLAX"
++    },
++    {
++      "local_id": "LOCALID_ROUTE16_NAP_SNORLAX",
++      "type": "object",
++      "graphics_id": "OBJ_EVENT_GFX_SNORLAX",
++      "x": 27,
++      "y": 9,
++      "elevation": 3,
++      "movement_type": "MOVEMENT_TYPE_FACE_DOWN",
++      "movement_range_x": 1,
++      "movement_range_y": 1,
++      "trainer_type": "TRAINER_TYPE_NONE",
++      "trainer_sight_or_berry_tree_id": "0",
++      "script": "Route16_EventScript_NapSnorlax",
++      "flag": "FLAG_HACK_HIDE_NAP_SNORLAX_16"
+     }
+   ],
+   "warp_events": [
+diff --git a/data/maps/Route16/scripts.inc b/data/maps/Route16/scripts.inc
+index 27ad5ce6f..49a92cdf6 100644
+--- a/data/maps/Route16/scripts.inc
++++ b/data/maps/Route16/scripts.inc
+@@ -13,6 +13,7 @@ Route16_EventScript_RemoveSnorlax::
+ 	return
+ 
+ Route16_OnTransition::
++	call Route16_EventScript_SetNapSnorlax
+ 	call_if_eq VAR_MAP_SCENE_ROUTE16, 1, Route16_OnTransitionCyclingRoad
+ 	end
+ 
+@@ -47,6 +48,7 @@ Route16_EventScript_Snorlax::
+ 	dowildbattle
+ 	clearflag FLAG_SYS_SPECIAL_WILD_BATTLE
+ 	specialvar VAR_RESULT, GetBattleOutcome
++	goto_if_eq VAR_RESULT, B_OUTCOME_CAUGHT, Route16_EventScript_CaughtSnorlax
+ 	goto_if_eq VAR_RESULT, B_OUTCOME_WON, Route16_EventScript_FoughtSnorlax
+ 	goto_if_eq VAR_RESULT, B_OUTCOME_RAN, Route16_EventScript_FoughtSnorlax
+ 	goto_if_eq VAR_RESULT, B_OUTCOME_PLAYER_TELEPORTED, Route16_EventScript_FoughtSnorlax
+@@ -57,8 +59,47 @@ Route16_EventScript_DontUsePokeFlute::
+ 	release
+ 	end
+ 
++@ FireRed QoL+Hard (R50): not caught, it naps beside the road and can be woken again
+ Route16_EventScript_FoughtSnorlax::
+-	msgbox Text_SnorlaxReturnedToMountains
++	msgbox Text_HackSnorlaxNappedOffRoad
++	clearflag FLAG_HACK_HIDE_NAP_SNORLAX_16
++	addobject LOCALID_ROUTE16_NAP_SNORLAX
++	release
++	end
++
++Route16_EventScript_CaughtSnorlax::
++	setflag FLAG_HACK_CAUGHT_SNORLAX_16
++	release
++	end
++
++Route16_EventScript_SetNapSnorlax::
++	setflag FLAG_HACK_HIDE_NAP_SNORLAX_16
++	goto_if_unset FLAG_HIDE_ROUTE_16_SNORLAX, EventScript_Return
++	goto_if_set FLAG_HACK_CAUGHT_SNORLAX_16, EventScript_Return
++	clearflag FLAG_HACK_HIDE_NAP_SNORLAX_16
++	return
++
++Route16_EventScript_NapSnorlax::
++	lock
++	faceplayer
++	goto_if_questlog EventScript_ReleaseEnd
++	special QuestLog_CutRecording
++	msgbox Text_WantToUsePokeFlute, MSGBOX_YESNO
++	goto_if_eq VAR_RESULT, NO, Route16_EventScript_DontUsePokeFlute
++	call EventScript_AwakenSnorlax
++	setwildbattle SPECIES_SNORLAX, 30
++	waitse
++	playmoncry SPECIES_SNORLAX, CRY_MODE_ENCOUNTER
++	delay 40
++	waitmoncry
++	setflag FLAG_SYS_SPECIAL_WILD_BATTLE
++	dowildbattle
++	clearflag FLAG_SYS_SPECIAL_WILD_BATTLE
++	specialvar VAR_RESULT, GetBattleOutcome
++	goto_if_eq VAR_RESULT, B_OUTCOME_CAUGHT, Route16_EventScript_CaughtSnorlax
++	msgbox Text_HackSnorlaxDozedOff
++	clearflag FLAG_HACK_HIDE_NAP_SNORLAX_16
++	addobject LOCALID_ROUTE16_NAP_SNORLAX
+ 	release
+ 	end
+ 
+diff --git a/data/maps/SeafoamIslands_B4F/scripts.inc b/data/maps/SeafoamIslands_B4F/scripts.inc
+index d6a905778..6922d9214 100644
+--- a/data/maps/SeafoamIslands_B4F/scripts.inc
++++ b/data/maps/SeafoamIslands_B4F/scripts.inc
+@@ -178,8 +178,9 @@ SeafoamIslands_B4F_EventScript_Articuno::
+ 	end
+ 
+ SeafoamIslands_B4F_EventScript_DefeatedArticuno::
+-	setflag FLAG_FOUGHT_ARTICUNO
+-	goto EventScript_RemoveStaticMon
++	@ FireRed QoL+Hard: it flies off and is back when you return, until it's caught
++	setvar VAR_0x8004, SPECIES_ARTICUNO
++	goto EventScript_MonFlewAway
+ 	end
+ 
+ SeafoamIslands_B4F_EventScript_RanFromArticuno::
+diff --git a/data/scripts/hack_legendaries.inc b/data/scripts/hack_legendaries.inc
+index b115d32d7..2f6f461ea 100644
+--- a/data/scripts/hack_legendaries.inc
++++ b/data/scripts/hack_legendaries.inc
+@@ -388,3 +388,15 @@ Hack_EventScript_LegendSleeping::
+ 
+ Hack_Text_LegendSleeping::
+ 	.string "A powerful presence is sleeping here.\pPerhaps a true CHAMPION\ncould wake it…$"
++
++@ R50: a road Snorlax that isn't caught naps beside the road, and can be woken again
++Text_HackSnorlaxNappedOffRoad::
++	.string "SNORLAX calmed down.\n"
++	.string "It gave a huge yawn…\p"
++	.string "It lumbered off the road and\n"
++	.string "fell fast asleep again.$"
++
++Text_HackSnorlaxDozedOff::
++	.string "SNORLAX calmed down.\n"
++	.string "It gave a huge yawn…\l"
++	.string "And dozed right off again.$"
+diff --git a/include/constants/flags.h b/include/constants/flags.h
+index 9a372f188..332b76dae 100644
+--- a/include/constants/flags.h
++++ b/include/constants/flags.h
+@@ -1352,6 +1352,11 @@
+ #define FLAG_HACK_CAUGHT_LATIAS          (TRAINER_FLAGS_START + TRAINER_RS_AROMA_LADY)
+ #define FLAG_HACK_CAUGHT_LATIOS          (TRAINER_FLAGS_START + TRAINER_RS_RUIN_MANIAC)
+ #define FLAG_HACK_CAUGHT_JIRACHI         (TRAINER_FLAGS_START + TRAINER_INTERVIEWER)
++// R50: a road Snorlax that isn't caught naps beside the road until it is
++#define FLAG_HACK_CAUGHT_SNORLAX_12      (TRAINER_FLAGS_START + TRAINER_RS_TUBER_F)
++#define FLAG_HACK_HIDE_NAP_SNORLAX_12    (TRAINER_FLAGS_START + TRAINER_RS_TUBER_M)
++#define FLAG_HACK_CAUGHT_SNORLAX_16      (TRAINER_FLAGS_START + TRAINER_KINDLER)
++#define FLAG_HACK_HIDE_NAP_SNORLAX_16    (TRAINER_FLAGS_START + TRAINER_RS_CAMPER)
+ 
+ // SYSTEM FLAGS
+ 
+diff --git a/include/hack_version.h b/include/hack_version.h
+index 1f92358ee..63cf5ec0a 100644
+--- a/include/hack_version.h
++++ b/include/hack_version.h
+@@ -3,6 +3,6 @@
+ 
+ // FireRed QoL+Hard release number, shown in the Options menu. Bump it with
+ // each release (see CHANGELOG.md in the Personal-Projects repository).
+-#define HACK_RELEASE_STRING "R49"
++#define HACK_RELEASE_STRING "R50"
+ 
+ #endif // GUARD_HACK_VERSION_H
+diff --git a/tools/hack/playtest/playtest.py b/tools/hack/playtest/playtest.py
+index b0fa480d2..032eef672 100644
+--- a/tools/hack/playtest/playtest.py
++++ b/tools/hack/playtest/playtest.py
+@@ -145,6 +145,41 @@ CHECKS = {
+                   "warp": ["MAP_CERULEAN_CAVE_B1F", 7, 13]},
+         body="wait 150\npress U 2\nwait 30\npress A 6\nwait 200\n" + "press B 6\nwait 120\n" * 8 + "BATTLE_PEEK\n",
+         expect=[("foe", "SPECIES_MEWTWO", 70)]),
++    # Knocked out, Mewtwo flies off and is back when the player returns (R50); vanilla set
++    # FLAG_FOUGHT_MEWTWO and it was gone for good. Articuno, Zapdos and Moltres share the change.
++    "mewtwo_returns": dict(
++        scenario={"party": [["MEWTWO", 100, ["SHADOW_BALL"]]], "set": ["FLAG_HACK_TRUE_ENDGAME"],
++                  "warp": ["MAP_CERULEAN_CAVE_B1F", 7, 13]},
++        body="wait 150\npress U 2\nwait 30\npress A 6\nwait 200\n" + "press B 6\nwait 120\n" * 4
++             + "BATTLE_PEEK\n" + mash(40, 90) + "press B 6\nwait 90\n" * 6,
++        expect=[("flag", "FLAG_FOUGHT_MEWTWO", 0), ("flag", "FLAG_HIDE_MEWTWO", 1), ("map", None, "MAP_CERULEAN_CAVE_B1F")]),
++    # A road Snorlax that isn't caught naps beside the road (R50): beaten on Route 12, it's at
++    # 8,64 beside the bridge; there it can be woken again and caught, and then it's gone.
++    "snorlax_naps": dict(
++        scenario={"party": [["MACHAMP", 100, ["CROSS_CHOP"]]], "set": ["FLAG_GOT_POKE_FLUTE"],
++                  "warp": ["MAP_ROUTE12", 14, 71]},
++        body="wait 150\npress U 2\nwait 30\npress A 6\nwait 200\npress A 6\nwait 200\n"
++             + "press B 6\nwait 150\n" * 6 + "BATTLE_PEEK\n" + mash(30, 90) + "press B 6\nwait 90\n" * 6
++             + "press U 16\nwait 10\n" * 6 + "shot snorlax_nap_spot\n",
++        expect=[("foe", "SPECIES_SNORLAX", 30), ("flag", "FLAG_HIDE_ROUTE_12_SNORLAX", 1),
++                ("flag", "FLAG_HACK_CAUGHT_SNORLAX_12", 0), ("flag", "FLAG_HACK_HIDE_NAP_SNORLAX_12", 0)]),
++    "snorlax_nap_caught": dict(
++        scenario={"party": [["MACHAMP", 100, ["CROSS_CHOP"]]], "items": [["MASTER_BALL", 1]],
++                  "set": ["FLAG_GOT_POKE_FLUTE", "FLAG_HIDE_ROUTE_12_SNORLAX", "FLAG_WOKE_UP_ROUTE_12_SNORLAX"],
++                  "warp": ["MAP_ROUTE12", 8, 63]},
++        body="wait 150\npress D 2\nwait 30\npress A 6\nwait 200\npress A 6\nwait 200\n"
++             + "press B 6\nwait 150\n" * 12 + "BATTLE_PEEK\n"
++             + "press R 6\nwait 30\npress A 6\nwait 150\npress R 6\nwait 40\npress R 6\nwait 40\n"
++               "press A 6\nwait 40\npress A 6\nwait 400\n" + "press B 6\nwait 120\n" * 10,
++        expect=[("foe", "SPECIES_SNORLAX", 30), ("party_count", None, 2),
++                ("flag", "FLAG_HACK_CAUGHT_SNORLAX_12", 1), ("flag", "FLAG_HACK_HIDE_NAP_SNORLAX_12", 1)]),
++    "snorlax16_nap": dict(
++        # Route 16's, already woken and not caught: napping at 27,9, north of the road.
++        scenario={"party": [["MACHAMP", 100, ["CROSS_CHOP"]]], "set": ["FLAG_GOT_POKE_FLUTE", "FLAG_HIDE_ROUTE_16_SNORLAX"],
++                  "warp": ["MAP_ROUTE16", 28, 9]},
++        body="wait 150\nshot snorlax16_nap_spot\npress L 2\nwait 30\npress A 6\nwait 200\npress A 6\nwait 200\n"
++             + "press B 6\nwait 150\n" * 12 + "BATTLE_PEEK\n",
++        expect=[("foe", "SPECIES_SNORLAX", 30), ("flag", "FLAG_HACK_HIDE_NAP_SNORLAX_16", 0)]),
+     "nuzlocke": dict(
+         scenario={"party": [["MEWTWO", 50, ["CONFUSION"]]], "items": [["MASTER_BALL", 3]],
+                   "set": ["FLAG_HACK_NUZLOCKE", "FLAG_SYS_POKEDEX_GET"], "warp": VIRIDIAN,
+-- 
+2.43.0
+

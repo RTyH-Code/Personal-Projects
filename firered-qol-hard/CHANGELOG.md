@@ -8,6 +8,43 @@ made it, so you can see exactly what changed.
 previous release keeps working. In short, saves made on **release 7 or later**
 carry over to the current release. Older saves need a new game.
 
+## Release 50 (2026-12-27)
+Pull requests: [#113](https://github.com/RTyH-Code/Personal-Projects/pull/113)
+
+No more missing a one-time Pokémon for good.
+- **Mewtwo, Articuno, Zapdos and Moltres come back:** in the original,
+  knocking one out removed it for good. Now it flies off, as when you run,
+  and is back as soon as you leave the area and return, until it's caught.
+  Lugia, Ho-Oh and Deoxys already return after each Hall of Fame entry, and
+  the hack's own legendaries never leave until caught. Blacking out never
+  removed any of them.
+- **Snorlax naps beside the road:** the two road-blocking Snorlax are the
+  only Snorlax in the game. Knocked out or run from, one now dozes off beside
+  the road (the west end of Route 12's pier, and north of Route 16's road by
+  Celadon) instead of leaving. Wake it with the Poké Flute and try again
+  until it's caught. A save where a road Snorlax was already fought gets its
+  napping Snorlax too, even if it was caught then (the old game kept no
+  record of the catch).
+- New playtest checks: Mewtwo returns after a knockout; a Snorlax naps after
+  a knockout, and once caught there it's gone; Route 16's naps where it should.
+- **Balance:** unchanged.
+- **Saves:** release 49 saves carry over.
+
+## Release 49 (2026-12-26)
+Pull requests: [#112](https://github.com/RTyH-Code/Personal-Projects/pull/112)
+
+A bug fix found by the own-team playtest bot.
+- **Backing out of BILL's PC can't hang the game:** pressing B on the
+  storage system's menu (WITHDRAW, DEPOSIT, ...) cleared its window from
+  the screen but never freed it. That's how the original game works too.
+  Backing out about 15–20 times in one visit ran out of window memory, and
+  the game froze on "Which PC should be accessed?". Leaving the map
+  always cleared it, so it only bit if you went in and out of the boxes
+  again and again. New playtest check: 20 rounds leave no more windows in
+  use than one.
+- **Balance:** unchanged.
+- **Saves:** release 48 saves carry over.
+
 ## Release 48 (2026-12-24)
 Pull requests: [#111](https://github.com/RTyH-Code/Personal-Projects/pull/111)
 
