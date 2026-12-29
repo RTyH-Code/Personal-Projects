@@ -195,6 +195,11 @@ AREAS = [("FourIsland", 18, 21), ("FourIsland_IcefallCave_Entrance", 17, 29),
          ("FiveIsland_WaterLabyrinth", 7, 6), ("TrainerTower_Lobby", 9, 3), ("SilphCo_6F", 14, 3),
          ("SilphCo_8F", 16, 3), ("SilphCo_10F", 6, 3), ("Route18", 41, 8),
          ("ThreeIsland_DunsparceTunnel", 3, 3), ("SaffronCity_Dojo", 5, 13)]
+# The S.S. Anne's cabins, kitchen, basement and deck, which no playthrough had entered (it
+# goes from the rival to the Captain): a visit each once the S.S. Ticket is in the bag,
+# before Cut, while the ship is still in port.
+SS_ANNE_AREAS = [("SSAnne_1F_Corridor", 5, 9), ("SSAnne_Kitchen", 3, 2), ("SSAnne_B1F_Corridor", 2, 3),
+                 ("SSAnne_2F_Corridor", 18, 11), ("SSAnne_3F_Corridor", 3, 2), ("SSAnne_Deck", 15, 8)]
 LEGEND_WARP_TRIES = 3  # warps to one legend before it's left to the bot
 # --tower-assist: a Trainer Tower climb after the Champion. Every floor has the same
 # tiles: its battle trigger at (10, 13) (doubles at (9, 12) and (9, 13)), stairs up at
@@ -359,12 +364,19 @@ def legend_target(game, world, s, tries: dict):
 
 
 def area_target(game, s, done: set):
-    """The next area no playthrough had entered, to warp to after the Champion: (map, group,
-    num, x, y), or None once each has had its visit."""
-    if not s.valid or s.in_battle or not s.flag(game.flags["SYS_GAME_CLEAR"]):
+    """The next area no playthrough had entered, to warp to: after the Champion (AREAS), or the
+    S.S. Anne with the S.S. Ticket before Cut: (map, group, num, x, y), or None once each has had
+    its visit."""
+    if not s.valid or s.in_battle:
+        return None
+    if s.flag(game.flags["SYS_GAME_CLEAR"]):
+        areas = AREAS
+    elif s.item_count(game.item("SS_TICKET")) and not s.flag(game.flags["GOT_HM01"]):
+        areas = SS_ANNE_AREAS
+    else:
         return None
     ids = {m["name"]: (g, n) for (g, n), m in game.maps.items()}
-    for name, x, y in AREAS:
+    for name, x, y in areas:
         if name not in done and name in ids:
             return (name, *ids[name], x, y)
     return None

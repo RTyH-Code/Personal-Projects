@@ -441,3 +441,15 @@ def test_tower_assist_climbs_each_challenge_after_the_champion():
     assert "return self._tower_arrive(s) or True" in src
     assert "session ended mid-climb" in src
     assert "if self.tower is not None:\n            return False" in src  # no League swap back mid-climb
+
+
+def test_area_assist_boards_the_ss_anne_with_the_ticket_before_cut():
+    from firered_ai import strong_team
+    tick = {"key_items": [(G.item("SS_TICKET"), 1)]}
+    s = state(flags=_flags(), badges=0b1, bag=tick)
+    w = World.load(G.name)
+    for m, ax, ay in strong_team.SS_ANNE_AREAS:  # every landing tile is one the player can stand on
+        assert not w.maps[m].cell(ax, ay) & 3, m
+    assert strong_team.area_target(G, s, set())[0] == "SSAnne_1F_Corridor"
+    assert strong_team.area_target(G, state(flags=_flags("GOT_HM01"), badges=0b1, bag=tick), set()) is None
+    assert strong_team.area_target(G, state(flags=_flags(), badges=0b11), set()) is None  # no ticket
