@@ -21,6 +21,13 @@ presses, then reads the save block to confirm the milestone happened:
   tower_normal  on NORMAL, the tower's trainers have IVs of at most 23, and the
               party is healed after each floor (R52)
   difficulty_npc_back  the settings NPC switches NORMAL back to HARD
+  trade_*     the nine in-game trades: each takes the Pokemon it asks for and gives
+              its own (Mr. Mime, Jynx, Nidoran F, Farfetch'd, Nidorina, Lickitung,
+              Electrode, Tangela, Seel)
+  name_rater, name_rater_trade  the Name Rater renames your Pokemon, not a traded one
+  tutor_metronome  the Cinnabar Lab tutor teaches Metronome
+  tm27_return  the girl in the Route 12 gate gives TM27
+  mart_three_island  Three Island's Mart sells Ultra Balls
   aide_*      Prof. Oak's aides: each gives its item once the Kanto Pokedex has
               enough caught, and not one short (Route 2 HM05 10, Route 10
               Everstone 20, Route 11 Itemfinder 30, Route 16 Amulet Coin 40,
@@ -582,6 +589,69 @@ CHECKS = {
 }
 CHECKS.update(_aide_checks())
 
+# In-game trades (FireRed): name -> map, where to stand, face, you give, you get, flag
+TRADES = {
+    "mr_mime": ("MAP_ROUTE2_HOUSE", 7, 3, "U", "ABRA", "SPECIES_MR_MIME", "FLAG_DID_MIMIEN_TRADE"),
+    "jynx": ("MAP_CERULEAN_CITY_HOUSE3", 2, 3, "U", "POLIWHIRL", "SPECIES_JYNX", "FLAG_DID_ZYNX_TRADE"),
+    "nidoran": ("MAP_UNDERGROUND_PATH_NORTH_ENTRANCE", 5, 7, "U", "NIDORAN_M", "SPECIES_NIDORAN_F", "FLAG_DID_MS_NIDO_TRADE"),
+    "farfetchd": ("MAP_VERMILION_CITY_HOUSE2", 4, 5, "U", "SPEAROW", "SPECIES_FARFETCHD", "FLAG_DID_CH_DING_TRADE"),
+    "nidorina": ("MAP_ROUTE11_EAST_ENTRANCE_2F", 7, 4, "U", "NIDORINO", "SPECIES_NIDORINA", "FLAG_DID_NINA_TRADE"),
+    "lickitung": ("MAP_ROUTE18_EAST_ENTRANCE_2F", 5, 4, "U", "GOLDUCK", "SPECIES_LICKITUNG", "FLAG_DID_MARC_TRADE"),
+    "electrode": ("MAP_CINNABAR_ISLAND_POKEMON_LAB_LOUNGE", 4, 7, "U", "RAICHU", "SPECIES_ELECTRODE", "FLAG_DID_ESPHERE_TRADE"),
+    "tangela": ("MAP_CINNABAR_ISLAND_POKEMON_LAB_LOUNGE", 10, 6, "U", "VENONAT", "SPECIES_TANGELA", "FLAG_DID_TANGENY_TRADE"),
+    "seel": ("MAP_CINNABAR_ISLAND_POKEMON_LAB_EXPERIMENT_ROOM", 11, 9, "U", "PONYTA", "SPECIES_SEEL", "FLAG_DID_SEELOR_TRADE"),
+}
+STILL = "MOVEMENT_TYPE_FACE_DOWN"
+
+
+def _trade_checks():
+    out = {}
+    for name, (m, x, y, face, give, get, flag) in TRADES.items():
+        sc = {"party": [[give, 20, ["TACKLE"]], ["BULBASAUR", 10, ["TACKLE"]]], "warp": [m, x, y]}
+        if name == "nidorina":  # he walks left and right
+            sc["patch"] = [("data/maps/Route11_EastEntrance_2F/map.json", "MOVEMENT_TYPE_WANDER_LEFT_AND_RIGHT", STILL)]
+        out[f"trade_{name}"] = dict(
+            scenario=sc, body=f"wait 60\npress {face} 2\nwait 30\npress A 6\nwait 200\n" + mash(30, 120) + f"shot trade_{name}\n",
+            expect=[("flag", flag, 1), ("species", (0, get), 1)])
+    return out
+
+
+CHECKS.update(_trade_checks())
+CHECKS.update({
+    # The Name Rater (Lavender) renames your own Pokemon (here to one letter) ...
+    "name_rater": dict(
+        scenario={"party": [["BULBASAUR", 10, ["TACKLE"]]], "warp": ["MAP_LAVENDER_TOWN_HOUSE2", 4, 5]},
+        body="wait 60\npress U 2\nwait 30\n" + mash(4, 120) + "wait 60\n" + mash(5, 120) + "wait 120\nshot nr_keyboard\n"
+             + "press B 6\nwait 10\n" * 12 + "press A 6\nwait 20\nshot nr_typed\npress S 6\nwait 30\npress A 6\nwait 200\n"
+             + mash(4, 120) + "shot nr_done\n",
+        expect=[("nick_len", 0, 1)]),
+    # ... and won't touch a traded one (another Trainer ID).
+    "name_rater_trade": dict(
+        scenario={"party": [["BULBASAUR", 10, ["TACKLE"]]], "warp": ["MAP_LAVENDER_TOWN_HOUSE2", 4, 5],
+                  "code": ["{ u32 ot = 12345; SetMonData(&gPlayerParty[0], MON_DATA_OT_ID, &ot); }"]},
+        body="wait 60\npress U 2\nwait 30\n" + mash(10, 120) + "shot nr_trade\n",
+        expect=[("nick_len", 0, 9)]),
+    # The Metronome tutor (Cinnabar Lab) teaches it once.
+    "tutor_metronome": dict(
+        scenario={"party": [["MACHOP", 20, ["KARATE_CHOP"]]], "warp": ["MAP_CINNABAR_ISLAND_POKEMON_LAB_RESEARCH_ROOM", 5, 5],
+                  "patch": [("data/maps/CinnabarIsland_PokemonLab_ResearchRoom/map.json", "MOVEMENT_TYPE_WANDER_AROUND", STILL)]},
+        body="wait 60\npress U 2\nwait 30\n" + mash(26, 120) + "shot tutor_metronome\n",
+        expect=[("flag", "FLAG_TUTOR_METRONOME", 1), ("knows_move", (0, "MOVE_METRONOME"), 1)]),
+    # The girl upstairs in the Route 12 gate gives TM27 (Return).
+    "tm27_return": dict(
+        scenario={"party": [["BULBASAUR", 10, ["TACKLE"]]], "warp": ["MAP_ROUTE12_NORTH_ENTRANCE_2F", 7, 6],
+                  "patch": [("data/maps/Route12_NorthEntrance_2F/map.json", "MOVEMENT_TYPE_WANDER_AROUND", STILL)]},
+        body="wait 60\npress U 2\nwait 30\n" + mash(8, 120),
+        expect=[("flag", "FLAG_GOT_TM27", 1)]),
+    # Three Island's Mart sells Ultra Balls: buy one (the first item).
+    "mart_three_island": dict(
+        scenario={"party": [["BULBASAUR", 10, ["TACKLE"]]], "warp": ["MAP_THREE_ISLAND_MART", 3, 3],
+                  "code": ["SetMoney(&gSaveBlock1Ptr->money, 50000);"]},
+        body="wait 60\npress L 2\nwait 30\npress A 6\nwait 150\npress A 6\nwait 150\nshot mart_list\npress A 6\nwait 60\n"
+             "press A 6\nwait 60\npress A 6\nwait 120\npress A 6\nwait 120\nshot mart_bought\npress B 6\nwait 60\npress B 6\nwait 60\n" + mash(3, 90),
+        expect=[("bag_has", "ITEM_ULTRA_BALL", 1)]),
+})
+
 
 def build(name, cfg, workdir):
     """Build a scenario ROM (or the plain ROM) and return its path."""
@@ -740,6 +810,12 @@ def check(name, spec, workdir, outdir):
         elif kind == "knows_move":
             _, sub = mon_substructs(r["party"], what[0])
             got = int(MOVES[what[1]] in [int.from_bytes(sub["A"][2 * i:2 * i + 2], "little") for i in range(4)])
+        elif kind == "species":  # what = (slot, "SPECIES_X"): 1 if that slot holds it
+            _, sub = mon_substructs(r["party"], what[0])
+            got = int(int.from_bytes(sub["G"][0:2], "little") == species_id(what[1]))
+        elif kind == "nick_len":  # what = slot: letters in its nickname
+            nick = r["party"][100 * what + 8:100 * what + 18]
+            got = next((i for i, b in enumerate(nick) if b == 0xFF), 10)
         elif kind == "friendship":
             got = mon_substructs(r["party"], what)[1]["G"][9]
         elif kind == "is_egg":
