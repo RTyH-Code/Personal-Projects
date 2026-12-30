@@ -28,6 +28,10 @@ presses, then reads the save block to confirm the milestone happened:
   tutor_metronome  the Cinnabar Lab tutor teaches Metronome
   tm27_return  the girl in the Route 12 gate gives TM27
   mart_three_island  Three Island's Mart sells Ultra Balls
+  icefall_rescue, icefall_rescue_normal  Lorelei's scene in Icefall Cave's back, on both difficulties
+  ruin_valley_blocked, ruin_valley_open  the Ruin Valley scientist blocks the Dotted Hole until then;
+              then Cut on its Braille opens the door
+  selphy_found, selphy_reward  Selphy in the Lost Cave, walked home, and her reward
   aide_*      Prof. Oak's aides: each gives its item once the Kanto Pokedex has
               enough caught, and not one short (Route 2 HM05 10, Route 10
               Everstone 20, Route 11 Itemfinder 30, Route 16 Amulet Coin 40,
@@ -617,6 +621,48 @@ def _trade_checks():
 
 
 CHECKS.update(_trade_checks())
+STRONG = [["MEWTWO", 70, ["PSYCHIC"]]]
+ICEFALL = ["MAP_FOUR_ISLAND_ICEFALL_CAVE_BACK", 12, 19]
+CHECKS.update({
+    # Icefall Cave's back (Four Island): stepping up starts Lorelei's scene with the Rockets; beating
+    # the grunt ends it and moves the Ruin Valley scientist from the Dotted Hole's door.
+    "icefall_rescue": dict(
+        scenario={"party": STRONG, "warp": ICEFALL},
+        body="wait 60\npress U 10\nwait 60\n" + mash(100, 100) + "shot icefall_done\n",
+        expect=[("flag", "TRAINER_FLAGS_START + TRAINER_TEAM_ROCKET_GRUNT_45", 1),
+                ("flag", "FLAG_HIDE_RUIN_VALLEY_SCIENTIST", 1), ("var", "VAR_MAP_SCENE_ICEFALL_CAVE_BACK", 1)]),
+    # ... and on NORMAL.
+    "icefall_rescue_normal": dict(
+        scenario={"party": STRONG, "warp": ICEFALL, "set": ["FLAG_HACK_NORMAL_DIFFICULTY"]},
+        body="wait 60\npress U 10\nwait 60\n" + mash(100, 100),
+        expect=[("flag", "TRAINER_FLAGS_START + TRAINER_TEAM_ROCKET_GRUNT_45", 1), ("flag", "FLAG_HIDE_RUIN_VALLEY_SCIENTIST", 1)]),
+    # Ruin Valley (Six Island): until then the scientist stands in the Dotted Hole's door ...
+    "ruin_valley_blocked": dict(
+        scenario={"party": STRONG, "warp": ["MAP_SIX_ISLAND_RUIN_VALLEY", 24, 26]},
+        body="wait 60\npress U 40\nwait 30\n" + mash(4, 100) + "press U 40\nwait 120\nshot rv_blocked\n",
+        expect=[("map", None, "MAP_SIX_ISLAND_RUIN_VALLEY")]),
+    # ... and afterwards Cut on the door's Braille opens it, and the way in is open.
+    "ruin_valley_open": dict(
+        scenario={"party": [["MEWTWO", 70, ["PSYCHIC", "CUT"]]], "warp": ["MAP_SIX_ISLAND_RUIN_VALLEY", 24, 26],
+                  "set": ["FLAG_HIDE_RUIN_VALLEY_SCIENTIST", "FLAG_BADGE02_GET"]},
+        body=("wait 60\npress U 40\nwait 60\nshot rv_door\npress S 6\nwait 60\npress A 6\nwait 150\npress A 6\nwait 60\nshot rv_submenu\npress D 6\nwait 20\n"
+              "press A 6\nwait 500\nshot rv_cut\n" + mash(4, 100) + "press U 40\nwait 200\nshot rv_open\n"),
+        expect=[("flag", "FLAG_USED_CUT_ON_RUIN_VALLEY_BRAILLE", 1), ("map", None, "MAP_SIX_ISLAND_DOTTED_HOLE_1F")]),
+    # Lost Cave room 10 (Five Island): Selphy finds you, battles, and is walked home to Resort
+    # Gorgeous, where she goes inside.
+    "selphy_found": dict(
+        scenario={"party": [["MEWTWO", 100, ["PSYCHIC"]]], "warp": ["MAP_FIVE_ISLAND_LOST_CAVE_ROOM10", 5, 7]},  # her Persians are Lv. 73
+        body="wait 300\n" + mash(50, 100) + "wait 300\nshot selphy_home\n",
+        expect=[("flag", "TRAINER_FLAGS_START + TRAINER_LADY_SELPHY", 1), ("map", None, "MAP_FIVE_ISLAND_RESORT_GORGEOUS"),
+                ("var", "VAR_MAP_SCENE_FIVE_ISLAND_RESORT_GORGEOUS", 2), ("flag", "FLAG_HIDE_RESORT_GORGEOUS_INSIDE_SELPHY", 0)]),
+    # In her house she asks to see a Pokemon; show it and her butler gives the reward.
+    "selphy_reward": dict(
+        scenario={"party": [["BULBASAUR", 10, ["TACKLE"]]], "warp": ["MAP_FIVE_ISLAND_RESORT_GORGEOUS_HOUSE", 4, 5],
+                  "code": ["FlagClear(FLAG_HIDE_RESORT_GORGEOUS_INSIDE_SELPHY); VarSet(VAR_RESORT_GORGEOUS_REQUESTED_MON, SPECIES_BULBASAUR); "
+                           "VarSet(VAR_RESORT_GORGEOUS_REWARD, ITEM_LUXURY_BALL);"]},
+        body="wait 60\npress U 2\nwait 30\n" + mash(26, 120) + "shot selphy_reward\n",
+        expect=[("bag_has", "ITEM_LUXURY_BALL", 1), ("var", "VAR_RESORT_GORGEOUS_REQUESTED_MON", 0)]),
+})
 CHECKS.update({
     # The Name Rater (Lavender) renames your own Pokemon (here to one letter) ...
     "name_rater": dict(
