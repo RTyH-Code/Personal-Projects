@@ -51,6 +51,25 @@ def main():
     p.add_argument("--strong-team", metavar="PARTY.bin",
                    help="continuity run: once the starter is received, swap in this party (600 bytes of "
                         "gPlayerParty, six Pokemon) so battles never block the story")
+    p.add_argument("--league-assist", metavar="PARTY.bin",
+                   help="own-team runs: in the League's rooms, until the Champion is beaten, this party fights "
+                        "in place of the player's (the --strong-team file format); the player's own comes back after")
+    p.add_argument("--post-game-assist", action="store_true",
+                   help="own-team runs: the continuity runs' post-game help, once Champion: the Pokédex marked "
+                        "to 60 caught for Oak's National Pokédex, and the Sevii steps the playtester can't do")
+    p.add_argument("--area-assist", action="store_true",
+                   help="After the Champion, warp into each area no playthrough had entered (Four "
+                        "Island, Icefall Cave, Lost Cave, Trainer Tower...) and explore it for a while")
+    p.add_argument("--tower-assist", action="store_true",
+                   help="After the Champion, climb the Trainer Tower in each challenge: warped beside each "
+                        "floor's battle and up its stairs, the battles its own; then the Owner's prize and the elevator")
+    p.add_argument("--legend-assist", action="store_true",
+                   help="own-team runs: once Champion, warp beside each one-time legendary still to meet (and "
+                        "Mewtwo after the round 2 Champion), up to 3 times each; needs sWarpDestination and "
+                        "CB2_LoadMap in --addresses")
+    p.add_argument("--money-floor", type=int, default=0, metavar="MONEY",
+                   help="own-team runs: with all eight badges, money under this is topped back up to it "
+                        "(a stand-in for the trainer battles a player earns it from; logged in the stats)")
     args = p.parse_args()
     if args.out is None:
         args.out = os.path.join("runs", time.strftime("playtest-%Y%m%d-%H%M"))

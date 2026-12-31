@@ -173,6 +173,8 @@ class World:
             return None
         if len(warp) > 5 and warp[5] and d != warp[5]:
             return None  # an arrow warp or sideways stairs: only that way works
+        if len(warp) > 6 and warp[6]:
+            return None  # a ladder or a cave mouth: step off and back on
         dx, dy = DIRS[d]
         c = m.cell(x + dx, y + dy)
         if c is None and d not in m.connections or (c is not None and c & WALL):
@@ -220,6 +222,31 @@ class World:
                     return path[::-1]
                 q.append(nxt)
         return None
+
+    def distances(self, start: tuple[str, int, int], maps, surf: bool = False, blocked=frozenset(),
+                  limit: int = 600_000) -> dict[str, int]:
+        """Presses from `start` to the first tile of each of `maps` it can reach: one search for
+        them all (a search per map floods Kanto again and again)."""
+        if start[0] not in self.maps:
+            return {}
+        want = set(maps)
+        out = {start[0]: 0} if start[0] in want else {}
+        dist = {start: 0}
+        q = deque([start])
+        while q and len(dist) < limit and len(out) < len(want):
+            cur = q.popleft()
+            m = self.maps.get(cur[0])
+            if m is None:
+                continue
+            for d in DIRS:
+                nxt = self._step(m, cur[1], cur[2], d, surf) or self._exit_from_warp(m, cur[1], cur[2], d)
+                if nxt is None or nxt in dist or nxt in blocked:
+                    continue
+                dist[nxt] = dist[cur] + 1
+                if nxt[0] in want and nxt[0] not in out:
+                    out[nxt[0]] = dist[nxt]
+                q.append(nxt)
+        return out
 
     def adjacent_spots(self, map_name: str, x: int, y: int,
                        counter: bool = True) -> list[tuple[int, int, str]]:

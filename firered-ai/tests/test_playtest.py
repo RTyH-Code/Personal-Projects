@@ -1,3 +1,4 @@
+import dataclasses
 import json
 import os
 import random
@@ -12,7 +13,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from fake_emulator import SB1, FakeEmulator, encode_mon  # noqa: E402
 
-from firered_ai import ram  # noqa: E402
+from firered_ai import explorer, ram  # noqa: E402
 from firered_ai.detectors import FROZEN_STEPS, HANG_STEPS, STUCK_STEPS, Detectors  # noqa: E402
 from firered_ai.explorer import Explorer  # noqa: E402
 from firered_ai.game import Game  # noqa: E402
@@ -28,11 +29,14 @@ def state(emu, game=VANILLA):
     return ram.read_state(emu.read, layout=game.layout)
 
 
-def run_checks(det, emu, n, buttons=("A",), game=VANILLA, screen=None, **kw):
+def run_checks(det, emu, n, buttons=("A",), game=VANILLA, screen=None, ui=None, **kw):
     out = []
     for i in range(n):
         emu.press(buttons, 8)
-        out += det.check(state(emu, game), buttons, screen if screen is not None else i, step=i, **kw)
+        s = state(emu, game)
+        if ui is not None:
+            s = dataclasses.replace(s, ui_screen=ui)
+        out += det.check(s, buttons, screen if screen is not None else i, step=i, **kw)
     return out
 
 
@@ -116,9 +120,11 @@ def test_money_bag_and_map():
     enc = struct.unpack("<I", emu.read(0x02024588 + ram.SB2_ENCRYPTION_KEY, 4))[0] & 0xFFFF
     emu.write(SB1 + pocket, struct.pack("<HH", 9999, 3 ^ enc))
     emu.set_map(40, 99)
-    found = kinds(run_checks(Detectors(VANILLA), emu, 3))
+    found = kinds(run_checks(Detectors(VANILLA), emu, 3, ui="overworld"))
     assert ("corrupt", "money", "Money over the limit") in found
     assert ("corrupt", "bag", "Bad bag slot") in found
+    # Not while a battle starts (the screen isn't the field): the bag reads as nonsense for a frame
+    assert ("corrupt", "bag", "Bad bag slot") not in kinds(run_checks(Detectors(VANILLA), emu, 3))
     assert ("corrupt", "map", "Unknown map") in found
     del key
 
@@ -467,16 +473,65 @@ def test_pool_keeps_the_most_advanced_states(tmp_path):
     (pool / "0123abcdef.state").write_bytes(b"old, unranked")  # from an older version
     for level in [5, 6, 7]:
         emu.set_party([dict(level=level)])
-        t._maybe_pool(state(emu))
+        s = state(emu); t._maybe_pool(s, s)
     names = sorted(p.name.split("_")[0] for p in pool.glob("*.state"))
     assert names == ["0000005000", "0000006000", "0000007000"]  # the unranked one went first
     emu.set_party([dict(level=3)])
-    t._maybe_pool(state(emu))  # less advanced: not kept
+    s = state(emu); t._maybe_pool(s, s)  # less advanced: not kept
     assert len(list(pool.glob("0000003000_*"))) == 0
     emu.set_flag(ram.FLAG_SYS_POKEMON_GET)
-    t._maybe_pool(state(emu))  # having a Pokémon beats any level without one
+    s = state(emu); t._maybe_pool(s, s)  # having a Pokémon beats any level without one
     names = sorted(p.name.split("_")[0] for p in pool.glob("*.state"))
     assert names == ["0000006000", "0000007000", "0001003000"]
+
+
+def test_a_garbled_read_ranks_no_save_state(tmp_path):
+    """R47 own-team stretch 2: a read garbled by the battle start's save-block copy (Battle
+    Colosseum, 6 badges where there were 5) became worker 1's furthest point and pinned it there."""
+    emu = FakeEmulator()
+    emu.set_map(3, 19)
+    emu.set_party([dict(level=20)])
+    t = Tester(emu, VANILLA, tmp_path, worker=0, log=None)
+    t.rng = random.Random(0)
+    t.rng.random = lambda: 0.0  # the pool always saves
+    start = Start(kind="state", label="test", data=b"")
+    a = state(emu); b = state(emu)
+    t._maybe_furthest(b, start, 0, a)
+    assert json.loads((tmp_path / "furthest" / "w0.json").read_text())["badges"] == 0
+    emu.set_flag(ram.FLAG_BADGE01); emu.set_map(0, 117)
+    garbled = state(emu)
+    t._maybe_furthest(garbled, start, 1, b)
+    t._maybe_pool(garbled, b)
+    assert json.loads((tmp_path / "furthest" / "w0.json").read_text())["badges"] == 0
+    assert not (tmp_path / "pool" / "0_117").exists()
+    emu.set_map(3, 19)
+    c = state(emu); d = state(emu)  # a real badge: two reads agree
+    t._maybe_furthest(d, start, 2, c)
+    assert json.loads((tmp_path / "furthest" / "w0.json").read_text())["badges"] == 1
+
+
+def test_the_title_screen_keeps_no_save_state_and_is_no_start(tmp_path):
+    """R48 own-team stretch 2: the title screen loads the save into RAM, so its reads were steady
+    and showed the saved map (8 badges, Route 23). Stretch 1 kept states there; stretch 2 started
+    from them at the intro, pressed into a new game and read its half-made save blocks as a corrupt
+    party, bag, money and map."""
+    from dataclasses import replace
+    emu = FakeEmulator()
+    emu.set_map(3, 19)
+    emu.set_party([dict(level=20)])
+    t = Tester(emu, VANILLA, tmp_path, worker=0, log=None)
+    t.rng = random.Random(0)
+    t.rng.random = lambda: 0.0  # the pool always saves
+    start = Start(kind="state", label="test", data=b"")
+    a, b = (replace(state(emu), in_field=False) for _ in range(2))
+    t._maybe_furthest(b, start, 0, a)
+    t._maybe_pool(b, a)
+    assert not (tmp_path / "furthest").exists() and not (tmp_path / "pool").exists()
+    assert not Tester.playable(b)
+    c, d = state(emu), state(emu)
+    t._maybe_furthest(d, start, 1, c)
+    assert (tmp_path / "furthest" / "w0.state").exists()
+    assert Tester.playable(d) and Tester.playable(replace(b, ui_screen="bag"))
 
 
 def test_blackout_needs_a_whiteout(tmp_path):
@@ -601,25 +656,47 @@ def ids(game):
     return moves, species
 
 
+def battle_menu(emu, game, kind, cursor=0, screen=True, battler=0):
+    """The battle as the game shows it: `kind` ("action", "move", "target" or None) waiting on
+    our `battler` with `cursor` there; `screen` False for the bag or party screen over it."""
+    lay = game.layout
+    func = {"action": lay["input_choose_action"], "move": lay["input_choose_move"],
+            "target": lay["input_choose_target"], None: 0}[kind]
+    funcs = [0, 0, 0, 0]
+    funcs[battler] = func | 1 if func else 0
+    emu.write(lay["g_battler_controller_funcs"], struct.pack("<4I", *funcs))
+    emu.write((lay["g_move_selection_cursor"] if kind == "move" else lay["g_action_selection_cursor"]) + battler,
+              bytes([cursor]))
+    emu.w32(ram.DEFAULT_ADDRESSES["gMain"] + 4, lay["battle_main_cb2"] | 1 if screen else 0x08000001)
+
+
 def test_picks_the_best_move():
+    """One press at a time off the battle menus: to FIGHT, then to the best move, then A."""
     mv, sp = ids(HACK)
     emu = FakeEmulator()
     emu.set_party([dict(level=8, species=sp["CHARMANDER"], moves=(mv["SCRATCH"], mv["GROWL"], mv["EMBER"], 0),
                         pp=(35, 40, 25, 0))])
     emu.set_enemy_party([dict(level=5, species=sp["BULBASAUR"])])
     emu.set_in_battle(True)
+    emu.w32(ram.DEFAULT_ADDRESSES["gBattleTypeFlags"], 8)  # a trainer: no random presses
     ex = Explorer(random.Random(0), catch_prob=0, game=HACK)
-    ex.rng.random = lambda: 0.0  # always the planned fight, never a random press
-    s = ram.read_state(emu.read, layout=HACK.layout)
-    first = ex.next(s)
-    pressed = [first] + [ex.next(s) for _ in range(len(ex.queue))]
-    assert [a.buttons[0] for a in pressed] == ["UP", "LEFT", "A", "UP", "LEFT", "DOWN", "A", "A", "A"]  # Ember
+
+    def press(kind, cursor=0, screen=True):
+        battle_menu(emu, HACK, kind, cursor, screen)
+        return ex.next(ram.read_state(emu.read, layout=HACK.layout)).buttons[0]
+
+    assert press("action", 1) == "LEFT"  # BAG -> FIGHT
+    assert press("action", 2) == "UP"  # POKéMON -> FIGHT
+    assert press("action", 0) == "A"
+    assert press("move", 0) == "DOWN"  # Ember, bottom left
+    assert press("move", 3) == "LEFT"
+    assert press("move", 2) == "A"
+    assert press(None, screen=False) == "B"  # in the bag by mistake: back out
+    assert press(None) == "A"  # text: move it along
     # Against Squirtle, Ember is resisted: Scratch (the top-left move) is better.
     emu.set_enemy_party([dict(level=5, species=sp["SQUIRTLE"])])
-    s = ram.read_state(emu.read, layout=HACK.layout)
-    first = ex.next(s)
-    pressed = [first] + [ex.next(s) for _ in range(len(ex.queue))]
-    assert [a.buttons[0] for a in pressed] == ["UP", "LEFT", "A", "UP", "LEFT", "A", "A", "A"]
+    assert press("move", 2) == "UP"
+    assert press("move", 0) == "A"
     # No PP left for Ember or Scratch: Growl is the only move it can use, so that.
     emu.set_party([dict(level=8, species=sp["CHARMANDER"], moves=(mv["SCRATCH"], mv["GROWL"], mv["EMBER"], 0),
                         pp=(0, 40, 0, 0))])
@@ -634,9 +711,10 @@ def test_sends_in_the_next_pokemon_when_one_faints():
     ex = Explorer(random.Random(0), catch_prob=0)
     ex.next(state(emu))
     emu.set_party([dict(level=8, hp=0, max_hp=20), dict(level=6, hp=15, max_hp=15)])
+    assert ex.next(state(emu)).buttons == ("A",)  # past the faint text: the menu opens
     first = ex.next(state(emu))
     pressed = [first] + [ex.queue.popleft() for _ in range(len(ex.queue))]
-    assert [a.buttons[0] for a in pressed] == ["A", "B", "DOWN", "A", "A"]
+    assert [a.buttons[0] for a in pressed] == ["B", "DOWN", "A", "A"]
 
 
 def test_send_in_follows_the_party_menu_cursor_once_the_menu_is_up():
@@ -656,6 +734,86 @@ def test_send_in_follows_the_party_menu_cursor_once_the_menu_is_up():
     first = ex.next(s)
     pressed = [first] + [ex.queue.popleft() for _ in range(len(ex.queue))]
     assert [a.buttons[0] for a in pressed] == ["B", "UP", "A", "A"]
+
+
+def test_send_in_never_takes_a_reading_with_nobody_on_the_bench():
+    # The last healthy one sits in the slot the menu would list first. The send-in was
+    # decided with the menu down (the fainted one out, the healthy one on the bench); the
+    # second try's other reading (menu up: the healthy one is "out") has nobody to send in,
+    # so it keeps the first reading instead of crashing.
+    emu = FakeEmulator()
+    emu.set_party([dict(level=8, hp=20, max_hp=20), dict(level=6, hp=15, max_hp=15)])
+    emu.set_in_battle(True)
+    ex = Explorer(random.Random(0), catch_prob=0)
+    ex.next(state(emu))
+    for want in (["A"], ["B", "DOWN", "A", "A"], ["A"], ["B", "DOWN", "A", "A"]):
+        s = state(emu)
+        s.party[0].hp = 15
+        s.party[1].hp = 0
+        s.out_slots = (1,)
+        s.out_personality = s.party[1].personality
+        a = ex.next(s)
+        pressed = [a] + [ex.queue.popleft() for _ in range(len(ex.queue))]
+        assert [p.buttons[0] for p in pressed] == want
+
+
+def test_the_foe_is_the_one_the_battle_has_out_not_the_next_in_party_order():
+    """R47 own-team stretch 2: the Silph Co. rival sent Charizard (last) after Exeggutor, and
+    Machamp picked its move against Gyarados, the next in party order."""
+    emu = FakeEmulator()
+    emu.set_in_battle(True)
+    emu.set_enemy_party([dict(level=40, hp=0, max_hp=125), dict(level=37, hp=125, max_hp=125),
+                         dict(level=46, hp=138, max_hp=138)])
+    s = state(emu)
+    assert s.active_enemy.level == 37  # nothing better to go on
+    s.enemy_slots = (2,)
+    assert s.active_enemy.level == 46
+    s.enemy_party[2].hp = 0  # fainted, the next not out yet
+    assert s.active_enemy.level == 37
+
+
+def test_a_fifth_move_replaces_the_weakest():
+    """R47 own-team stretch 2: A at the move picker dropped the first move every time, so a
+    Lv72 Venusaur still had Growl, Take Down and Growth. Drop the weakest of the five."""
+    emu = FakeEmulator()
+    ex = Explorer(random.Random(0), catch_prob=0, game=HACK)
+    s = state(emu, HACK)
+    s.forget_species = 3  # Venusaur
+    s.forget_moves = (76, 45, 36, 74, 406)  # SolarBeam, Growl, Take Down, Growth; Power Whip
+    presses = []
+    for cursor in (0, 1, 2, 3):
+        s.forget_cursor = cursor
+        presses.append(ex.next(s).buttons[0])
+        if presses[-1] == "A":
+            break
+    assert presses == ["DOWN", "DOWN", "DOWN", "A"]  # Growth, the last of the two status moves
+    s.forget_moves = (76, 406, 36, 75, 150)  # a new Splash: keep the old four
+    s.forget_cursor = 0
+    assert ex.next(s).buttons == ("DOWN",)
+    s.forget_cursor = 4
+    assert ex.next(s).buttons == ("A",)
+
+
+def test_send_in_reads_the_cursor_once_the_menu_is_up():
+    """R47 own-team stretch 2, Silph Co. rival: the lead fainted with the cursor left at 3 from
+    the last party menu. Planned from that, UP, UP went round from the real 0 to the Lv23 at
+    the bottom instead of the Lv61 Machamp. Open the menu first, then read the cursor."""
+    emu = FakeEmulator()
+    emu.set_party([dict(level=72, hp=0, max_hp=200), dict(level=48, hp=130, max_hp=130),
+                   dict(level=61, hp=180, max_hp=180), dict(level=23, hp=66, max_hp=66)])
+    emu.set_in_battle(True)
+    ex = Explorer(random.Random(0), catch_prob=0)
+    s = state(emu); s.party[0].hp = 200
+    ex.next(s)
+    presses = []
+    for cursor in (3, 0):  # stale, then the open menu's own
+        s = state(emu)
+        s.out_slots = (0,)
+        s.out_personality = s.party[0].personality
+        s.party_cursor = cursor
+        a = ex.next(s)
+        presses.append([p.buttons[0] for p in [a] + [ex.queue.popleft() for _ in range(len(ex.queue))]])
+    assert presses == [["A"], ["B", "DOWN", "A", "A"]]  # to slot 1, the first healthy one below
 
 
 def test_trains_in_known_grass_until_strong_enough():
@@ -901,3 +1059,303 @@ def test_an_arrival_lost_in_the_fade_still_counts():
         ex._observe(at((3, 2), 55, 26))
         ex.queue.clear()
     assert (55, 26, "UP") not in ex.maps[(3, 2)].blocked
+
+
+def test_a_garbled_read_at_a_battle_start_passes_nothing():
+    """The battle start copies the save blocks in one long run that can outlast a frame: a read
+    in the middle comes back garbled, the round 2 Champion's flag among hundreds flipped
+    (R47 own-team stretch 1: round 2 "passed" and the Special Candy "failed" in Viridian Forest).
+    One read alone is never acted on; two in a row are."""
+    from firered_ai.world import World
+    emu = FakeEmulator()
+    emu.set_map(1, 0)
+    ex = Explorer(random.Random(0), catch_prob=0, game=HACK, world=World.load(HACK.name))
+    ex.checked |= {c.key for c in __import__("firered_ai.checklist", fromlist=["x"]).CHECKS if c.key != "round2"}
+    for _ in range(10):
+        ex.next(state(emu, HACK))
+    endgame = HACK.flags["HACK_TRUE_ENDGAME"]
+    emu.set_flag(endgame)
+    ex.t = 9  # the next read is a watch-and-journey one (every fifth press)
+    ex.next(state(emu, HACK))  # the garbled read
+    emu.set_flag(endgame, False)
+    for _ in range(10):
+        ex.next(state(emu, HACK))
+    assert "round2" not in ex.checked
+    emu.set_flag(endgame)
+    for _ in range(10):
+        ex.next(state(emu, HACK))
+    assert "round2" in ex.checked
+
+
+def test_a_garbled_read_beats_no_trainers(tmp_path):
+    emu = FakeEmulator()
+    emu.set_map(1, 0)
+    t = Tester(emu, HACK, tmp_path, worker=0, log=None)
+    t.steady_flags, t._lost, t._battle = None, None, None
+    flag = HACK.trainer_flags_start + next(iter(HACK.fightable_trainers))
+    a = t.read(); t._account(a, t.read())
+    emu.set_flag(flag); b = t.read()
+    emu.set_flag(flag, False); c = t.read()
+    t._account(a, b); t._account(b, c); t._account(c, t.read())
+    assert t.stats.trainers_beaten == {}
+    emu.set_flag(flag); d = t.read(); e = t.read()
+    t._account(c, d); t._account(d, e)
+    assert t.stats.trainers_beaten == {str(next(iter(HACK.fightable_trainers))): 1}
+
+
+def test_sends_in_the_one_that_hits_hardest_not_the_next_on_the_list():
+    """R47 own-team stretch 4, Route 22 rival: the Venusaur lead fainted to Pidgeot and the Lv30
+    Raticate went in, being next on the list, ahead of the Lv64 one."""
+    mv, sp = ids(HACK)
+    emu = FakeEmulator()
+    fang = (mv["HYPER_FANG"], mv["CRUNCH"], 0, 0)
+    emu.set_party([dict(level=64, hp=0, max_hp=230, species=sp["VENUSAUR"], moves=(mv["RAZOR_LEAF"], 0, 0, 0)),
+                   dict(level=30, hp=80, max_hp=80, species=sp["RATICATE"], moves=fang, pp=(15, 15, 0, 0)),
+                   dict(level=64, hp=162, max_hp=162, species=sp["RATICATE"], moves=fang, pp=(15, 15, 0, 0))])
+    emu.set_enemy_party([dict(level=50, hp=154, max_hp=154, species=sp["PIDGEOT"])])
+    emu.set_in_battle(True)
+    ex = Explorer(random.Random(0), catch_prob=0, game=HACK)
+    s = state(emu, HACK); s.party[0].hp = 230
+    ex.next(s)
+    presses = []
+    for _ in range(2):  # open the menu, then go to the pick
+        s = state(emu, HACK)
+        s.out_slots, s.out_personality, s.party_cursor = (0,), s.party[0].personality, 0
+        a = ex.next(s)
+        presses.append([p.buttons[0] for p in [a] + [ex.queue.popleft() for _ in range(len(ex.queue))]])
+    assert presses == [["A"], ["B", "DOWN", "DOWN", "A", "A"]]
+
+
+def test_tops_up_in_a_town_with_a_pokemon_center_not_out_on_a_route():
+    """At 70% HP it's no emergency, but in Viridian, next door to the nurse, a person heals before
+    the Route 22 rival. Out on the route it keeps going."""
+    from firered_ai.world import World
+    emu = FakeEmulator()
+    emu.set_party([dict(level=60, hp=140, max_hp=200)])
+    ex = Explorer(random.Random(0), game=HACK, world=World.load(HACK.name))
+    ids_by_name = {m["name"]: k for k, m in HACK.maps.items()}
+    emu.set_map(*ids_by_name["ViridianCity"])
+    assert ex._needs_healing(state(emu, HACK))
+    emu.set_map(*ids_by_name["Route22"])
+    assert not ex._needs_healing(state(emu, HACK))
+    emu.set_party([dict(level=60, hp=200, max_hp=200)])
+    emu.set_map(*ids_by_name["ViridianCity"])
+    assert not ex._needs_healing(state(emu, HACK))  # all well: no need
+
+
+def test_no_save_state_while_a_setting_is_switched(tmp_path):
+    """R47 own-team stretch 5: a pool state taken between switching level caps off and putting
+    them back started the next session with caps off; its check then switched them on and "put
+    them back" off, and the run went on at Lv67 to 70 against a Lv64 cap."""
+    emu = FakeEmulator()
+    emu.set_map(3, 19)
+    emu.set_party([dict(level=20)])
+    t = Tester(emu, VANILLA, tmp_path, worker=0, log=None)
+    t.rng = random.Random(0)
+    t.rng.random = lambda: 0.0  # the pool always saves
+    start = Start(kind="state", label="test", data=b"")
+    t.explorer.pending = {"key": "level_cap_toggle", "verify": "toggle"}
+    a = state(emu); b = state(emu)
+    t._maybe_furthest(b, start, 0, a)
+    t._maybe_pool(b, a)
+    assert not (tmp_path / "furthest").exists() and not (tmp_path / "pool").exists()
+    t.explorer.pending = None  # put back
+    t._maybe_furthest(b, start, 1, a)
+    t._maybe_pool(b, a)
+    assert (tmp_path / "furthest" / "w0.state").exists() and (tmp_path / "pool" / "3_19").exists()
+
+
+def tm_team(emu):
+    """R47 own-team stretch 5's Machamp (Fighting moves only) with TM26 Earthquake and TM38
+    Fire Blast in the TM Case, the case third in the Key Items pocket."""
+    emu.set_party([dict(level=64, hp=220, max_hp=220, species=68, moves=(238, 233, 370, 279), pp=(5, 10, 20, 15))])
+    lay = HACK.layout
+    for k, item in enumerate((365, 366, HACK.item("TM_CASE"))):
+        emu.set_bag_item("key_items", item, 1, lay, slot=k)
+    for k, item in enumerate((314, 326, 339)):  # TM26, TM38, HM01
+        emu.set_bag_item("tm_hm", item, 1, lay, slot=k)
+
+
+def test_teaches_a_tm_for_coverage_through_the_menus():
+    """R47 own-team stretch 5 took Earthquake, Fire Blast and Rock Tomb to the League untaught, a
+    Fighting-only Machamp beside a Grass-only Venusaur. It teaches the TM that widens a Pokémon's
+    reach the most, off each screen's own cursor: START, BAG, the Key Items pocket, TM CASE, the
+    TM (HMs listed first), USE, the Pokémon, YES, and B back out once it knows the move."""
+    emu = FakeEmulator()
+    emu.set_map(3, 19)
+    tm_team(emu)
+    ex = Explorer(random.Random(0), catch_prob=0, interact_prob=0, menu_prob=0, game=HACK)
+    s = state(emu, HACK)
+    assert {k: s.bag[k] for k in ("key_items", "tm_hm")}["tm_hm"][0][0] == 314
+
+    def at(screen, **kw):
+        st = state(emu, HACK)
+        st.ui_screen = screen
+        for k, v in kw.items():
+            setattr(st, k, v)
+        return ex.next(st).buttons
+
+    assert at("overworld") == ("START",)
+    lesson = ex.lesson
+    assert lesson["move"] == HACK.tm_move(314)  # Earthquake: Ground hits what Fighting can't
+    assert at("start", start_items=(0, 1, 2, 3, 4), start_cursor=0) == ("DOWN",)
+    assert at("start", start_items=(0, 1, 2, 3, 4), start_cursor=2) == ("A",)  # BAG
+    assert at("bag", bag_pocket=0, bag_row=0) == ("RIGHT",)  # to Key Items
+    assert at("bag", bag_pocket=2, bag_row=0) == ("LEFT",)
+    assert at("bag", bag_pocket=1, bag_row=0) == ("DOWN",)
+    assert at("bag", bag_pocket=1, bag_row=2) == ("A",)  # TM CASE
+    assert at("bag_context") == ("A",)
+    assert at("tm_list", tm_row=0) == ("DOWN",)  # HM01 comes first
+    assert at("tm_list", tm_row=1) == ("A",)  # TM26
+    assert at("tm_context") == ("A",)  # USE
+    assert at("party_choose", party_cursor=0) == ("A",)
+    assert at("replace_yes_no") == ("A",)
+    assert at(None) == ("A",)  # its messages
+    # Learned it: B back out to the field, and that lesson's over.
+    emu.set_party([dict(level=64, hp=220, max_hp=220, species=68, moves=(238, 233, 370, 89), pp=(5, 10, 20, 10))])
+    assert at("tm_list", tm_row=1) == ("B",)
+    assert at("bag", bag_pocket=1, bag_row=2) == ("B",)
+    at("overworld")
+    assert ex.lesson is None or ex.lesson["move"] != HACK.tm_move(314)
+
+
+def test_a_lesson_that_never_takes_is_given_up():
+    emu = FakeEmulator()
+    emu.set_map(3, 19)
+    tm_team(emu)
+    ex = Explorer(random.Random(0), catch_prob=0, interact_prob=0, menu_prob=0, game=HACK)
+    s = state(emu, HACK)
+    s.ui_screen = "overworld"
+    ex.next(s)
+    first = (ex.lesson["personality"], ex.lesson["item"])
+    s.ui_screen = None
+    for _ in range(explorer.TEACH_PRESSES + 5):
+        ex.next(s)
+    assert first in ex.lessons_given_up
+    s.ui_screen = "overworld"
+    ex.next(s)  # back in the field: the next best TM, not that one again
+    assert ex.lesson is None or (ex.lesson["personality"], ex.lesson["item"]) != first
+
+
+def test_evolution_after_a_battle_gets_only_a():
+    """After a battle the evolution scene runs with the battle still on and the battle screen
+    gone: the battle's B (for a bag or party screen over it) cancelled a Magikarp's evolution,
+    and it rode to Lv37 unevolved."""
+    emu = FakeEmulator()
+    emu.set_party([dict(level=20, hp=40, max_hp=40, species=129, moves=(150, 0, 0, 0))])
+    emu.set_in_battle(True)
+    ex = Explorer(random.Random(0), catch_prob=0, game=HACK)
+    s = state(emu, HACK)
+    s.evolving, s.battle_screen = True, False
+    ex.queue.append(explorer.tap(("B",), 30, "fight"))
+    assert all(ex.next(s).buttons == ("A",) for _ in range(20))
+
+
+def test_buys_poke_balls_off_the_shop_menus():
+    """Out of Poké Balls with room on the team: BUY, the best ball this mart sells that it can buy
+    ten of, how many read off the box, then B out once they're in the bag."""
+    emu = FakeEmulator()
+    emu.set_map(3, 19)
+    emu.set_party([dict(level=64, hp=200, max_hp=200, species=3)])
+    emu.set_money(3000)
+    ex = Explorer(random.Random(0), catch_prob=0, interact_prob=0, menu_prob=0, game=HACK)
+    from firered_ai.navigate import Navigator
+    from firered_ai.world import World
+    ex.nav = Navigator(World.load(HACK.name), HACK)
+    s = state(emu, HACK)
+    s.ui_screen = "overworld"
+    assert ex._plan_shopping(s)
+    great, poke = HACK.item("GREAT_BALL"), HACK.item("POKE_BALL")
+    assert ex.shopping["item"] == poke  # 3000: not ten Great Balls (6000)
+    ex.shopping["item"], ex.shopping["count"] = great, 5  # say it could
+
+    def at(screen, where="VermilionCity_Mart", **kw):
+        st = state(emu, HACK)
+        st.ui_screen = screen
+        st.map_group, st.map_num = ex.nav.id_by_name[where]
+        for k, v in kw.items():
+            setattr(st, k, v)
+        return ex._shop(st).buttons
+
+    assert at("shop_menu", shop_cursor=1) == ("UP",)
+    assert at("shop_menu", shop_cursor=0) == ("A",)  # BUY
+    # Vermilion's mart has no Great Balls: Poké Balls it is (first on its list).
+    assert at("buy_list", buy_row=2) == ("UP",)
+    assert ex.shopping["item"] == poke and ex.shopping["count"] == 10
+    assert at("buy_list", buy_row=0) == ("A",)
+    assert at("buy_how_many", buy_count=1) == ("UP",)
+    assert at("buy_how_many", buy_count=10) == ("A",)
+    assert at(None) == ("A",)  # "...and you wanted 10?" YES, "Here you are!"
+    emu.set_bag_item("poke_balls", poke, 10, HACK.layout)
+    assert at("buy_list", buy_row=0) == ("B",)
+    assert at("shop_menu", shop_cursor=0) == ("B",)
+
+
+def test_buys_what_the_money_covers_when_the_count_wraps():
+    """Cinnabar sells no Poké Balls and the A that opens the shop can carry straight to the
+    how-many box: Ultra Balls, as many as the money covers. The box wraps from the top back
+    to 1 (R47 own-team stretch 7 sat there 4,700 presses): it settles for the top."""
+    emu = FakeEmulator()
+    emu.set_party([dict(level=64, hp=200, max_hp=200, species=3)])
+    emu.set_money(4552)
+    ex = Explorer(random.Random(0), catch_prob=0, interact_prob=0, menu_prob=0, game=HACK)
+    from firered_ai.navigate import Navigator
+    from firered_ai.world import World
+    ex.nav = Navigator(World.load(HACK.name), HACK)
+    s = state(emu, HACK)
+    assert ex._plan_shopping(s)
+    ultra, great = HACK.item("ULTRA_BALL"), HACK.item("GREAT_BALL")
+    ex.shopping["count"] = 10  # say it believed it could buy ten of something
+
+    def at(screen, **kw):
+        st = state(emu, HACK)
+        st.ui_screen = screen
+        st.map_group, st.map_num = ex.nav.id_by_name["CinnabarIsland_Mart"]
+        for k, v in kw.items():
+            setattr(st, k, v)
+        return ex._shop(st).buttons
+
+    assert at("buy_how_many", buy_row=0, buy_count=1) == ("UP",)
+    assert ex.shopping["item"] == ultra and ex.shopping["count"] == 3
+    assert at("buy_how_many", buy_row=0, buy_count=3) == ("A",)
+    # Had it believed more: up past the top wraps to 1, and the top is taken.
+    ex.shopping["count"] = 5
+    assert at("buy_how_many", buy_row=0, buy_count=3) == ("UP",)
+    assert at("buy_how_many", buy_row=0, buy_count=1) == ("UP",)
+    assert ex.shopping["count"] == 3
+    assert at("buy_how_many", buy_row=0, buy_count=3) == ("A",)
+    # The box for a Great Ball when it wants Ultras: back to the list.
+    assert at("buy_how_many", buy_row=1, buy_count=1) == ("B",)
+
+
+def test_throws_the_best_ball_at_a_pokemon_the_team_lacks():
+    """A wild Pokémon of a type the team doesn't have, not far behind it: BAG, the Poké Balls
+    pocket, the best ball, USE. One the team has a type of already gets fought."""
+    emu = FakeEmulator()
+    emu.set_party([dict(level=64, hp=200, max_hp=200, species=3, moves=(76, 0, 0, 0), pp=(10, 0, 0, 0))])
+    poke, great = HACK.item("POKE_BALL"), HACK.item("GREAT_BALL")
+    emu.set_bag_item("poke_balls", poke, 5, HACK.layout, slot=0)
+    emu.set_bag_item("poke_balls", great, 2, HACK.layout, slot=1)
+    emu.set_in_battle(True)
+    emu.set_enemy_party([dict(level=40, hp=100, max_hp=100, species=130)])  # Gyarados: Water/Flying
+    ex = Explorer(random.Random(0), catch_prob=0, game=HACK)
+
+    def at(**kw):
+        st = state(emu, HACK)
+        for k, v in kw.items():
+            setattr(st, k, v)
+        return ex.next(st).buttons
+
+    if not ex._reads_battle_menus():
+        pytest.skip("no battle menus in this profile")
+    assert at(battle_menu="action", battle_cursor=0, ui_screen=None) == ("RIGHT",)
+    assert at(battle_menu="action", battle_cursor=1, ui_screen=None) == ("A",)  # BAG
+    assert at(ui_screen="bag", bag_pocket=0, bag_row=0) == ("RIGHT",)
+    assert at(ui_screen="bag", bag_pocket=2, bag_row=0) == ("DOWN",)  # to the Great Ball
+    assert at(ui_screen="bag", bag_pocket=2, bag_row=1) == ("A",)
+    assert at(ui_screen="bag_context") == ("A",)  # USE
+    emu.set_enemy_party([dict(level=40, hp=100, max_hp=100, species=2)])  # Ivysaur: the team's types
+    ex.throws = 0
+    assert not ex._wants_catch(state(emu, HACK))
+    emu.set_enemy_party([dict(level=20, hp=100, max_hp=100, species=130)])  # far behind the team
+    assert not ex._wants_catch(state(emu, HACK))

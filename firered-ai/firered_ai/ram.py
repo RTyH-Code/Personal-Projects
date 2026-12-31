@@ -106,6 +106,26 @@ def load_addresses(path: str | None) -> dict[str, int]:
 
 
 BATTLE_MON_PERSONALITY = 0x48  # struct BattlePokemon.personality
+# struct PokemonSummaryScreenData (src/pokemon_summary_screen.c), offsets from the ARM compiler:
+# the move picker that comes up when a fifth move wants in.
+PSS_MODE, PSS_MOVE_IDS, PSS_CURRENT_MON = 0x3208, 0x3258, 0x3290
+PSS_MODE_SELECT_MOVE = 2
+TASK_SIZE, NUM_TASKS = 0x28, 16  # struct Task: func, isActive, prev, next, priority, data[16]
+MENU_CURSOR_POS = 2  # struct Menu: left, top, cursorPos
+PMI_ACTIONS, PMI_NUM_ACTIONS = 15, 23  # struct PartyMenuInternal: two pointers, a u32, windowId[3]
+MAP_CURSOR_MOVE_COUNTER = 12  # struct MapCursor: x, y, spriteX, spriteY, the moves, moveCounter
+# Teaching a TM from the START menu: which screen is up (by the task running its input) and its cursor.
+TEACH_KEYS = ("g_tasks", "cb2_overworld", "task_start_menu", "s_start_menu_cursor_pos", "s_num_start_menu_items",
+              "s_start_menu_order", "s_start_menu_callback", "start_cb_handle_input", "g_bag_menu_state",
+              "task_bag_input", "task_bag_context", "s_tm_case_static", "task_tm_list", "task_tm_context",
+              "task_party_choose", "task_replace_move_yes_no")
+BAG_POCKET, BAG_ITEMS_ABOVE, BAG_CURSOR_POS = 6, 8, 14  # struct BagStruct: callback, location, bagOpen, pocket, [3], [3]
+TM_CASE_ROW, TM_CASE_SCROLL = 8, 10  # sTMCaseStaticResources: selectedRow, scrollOffset
+SHOP_KEYS = ("task_shop_menu", "task_buy_menu", "task_buy_how_many", "s_shop_data", "s_menu")
+SHOP_ROW = 0x0C  # struct ShopData: selectedRow, scrollOffset
+TASK_DATA = 8  # struct Task: data[16] after func, isActive, prev, next, priority
+BATTLE_MENU_KEYS = ("g_battler_controller_funcs", "g_action_selection_cursor", "g_move_selection_cursor",
+                    "battle_main_cb2", "input_choose_action", "input_choose_move", "input_choose_target")
 
 
 @dataclass
@@ -144,10 +164,41 @@ class GameState:
     y: int = 0
     in_battle: bool = False
     battle_type: int = 0
+    party_cursor2: int = -1  # gPartyMenu.slotId2: where SWITCH's "Move to where?" points
     party_cursor: int = -1  # the party menu's highlighted slot, -1 if unknown
     party_menu_open: bool = False  # set by the explorer: in battle the party is then in battle order
     out_slots: tuple[int, ...] = ()  # party slots of our battlers, in field order (menu closed)
     out_personality: int | None = None  # the battle's own copy of our first battler
+    enemy_slots: tuple[int, ...] = ()  # enemy party slots of the opposing battlers, in field order
+    forget_moves: tuple[int, ...] = ()  # the move picker is up: the 4 known moves, then the new one
+    forget_cursor: int = -1  # its cursor, 0-4 (4: the new move, i.e. don't learn it)
+    forget_species: int = 0  # whose moves they are
+    multichoice_open: bool = False  # a script's multichoice menu is up
+    menu_cursor: int = -1  # its highlighted row (sMenu.cursorPos), -1 if unknown or closed
+    battle_menu: str | None = None  # "action", "move" or "target" when a battler of ours waits on one
+    battle_menu_battler: int = -1  # which of ours (0: the left / only one, 2: the right in doubles)
+    battle_cursor: int = -1  # that menu's cursor: 0 1 / 2 3 (FIGHT BAG / POKéMON RUN, or the moves)
+    battle_screen: bool = True  # False when the bag or party screen is over the battle
+    evolving: bool = False  # the evolution scene is up (after a battle the battle is still "on")
+    # Out of battle, the screen a TM is taught through: "overworld", "start", "bag", "bag_context",
+    # "tm_list", "tm_context", "party_choose", "replace_yes_no", or None (text, a fade, another screen).
+    ui_screen: str | None = None
+    start_items: tuple[int, ...] = ()  # the START menu's rows (STARTMENU_* ids), top down
+    start_cursor: int = -1
+    bag_pocket: int = -1  # 0 Items, 1 Key Items, 2 Poké Balls
+    bag_row: int = -1  # the highlighted row of that pocket's list
+    tm_row: int = -1  # the TM Case list's highlighted row
+    shop_cursor: int = -1  # the shop's BUY / SELL / SEE YA cursor
+    pc_cursor: int = -1  # "pc_menu": the PC's WITHDRAW / DEPOSIT / ... cursor
+    storage_cursor: tuple[int, int] | None = None  # "storage": (area, position); area 1 is the party
+    naming: bool = False  # the naming screen is up (a nickname after a catch, the box names)
+    in_field: bool = True  # gMain's callback is the overworld's (False on the title screen and its intro)
+    field_locked: bool = False  # a script holds the player (text, a cutscene): START does nothing
+    party_actions: tuple[int, ...] = ()  # "party_actions": a team member's menu (SUMMARY, FLY, ...)
+    party_action_cursor: int = -1
+    fly_cursor: tuple[int, int] | None = None  # "fly_map": the cursor's square, None while it moves
+    buy_row: int = -1
+    buy_count: int = 0  # how many, in the how-many box
     party: list[Mon] = field(default_factory=list)
     party_count: int = 0  # as the game stores it, before any sanity checks
     badges: int = 0  # bitmask, bit 0 = Boulder Badge
@@ -168,6 +219,8 @@ class GameState:
     enemy: Mon | None = None  # the opposing lead, in battle
     enemy_party: list[Mon] = field(default_factory=list)  # the opposing team, in battle
     nuzlocke_areas: bytes = b""  # QoL + Hard: used-area bits
+    vs_seeker_charge: int | None = None  # steps the VS Seeker has charged (100: ready); None: not read
+    rematches: bytes = b""  # by object local id: nonzero where a trainer waits for a VS Seeker rematch
     # Live object events on the loaded map: (local id, spawn x, spawn y, x, y), map coordinates.
     objects: tuple = ()
 
@@ -216,6 +269,11 @@ class GameState:
 
     @property
     def active_enemy(self) -> "Mon | None":
+        """The opposing Pokémon out. Trainers don't send theirs in party order (the Silph Co.
+        rival sent Charizard, last, before Gyarados), so it's the battle's own index first."""
+        for k in self.enemy_slots:
+            if k < len(self.enemy_party) and self.enemy_party[k].hp > 0:
+                return self.enemy_party[k]
         return next((m for m in self.enemy_party if m.hp > 0), self.enemy)
 
     def item_count(self, item: int) -> int:
@@ -333,6 +391,11 @@ def read_state(read: Reader, addrs: dict[str, int] = DEFAULT_ADDRESSES, layout: 
         off, size = lay["sb1_nuzlocke_areas"]
         areas = read(sb1 + off, size)
 
+    charge, rematches = None, b""
+    if "sb1_rematch_steps" in lay:
+        charge = read(sb1 + lay["sb1_rematch_steps"], 1)[0]
+        rematches = read(sb1 + lay["sb1_rematches"], 100)
+
     objects = []
     if "g_object_events" in lay:
         raw = read(lay["g_object_events"], OBJECT_EVENT_SIZE * OBJECT_EVENTS_COUNT)
@@ -343,19 +406,128 @@ def read_state(read: Reader, addrs: dict[str, int] = DEFAULT_ADDRESSES, layout: 
                 continue
             ix, iy, cx, cy = struct.unpack("<hhhh", o[0x0C:0x14])
             objects.append((o[8], ix - MAP_OFFSET, iy - MAP_OFFSET, cx - MAP_OFFSET, cy - MAP_OFFSET))
-    cursor = -1
+    cursor = cursor2 = -1
     if "g_party_menu" in lay:
-        cursor = struct.unpack("<b", read(lay["g_party_menu"] + 9, 1))[0]
-    active = ()
+        cursor, cursor2 = struct.unpack("<bb", read(lay["g_party_menu"] + 9, 2))  # slotId, slotId2
+    active = enemy_active = ()
     if in_battle and "g_battler_party_indexes" in lay:
         idx = struct.unpack("<4H", read(lay["g_battler_party_indexes"], 8))
-        active = (idx[0], idx[2]) if _u32(read, addrs["gBattleTypeFlags"]) & 1 else (idx[0],)
+        double = _u32(read, addrs["gBattleTypeFlags"]) & 1
+        active = (idx[0], idx[2]) if double else (idx[0],)
+        enemy_active = (idx[1], idx[3]) if double else (idx[1],)
+    forget, forget_cursor, forget_species = (), -1, 0
+    if "s_mon_summary_screen" in lay:
+        pss = _u32(read, lay["s_mon_summary_screen"])
+        if 0x02000000 <= pss < 0x02040000 - PSS_CURRENT_MON - MON_SIZE and read(pss + PSS_MODE, 1)[0] == PSS_MODE_SELECT_MOVE:
+            forget = struct.unpack("<5H", read(pss + PSS_MOVE_IDS, 10))
+            forget_cursor = read(lay["s_move_selection_cursor_pos"], 1)[0]
+            forget_species = decode_mon(read(pss + PSS_CURRENT_MON, MON_SIZE)).species
+    multichoice, menu_cursor = False, -1
+    if "g_tasks" in lay and "multichoice_task" in lay and "s_menu" in lay:
+        tasks = read(lay["g_tasks"], TASK_SIZE * NUM_TASKS)
+        multichoice = any(tasks[i * TASK_SIZE + 4] and _u32(lambda a, n: tasks[a:a + n], i * TASK_SIZE)
+                          == lay["multichoice_task"] | 1 for i in range(NUM_TASKS))
+        if multichoice:
+            menu_cursor = struct.unpack("<b", read(lay["s_menu"] + MENU_CURSOR_POS, 1))[0]
+    battle_menu, menu_battler, battle_cursor, battle_screen = None, -1, -1, True
+    if in_battle and all(k in lay for k in BATTLE_MENU_KEYS):
+        funcs = struct.unpack("<4I", read(lay["g_battler_controller_funcs"], 16))
+        kinds = {lay["input_choose_action"] | 1: "action", lay["input_choose_move"] | 1: "move",
+                 lay["input_choose_target"] | 1: "target"}
+        for b in (0, 2):
+            if funcs[b] in kinds:
+                battle_menu, menu_battler = kinds[funcs[b]], b
+                cur = "g_move_selection_cursor" if battle_menu == "move" else "g_action_selection_cursor"
+                battle_cursor = read(lay[cur] + b, 1)[0]
+                break
+        battle_screen = _u32(read, addrs["gMain"] + 4) == lay["battle_main_cb2"] | 1
+    ui = dict(ui_screen=None)
+    evo = [lay[k] | 1 for k in ("cb2_begin_evolution", "cb2_evolution_graphics", "cb2_evolution_scene") if k in lay]
+    if "cb2_naming_screen" in lay:
+        ui["naming"] = _u32(read, addrs["gMain"] + 4) == lay["cb2_naming_screen"] | 1
+    if "cb2_overworld" in lay:
+        ui["in_field"] = _u32(read, addrs["gMain"] + 4) == lay["cb2_overworld"] | 1
+    ui["evolving"] = bool(evo) and _u32(read, addrs["gMain"] + 4) in evo
+    if all(k in lay for k in TEACH_KEYS):
+        # In battle too: catching goes through the Bag (the same input tasks as in the field).
+        tasks = read(lay["g_tasks"], TASK_SIZE * NUM_TASKS)
+        funcs = [_u32(lambda a, n: tasks[a:a + n], i * TASK_SIZE) if tasks[i * TASK_SIZE + 4] else 0
+                 for i in range(NUM_TASKS)]
+        running = set(funcs)
+        kinds = [("task_fly_map", "fly_map"), ("task_party_actions", "party_actions"),
+                 ("task_replace_move_yes_no", "replace_yes_no"), ("task_party_choose", "party_choose"),
+                 ("task_tm_context", "tm_context"), ("task_tm_list", "tm_list"),
+                 ("task_bag_context", "bag_context"), ("task_bag_input", "bag"),
+                 ("task_buy_how_many", "buy_how_many"), ("task_buy_menu", "buy_list"), ("task_shop_menu", "shop_menu")]
+        screen = next((kind for key, kind in kinds if key in lay and lay[key] | 1 in running), None)
+        if screen is None and "task_pc_main_menu" in lay and lay["task_pc_main_menu"] | 1 in running:
+            screen = "pc_menu"
+            ui["pc_cursor"] = struct.unpack("<b", read(lay["s_menu"] + MENU_CURSOR_POS, 1))[0]
+        if (screen is None and "cb2_poke_storage" in lay
+                and _u32(read, addrs["gMain"] + 4) == lay["cb2_poke_storage"] | 1):
+            screen = "storage"
+            area, pos = struct.unpack("<bb", read(lay["s_storage_cursor_area"], 2))
+            ui["storage_cursor"] = (area, pos)
+        if screen is None and lay["task_start_menu"] | 1 in running:
+            if _u32(read, lay["s_start_menu_callback"]) == lay["start_cb_handle_input"] | 1:
+                screen = "start"
+        if screen is None and _u32(read, addrs["gMain"] + 4) == lay["cb2_overworld"] | 1:
+            screen = "overworld"
+        ui["ui_screen"] = screen
+        if "s_lock_field_controls" in lay:
+            ui["field_locked"] = bool(read(lay["s_lock_field_controls"], 1)[0])
+        if screen == "start":
+            n = read(lay["s_num_start_menu_items"], 1)[0]
+            ui["start_items"] = tuple(read(lay["s_start_menu_order"], min(n, 9)))
+            ui["start_cursor"] = read(lay["s_start_menu_cursor_pos"], 1)[0]
+        elif screen in ("bag", "bag_context"):
+            pocket = struct.unpack("<H", read(lay["g_bag_menu_state"] + BAG_POCKET, 2))[0]
+            if pocket < 3:
+                above = struct.unpack("<H", read(lay["g_bag_menu_state"] + BAG_ITEMS_ABOVE + 2 * pocket, 2))[0]
+                pos = struct.unpack("<H", read(lay["g_bag_menu_state"] + BAG_CURSOR_POS + 2 * pocket, 2))[0]
+                ui.update(bag_pocket=pocket, bag_row=above + pos)
+        elif screen in ("tm_list", "tm_context"):
+            row, scroll = struct.unpack("<HH", read(lay["s_tm_case_static"] + TM_CASE_ROW, 4))
+            ui["tm_row"] = row + scroll
+        elif screen == "shop_menu":
+            ui["shop_cursor"] = struct.unpack("<b", read(lay["s_menu"] + MENU_CURSOR_POS, 1))[0]
+        elif screen == "party_actions" and "s_party_menu_internal" in lay:
+            p = _u32(read, lay["s_party_menu_internal"])
+            if p:
+                n = read(p + PMI_NUM_ACTIONS, 1)[0]
+                ui["party_actions"] = tuple(read(p + PMI_ACTIONS, min(n, 8)))
+                ui["party_action_cursor"] = struct.unpack("<b", read(lay["s_menu"] + MENU_CURSOR_POS, 1))[0]
+        elif screen == "fly_map" and "s_map_cursor" in lay:
+            p = _u32(read, lay["s_map_cursor"])
+            if p:
+                x, y = struct.unpack("<hh", read(p, 4))
+                moving = struct.unpack("<H", read(p + MAP_CURSOR_MOVE_COUNTER, 2))[0]
+                ui["fly_cursor"] = None if moving else (x, y)
+        elif screen in ("buy_list", "buy_how_many"):
+            shop = lay["s_shop_data"]
+            row, scroll = struct.unpack("<HH", read(shop + SHOP_ROW, 4))
+            ui["buy_row"] = row + scroll
+            if screen == "buy_how_many":
+                i = funcs.index(lay["task_buy_how_many"] | 1)
+                ui["buy_count"] = struct.unpack_from("<h", tasks, i * TASK_SIZE + TASK_DATA + 2)[0]
     out_pid = None
     if in_battle and "g_battle_mons" in lay:
         out_pid = _u32(read, lay["g_battle_mons"] + BATTLE_MON_PERSONALITY)
     return GameState(
         party_cursor=cursor,
+        party_cursor2=cursor2,
         out_slots=active,
+        enemy_slots=enemy_active,
+        forget_moves=forget,
+        forget_cursor=forget_cursor,
+        forget_species=forget_species,
+        multichoice_open=multichoice,
+        menu_cursor=menu_cursor,
+        battle_menu=battle_menu,
+        battle_menu_battler=menu_battler,
+        battle_cursor=battle_cursor,
+        battle_screen=battle_screen,
+        **ui,
         out_personality=out_pid,
         objects=tuple(objects),
         valid=True,
@@ -385,6 +557,8 @@ def read_state(read: Reader, addrs: dict[str, int] = DEFAULT_ADDRESSES, layout: 
         enemy=enemy,
         enemy_party=enemy_party,
         nuzlocke_areas=areas,
+        vs_seeker_charge=charge,
+        rematches=rematches,
     )
 
 

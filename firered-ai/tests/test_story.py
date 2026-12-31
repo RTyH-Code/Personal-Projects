@@ -274,6 +274,19 @@ def test_sideways_stairs_are_taken_sideways():
     assert plan == [("PokemonTower_2F", 4, 10, "LEFT")]
 
 
+def test_standing_on_a_ladder_it_takes_a_step_off_and_back_on():
+    # Mt. Moon B1F's ladder up to 1F: the game warps only when you step onto a ladder
+    # (pressing into the wall from on it does nothing), so the way up starts with a step off.
+    w = World.load("firered_qol_hard")
+    plan = w.route(("MtMoon_B1F", 43, 21), lambda m, x, y: m == "MtMoon_1F")
+    assert plan is not None and len(plan) == 2
+    off, on = plan
+    assert (off[1], off[2]) == (43, 21) and (on[1], on[2]) != (43, 21)
+    # A doormat (an arrow warp) still works from on it, pressing the way it points.
+    plan = w.route(("PalletTown_PlayersHouse_1F", 4, 8), lambda m, x, y: m == "PalletTown")
+    assert plan == [("PalletTown_PlayersHouse_1F", 4, 8, "DOWN")]
+
+
 def test_the_hideout_stairs_are_there_only_once_the_poster_is_pushed():
     """The Game Corner hides the Rocket Hideout's stairs until the switch behind the poster is
     pushed, and a Rocket stands in front of the poster: beat him first, then the poster."""
@@ -458,14 +471,22 @@ def viridian_pc_emulator(g, flips=True, menu_frames=60):
             conv["a"] = 0
             e.talking = False
 
+    def menu_up(e):
+        return conv["a"] == 1 and e.frame - conv["start"] >= menu_frames
+
     def press(e, b):
         if b == "B":
             conv["a"] = 0
             e.talking = False
-        elif b == "DOWN" and conv["a"] == 1 and e.frame - conv["start"] >= menu_frames:
-            conv["option"] = 1
+        elif b in ("DOWN", "UP") and menu_up(e):
+            conv["option"] = max(0, min(len(settings) - 1, conv["option"] + (1 if b == "DOWN" else -1)))
+
+    def tick(e):
+        if "s_menu" in g.layout:
+            e.set_multichoice(conv["option"] if menu_up(e) else None)
     emu.on_talk = talk
     emu.on_press = press
+    emu.on_tick = tick
     return emu
 
 
@@ -611,12 +632,16 @@ def test_trains_on_trainers_first_and_saves_the_gym_for_last():
     assert all(not t.startswith(("LEADER_", "RIVAL_")) for t in outside)
 
 
-@pytest.mark.parametrize("menu_frames,works", [(150, True), (400, False)])
-def test_exp_share_switch_and_a_wrong_pick_put_back(menu_frames, works):
-    """Exp. Share is the menu's second option. If the DOWN is lost (the menu slow to appear),
-    the A presses switch level caps instead: that's put back at once, and the check fails
-    with a note that it picked the wrong option."""
+@pytest.mark.parametrize("menu_frames,reads_menu,works", [(150, True, True), (400, True, True),
+                                                           (150, False, True), (400, False, False)])
+def test_exp_share_switch_and_a_wrong_pick_put_back(menu_frames, reads_menu, works):
+    """Exp. Share is the menu's second option. Reading the menu, it waits for it however slow
+    it is. Without (a game whose menu it can't read), a DOWN pressed before the menu is up is
+    lost and the A presses switch level caps instead: that's put back at once, and the check
+    fails with a note that it picked the wrong option."""
     g = Game.load("firered_qol_hard")
+    if not reads_menu:
+        g.layout = {k: v for k, v in g.layout.items() if k not in ("g_tasks", "multichoice_task", "s_menu")}
     emu = viridian_pc_emulator(g, menu_frames=menu_frames)
     ex = Explorer(random.Random(14), interact_prob=0, menu_prob=0, game=g, world=emu.world)
     ex.checked |= {"level_cap_toggle"}
@@ -626,6 +651,29 @@ def test_exp_share_switch_and_a_wrong_pick_put_back(menu_frames, works):
     if not works:
         assert "wrong option" in results["exp_share_toggle"]["detail"]
     assert not emu.flag_on("HACK_LEVEL_CAP") and not emu.flag_on("HACK_PARTY_EXP_SHARE")  # rules as they were
+
+
+@pytest.mark.parametrize("bench", [30, 62])
+def test_switches_party_exp_share_on_and_leaves_it_to_raise_the_bench(bench):
+    """R47 own-team stretch 5: a Lv5 Magikarp and a Lv30 Raticate rode along beside three at the
+    Lv64 cap to the Route 22 rival. With a lagging bench it switches Party Exp. Share on (and
+    leaves it on), and then trains until the weakest is up to speed; with an even team it
+    leaves the setting alone."""
+    g = Game.load("firered_qol_hard")
+    emu = viridian_pc_emulator(g)
+    emu.set_party([dict(level=64, hp=200, max_hp=200), dict(level=bench, hp=90, max_hp=90)])
+    for i in range(8):  # the League next: Lv64
+        emu.set_flag(g.flags["BADGE01_GET"] + i)
+    from firered_ai.checklist import CHECKS
+    ex = Explorer(random.Random(3), interact_prob=0, menu_prob=0, game=g, world=emu.world)
+    ex.checked |= {c.key for c in CHECKS}
+    run(emu, ex, g, 1500, lambda: emu.flag_on("HACK_PARTY_EXP_SHARE") and ex.pending is None and not ex.queue)
+    assert emu.flag_on("HACK_PARTY_EXP_SHARE") == (bench == 30)
+    assert not emu.flag_on("HACK_LEVEL_CAP")  # the other setting left as it was
+    assert not ex.events  # the team's own choice, not a check result
+    from firered_ai.ram import DEFAULT_ADDRESSES, read_state
+    s = read_state(emu.read, DEFAULT_ADDRESSES, g.layout)
+    assert ex._wants_training(s) == (bench == 30)
 
 
 def test_lt_surges_beams_open_once_both_switches_are_found():
@@ -778,3 +826,344 @@ def test_an_objective_no_harbor_can_see_a_way_to_still_takes_the_ferry():
     save.var("MAP_SCENE_ONE_ISLAND_POKEMON_CENTER_1F", 6)
     ex = Explorer(random.Random(9), game=g, world=w)
     assert ex._sailable(save.state(nav, ("PowerPlant", 10, 10)), groudon)
+
+
+def test_raising_the_bench_skips_trainers_far_too_weak():
+    """With the strongest at the League's level, Viridian Forest's Lv10 bug catchers aren't worth
+    crossing Kanto for (the probe after stretch 5 spent 7000 presses getting nothing that way)."""
+    g, w = Game.load("firered_qol_hard"), World.load("firered_qol_hard")
+    save = Save(g)
+    nav = Navigator(w, g)
+    s = save.state(nav, ("ViridianCity", 20, 20))
+    every = nav.trainer_spots(s, lambda m: True, 70)
+    worth = nav.trainer_spots(s, lambda m: True, 70, min_level=44)
+    assert any(m == "ViridianForest" for m, _, _ in every)
+    assert worth and not any(m == "ViridianForest" for m, _, _ in worth)
+    assert all(g.trainers[g.trainer_ids[t]]["max_level"] >= 44 for t, _ in worth.values())
+
+
+def league_save(g, beaten):
+    """The story done up to Victory Road, the Route 22 rival beaten or still waiting."""
+    save = Save(g)
+    for o in story.STORY:
+        if o.key == "reach_league":
+            break
+        save.satisfy(o.done)
+        for kind, name, *v in SIDE_EFFECTS.get(o.key, []):
+            if kind in ("flag", "var", "item"):
+                getattr(save, kind)(name, *v) if kind != "item" else save.items.add(name)
+    save.var("MAP_SCENE_ROUTE22", 4 if beaten else 3)
+    return save
+
+
+@pytest.mark.parametrize("beaten", [False, True])
+def test_raising_the_bench_leaves_trainers_past_the_waiting_rival(beaten):
+    """R47 own-team stretch 7: the Victory Road trainers drew the bench training from Cinnabar
+    back up Route 22 into the rival it couldn't yet beat. Past him: only once he's beaten."""
+    g, w = Game.load("firered_qol_hard"), World.load("firered_qol_hard")
+    save = league_save(g, beaten)
+    ex = Explorer(random.Random(0), game=g, world=w)
+    s = save.state(ex.nav, ("CinnabarIsland", 12, 12))
+    assert ex._past_rival(s, "VictoryRoad_1F") == (not beaten)
+    assert not ex._past_rival(s, "PokemonMansion_3F")
+
+
+def test_raising_the_bench_trains_near_a_pokemon_center_not_round_kanto():
+    """R47 own-team stretch 9: from Cinnabar the bench walked 1,100 steps round Kanto to
+    Seafoam's B4F (Lv37) after every heal; the Mansion's Lv34 is a short walk."""
+    g, w = Game.load("firered_qol_hard"), World.load("firered_qol_hard")
+    ex = Explorer(random.Random(0), game=g, world=w)
+    s = league_save(g, False).state(ex.nav, ("CinnabarIsland", 12, 12))
+    assert ex._bench_training_map(s, 64) in ("PokemonMansion_1F", "PokemonMansion_2F", "PokemonMansion_3F")
+
+
+def test_raising_the_bench_keeps_at_it_until_the_bench_stalls():
+    """R47 own-team stretch 10: training took 60% of presses and the story the rest, and the
+    story's walk to Route 22 won the tug of war. With only the bench lagging it trains every
+    press, until the bench goes BENCH_STALL presses without gaining Exp."""
+    from firered_ai import explorer as X
+    g, w = Game.load("firered_qol_hard"), World.load("firered_qol_hard")
+    ex = Explorer(random.Random(0), game=g, world=w)
+    s = league_save(g, False).state(ex.nav, ("PokemonMansion_1F", 10, 10))
+    s.flags = bytearray(s.flags)
+    s.flags[g.flags["HACK_PARTY_EXP_SHARE"] // 8] |= 1 << (g.flags["HACK_PARTY_EXP_SHARE"] % 8)
+    s.flags = bytes(s.flags)
+    from firered_ai.ram import Mon
+    mk = lambda lv: Mon(level=lv, hp=100, max_hp=100, species=3)  # noqa: E731
+    s.party = [mk(64), mk(64), mk(38)]
+    assert ex._raising_bench(s)
+    ex.t += X.BENCH_STALL
+    assert not ex._raising_bench(s)  # no level in all that time: the story's turn again
+    s.party = [mk(64), mk(64), mk(39)]
+    assert ex._raising_bench(s)  # a level: back at it
+    ex.t += X.BENCH_STALL - 1
+    s.party = [mk(64), mk(64), Mon(level=39, hp=100, max_hp=100, species=3, exp=70_000)]
+    assert ex._raising_bench(s)  # Exp. without a level counts too: high levels come slowly
+    s.party = [mk(50), mk(50), mk(30)]
+    assert not ex._raising_bench(s)  # the strongest still short of the League: ordinary training
+
+
+def test_tops_up_only_at_a_nurse_in_this_town_that_still_heals():
+    """R47 own-team stretch 10: with Viridian's nurse given up on, the top-up headed north for
+    Pewter's, a step onto Route 2 (no town) handed back to the story's walk south, and it went
+    back and forth across the border for 10,000 presses."""
+    g, w = Game.load("firered_qol_hard"), World.load("firered_qol_hard")
+    ex = Explorer(random.Random(0), game=g, world=w)
+    s = league_save(g, False).state(ex.nav, ("ViridianCity", 20, 5))
+    from firered_ai.ram import Mon
+    s.party = [Mon(level=64, hp=200, max_hp=200, species=3), Mon(level=40, hp=0, max_hp=100, species=3)]
+    assert ex._wants_top_up(s)
+    ex.heal_fails[ex.nav.id_by_name["ViridianCity_PokemonCenter_1F"]] = 3
+    assert not ex._wants_top_up(s)
+
+
+def test_does_not_chat_with_the_settings_scientist_outside_the_checks():
+    """R47 own-team stretch 14: after the setting checks it bumped into the Viridian scientist
+    on its way out, and A after A picked LEVEL CAP and YES: the run went on with caps off."""
+    g, w = Game.load("firered_qol_hard"), World.load("firered_qol_hard")
+    save = league_save(g, False)
+    ex = Explorer(random.Random(0), game=g, world=w)
+    s = save.state(ex.nav, ("ViridianCity_PokemonCenter_1F", 12, 3))
+    spots = [sp for ts in ex.nav.talk_spots(s, "ViridianCity_PokemonCenter_1F", ["EventScript_LevelCap"]) for sp in ts]
+    assert (12, 3, "RIGHT") in spots
+    assert ex._settings_ahead(s, 12, 3, "RIGHT")
+    assert not ex._settings_ahead(s, 12, 3, "LEFT")
+    nurse = [sp for ts in ex.nav.talk_spots(s, "ViridianCity_PokemonCenter_1F", ["Nurse"]) for sp in ts]
+    assert nurse and not any(ex._settings_ahead(s, *sp) for sp in nurse)
+
+
+def test_training_and_the_story_take_turns_not_alternate_press_by_press(monkeypatch):
+    """R47 own-team stretch 14: at Diglett's Cave's stairs the training way (up) and the story's
+    way (down) were one step apart, and a coin each press flipped it for 90,000 presses."""
+    from firered_ai import explorer as X
+    g, w = Game.load("firered_qol_hard"), World.load("firered_qol_hard")
+    save = league_save(g, True)
+    ex = Explorer(random.Random(3), game=g, world=w)
+    s = save.state(ex.nav, ("CinnabarIsland", 12, 12))
+    monkeypatch.setattr(ex, "_wants_training", lambda s: True)
+    monkeypatch.setattr(ex, "_raising_bench", lambda s: False)
+    monkeypatch.setattr(ex, "_train", lambda s: X.Action(("UP",), 1, 1, "train"))
+    monkeypatch.setattr(ex, "_story", lambda s: X.Action(("DOWN",), 1, 1, "story"))
+    tags = []
+    for _ in range(1200):
+        ex.queue.clear()
+        tags.append(ex.next(s).tag)
+    runs, last = [], None
+    for tag in tags:
+        if tag in ("train", "story"):
+            if tag == last:
+                runs[-1] += 1
+            else:
+                runs.append(1)
+                last = tag
+    assert {"train", "story"} <= set(tags)
+    assert min(runs[:-1]) >= X.GOAL_TURN // 2, runs
+    # Raising the bench still trains all the time.
+    monkeypatch.setattr(ex, "_raising_bench", lambda s: True)
+    ex.goal_turn = ("story", ex.t + X.GOAL_TURN)
+    ex.queue.clear()
+    assert ex.next(s).tag == "train"
+
+
+def test_walking_again_into_a_known_wall_closes_a_box_first():
+    """R47 own-team stretch 16: the Vermilion nurse's YES/NO stayed open, unseen, and the
+    bot pressed DOWN into it for 900 presses: the step was counted as a wall, and the way
+    out of the Pokémon Center still went through it."""
+    g, w = Game.load("firered_qol_hard"), World.load("firered_qol_hard")
+    ex = Explorer(random.Random(0), game=g, world=w)
+    s = league_save(g, True).state(ex.nav, ("VermilionCity_PokemonCenter_1F", 7, 4))
+    ex.next(s)
+    ex.queue.clear()
+    m = ex.mem(s.map_id)
+    m.blocked.add((7, 4, "DOWN"))
+    m.misses[(7, 4, "DOWN")] = 17
+    ex.t += 100  # long after arriving
+    ex.last_move = (s.map_id, 7, 4, "DOWN")
+    ex._observe(s)
+    assert [a.tag for a in ex.queue] == ["text"] and ex.queue[0].buttons in (("B",), ("A",))
+    # The box closed, the step works: no wall after all.
+    ex.queue.clear()
+    ex.last_move = (s.map_id, 7, 4, "DOWN")
+    ex._observe(league_save(g, True).state(ex.nav, ("VermilionCity_PokemonCenter_1F", 7, 5)))
+    assert (7, 4, "DOWN") not in m.blocked
+
+
+def test_a_turn_that_starts_with_a_walk_lasts_until_it_is_walked():
+    """R47 own-team probe: the story's 60-press turn ran out in the Saffron gate, training walked
+    back to Cinnabar, and in 18,000 presses Celadon was never reached."""
+    from firered_ai import explorer as X
+    g, w = Game.load("firered_qol_hard"), World.load("firered_qol_hard")
+    ex = Explorer(random.Random(0), game=g, world=w)
+    s = league_save(g, True).state(ex.nav, ("VermilionCity", 20, 20))
+    assert ex._turn_length(s) == X.GOAL_TURN  # no walk planned
+    plan = [("VermilionCity", 20, 20 - i, "UP") for i in range(400)]
+    ex.nav.plan, ex.nav.plan_at = plan, {p[:3]: i for i, p in enumerate(plan)}
+    assert ex._turn_length(s) == X.GOAL_TURN + X.GOAL_TURN_PER_STEP * 400
+    ex.nav.plan_at[("VermilionCity", 20, 20)] = 390
+    assert ex._turn_length(s) == X.GOAL_TURN + X.GOAL_TURN_PER_STEP * 10
+
+
+def test_training_on_a_walled_door_tile_paces_in_not_out_of_the_door(monkeypatch):
+    """R47 own-team probe: on the Mansion's door tile all three ways in were counted as walls
+    (presses a text box swallowed), and pacing took the only one left, out of the door, and the
+    way back in, for good."""
+    g, w = Game.load("firered_qol_hard"), World.load("firered_qol_hard")
+    ex = Explorer(random.Random(0), game=g, world=w)
+    s = league_save(g, True).state(ex.nav, ("PokemonMansion_1F", 8, 33))
+    monkeypatch.setattr(ex, "_training_map", lambda s: "PokemonMansion_1F")
+    m = ex.mem(s.map_id)
+    m.blocked |= {(8, 33, "UP"), (8, 33, "LEFT"), (8, 33, "RIGHT")}
+    for _ in range(20):
+        a = ex._train_world(s)
+        assert a is not None and a.buttons[0] in ("UP", "LEFT", "RIGHT")
+    # The fallback pacing (grass learned from battles) doesn't step out of the door either.
+    ex.grass[s.map_id] = {(8, 33)}
+    monkeypatch.setattr(ex, "_train_world", lambda s: None)
+    monkeypatch.setattr(ex, "_fight_trainers", lambda *a, **k: None)
+    for _ in range(20):
+        a = ex._train(s)
+        assert a is None or a.buttons[0] != "DOWN"
+
+
+def test_rematch_levels_follow_the_story_and_the_catch_up():
+    """VS Seeker rematch parties unlock with the story (src/vs_seeker.c), and before the eighth
+    badge the hack raises them to 5 under the next Gym Leader's strongest."""
+    g, w = Game.load("firered_qol_hard"), World.load("firered_qol_hard")
+    ex = Explorer(random.Random(0), game=g, world=w)
+    colton = next(r for r in g.p["rematches"] if g.trainers[r["parties"][0]]["id"] == "BUG_CATCHER_COLTON")
+    vr = next(r for r in g.p["rematches"] if g.trainers[r["parties"][0]]["id"] == "COOLTRAINER_NAOMI")
+    save = league_save(g, True)  # 8 badges, Celadon and Fuchsia seen, not the Hall of Fame
+    for f in ("GOT_VS_SEEKER", "WORLD_MAP_CELADON_CITY", "WORLD_MAP_FUCHSIA_CITY"):
+        save.flag(f)
+    s = save.state(ex.nav, ("VictoryRoad_1F", 4, 12))
+    assert ex._rematch_level(s, colton["parties"]) == g.trainers[colton["parties"][3]]["max_level"]
+    assert ex._rematch_level(s, vr["parties"]) == 56
+    early = Save(g)
+    early.flag("GOT_VS_SEEKER")
+    for i in range(3):
+        early.flag(f"BADGE0{i + 1}_GET")
+    s = early.state(ex.nav, ("Route3", 10, 10))
+    lvl = ex._rematch_level(s, colton["parties"])
+    assert lvl == max(g.trainers[colton["parties"][1]]["max_level"], g.next_gym_level(s) - 5)
+    s.vs_seeker_charge = 100
+    assert not ex._has_vs_seeker(s)  # not in the bag
+
+
+def test_vs_seeker_spots_are_beside_a_trainer_and_reach_the_most():
+    """The VS Seeker is used next to a rematch trainer (whoever answers can be walked to: Victory
+    Road 1F's south entrance has one in range across a ledge), where it reaches the most."""
+    g, w = Game.load("firered_qol_hard"), World.load("firered_qol_hard")
+    ex = Explorer(random.Random(0), game=g, world=w)
+    ex.nav = Navigator(w, g)
+    trainers = [(1, 5, 2, 56), (2, 14, 6, 56)]  # Naomi and Rolando: 9 apart, no tile reaches both
+    spots = ex._seek_spots("VictoryRoad_1F", trainers)
+    assert spots and all(any(abs(x - t[1]) + abs(y - t[2]) == 1 for t in trainers) for _m, x, y in spots)
+    close = [(1, 5, 2, 56), (2, 9, 4, 56)]
+    both = ex._seek_spots("VictoryRoad_1F", close)
+    assert both
+    for mp, x, y in both:
+        assert any(abs(x - t[1]) + abs(y - t[2]) == 1 for t in close)
+        assert all(abs(x - t[1]) <= 7 and abs(y - t[2]) <= 5 for t in close)
+    one = ex._seek_spots("VictoryRoad_1F", trainers[:1])
+    assert one and all(abs(x - 5) + abs(y - 2) == 1 for _m, x, y in one)
+    assert not ex._seek_spots("VictoryRoad_1F", trainers, skip=spots | one) & spots
+
+
+def test_evolution_items_pick_the_stone_and_the_form_that_adds_types():
+    """A Vulpix gets a Fire Stone; an Eevee the form whose type the team lacks; a Slowpoke none
+    (it also evolves by leveling up). The R47 own-team stretches took a Vulpix to Lv. 64."""
+    from firered_ai.ram import Mon
+    g, w = Game.load("firered_qol_hard"), World.load("firered_qol_hard")
+    ex = Explorer(random.Random(0), game=g, world=w)
+    ids = {n: int(k) for k, n in g.p["species"].items()}
+
+    def state(*names):
+        s = GameState(True, 0, 0, 0, 0)
+        s.party = [Mon(level=40, hp=1, max_hp=1, species=ids[n], personality=i + 1) for i, n in enumerate(names)]
+        return s
+
+    assert ex._evo_choice(state("VENUSAUR", "VULPIX")) == (2, "FIRE_STONE")
+    assert ex._evo_choice(state("SLOWPOKE")) is None
+    assert ex._evo_choice(state("VENUSAUR", "BLASTOISE")) is None
+    # Grass/Poison and Water on the team: an Eevee shouldn't be a Leafeon or Vaporeon.
+    _p, stone = ex._evo_choice(state("VENUSAUR", "BLASTOISE", "EEVEE"))
+    assert stone not in ("LEAF_STONE", "WATER_STONE")
+    ex.evo_given_up.add((2, "FIRE_STONE"))
+    assert ex._evo_choice(state("VENUSAUR", "VULPIX")) is None
+
+
+def test_the_celadon_store_sells_more_evolution_items_from_the_fifth_badge():
+    g, w = Game.load("firered_qol_hard"), World.load("firered_qol_hard")
+    ex = Explorer(random.Random(0), game=g, world=w)
+    save = Save(g)
+    s = save.state(Navigator(w, g), ("CeladonCity", 10, 10))
+    before = ex._mart_items(s, "CeladonCity_DepartmentStore_4F")
+    assert g.item("FIRE_STONE") in before and g.item("RAZOR_CLAW") not in before
+    save.flag("BADGE05_GET")
+    s = save.state(Navigator(w, g), ("CeladonCity", 10, 10))
+    after = ex._mart_items(s, "CeladonCity_DepartmentStore_4F")
+    assert g.item("RAZOR_CLAW") in after and after[:len(before)] == before
+
+
+def fly_save(g, hm02=True):
+    """The story done up to the League and every Kanto town visited (the R48 own-team saves),
+    HM02 or not."""
+    save = league_save(g, True)
+    for town in g.p["fly"]["towns"]:
+        save.flag(town["flag"])
+    return save, ({"tm_hm": [(g.p["fly"]["item"], 1)]} if hm02 else {"tm_hm": []})
+
+
+def test_fly_data_lands_on_real_maps_and_flies_from_the_party_menu():
+    g, w = Game.load("firered_qol_hard"), World.load("firered_qol_hard")
+    f = g.p["fly"]
+    assert f["action"] == 20  # CURSOR_OPTION_FIELD_MOVES (18) + FIELD_MOVE_FLY (2)
+    towns = {t["mapsec"]: t for t in f["towns"]}
+    assert [11, 6] in towns["CELADON_CITY"]["cells"] and towns["INDIGO_PLATEAU"]["map"] == "IndigoPlateau_Exterior"
+    for t in f["towns"]:
+        assert t["map"] in w.maps and t["flag"] in g.flags
+    assert "Route23" in f["maps"] and "VictoryRoad_1F" not in f["maps"]
+
+
+def test_a_long_trip_flies_once_hm02_and_the_thunder_badge_are_had():
+    """Viridian to Celadon's Dept. Store: 526 steps on foot, 67 from where a flight lands. (From
+    Route 23 it took about 4000 presses on foot in the R48 own-team run.)"""
+    g, w = Game.load("firered_qol_hard"), World.load("firered_qol_hard")
+    goal = lambda m, x, y: m == "CeladonCity_DepartmentStore_4F"  # noqa: E731
+    for hm02 in (True, False):
+        ex = Explorer(random.Random(0), game=g, world=w)
+        save, bag = fly_save(g, hm02)
+        s = save.state(ex.nav, ("ViridianCity", 26, 27))
+        s.bag.update(bag)
+        a = ex._nav_to(s, "stone", goal)
+        if hm02:
+            assert a.tag == "fly" and ex.flying["town"]["mapsec"] == "CELADON_CITY"
+        else:
+            assert a.tag == "move" and ex.flying is None
+    # A short walk doesn't fly: Celadon's own streets to its store.
+    ex = Explorer(random.Random(0), game=g, world=w)
+    save, bag = fly_save(g)
+    s = save.state(ex.nav, ("CeladonCity", 48, 12))
+    s.bag.update(bag)
+    assert ex._nav_to(s, "stone", goal).tag == "move"
+
+
+def test_the_fly_map_cursor_steps_to_the_town_and_presses_a():
+    g, w = Game.load("firered_qol_hard"), World.load("firered_qol_hard")
+    ex = Explorer(random.Random(0), game=g, world=w)
+    town = next(t for t in g.p["fly"]["towns"] if t["mapsec"] == "CELADON_CITY")
+    ex.flying = {"town": town, "t": 0, "tried": set(), "chosen": False}
+    s = GameState(True, 0, 0, 0, 0)
+    s.ui_screen, s.fly_cursor = "fly_map", (2, 4)
+    a = ex._fly(s)
+    assert a.buttons == ("RIGHT",) and a.hold <= 2  # a longer press moves the cursor two squares
+    s.fly_cursor = (11, 4)
+    assert ex._fly(s).buttons == ("DOWN",)
+    s.fly_cursor = (11, 6)
+    assert ex._fly(s).buttons == ("A",) and ex.flying["chosen"]
+    # The party menu: FLY on this member's list, or B and the next member.
+    ex.flying = {"town": town, "t": 0, "tried": set(), "chosen": False, "slot": 0}
+    s.ui_screen, s.party_actions, s.party_action_cursor = "party_actions", (0, 20, 1, 3, 2), 0
+    assert ex._fly(s).buttons == ("DOWN",)
+    s.party_actions = (0, 1, 3, 2)
+    assert ex._fly(s).buttons == ("B",) and 0 in ex.flying["tried"]

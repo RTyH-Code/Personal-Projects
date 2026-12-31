@@ -114,8 +114,13 @@ def continue_from_save(emu, game, addresses=DEFAULT_ADDRESSES, max_presses: int 
     emu.press((), 120)
     for i in range(max_presses):
         s = read_state(emu.read, addresses, layout)
-        # Before a save is loaded the save blocks are all zero: map (0, 0) at (0, 0).
-        if s.valid and s.map_id != (0, 0) and s.map_id in game.maps and s.party_count <= 6:
+        # Before a save is loaded the save blocks are all zero: map (0, 0) at (0, 0). The title
+        # menu loads the save too (for the CONTINUE panel), so with the overworld's callback known
+        # wait for it: B for the recap there backed out to the title screen, and the explorer's
+        # presses then sometimes picked NEW GAME (R48 own-team run: Oak's speech on "Route 23").
+        if s.valid and s.map_id != (0, 0) and s.map_id in game.maps and s.party_count <= 6 and (
+                "cb2_overworld" not in layout
+                or int.from_bytes(emu.read(addresses["gMain"] + 4, 4), "little") == layout["cb2_overworld"] | 1):
             break
         tap(emu, ("START",) if i % 3 == 0 else ("A",), 30)
     else:

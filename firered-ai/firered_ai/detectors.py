@@ -132,7 +132,9 @@ class Detectors:
                     f"{FROZEN_STEPS * 24 // 3600} minutes) of A, B, START and directions.", fatal=True,
                     reproducible=False)
 
-        if not s.valid:
+        if not s.valid or s.map_id == (0, 0):
+            # Map 0.0 is the save blocks mid-move (a battle starting): the bag read as nonsense for
+            # one frame in Pokemon Mansion (R48 own-team stretch 6, "Bad bag slot" in BattleColosseum_2P).
             self.prev = s
             return out
 
@@ -193,7 +195,10 @@ class Detectors:
         if self._persist("money", self.trust_key and s.raw_money > 999_999, seen):
             add("corrupt", "money", "Money over the limit", f"Money is {s.raw_money} (the cap is 999,999).")
 
-        for pocket, items in (s.bag.items() if self.trust_key else ()):
+        # Only on the field: as a wild battle starts the bag reads as nonsense for a frame or two
+        # (28 "Bad bag slot" findings in R48 own-team stretch 6, all fine 30 frames on); real
+        # corruption is still there when the field comes back.
+        for pocket, items in (s.bag.items() if self.trust_key and s.ui_screen == "overworld" else ()):
             for item, qty in items:
                 if item > g.items_count or qty == 0 or qty > 999:
                     if self._persist(f"bag|{pocket}|{item}", True, seen):
@@ -212,6 +217,8 @@ class Detectors:
                         f"{m.hp} HP.")
 
         # NORMAL difficulty (R44): no trainer's Pokemon has an IV above 23 or any EVs.
+        # The Trainer Tower's trainers follow NORMAL's rule too since R52 (before, they kept their
+        # perfect builds on both difficulties).
         if rules["normal"] and s.in_battle and s.trainer_battle:
             for i, m in enumerate(s.enemy_party):
                 if not m.checksum_ok or not m.species or not m.ivs:
@@ -233,6 +240,9 @@ class Detectors:
         """Levels and Exp. never go down, and Exp. can't carry a Pokémon past the level cap."""
         cap = self.game.level_cap(s)
         current = {}
+        if s.valid and self.game.map_name(*s.map_id).startswith("TrainerTower_") \
+                and self.game.map_name(*s.map_id) != "TrainerTower_Lobby":
+            return  # the tower's Lv. 50 rule lowers levels for its battles (R17), on purpose
         for i, m in enumerate(s.party):
             if m.is_egg or not m.checksum_ok:
                 continue

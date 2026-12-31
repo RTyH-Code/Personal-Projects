@@ -44,6 +44,17 @@ def arrow(tile_behaviors, w, h, e):
         return ""
     return ARROWS.get(tile_behaviors[e["y"] * w + e["x"]], "")
 COUNTER = -1
+PC = -1
+WARP_DOOR = -1
+
+
+def step_only(tile_behaviors, w, h, e):
+    """A warp that works only by stepping onto it (a ladder, a cave mouth, a warp pad): standing
+    on it, no press uses it (only arrow warps, and doors going north, do: TryArrowWarp, TryDoorWarp)."""
+    if not (0 <= e["x"] < w and 0 <= e["y"] < h):
+        return False
+    b = tile_behaviors[e["y"] * w + e["x"]]
+    return b in WARP_BEHAVIORS and b not in ARROWS and b != WARP_DOOR
 
 
 def read(root, path):
@@ -68,8 +79,10 @@ def behaviors(root):
     ledges.update({names[n]: v for n, v in SPINS.items()})  # spins ride along: see grid()
     # Tiles a warp event works on (IsWarpMetatileBehavior, arrow warps, stairs). A warp event
     # on plain floor is only where something else lands you (a hole above, a script).
-    global WARP_BEHAVIORS, COUNTER, ARROWS, FALL_WARP
+    global WARP_BEHAVIORS, COUNTER, ARROWS, FALL_WARP, WARP_DOOR, PC
     COUNTER = names.get("MB_COUNTER", -1)
+    PC = names.get("MB_PC", -1)
+    WARP_DOOR = names.get("MB_WARP_DOOR", -1)
     FALL_WARP = names.get("MB_FALL_WARP", -1)
     ARROWS = {names[f"MB_{k}_ARROW_WARP"]: d for k, d in
               (("EAST", "RIGHT"), ("WEST", "LEFT"), ("NORTH", "UP"), ("SOUTH", "DOWN")) if f"MB_{k}_ARROW_WARP" in names}
@@ -264,9 +277,10 @@ def main():
             "spins": spins,  # [x, y, R/L/U/D (arrow) or S (stop)]
             # dest_warp -1: a dynamic warp (back to wherever you came from: elevators, some exits)
             # [x, y, dest map, dest warp index (-1: dynamic), landing only (no way out from it),
-            #  arrow (the direction an arrow warp leaves by; walking across it otherwise is fine)]
+            #  arrow (the direction an arrow warp leaves by; walking across it otherwise is fine),
+            #  step only (a ladder, a cave mouth: standing on it, no press uses it)]
             "warps": [[e["x"], e["y"], id_to_name.get(e["dest_map"], e["dest_map"]), warp_id(e["dest_warp_id"]), landing(e),
-                       arrow(tile_behaviors, w, h, e)]
+                       arrow(tile_behaviors, w, h, e), step_only(tile_behaviors, w, h, e)]
                       for e in d.get("warp_events") or []],
             "connections": [[c["direction"], c["offset"], id_to_name.get(c["map"], c["map"])]
                             for c in d.get("connections") or []],
@@ -282,7 +296,10 @@ def main():
             # [x, y, type, script, the way the player must face (BG_EVENT_PLAYER_FACING_...)]
             "signs": [[b["x"], b["y"], b.get("type", ""), b.get("script", ""),
                        b.get("player_facing_dir", "").removeprefix("BG_EVENT_PLAYER_FACING_")]
-                      for b in d.get("bg_events") or []],
+                      for b in d.get("bg_events") or []]
+                     # PCs (MB_PC, GetInteractedMetatileScript): read like a sign, from below
+                     + [[i % w, i // w, "pc", "EventScript_PC", "NORTH"]
+                        for i, b in enumerate(tile_behaviors) if b == PC],
             # [x, y, var, value, script, gate]: the script runs when var == value; a gate turns you back
             "triggers": [[c["x"], c["y"], c.get("var", ""), str(c.get("var_value", "")), c.get("script", ""),
                           c.get("script", "") in gates]

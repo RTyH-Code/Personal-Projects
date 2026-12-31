@@ -26,6 +26,7 @@ class WorldEmulator(FakeEmulator):
         self.facing = "DOWN"
         self.on_talk = None  # f(emu, map name, x, y) when A is pressed facing (x, y)
         self.on_press = None  # f(emu, button), for every button
+        self.on_tick = None  # f(emu), after every press (and wait): for things that come in time
         self.talking = False  # in a conversation: the d-pad moves menu cursors, not the player
         self.talks = []
         self.teleport(*start)
@@ -79,3 +80,12 @@ class WorldEmulator(FakeEmulator):
             nxt = self.world._step(m, x, y, b, surf=False) or self.world._exit_from_warp(m, x, y, b)
             if nxt is not None:
                 self.teleport(*nxt)
+        if self.on_tick:
+            self.on_tick(self)
+
+    def set_multichoice(self, cursor):
+        """A script's multichoice menu up with `cursor` highlighted, or closed (None)."""
+        lay = self.game.layout
+        func = lay["multichoice_task"] | 1 if cursor is not None else 0
+        self.write(lay["g_tasks"], struct.pack("<IB", func, int(cursor is not None)))
+        self.write(lay["s_menu"] + ram.MENU_CURSOR_POS, struct.pack("<b", cursor or 0))

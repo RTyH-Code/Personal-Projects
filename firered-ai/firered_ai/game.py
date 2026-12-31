@@ -127,6 +127,48 @@ class Game:
         best = max(range(4), key=lambda i: scores[i])
         return best if scores[best] > 0 else max(range(4), key=lambda i: (scores[i] >= 0, -i))
 
+    # --- the team's moves: TMs and coverage ---------------------------------------------
+
+    @cached_property
+    def attack_types(self) -> list[int]:
+        return sorted({d for (_, d) in self.type_chart} | {a for (a, _) in self.type_chart})
+
+    def coverage(self, species: int, moves) -> float:
+        """How well a move set hits every type: for each defending type, the best move's power x
+        accuracy x same-type bonus x matchup, averaged. Status moves count for nothing."""
+        scored = [(self.moves[m]["type"], v) for m in moves if (v := self.move_value(species, m)) > 0]
+        if not scored:
+            return 0.0
+        types = self.attack_types
+        return sum(max(v * self.type_chart.get((mt, d), 1.0) for mt, v in scored) for d in types) / len(types)
+
+    def move_value(self, species: int, m: int) -> float:
+        """A move on its own: power x accuracy x same-type bonus; 0 for status moves."""
+        move = self.moves.get(m)
+        if not m or move is None or move["power"] == 0 or move["effect"] in AVOID_EFFECTS:
+            return 0.0
+        power = 60 if move["power"] == 1 else move["power"]
+        stab = 1.5 if move["type"] in self.species_types.get(species, []) else 1.0
+        return power * (move["accuracy"] or 100) / 100 * stab
+
+    def best_four(self, species: int, moves) -> tuple[float, int]:
+        """With five moves (four known, then a new one): the coverage of the best four kept, and
+        which to let go of. Between drops that cost the same, the weakest move on its own (a
+        status move before a second Grass move), then the new one: keep what it knows."""
+        moves = list(moves)
+        best = max(range(len(moves)), key=lambda k: (self.coverage(species, moves[:k] + moves[k + 1:]),
+                                                     -self.move_value(species, moves[k]), k))
+        return self.coverage(species, moves[:best] + moves[best + 1:]), best
+
+    def tm_move(self, item: int) -> int | None:
+        k = item - self.p.get("tm_first_item", 0)
+        moves = self.p.get("tm_moves", [])
+        return moves[k] if 0 <= k < len(moves) else None
+
+    def can_learn_tm(self, species: int, item: int) -> bool:
+        k = item - self.p.get("tm_first_item", 0)
+        return k >= 0 and bool(int(self.p.get("tmhm_learnsets", {}).get(str(species), 0)) >> k & 1)
+
     def has_damaging_pp(self, mon) -> bool:
         return any(self.move_score(mon, i, None) > 0 for i in range(4))
 
