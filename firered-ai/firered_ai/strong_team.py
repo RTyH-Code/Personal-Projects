@@ -156,6 +156,18 @@ def warp(emu, addresses: dict, group: int, num: int, x: int, y: int) -> None:
     the warp destination (struct WarpData, warp id -1 for the coordinates) and load the map
     through CB2_LoadMap. Needs "sWarpDestination" and "CB2_LoadMap" in `addresses` (the
     release's pokefirered.elf: `arm-none-eabi-nm`)."""
+    _load_at(emu, addresses, group, num, x, y)
+    lock = addresses.get("s_lock_field_controls")
+    if lock is not None:
+        # Warped off a Seafoam current or out of the water, the new map can load with the field
+        # controls still locked, and the player can't turn, walk or talk (Zapdos, R52 stretch 11).
+        # A real player can't leave like that; a second warp from the new map loads it clean.
+        emu.press((), 240)
+        if emu.read(lock, 1)[0]:
+            _load_at(emu, addresses, group, num, x, y)
+
+
+def _load_at(emu, addresses: dict, group: int, num: int, x: int, y: int) -> None:
     m = emu.env.data.memory
     sb1 = _u32(emu.read, addresses["gSaveBlock1Ptr"])
     # WarpIntoMap's work before the load: the destination becomes the save's location
@@ -230,6 +242,13 @@ def tower_record(emu, addresses: dict, mode: int) -> dict:
 def tower_start(emu, addresses: dict, game, mode: int) -> None:
     """From anywhere: land in the lobby below the counter, step onto its entry trigger, say
     YES, pick the challenge (`mode`, an index into TOWER_MODES), and take the stairs to 1F."""
+    # Outside first, below the door: arriving there ends any challenge left behind (the
+    # island's map script resets the lobby's entry trigger). A player always walks out that
+    # way; the assists' warps leave mid-climb, and the counter then never asks again (R52
+    # stretch 11: "the KNOCKOUT challenge didn't start", five times).
+    outside = next(k for k, m in game.maps.items() if m["name"] == "SevenIsland_TrainerTower")
+    warp(emu, addresses, *outside, 58, 8)
+    emu.press((), 200)
     lobby = next(k for k, m in game.maps.items() if m["name"] == "TrainerTower_Lobby")
     warp(emu, addresses, *lobby, 9, 8)
     emu.press((), 240)

@@ -166,7 +166,9 @@ class Tester:
         self.out = Path(out)
         self.worker = worker
         self.rng = random.Random(seed)
-        self.addresses = addresses
+        self.addresses = dict(addresses or {})
+        if "s_lock_field_controls" in (game.layout or {}):  # warp() re-loads a map that comes up locked
+            self.addresses.setdefault("s_lock_field_controls", game.layout["s_lock_field_controls"])
         self.log = log or (lambda *_: None)
         self.stop = stop  # a multiprocessing.Event, or None
         self.map_visits: dict = {}
