@@ -9,7 +9,7 @@ previous release keeps working. In short, saves made on **release 7 or later**
 carry over to the current release. Older saves need a new game.
 
 ## Release 53 (2027-01-01)
-Pull requests: [#PR](https://github.com/RTyH-Code/Personal-Projects/pull/PR)
+Pull requests: [#121](https://github.com/RTyH-Code/Personal-Projects/pull/121)
 
 - **Audit of releases 23–52:** a code review of everything since the last
   audit. All the published source patches apply to pret and rebuild the
