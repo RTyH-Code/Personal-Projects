@@ -1,0 +1,84 @@
+From 6c7c4c1fbb6e31d20ec224ad033fa9d45ba41607 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 28 Dec 2026 23:13:58 +0000
+Subject: [PATCH] Playtest checks: Prof. Oak's aides give their items at the
+ right Pokedex count
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01JQmLEZftLdDmGYX3wiQ71G
+---
+ tools/hack/playtest/playtest.py | 37 ++++++++++++++++++++++++++++++++-
+ 1 file changed, 36 insertions(+), 1 deletion(-)
+
+diff --git a/tools/hack/playtest/playtest.py b/tools/hack/playtest/playtest.py
+index 6db0be6e9..4abf14916 100644
+--- a/tools/hack/playtest/playtest.py
++++ b/tools/hack/playtest/playtest.py
+@@ -20,6 +20,10 @@ presses, then reads the save block to confirm the milestone happened:
+               doesn't heal the party
+   tower_normal  on NORMAL, the tower's trainers have IVs of at most 23, and the
+               party is healed after each floor (R52)
++  aide_*      Prof. Oak's aides: each gives its item once the Kanto Pokedex has
++              enough caught, and not one short (Route 2 HM05 10, Route 10
++              Everstone 20, Route 11 Itemfinder 30, Route 16 Amulet Coin 40,
++              Route 15 Exp. Share 50)
+   misty, surge  their real gym scripts: battle won, badge awarded
+   berry_shop  buy a Cheri Berry at the Celadon 2F berry stand (it lands in the Berry Pouch)
+   held_item_shop  buy Leftovers at the post-game Trainer Tower lobby shop
+@@ -103,6 +107,36 @@ def mash(n, wait=120):
+ 
+ TUNER_TALK = "wait 150\npress U 2\nwait 30\npress A 6\nwait 120\npress A 6\nwait 90\n"  # face the tuner, past his intro
+ TALK_LEFT = "wait 120\npress L 2\nwait 30\npress A 6\nwait 300\n"
++
++
++def _dex(n):
++    """Scenario code: the first n Kanto Pokemon seen and caught."""
++    return ["{ u16 i; for (i = 1; i <= %d; i++) { GetSetPokedexFlag(i, FLAG_SET_SEEN); "
++            "GetSetPokedexFlag(i, FLAG_SET_CAUGHT); } }" % n]
++
++
++# Prof. Oak's aides: name -> map, where to stand, the way to face, Pokemon needed, flag, item (Items pocket)
++AIDES = {
++    "route2": ("MAP_ROUTE2_EAST_BUILDING", 4, 7, "U", 10, "FLAG_GOT_HM05", None),
++    "route10": ("MAP_ROUTE10_POKEMON_CENTER_1F", 11, 5, "R", 20, "FLAG_GOT_EVERSTONE_FROM_OAKS_AIDE", "ITEM_EVERSTONE"),
++    "route11": ("MAP_ROUTE11_EAST_ENTRANCE_2F", 2, 7, "U", 30, "FLAG_GOT_ITEMFINDER", None),
++    "route16": ("MAP_ROUTE16_NORTH_ENTRANCE_2F", 10, 7, "U", 40, "FLAG_GOT_AMULET_COIN_FROM_OAKS_AIDE", "ITEM_AMULET_COIN"),
++    "route15": ("MAP_ROUTE15_WEST_ENTRANCE_2F", 5, 6, "U", 50, "FLAG_GOT_EXP_SHARE_FROM_OAKS_AIDE", "ITEM_EXP_SHARE"),
++}
++
++
++def _aide_checks():
++    out = {}
++    for name, (m, x, y, face, n, flag, item) in AIDES.items():
++        body = f"wait 120\npress {face} 2\nwait 30\npress A 6\nwait 200\n" + mash(12, 90)
++        for short in (False, True):
++            want = 0 if short else 1
++            expect = [("flag", flag, want)] + ([("bag_has", item, want)] if item else [])
++            out[f"aide_{name}" + ("_short" if short else "")] = dict(
++                scenario={"party": [["BULBASAUR", 10, ["TACKLE"]]], "set": ["FLAG_SYS_POKEDEX_GET"],
++                          "code": _dex(n - 1 if short else n), "warp": [m, x, y]},
++                body=body, expect=expect)
++    return out
+ CHECKS = {
+     "boot": dict(
+         scenario=None,
+@@ -538,6 +572,7 @@ CHECKS = {
+         body="wait 120\npress U 2\nwait 30\npress A 6\nwait 200\n" + mash(70, 90),
+         expect=[("flag", "FLAG_BADGE01_GET", 1), ("flag", "FLAG_DEFEATED_BROCK", 1)]),
+ }
++CHECKS.update(_aide_checks())
+ 
+ 
+ def build(name, cfg, workdir):
+@@ -575,7 +610,7 @@ def build(name, cfg, workdir):
+         s = open(p).read()
+         s = s.replace('#include "overworld.h"', '#include "overworld.h"\n#include "script_pokemon_util.h"\n#include "pokemon.h"\n'
+                       '#include "constants/items.h"\n#include "constants/moves.h"\n#include "constants/opponents.h"\n'
+-                      '#include "constants/flags.h"\n#include "constants/vars.h"\n#include "constants/trainer_tower.h"\n'
++                      '#include "constants/flags.h"\n#include "constants/vars.h"\n#include "constants/trainer_tower.h"\n#include "pokedex.h"\n'
+                       'void CallTrainerTowerFunc(void);', 1)
+         s = s.replace("    ResetTrainerTowerResults();\n}", "    ResetTrainerTowerResults();\n" + "\n".join(code) + "\n}", 1)
+         open(p, "w").write(s)
+-- 
+2.43.0
+
