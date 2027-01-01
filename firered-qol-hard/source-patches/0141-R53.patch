@@ -1,0 +1,26 @@
+From 1b11750107701f7997edad089f26c1666ac5e486 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 1 Jan 2027 01:25:02 +0000
+Subject: [PATCH] R53
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01JQmLEZftLdDmGYX3wiQ71G
+---
+ include/hack_version.h | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/include/hack_version.h b/include/hack_version.h
+index f8183da5b..611d3116b 100644
+--- a/include/hack_version.h
++++ b/include/hack_version.h
+@@ -3,6 +3,6 @@
+ 
+ // FireRed QoL+Hard release number, shown in the Options menu. Bump it with
+ // each release (see CHANGELOG.md in the Personal-Projects repository).
+-#define HACK_RELEASE_STRING "R52"
++#define HACK_RELEASE_STRING "R53"
+ 
+ #endif // GUARD_HACK_VERSION_H
+-- 
+2.43.0
+

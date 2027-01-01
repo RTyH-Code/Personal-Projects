@@ -1,0 +1,66 @@
+From cb64eebcde7b73455ed17a48f2d4aee733df0f5d Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 1 Jan 2027 01:25:02 +0000
+Subject: [PATCH] Continuity check: follow trainer aliases when checking
+ borrowed flag slots
+
+It missed R50's Snorlax flags because the VS Seeker table names the rematch
+trainers by alias (TRAINER_HACK_VR_*), not by the slot they use.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01JQmLEZftLdDmGYX3wiQ71G
+---
+ tools/hack/continuity.py | 22 ++++++++++++++++++----
+ 1 file changed, 18 insertions(+), 4 deletions(-)
+
+diff --git a/tools/hack/continuity.py b/tools/hack/continuity.py
+index 67d9985fc..87c4da1da 100644
+--- a/tools/hack/continuity.py
++++ b/tools/hack/continuity.py
+@@ -39,6 +39,15 @@ SCRIPTS = {p: read(p) for p in glob.glob("data/**/*.inc", recursive=True) + glob
+ SOURCES = {p: read(p) for p in glob.glob("src/**/*.c", recursive=True) + glob.glob("src/**/*.h", recursive=True)}
+ FLAGS_H = read("include/constants/flags.h")
+ OPP = dict((n, int(v)) for n, v in re.findall(r"#define (TRAINER_\w+)\s+(\d+)\b", read("include/constants/opponents.h")))
++ALIAS = dict(re.findall(r"#define (TRAINER_\w+)\s+(TRAINER_[A-Z0-9_]+)\s*$", read("include/constants/opponents.h"), re.M))
++
++
++def resolve(t):
++    while t in ALIAS:
++        t = ALIAS[t]
++    return t
++
++
+ RAW = dict(re.findall(r"#define (FLAG_\w+)\s+(.+?)(?:\s*//.*)?$", FLAGS_H, re.M))
+ 
+ 
+@@ -68,7 +77,7 @@ for n in hack:
+ battled = set()
+ battle_text = "\n".join(SCRIPTS.values()) + "\n".join(SOURCES[p] for p in SOURCES if "trainer" in p.lower() or "battle" in p.lower())
+ for m in re.finditer(r"trainerbattle\w*\s+(TRAINER_\w+)", battle_text):
+-    battled.add(m.group(1))
++    battled.add(resolve(m.group(1)))
+ for n, expr in hack.items():
+     m = re.search(r"TRAINER_FLAGS_START \+ (TRAINER_\w+)", expr)
+     if not m:
+@@ -76,10 +85,15 @@ for n, expr in hack.items():
+     t = m.group(1)
+     if t in battled:
+         bad(f"flags: {n} borrows {t}'s trainer flag, but a script battles {t}")
+-    # any other mention outside the flag definition (rematch tables, the trainer tower...)
++    # any other mention outside the flag definition (rematch tables, the trainer tower...),
++    # by its own name or by an alias such as TRAINER_HACK_VR_COOLTRAINER_NAOMI
++    names = [t] + [a for a in ALIAS if resolve(a) == t]
+     for p, text in {**SCRIPTS, **SOURCES}.items():
+-        if re.search(rf"\b{t}\b", text) and not p.endswith(("opponents.h", "trainers.h", "trainer_parties.h")):
+-            bad(f"flags: {n} borrows {t}'s trainer flag, and {p} mentions {t}")
++        if p.endswith(("opponents.h", "trainers.h", "trainer_parties.h")):
++            continue
++        for name in names:
++            if re.search(rf"\b{name}\b", text):
++                bad(f"flags: {n} borrows {t}'s trainer flag, and {p} mentions {name}")
+ 
+ for n, expr in hack.items():
+     base = expr.strip().split()[0].strip("()")
+-- 
+2.43.0
+

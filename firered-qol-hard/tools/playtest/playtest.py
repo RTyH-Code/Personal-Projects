@@ -232,6 +232,29 @@ CHECKS = {
         body="wait 150\nshot snorlax16_nap_spot\npress L 2\nwait 30\npress A 6\nwait 200\npress A 6\nwait 200\n"
              + "press B 6\nwait 150\n" * 12 + "BATTLE_PEEK\n",
         expect=[("foe", "SPECIES_SNORLAX", 30), ("flag", "FLAG_HACK_HIDE_NAP_SNORLAX_16", 0)]),
+    # R53: beating a Victory Road rematch no longer counts as catching a road Snorlax. R50 kept
+    # the Snorlax flags in the trainer slots Naomi's and Dawson's rematches use, so beating
+    # Naomi's rematch made Route 12's napping Snorlax vanish for good, and Dawson's Route 16's.
+    "snorlax_after_vr_rematch": dict(
+        scenario={"party": [["MACHAMP", 100, ["CROSS_CHOP"]]],
+                  "set": ["FLAG_GOT_POKE_FLUTE", "FLAG_HIDE_ROUTE_12_SNORLAX", "FLAG_WOKE_UP_ROUTE_12_SNORLAX",
+                          "TRAINER_FLAGS_START + TRAINER_HACK_VR_COOLTRAINER_NAOMI",
+                          "TRAINER_FLAGS_START + TRAINER_HACK_VR_COOLTRAINER_ROLANDO"],
+                  "warp": ["MAP_ROUTE12", 8, 63]},
+        body="wait 150\nshot snorlax_after_vr_rematch\npress D 2\nwait 30\npress A 6\nwait 200\npress A 6\nwait 200\n"
+             + "press B 6\nwait 150\n" * 12 + "BATTLE_PEEK\n",
+        expect=[("foe", "SPECIES_SNORLAX", 30), ("flag", "FLAG_HACK_CAUGHT_SNORLAX_12", 0),
+                ("flag", "TRAINER_FLAGS_START + TRAINER_HACK_VR_COOLTRAINER_NAOMI", 1)]),
+    "snorlax16_after_vr_rematch": dict(
+        scenario={"party": [["MACHAMP", 100, ["CROSS_CHOP"]]],
+                  "set": ["FLAG_GOT_POKE_FLUTE", "FLAG_HIDE_ROUTE_16_SNORLAX",
+                          "TRAINER_FLAGS_START + TRAINER_HACK_VR_POKEMANIAC_DAWSON",
+                          "TRAINER_FLAGS_START + TRAINER_HACK_VR_BLACK_BELT_DAISUKE"],
+                  "warp": ["MAP_ROUTE16", 28, 9]},
+        body="wait 150\npress L 2\nwait 30\npress A 6\nwait 200\npress A 6\nwait 200\n"
+             + "press B 6\nwait 150\n" * 12 + "BATTLE_PEEK\n",
+        expect=[("foe", "SPECIES_SNORLAX", 30), ("flag", "FLAG_HACK_CAUGHT_SNORLAX_16", 0),
+                ("flag", "TRAINER_FLAGS_START + TRAINER_HACK_VR_POKEMANIAC_DAWSON", 1)]),
     # The two gym double battles no playthrough ever fought (all runs to R49): talking to the
     # trainer starts the double battle, and two Pokémon win it.
     "doubles_viridian": dict(

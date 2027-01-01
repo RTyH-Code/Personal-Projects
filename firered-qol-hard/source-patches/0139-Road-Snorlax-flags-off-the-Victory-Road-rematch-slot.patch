@@ -1,0 +1,94 @@
+From cb6d8653c5bd512f2f9bfd6ab5ff605ec083db88 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 1 Jan 2027 01:25:01 +0000
+Subject: [PATCH] Road Snorlax flags off the Victory Road rematch slots (R53)
+
+R50 kept the Snorlax flags in the trainer slots Naomi's, Rolando's, Dawson's
+and Daisuke's VS Seeker rematches use. Beating Naomi's rematch counted as
+catching Route 12's Snorlax, and Dawson's as catching Route 16's, so a
+Snorlax not yet caught never came back. The flags now use four Ruby/Sapphire
+placeholder trainers nothing references.
+
+New playtest checks: with those rematches beaten, both napping Snorlax are
+still there to wake.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01JQmLEZftLdDmGYX3wiQ71G
+---
+ HACK_NOTES.md                   |  4 +++-
+ include/constants/flags.h       |  9 +++++----
+ tools/hack/playtest/playtest.py | 23 +++++++++++++++++++++++
+ 3 files changed, 31 insertions(+), 5 deletions(-)
+
+diff --git a/HACK_NOTES.md b/HACK_NOTES.md
+index b34bc94bd..46f479f7d 100644
+--- a/HACK_NOTES.md
++++ b/HACK_NOTES.md
+@@ -422,7 +422,9 @@ All 386 Pokémon can be caught, evolved or bred in a single FireRed save:
+   Snorlax are the only ones in the game. If you knock one out or run, it now
+   dozes off beside the road (at the west end of Route 12's pier, and north of
+   Route 16's road by Celadon) instead of leaving for good. Wake it with the
+-  Poké Flute and try again until it's caught.
++  Poké Flute and try again until it's caught. (Before Release 53, beating
++  Cooltrainer Naomi's or Pokémaniac Dawson's Victory Road rematch counted as
++  catching Route 12's or Route 16's Snorlax, and it didn't come back.)
+ - **Mewtwo** is in Cerulean Cave, but it won't battle until you beat the
+   round 2 Champion (see [True endgame](#true-endgame-after-beating-the-round-2-champion)).
+ 
+diff --git a/include/constants/flags.h b/include/constants/flags.h
+index 332b76dae..29dd95e3c 100644
+--- a/include/constants/flags.h
++++ b/include/constants/flags.h
+@@ -1353,10 +1353,11 @@
+ #define FLAG_HACK_CAUGHT_LATIOS          (TRAINER_FLAGS_START + TRAINER_RS_RUIN_MANIAC)
+ #define FLAG_HACK_CAUGHT_JIRACHI         (TRAINER_FLAGS_START + TRAINER_INTERVIEWER)
+ // R50: a road Snorlax that isn't caught naps beside the road until it is
+-#define FLAG_HACK_CAUGHT_SNORLAX_12      (TRAINER_FLAGS_START + TRAINER_RS_TUBER_F)
+-#define FLAG_HACK_HIDE_NAP_SNORLAX_12    (TRAINER_FLAGS_START + TRAINER_RS_TUBER_M)
+-#define FLAG_HACK_CAUGHT_SNORLAX_16      (TRAINER_FLAGS_START + TRAINER_KINDLER)
+-#define FLAG_HACK_HIDE_NAP_SNORLAX_16    (TRAINER_FLAGS_START + TRAINER_RS_CAMPER)
++// (R53: moved off the trainer slots the Victory Road rematches use)
++#define FLAG_HACK_CAUGHT_SNORLAX_12      (TRAINER_FLAGS_START + TRAINER_ELITE_FOUR_SIDNEY)
++#define FLAG_HACK_HIDE_NAP_SNORLAX_12    (TRAINER_FLAGS_START + TRAINER_ELITE_FOUR_PHOEBE)
++#define FLAG_HACK_CAUGHT_SNORLAX_16      (TRAINER_FLAGS_START + TRAINER_LEADER_ROXANNE)
++#define FLAG_HACK_HIDE_NAP_SNORLAX_16    (TRAINER_FLAGS_START + TRAINER_LEADER_BRAWLY)
+ 
+ // SYSTEM FLAGS
+ 
+diff --git a/tools/hack/playtest/playtest.py b/tools/hack/playtest/playtest.py
+index 85bebb7a5..061ed2176 100644
+--- a/tools/hack/playtest/playtest.py
++++ b/tools/hack/playtest/playtest.py
+@@ -232,6 +232,29 @@ CHECKS = {
+         body="wait 150\nshot snorlax16_nap_spot\npress L 2\nwait 30\npress A 6\nwait 200\npress A 6\nwait 200\n"
+              + "press B 6\nwait 150\n" * 12 + "BATTLE_PEEK\n",
+         expect=[("foe", "SPECIES_SNORLAX", 30), ("flag", "FLAG_HACK_HIDE_NAP_SNORLAX_16", 0)]),
++    # R53: beating a Victory Road rematch no longer counts as catching a road Snorlax. R50 kept
++    # the Snorlax flags in the trainer slots Naomi's and Dawson's rematches use, so beating
++    # Naomi's rematch made Route 12's napping Snorlax vanish for good, and Dawson's Route 16's.
++    "snorlax_after_vr_rematch": dict(
++        scenario={"party": [["MACHAMP", 100, ["CROSS_CHOP"]]],
++                  "set": ["FLAG_GOT_POKE_FLUTE", "FLAG_HIDE_ROUTE_12_SNORLAX", "FLAG_WOKE_UP_ROUTE_12_SNORLAX",
++                          "TRAINER_FLAGS_START + TRAINER_HACK_VR_COOLTRAINER_NAOMI",
++                          "TRAINER_FLAGS_START + TRAINER_HACK_VR_COOLTRAINER_ROLANDO"],
++                  "warp": ["MAP_ROUTE12", 8, 63]},
++        body="wait 150\nshot snorlax_after_vr_rematch\npress D 2\nwait 30\npress A 6\nwait 200\npress A 6\nwait 200\n"
++             + "press B 6\nwait 150\n" * 12 + "BATTLE_PEEK\n",
++        expect=[("foe", "SPECIES_SNORLAX", 30), ("flag", "FLAG_HACK_CAUGHT_SNORLAX_12", 0),
++                ("flag", "TRAINER_FLAGS_START + TRAINER_HACK_VR_COOLTRAINER_NAOMI", 1)]),
++    "snorlax16_after_vr_rematch": dict(
++        scenario={"party": [["MACHAMP", 100, ["CROSS_CHOP"]]],
++                  "set": ["FLAG_GOT_POKE_FLUTE", "FLAG_HIDE_ROUTE_16_SNORLAX",
++                          "TRAINER_FLAGS_START + TRAINER_HACK_VR_POKEMANIAC_DAWSON",
++                          "TRAINER_FLAGS_START + TRAINER_HACK_VR_BLACK_BELT_DAISUKE"],
++                  "warp": ["MAP_ROUTE16", 28, 9]},
++        body="wait 150\npress L 2\nwait 30\npress A 6\nwait 200\npress A 6\nwait 200\n"
++             + "press B 6\nwait 150\n" * 12 + "BATTLE_PEEK\n",
++        expect=[("foe", "SPECIES_SNORLAX", 30), ("flag", "FLAG_HACK_CAUGHT_SNORLAX_16", 0),
++                ("flag", "TRAINER_FLAGS_START + TRAINER_HACK_VR_POKEMANIAC_DAWSON", 1)]),
+     # The two gym double battles no playthrough ever fought (all runs to R49): talking to the
+     # trainer starts the double battle, and two Pokémon win it.
+     "doubles_viridian": dict(
+-- 
+2.43.0
+

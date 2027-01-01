@@ -6,7 +6,7 @@ A quality-of-life, modernization and difficulty hack built on the pret/pokefirer
 
 > **Balance:** how hard each boss is for a strong team, measured over 100 simulated Nuzlocke runs, and what each release changed, is in [tools/balance/BALANCE.md](tools/balance/BALANCE.md).
 
-## What's new (releases 10–52)
+## What's new (releases 10–53)
 Coming back after a while? Here's the short version. Every detail is in
 [CHANGELOG.md](CHANGELOG.md), and the full feature list follows below.
 
@@ -69,8 +69,11 @@ Coming back after a while? Here's the short version. Every detail is in
     Koga (14).
   - A berry and herb stand at the Celadon Department Store, plus PP
     restorers and Max Revive on 5F (15).
-- **Bug fixes:** backing out of BILL's PC again and again in one visit no
-  longer runs out of window memory and freezes the game (49).
+- **Bug fixes:**
+  - Backing out of BILL's PC again and again in one visit no longer runs
+    out of window memory and freezes the game (49).
+  - Beating Naomi's or Dawson's Victory Road rematch no longer makes a road
+    Snorlax you haven't caught vanish for good (53).
 - **Post-game:**
   - No one-time Pokémon lost for good: Mewtwo and the legendary birds come
     back after a knockout, and a road Snorlax naps beside the road (50).
@@ -513,7 +516,9 @@ All 386 Pokémon can be caught, evolved or bred in a single FireRed save:
   Snorlax are the only ones in the game. If you knock one out or run, it now
   dozes off beside the road (at the west end of Route 12's pier, and north of
   Route 16's road by Celadon) instead of leaving for good. Wake it with the
-  Poké Flute and try again until it's caught.
+  Poké Flute and try again until it's caught. (Before Release 53, beating
+  Cooltrainer Naomi's or Pokémaniac Dawson's Victory Road rematch counted as
+  catching Route 12's or Route 16's Snorlax, and it didn't come back.)
 - **Mewtwo** is in Cerulean Cave, but it won't battle until you beat the
   round 2 Champion (see [True endgame](#true-endgame-after-beating-the-round-2-champion)).
 
@@ -888,21 +893,21 @@ done. The first time you beat it, you get:
 ## Playing it
 
 You need your own **Pokémon FireRed (USA)** ROM. No ROM is included here.
-There are two patches, one per game revision; both produce the same hacked ROM.
+There are two patches, one per game revision.
 
-| Your ROM's SHA-1 | Version | Patch to use |
-|---|---|---|
-| `41cb23d8dccc8ebd7c649cd8fbb58eeace6e2fdc` | v1.0 | `FireRed-QoL-Hard.bps` |
-| `dd5945db9b930750cb39d00c84da8571feebf417` | v1.1 ("Rev 1") | `FireRed-QoL-Hard-v1.1.bps` |
+| Your ROM's SHA-1 | Version | Patch to use | Patched ROM's SHA-1 |
+|---|---|---|---|
+| `41cb23d8dccc8ebd7c649cd8fbb58eeace6e2fdc` | v1.0 | `FireRed-QoL-Hard.bps` | `c59f73fd9b28391ca45fc5073abefc03fe0bdb33` |
+| `dd5945db9b930750cb39d00c84da8571feebf417` | v1.1 ("Rev 1") | `FireRed-QoL-Hard-v1.1.bps` | `ff0741d119105e69b380dd9ff66a02eed87d96cd` |
 
 1. Check your ROM's SHA-1. [Rom Patcher JS](https://www.marcrobledo.com/RomPatcher.js/)
    shows it when you load the ROM.
 2. Apply the matching patch with Rom Patcher JS or Floating IPS.
 3. Play the patched ROM in any GBA emulator, such as mGBA.
 
-Patched ROM SHA-1: `4e09ba645c8d18e521ba11374e25ebee05e2f037`
+The two patched ROMs differ only where the two revisions do; the hack is the same.
 
-Current release: **40**. See [CHANGELOG.md](CHANGELOG.md) for what changed in each release.
+Current release: **53**. See [CHANGELOG.md](CHANGELOG.md) for what changed in each release.
 Saves made on release 7 or later carry over to this release. Older saves need a new game.
 
 ## Building from source
@@ -932,9 +937,10 @@ unmodified pret data:
 - `moves.py <pokemon-showdown>/data <batch>`: the later moves, the modern tutor and its data; `moves_engine_b2.py` and `moves_engine_b3.py` add the battle effects batches 2 and 3 need.
 - `balance.py`: modern boss movesets.
 - `validate.py`: checks the game data for missing or inconsistent entries.
+- `continuity.py`: checks the game hangs together in story order: no two hack flags share a slot or borrow a trainer's flag that the game uses, the legendaries wait for the right milestone, and the level caps rise with the badges.
 - `spoiler_guide.py <dir>`: regenerates the spoiler guide from the game data.
 - `tower_sets.py <dir>`: the competitive Trainer Tower teams, from Showdown's random-battle set files (read as data).
-- `playtest/`: an automated playtest (a headless mGBA harness plus 35 milestone checks, from the first battles to the post-game rewards).
+- `playtest/`: an automated playtest (a headless mGBA harness plus 89 checks, from the first battles to the post-game rewards).
 - `balance/`: a balance bot. It plays a Nuzlocke-style run through every boss many times (tuned, casual, and tuned at the levels a team reaches without grinding) and reports win rates and deaths per boss; `level_curve.py` works out those levels; `validate_damage.py` and `validate_fights.py` check its damage and whole fights against the real game. See `tools/balance/README.md`.
 - `gym_doubles.py`: the gym double battles and their doubles movesets.
 - `learnsets.py`: what each species can learn in this hack (used by the trainer scripts).

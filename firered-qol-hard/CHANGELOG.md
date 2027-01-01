@@ -8,6 +8,31 @@ made it, so you can see exactly what changed.
 previous release keeps working. In short, saves made on **release 7 or later**
 carry over to the current release. Older saves need a new game.
 
+## Release 53 (2027-01-01)
+Pull requests: [#121](https://github.com/RTyH-Code/Personal-Projects/pull/121)
+
+- **Audit of releases 23–52:** a code review of everything since the last
+  audit. All the published source patches apply to pret and rebuild the
+  published ROMs byte for byte; the data checks, the balance ledger and all
+  the playtest checks pass. It found one bug:
+  - **Fix: a road Snorlax could vanish for good.** Release 50 stored the
+    road Snorlax's flags in the trainer slots that four Victory Road VS
+    Seeker rematches use. Beating Cooltrainer Naomi's rematch counted as
+    catching Route 12's Snorlax, and Pokémaniac Dawson's as catching Route
+    16's, so one you hadn't caught never came back. The flags have moved to
+    slots nothing else uses.
+  - New playtest checks: with those rematches beaten, both napping Snorlax
+    are still there to wake.
+  - The continuity check (`tools/continuity.py`, now published) follows
+    trainer aliases, so it would have caught this.
+- **README:** the current release, the number of playtest checks, and the
+  patched ROMs' SHA-1s were out of date, and the two patches don't produce
+  the same ROM. Each patch's result is now listed.
+- **Saves:** release 52 saves carry over. On a save where you beat Naomi's
+  or Dawson's rematch before catching that route's Snorlax, it's napping
+  beside the road again. If you already caught a road Snorlax, another one
+  naps there now, so you can catch a second.
+
 ## Release 52 (2026-12-29)
 Pull requests: [#115](https://github.com/RTyH-Code/Personal-Projects/pull/115)
 
